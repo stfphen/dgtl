@@ -1,0 +1,1798 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>DGTL.rent — see it before you book it</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* Two-tier palette. Gold = what is claimed and measured. Steel = the
+       plausible envelope. The palette carries the disclosure so the honesty
+       is structural, not a caption. */
+    --gold:#F0CF50; --tan:#B3A06A; --steel:#7C93A3;
+    --ink:#08090A; --paper:#F0F0F0; --body:#C8CED3; --muted:#8A9096;
+    --line:#242A2E; --pad:clamp(20px,4vw,64px);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:auto}
+  body{background:var(--ink);color:var(--paper);
+       font-family:Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  a{color:var(--gold);text-decoration:none}
+  a:hover{color:#fff}
+  ::selection{background:var(--gold);color:var(--ink)}
+  :focus-visible{outline:none;border-color:var(--gold);
+                 box-shadow:0 0 0 3px rgba(240,207,80,.15)}
+  canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+
+  /* vignette + floor gradient so the tile island never reads as a floating object */
+  .veil{position:fixed;inset:0;pointer-events:none;z-index:1}
+  .veil--vig{background:radial-gradient(120% 90% at 50% 42%,transparent 38%,rgba(8,9,10,.72) 100%)}
+  /* Was a 30% floor fade written for the photogrammetry tile island, which is
+     no longer in this page. It sat directly on top of the floor markings and
+     the dimension lines, so it is now a short grounding fade only. */
+  .veil--floor{background:linear-gradient(to top,rgba(8,9,10,.92) 0%,rgba(8,9,10,.45) 5%,transparent 13%)}
+  /* Directional scrim: darkens whichever side the copy currently occupies so the
+     headline never fights the bright roof. Flipped from the active beat's align. */
+  .veil--scrim{transition:background .6s ease;
+    background:linear-gradient(to right,rgba(8,9,10,.94) 0%,rgba(8,9,10,.78) 26%,transparent 56%)}
+  body[data-align=right] .veil--scrim{
+    background:linear-gradient(to left,rgba(8,9,10,.94) 0%,rgba(8,9,10,.78) 26%,transparent 56%)}
+  body[data-align=center] .veil--scrim{
+    background:radial-gradient(70% 55% at 50% 50%,rgba(8,9,10,.9) 0%,rgba(8,9,10,.6) 55%,transparent 100%)}
+
+  /* ---- chrome ---- */
+  .bar{position:fixed;top:0;left:0;right:0;z-index:6;display:flex;align-items:center;
+       justify-content:space-between;padding:20px var(--pad);
+       background:linear-gradient(to bottom,rgba(8,9,10,.8),transparent)}
+  .mark{font-weight:800;font-size:17px;letter-spacing:-.02em;text-decoration:none;color:var(--paper)}
+  .mark i{color:var(--gold);font-style:normal}
+  .cta{font-size:13px;font-weight:700;text-decoration:none;color:var(--ink);
+       white-space:nowrap;background:var(--gold);padding:10px 18px;border-radius:100px;
+       transition:transform .2s ease,box-shadow .2s ease}
+  .cta:hover{color:var(--ink)}
+  .cta:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(240,207,80,.28)}
+
+  /* ---- scroll track ---- */
+  .track{position:relative;z-index:4}
+  /* The beats are pure scroll length now — spacers carrying a t window and a
+     label, nothing visible. Their heights are set by JS from the scroll warp
+     (see layoutBeats); the 150svh here is only the pre-script fallback.
+     The copy lives in a fixed STAGE instead, all nine cards stacked in one grid
+     cell, cross-fading on t. Copy inside the sections could not survive the
+     magnetic scroll: centring it statically threw it off the top of the screen a
+     third of the way through its own beat, and a sticky hold can only pin for
+     (section − 1 viewport), which the short setup beats do not have to give.
+     Decoupling removes the whole class of bug — section height and copy timing
+     are no longer the same number. */
+  .beat{min-height:150svh}
+  .tail{height:100svh}
+  .stage{position:fixed;inset:0;z-index:4;pointer-events:none;padding:0 var(--pad);
+         display:grid;place-items:center start;transition:opacity .3s ease}
+  .stage > .card{grid-area:1/1;max-width:min(520px,46vw);
+                 opacity:0;transform:translateY(22px);
+                 transition:opacity .5s ease,transform .5s ease;will-change:opacity,transform}
+  .stage > .card.live{opacity:1;transform:none}
+  .stage > .card[data-align=right]{justify-self:end;text-align:right}
+  .stage > .card[data-align=center]{justify-self:center;text-align:center;max-width:640px}
+
+  .eyebrow{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.18em;
+           text-transform:uppercase;color:var(--tan);margin-bottom:16px}
+  h1{font-size:clamp(34px,5.4vw,68px);line-height:1.02;letter-spacing:-.035em;font-weight:800}
+  h2{font-size:clamp(27px,3.6vw,46px);line-height:1.08;letter-spacing:-.03em;font-weight:800}
+  /* One accent word per headline, gold. */
+  h1 em,h2 em{font-style:normal;color:var(--gold)}
+  .body{margin-top:16px;font-size:clamp(15px,1.25vw,18px);line-height:1.6;color:var(--body)}
+  /* Disclosure line — same register as the legend, never styled as body copy. */
+  .note{margin-top:18px;padding-left:11px;border-left:2px solid rgba(124,147,163,.5);
+        font-size:12px;line-height:1.5;letter-spacing:.02em;color:var(--muted)}
+  .card[data-align=right] .note{padding-left:0;padding-right:11px;
+        border-left:0;border-right:2px solid rgba(124,147,163,.5)}
+  .body b{color:var(--paper);font-weight:600}
+  .tags{margin-top:22px;display:flex;flex-wrap:wrap;gap:8px}
+  .card[data-align=right] .tags{justify-content:flex-end}
+  .card[data-align=center] .tags{justify-content:center}
+  .tag{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
+       white-space:nowrap;color:var(--gold);border:1px solid rgba(240,207,80,.32);
+       padding:6px 12px;border-radius:100px}
+  .spec{margin-top:26px;display:flex;gap:28px;flex-wrap:wrap}
+  .card[data-align=right] .spec{justify-content:flex-end}
+  .spec div{min-width:74px}
+  .spec b{display:block;font-size:clamp(20px,2.2vw,28px);font-weight:800;letter-spacing:-.02em}
+  .spec span{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);
+             white-space:nowrap}
+
+  /* ---- interior placeholder (grey-box seam) ---- */
+  .inside{position:relative;z-index:4;min-height:100svh;display:flex;align-items:center;
+          justify-content:center;text-align:center;padding:0 var(--pad);
+          background:linear-gradient(180deg,var(--ink),#0C0E11 40%,var(--ink))}
+  .inside .card{max-width:940px}
+  /* ---- booking picker ---- */
+  .picker{margin-top:32px;display:grid;grid-template-columns:1fr 300px;gap:1px;
+          text-align:left;background:var(--line);
+          border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .pk-cal,.pk-side{background:#0A0C0E;padding:22px}
+  .pk-side{display:flex;flex-direction:column;gap:8px}
+  .pk-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+  .pk-head b{font-size:15px;font-weight:700;letter-spacing:-.01em}
+  .pk-nav{width:30px;height:30px;border-radius:7px;border:1px solid var(--line);
+          background:transparent;color:var(--body);font:16px/1 Manrope,sans-serif;cursor:pointer;
+          transition:border-color .15s ease,color .15s ease}
+  .pk-nav:hover:not(:disabled){border-color:#3A4247;color:#fff}
+  .pk-nav:disabled{opacity:.3;cursor:default}
+  .pk-dow,.pk-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .pk-dow{margin-bottom:6px}
+  .pk-dow span{text-align:center;font-size:10px;letter-spacing:.1em;color:var(--muted)}
+  .pk-day{aspect-ratio:1;border:1px solid transparent;border-radius:7px;background:#101317;
+          color:var(--body);font:600 13px/1 Manrope,sans-serif;cursor:pointer;
+          transition:background .15s ease,color .15s ease,border-color .15s ease}
+  .pk-day:hover:not(:disabled){background:#171B20;border-color:#3A4247}
+  .pk-day.past{background:transparent;color:#3C4348;cursor:default}
+  .pk-day.held{background:transparent;color:#4E565B;cursor:default;
+               background-image:repeating-linear-gradient(45deg,rgba(124,147,163,.14) 0 3px,transparent 3px 6px)}
+  .pk-day.mid{background:rgba(240,207,80,.13);color:var(--gold)}
+  .pk-day.sel{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+  .pk-note{margin-top:14px;font-size:11px;letter-spacing:.02em;color:var(--muted)}
+  .pk-lab{font-size:10.5px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;
+          color:var(--muted);margin-top:6px}
+  .pk-hours{display:flex;align-items:center;gap:8px}
+  .pk-hours span{font-size:12px;color:var(--muted)}
+  .pk-hours select{flex:1;padding:11px 12px;border-radius:7px;border:1px solid var(--line);
+          background:#101317;color:var(--paper);font:600 13px Manrope,sans-serif;
+          -webkit-appearance:none;appearance:none;cursor:pointer}
+  .pk-opts{display:grid;gap:5px}
+  .pk-opt{text-align:left;padding:10px 12px;border-radius:7px;border:1px solid var(--line);
+          background:#101317;color:var(--body);font:600 12.5px Manrope,sans-serif;cursor:pointer;
+          transition:border-color .15s ease,color .15s ease}
+  .pk-opt:hover{border-color:#3A4247;color:#fff}
+  .pk-opt.on{border-color:var(--gold);color:var(--gold)}
+  .pk-sum{margin-top:auto;padding-top:16px;font-size:12.5px;line-height:1.5;color:var(--muted)}
+  .pk-sum b{color:var(--paper);font-weight:700}
+  .pk-go{margin-top:12px;padding:14px 18px;border:0;border-radius:7px;background:var(--gold);
+         color:var(--ink);font:700 13px Manrope,sans-serif;cursor:pointer;
+         transition:filter .15s ease,transform .15s ease}
+  .pk-go:hover:not(:disabled){filter:brightness(1.06);transform:translateY(-1px)}
+  .pk-go:disabled{background:#171B20;color:#4E565B;cursor:default}
+  .pk-go.done{background:transparent;border:1px solid rgba(240,207,80,.4);color:var(--gold)}
+
+  /* ---- contact list ----
+     Same panel vocabulary as the picker (#0A0C0E on --line, 7px radii, gold
+     submit) so the two blocks read as one system rather than a form bolted on
+     under a walkthrough. */
+  .join{margin-top:30px;text-align:left;background:#0A0C0E;border:1px solid var(--line);
+        border-radius:16px;padding:26px}
+  .join-row{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .join-f{display:flex;flex-direction:column;gap:7px;min-width:0}
+  .join-f label{font-size:10.5px;font-weight:700;letter-spacing:.13em;
+                text-transform:uppercase;color:var(--muted)}
+  .join-f input{width:100%;padding:12px 13px;border-radius:7px;border:1px solid var(--line);
+        background:#101317;color:var(--paper);font:500 13.5px Manrope,sans-serif;
+        transition:border-color .15s ease}
+  .join-f input::placeholder{color:#4E565B}
+  .join-f input:hover{border-color:#3A4247}
+  /* Only mark a field red once it has actually been judged — :invalid alone
+     paints every empty required field on first paint, which reads as an error
+     the visitor caused before typing a character. */
+  .join-f.bad input{border-color:#C2564B}
+  .join-f .err{font-size:11px;color:#D2796F;min-height:0}
+  .join-foot{display:flex;align-items:center;gap:16px;margin-top:18px;flex-wrap:wrap}
+  .join-go{padding:14px 26px;border:0;border-radius:7px;background:var(--gold);color:var(--ink);
+           font:700 13px Manrope,sans-serif;cursor:pointer;white-space:nowrap;
+           transition:filter .15s ease,transform .15s ease}
+  .join-go:hover:not(:disabled){filter:brightness(1.06);transform:translateY(-1px)}
+  .join-go:disabled{background:#171B20;color:#4E565B;cursor:default;transform:none}
+  .join-msg{font-size:12.5px;line-height:1.5;color:var(--muted)}
+  .join-msg.ok{color:var(--gold)}
+  .join-msg.no{color:#D2796F}
+  .join-fine{margin-top:14px;font-size:11px;line-height:1.6;color:#6C7378}
+  .join-carry{margin-bottom:16px;padding:11px 13px;border-radius:7px;font-size:12.5px;
+              color:var(--gold);background:rgba(240,207,80,.07);
+              border:1px solid rgba(240,207,80,.25)}
+  /* The honeypot must be reachable by a naive bot and invisible+unreachable to
+     a person, including keyboard and screen-reader users — hence tabindex=-1
+     and aria-hidden on the field itself, not display:none, which some bots
+     specifically skip. */
+  .join-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+  @media (max-width:760px){
+    .join-row{grid-template-columns:1fr}
+    .join{padding:20px}
+  }
+
+  /* ---- the honest register: a drawing legend, always on ----
+     The one rule that cannot bend, promoted from a sentence in one beat to a
+     permanent key. The drawing states what it actually knows. */
+  .key{position:fixed;left:var(--pad);bottom:24px;z-index:6;display:grid;gap:7px;
+       pointer-events:none;transition:opacity .5s ease}
+  .key > div{display:flex;align-items:center;gap:9px;font-size:10.5px;
+             letter-spacing:.13em;text-transform:uppercase;line-height:1;
+             white-space:nowrap}
+  .key i{width:18px;height:0;border-top-style:solid;flex:none}
+  .key__g{border-top-width:3px;border-top-color:var(--gold)}
+  .key__s{border-top-width:1px;border-top-color:var(--steel)}
+  .key b{font-weight:700;color:var(--paper)}
+  .key span{color:var(--muted);letter-spacing:.1em}
+
+  /* ---- progress + hint ---- */
+  /* The rail is now navigation, not just a readout: one checkpoint per shot,
+     click to glide there. Linear in t, so it stalls visibly at each magnet. */
+  .rail{position:fixed;right:calc(var(--pad) * .55);top:50%;transform:translateY(-50%);
+        z-index:6;width:2px;height:min(340px,44vh);background:rgba(240,207,80,.16);border-radius:2px}
+  /* a hairline continuation past t = 1, so the booking node has track under it */
+  .rail::after{content:"";position:absolute;left:0;top:100%;width:100%;height:26px;
+               background:linear-gradient(to bottom,rgba(240,207,80,.16),rgba(240,207,80,.04))}
+  .rail i{position:absolute;left:0;top:0;width:100%;height:0;background:var(--gold);
+          border-radius:2px;display:block}
+  .cp{position:absolute;left:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;padding:0;
+      border:0;border-radius:50%;background:rgba(240,207,80,.32);cursor:pointer;
+      transition:background .2s ease,scale .2s ease}
+  .cp::before{content:"";position:absolute;left:50%;top:50%;
+              width:46px;height:30px;translate:-50% -50%}   /* 44px+ hit target */
+  .cp:hover{background:var(--gold);scale:1.4}
+  .cp.on{background:var(--gold);scale:1.25}
+  .cp b{position:absolute;right:22px;top:50%;translate:0 -50%;font-weight:600;
+        white-space:nowrap;font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+        color:var(--paper);opacity:0;pointer-events:none;transition:opacity .2s ease}
+  .cp:hover b{opacity:1}
+  .cp--end{width:11px;height:11px;margin:-5.5px 0 0 -5.5px;
+           background:transparent;box-shadow:inset 0 0 0 1.5px rgba(240,207,80,.5)}
+  .cp--end:hover,.cp--end.on{background:var(--gold);box-shadow:inset 0 0 0 1.5px var(--gold)}
+  .hint{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);z-index:6;
+        font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);
+        white-space:nowrap;text-align:center;transition:opacity .4s ease}
+  .hint b{display:block;width:1px;height:22px;margin:10px auto 0;
+          background:linear-gradient(to bottom,var(--gold),transparent);animation:drop 1.9s infinite}
+  @keyframes drop{0%{transform:scaleY(.2);transform-origin:top}
+                  55%{transform:scaleY(1);transform-origin:top}
+                  56%{transform:scaleY(1);transform-origin:bottom}
+                  100%{transform:scaleY(0);transform-origin:bottom}}
+
+  /* ---- debug scrubber ---- */
+  .dbg{position:fixed;left:12px;bottom:104px;z-index:9;display:none;gap:10px;align-items:center;
+       background:rgba(8,9,10,.9);border:1px solid rgba(240,207,80,.3);border-radius:8px;
+       padding:8px 12px;font:12px ui-monospace,Menlo,monospace;color:var(--gold)}
+  .dbg.on{display:flex}
+  .dbg input{width:220px}
+
+  @media (max-width:900px){
+    .picker{grid-template-columns:1fr}
+  }
+  @media (max-width:820px){
+    .stage > .card{max-width:none}
+    .key{left:16px;bottom:16px;gap:5px}
+    .key > div{font-size:9.5px;letter-spacing:.09em}
+    .key span{display:none}
+    .stage{place-items:center start}
+    .stage > .card[data-align=right],.stage > .card[data-align=center]{
+      justify-self:start;text-align:left;max-width:none}
+    .card[data-align=right] .tags,.card[data-align=center] .tags,
+    .card[data-align=right] .spec{justify-content:flex-start}
+    .rail{right:10px;height:52vh}
+    .cp b{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){ .hint b{animation:none} }
+</style>
+</head>
+<body>
+
+<div class="veil veil--scrim"></div>
+<div class="veil veil--vig"></div>
+<div class="veil veil--floor"></div>
+
+<header class="bar">
+  <a class="mark" href="#top">DGTL<i>.rent</i></a>
+  <a class="cta" href="#book">Check availability</a>
+</header>
+
+<div class="rail" id="rail"><i id="rail-fill"></i></div>
+<div class="hint" id="hint">scroll to fly in<b></b></div>
+
+<div class="key" id="key">
+  <div><i class="key__g"></i><b>Exact</b><span>140 × 100 ft floor plate</span></div>
+  <div><i class="key__s"></i><b>Indicative</b><span>envelope · lobby · shaft · setups</span></div>
+</div>
+
+<main class="track" id="top">
+
+  <section class="beat" data-align="left" data-from="0.00" data-label="Street" data-to="0.16">
+    <div class="card">
+      <span class="eyebrow">Toronto · 14,000 sq ft production floor</span>
+      <h1>See it before<br>you <em>book</em> it.</h1>
+      <p class="body">Every other listing shows you <b>one flattering photograph</b>.
+         Scroll, and walk the whole building — street to front door to floor.</p>
+      <div class="tags"><span class="tag">14,000 sq ft</span><span class="tag">Elevator access</span></div>
+    </div>
+  </section>
+
+  <section class="beat" data-align="right" data-from="0.16" data-label="Entrance" data-to="0.25">
+    <div class="card">
+      <span class="eyebrow">The entrance</span>
+      <h2>Front door,<br><em>street</em> level.</h2>
+      <p class="body">No loading yard to negotiate, no buzzer maze.
+         <b>Off the street and into the building</b> in one move.</p>
+    </div>
+  </section>
+
+  <section class="beat" data-align="left" data-from="0.25" data-label="Front door" data-to="0.35">
+    <div class="card">
+      <span class="eyebrow">Ground floor</span>
+      <h2>Straight to<br>the <em>freight</em> car.</h2>
+      <p class="body">Level all the way in — <b>no steps between the door and the lift</b>.
+         Carts, flight cases and dollies roll it without a ramp.</p>
+      <div class="tags"><span class="tag">Level access</span><span class="tag">Cart-friendly</span></div>
+    </div>
+  </section>
+
+  <section class="beat" data-align="left" data-from="0.35" data-label="Elevator" data-to="0.52">
+    <div class="card">
+      <span class="eyebrow">Going up</span>
+      <h2>The actual<br><em>elevator</em> pitch.</h2>
+      <p class="body">Three floors, forty seconds. <b>Freight car, not a passenger box</b> —
+         it takes the gear, the crew and the coffee in one trip.</p>
+    </div>
+  </section>
+
+  <section class="beat" data-align="right" data-from="0.52" data-label="Doors open" data-to="0.64">
+    <div class="card">
+      <span class="eyebrow">Doors open</span>
+      <h2>And then it<br>just <em>opens</em> up.</h2>
+      <p class="body">You step out of the car and the floor runs <b>140 feet</b> in front of you.
+         No corridor, no reception, no waiting room.</p>
+    </div>
+  </section>
+
+  <section class="beat" data-align="left" data-from="0.64" data-label="The floor" data-to="0.73">
+    <div class="card">
+      <span class="eyebrow">The floor</span>
+      <h2>Fourteen thousand<br>square feet. <em>Clear</em>.</h2>
+      <p class="body">Column-light, <b>21 ft to the deck</b>, blackout capable.
+         One span, no partitions — you decide what goes in it.</p>
+      <div class="spec">
+        <div><b>14,000</b><span>Sq ft</span></div>
+        <div><b>140 × 100</b><span>Feet</span></div>
+        <div><b>21 ft</b><span>Clear height</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="beat" data-align="right" data-from="0.73" data-label="Setup 01" data-to="0.82">
+    <div class="card">
+      <span class="eyebrow">Setup 01 · Film &amp; photo</span>
+      <h2>Two stages<br>and a <em>cyc</em>.</h2>
+      <p class="body">Hard cyc at the far wall, lighting grid overhead, dolly track down
+         the centre — and <b>still room to build a second set</b> behind camera.</p>
+      <div class="tags"><span class="tag">Cyc wall</span><span class="tag">Grid</span><span class="tag">Dolly track</span></div>
+      <p class="note">Placeholder geometry. The three configurations are drawn to scale
+         inside the real 140 × 100 ft plate, but nothing here has been surveyed —
+         everything in steel is indicative.</p>
+    </div>
+  </section>
+
+  <section class="beat" data-align="left" data-from="0.82" data-label="Setup 02" data-to="0.91">
+    <div class="card">
+      <span class="eyebrow">Setup 02 · Launch &amp; event</span>
+      <h2>Stage, bar,<br><em>five hundred</em> people.</h2>
+      <p class="body">Truss over a <b>12 m</b> stage, bar down the long wall, floor seating for
+         rounds. <b>Load-in and set dressing on the same floor</b> as the show.</p>
+      <div class="tags"><span class="tag">Stage + truss</span><span class="tag">Bar</span><span class="tag">500 standing</span></div>
+    </div>
+  </section>
+
+  <section class="beat" data-align="right" data-from="0.91" data-label="Setup 03" data-to="1.00">
+    <div class="card">
+      <span class="eyebrow">Setup 03 · Brand activation</span>
+      <h2>Booths, brand<br>walls, a <em>whole show</em>.</h2>
+      <p class="body">Twelve <b>4 × 3 m</b> stands on a clean grid with a feature ring at centre.
+         <b>Same floor, third business.</b></p>
+      <div class="tags"><span class="tag">12 stands</span><span class="tag">Feature ring</span></div>
+    </div>
+  </section>
+
+  <div class="tail"></div>
+
+</main>
+
+<section class="inside" id="book">
+  <div class="card">
+    <span class="eyebrow">DGTL.rent</span>
+    <h2>Book the <em>floor</em>.</h2>
+    <p class="body">You have just walked the building. <b>Pick your dates</b> — and if you want
+       the space configured like one of the setups above, say which one.</p>
+    <div class="picker">
+      <div class="pk-cal">
+        <div class="pk-head">
+          <button class="pk-nav" type="button" id="pk-prev" aria-label="Previous month">‹</button>
+          <b id="pk-month">—</b>
+          <button class="pk-nav" type="button" id="pk-next" aria-label="Next month">›</button>
+        </div>
+        <div class="pk-dow"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+        <div class="pk-grid" id="pk-grid"></div>
+        <p class="pk-note">Hatched days are held. Demo availability — not yet wired to the live calendar.</p>
+      </div>
+      <div class="pk-side">
+        <span class="pk-lab">Hours on site</span>
+        <div class="pk-hours">
+          <select id="pk-from" aria-label="Start time"></select><span>to</span>
+          <select id="pk-to" aria-label="End time"></select>
+        </div>
+        <span class="pk-lab">Configuration</span>
+        <div class="pk-opts" id="pk-opts"></div>
+        <div class="pk-sum" id="pk-sum">Pick a date to start.</div>
+        <button class="pk-go" type="button" id="pk-go" disabled>Request these dates</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="inside" id="join">
+  <div class="card">
+    <span class="eyebrow">The list</span>
+    <h2>Get in <em>early</em>.</h2>
+    <p class="body">DGTL.rent is being built now. Leave your details and we will come to you
+       first — with <b>dates, rates and the spaces</b> as they come online.</p>
+
+    <!-- action/method are real so the form still submits without JavaScript;
+         the submit handler below intercepts and upgrades it to fetch. -->
+    <form class="join" id="join-form" method="post" action="/api/lead" novalidate>
+      <input type="hidden" name="kind" value="list" id="j-kind">
+      <!-- Set when the visitor arrives here via 'Request these dates', so the
+           picker's selection rides along instead of needing a second form. -->
+      <input type="hidden" name="detail" value="" id="j-detail">
+      <p class="join-carry" id="join-carry" hidden></p>
+      <div class="join-row">
+        <div class="join-f" data-for="name">
+          <label for="j-name">Name</label>
+          <input id="j-name" name="name" type="text" autocomplete="name"
+                 placeholder="Your name" maxlength="120" required>
+          <span class="err" data-err="name"></span>
+        </div>
+        <div class="join-f" data-for="email">
+          <label for="j-email">Email</label>
+          <input id="j-email" name="email" type="email" autocomplete="email"
+                 placeholder="you@company.com" maxlength="254" required>
+          <span class="err" data-err="email"></span>
+        </div>
+        <div class="join-f" data-for="phone">
+          <label for="j-phone">Phone</label>
+          <input id="j-phone" name="phone" type="tel" autocomplete="tel"
+                 placeholder="+1 416 555 0134" maxlength="40" required>
+          <span class="err" data-err="phone"></span>
+        </div>
+      </div>
+
+      <div class="join-hp" aria-hidden="true">
+        <label for="j-cw">Company website</label>
+        <input id="j-cw" name="company_website" type="text" tabindex="-1" autocomplete="off">
+      </div>
+
+      <div class="join-foot">
+        <button class="join-go" type="submit" id="join-go">Join the list</button>
+        <p class="join-msg" id="join-msg" role="status" aria-live="polite"></p>
+      </div>
+      <p class="join-fine">One list, no newsletter churn — announcements about this building and
+         the spaces that follow it. Unsubscribe any time.</p>
+    </form>
+  </div>
+</section>
+
+<script type="importmap">
+{ "imports": { "three": "/three/build/three.module.js",
+               "three/addons/": "/three/examples/jsm/" } }
+</script>
+<script type="module">
+import * as THREE from "three";
+/* Real line weight. LineBasicMaterial.linewidth is ignored on every desktop GL
+   driver, so a wireframe drawn with it can only vary by opacity — which is why
+   everything read as one flat gold. LineSegments2 gives screen-space pixel
+   widths, so weight can carry hierarchy the way it does in a drawing set.
+   Ships with three; no new dependency, no build step. */
+import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
+import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
+import { LineMaterial } from "three/addons/lines/LineMaterial.js";
+
+const DEBUG = new URLSearchParams(location.search).has("debug");
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------------------------------------------------------------------------
+ * The building — AUTHORED, not surveyed.
+ *
+ * The photogrammetry capture is gone from this page (it survives in the
+ * inspector at /index.html). This is a generic industrial massing sized to be
+ * plausible for the Strashin building; it is NOT a model of its real facade.
+ * The one number that is real and load-bearing is the floor plate:
+ *
+ *     140 ft x 100 ft = 14,000 sq ft exactly  ->  42.7 m x 30.5 m
+ *
+ * Everything is metric internally. The front elevation faces -X and the camera
+ * travels +X through the building, so "forward" is +X the whole way through.
+ * ------------------------------------------------------------------------- */
+const BLD  = { x0: -23, x1: 23, z0: -16.5, z1: 16.5, roof: 15.5, parapet: 1.2 };
+const SLAB = [0, 4.5, 9.0, 15.5];                 // floor levels
+const WARE = { x0: -21.35, x1: 21.35, z0: -15.25, z1: 15.25, y: 9.0, h: 6.5 };
+const ELEV = { x0: -15.6, x1: -12.4, z0: -1.8, z1: 1.8, y0: 0, y1: 15.5 };
+const LOB  = { x0: -23, x1: -15.6, z0: -8, z1: 8, h: 4.5 };
+const DOOR = { x: -23, hw: 1.9, h: 3.0 };
+const RUP  = { z0: 3.4, z1: 7.4, h: 4.15 };        // roll-up loading door, shut
+
+const F = WARE.y;                                  // warehouse floor datum
+const EYE = 1.7;
+
+/* ---- materials -----------------------------------------------------------
+   Dark filled panels + glowing edges. The panels are what make interiors read:
+   without them every wall is transparent and you cannot tell inside from out. */
+const PAL = { gold: 0xF0CF50, steel: 0x7C93A3 };
+const FATS = [];                                   // need resolution on resize
+
+const mk = {
+  panel: (o = 0.9) => new THREE.MeshBasicMaterial({
+    color: 0x0B0D11, side: THREE.DoubleSide, transparent: true, opacity: o,
+    polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }),
+  /* The wall and slab panels must be OPAQUE, not 0.92 transparent. A
+     transparent panel lands in three's transparent pass, which is sorted by
+     centroid distance — so a big far object like the floor-plate boundary sorts
+     ahead of a small near wall and draws straight through it. At 0.92 over a
+     near-black background the difference is invisible; the correct occlusion is
+     the entire reason the panels exist. Sixth trap for the README. */
+  solid: () => new THREE.MeshBasicMaterial({
+    color: 0x0B0D11, side: THREE.DoubleSide,
+    polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }),
+  edge: (o, c = PAL.steel) => new THREE.LineBasicMaterial({
+    color: c, transparent: true, opacity: o, fog: true }),
+  fat: (o, c, w) => {
+    const m = new LineMaterial({ color: c, linewidth: w, transparent: true,
+      opacity: o, worldUnits: false, dashed: false, fog: true });
+    m.resolution.set(innerWidth, innerHeight);
+    FATS.push(m); return m;
+  },
+};
+
+/* Four weights, two hues, and the split is semantic — which is what stops the
+   drawing from looking surveyed while still looking drafted:
+     FAT GOLD     the two load-bearing factual claims — the 140 × 100 plate and
+                  the level route from door to lift. Nothing else earns it.
+     THIN GOLD    attention only: entrance, freight doors, each setup's hero.
+     FAT STEEL    profile lines — envelope, columns, reception, door frames.
+     MID / FINE   the invented fabric: walls, slabs, bays, joists, grids.
+   Gold spend drops by roughly two thirds, so gold means something again. */
+const M = {
+  shellPanel: mk.solid(),
+  shellEdge:  mk.edge(0.55),
+  shellFine:  mk.edge(0.22),
+  glass:      mk.panel(0.55),
+  profileOut: mk.fat(0.95, PAL.steel, 2.1),
+  innerPanel: mk.solid(),
+  innerEdge:  mk.edge(0.62),
+  innerFine:  mk.edge(0.22),
+  profileIn:  mk.fat(0.20, PAL.steel, 2.0),
+  /* The cab is its own lighting condition — a small enclosed box you are
+     standing in, not a room seen across 40 m. Interior weights tuned for a
+     42 m span leave it almost invisible at 2 m, so it gets a dedicated set.
+     Not gated on insideness: the car is only ever visible from inside the
+     building anyway, behind opaque walls. */
+  cabEdge:    mk.edge(1.0, PAL.steel),
+  cabFine:    mk.edge(0.62, PAL.steel),
+  cabProfile: mk.fat(0.95, PAL.steel, 2.2),
+  accent:     mk.edge(1.0, PAL.gold),
+  real:       mk.fat(0.16, PAL.gold, 2.7),
+  ground:     mk.edge(0.12),
+};
+
+/* ---- geometry helpers --------------------------------------------------- */
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const quad = (P, a, b, c, d) => {
+  P.push(a.x,a.y,a.z, b.x,b.y,b.z, c.x,c.y,c.z);
+  P.push(a.x,a.y,a.z, c.x,c.y,c.z, d.x,d.y,d.z);
+};
+const line = (E, a, b) => E.push(a.x,a.y,a.z, b.x,b.y,b.z);
+
+// axis-aligned rectangle on a plane; ax is the constant axis
+const face = (P, ax, k, u0, u1, v0, v1) => {
+  const p = (u, v) => ax === "x" ? V(k, v, u) : ax === "y" ? V(u, k, v) : V(u, v, k);
+  quad(P, p(u0, v0), p(u1, v0), p(u1, v1), p(u0, v1));
+};
+const faceEdges = (E, ax, k, u0, u1, v0, v1) => {
+  const p = (u, v) => ax === "x" ? V(k, v, u) : ax === "y" ? V(u, k, v) : V(u, v, k);
+  const c = [p(u0,v0), p(u1,v0), p(u1,v1), p(u0,v1)];
+  for (let i = 0; i < 4; i++) line(E, c[i], c[(i+1)%4]);
+};
+const boxEdges = (E, x0,x1,y0,y1,z0,z1) => {
+  const c = [[x0,z0],[x1,z0],[x1,z1],[x0,z1]];
+  for (let i = 0; i < 4; i++) {
+    const [ax,az] = c[i], [bx,bz] = c[(i+1)%4];
+    line(E, V(ax,y0,az), V(bx,y0,bz));
+    line(E, V(ax,y1,az), V(bx,y1,bz));
+    line(E, V(ax,y0,az), V(ax,y1,az));
+  }
+};
+const boxPanels = (P, x0,x1,y0,y1,z0,z1) => {
+  face(P,"z",z0, x0,x1, y0,y1); face(P,"z",z1, x0,x1, y0,y1);
+  face(P,"x",x0, z0,z1, y0,y1); face(P,"x",x1, z0,z1, y0,y1);
+  face(P,"y",y0, x0,x1, z0,z1); face(P,"y",y1, x0,x1, z0,z1);
+};
+
+const meshOf = (P, m) => {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
+  return new THREE.Mesh(g, m);
+};
+const linesOf = (E, m) => {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(E, 3));
+  return new THREE.LineSegments(g, m);
+};
+const fatOf = (E, m) => {
+  const g = new LineSegmentsGeometry(); g.setPositions(E);
+  return new LineSegments2(g, m);
+};
+
+/* ---- scene -------------------------------------------------------------- */
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: DEBUG });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x08090a);
+/* Two fog ranges, cross-faded by insideness. Exterior wants 90–300 to sit the
+   massing in air; inside a 42 m room that range is effectively off, which is
+   the real reason the floor shots had no depth — the far wall was as bright as
+   the near column. 7–86 inside sinks the far end into black for free. */
+const FOG = { out: [90, 300], in: [7, 86] };
+scene.fog = new THREE.Fog(0x08090a, FOG.out[0], FOG.out[1]);
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.2, 900);
+
+/* ---- exterior shell ----------------------------------------------------- */
+(function exterior() {
+  const P = [], E = [], G = [], W = [], WE = [], PR = [];
+  const { x0,x1,z0,z1,roof,parapet } = BLD;
+
+  // side + rear walls, solid
+  face(P,"z",z0, x0,x1, 0,roof);  face(P,"z",z1, x0,x1, 0,roof);
+  face(P,"x",x1, z0,z1, 0,roof);
+  face(P,"y",roof, x0,x1, z0,z1);
+
+  // front wall with the door punched out (4 quads around the opening)
+  face(P,"x",x0, z0,-DOOR.hw, 0,roof);
+  face(P,"x",x0, DOOR.hw,z1,  0,roof);
+  face(P,"x",x0, -DOOR.hw,DOOR.hw, DOOR.h,roof);
+
+  // profile lines heavy, floor lines mid — the massing gets a silhouette
+  boxEdges(PR, x0,x1, 0,roof, z0,z1);
+  boxEdges(PR, x0,x1, roof,roof+parapet, z0,z1);
+  for (const y of SLAB) if (y > 0) faceEdges(E,"y",y, x0,x1, z0,z1);
+
+  /* Roll-up loading door, shut, beside the pedestrian entrance. Shut on
+     purpose: an opening would need the front wall re-punched, and a closed
+     slatted door already does the whole job of saying "goods come in here". */
+  faceEdges(PR,"x",x0-0.10, RUP.z0-0.22,RUP.z1+0.22, 0,RUP.h+0.26);
+  faceEdges(PR,"x",x0-0.17, RUP.z0-0.30,RUP.z1+0.30, RUP.h+0.26,RUP.h+0.80);  // drum
+  for (let y = 0.30; y < RUP.h; y += 0.30) line(E, V(x0-0.08,y,RUP.z0), V(x0-0.08,y,RUP.z1));
+  for (const z of [RUP.z0,RUP.z1]) line(E, V(x0-0.08,0,z), V(x0-0.08,RUP.h,z));
+  face(P,"x",x0-0.07, RUP.z0,RUP.z1, 0,RUP.h);
+
+  // window bays — the thing that makes it read as a building and not a crate
+  const bay = 4.6;
+  for (let i = 0; i < SLAB.length - 1; i++) {
+    const yA = SLAB[i] + 1.1, yB = SLAB[i + 1] - 0.9;
+    if (yB - yA < 1) continue;
+    for (let x = x0 + 3; x < x1 - 2; x += bay) {
+      const w = Math.min(2.9, x1 - 2 - x);
+      face(W,"z",z0 - 0.05, x,x+w, yA,yB); faceEdges(WE,"z",z0 - 0.06, x,x+w, yA,yB);
+      face(W,"z",z1 + 0.05, x,x+w, yA,yB); faceEdges(WE,"z",z1 + 0.06, x,x+w, yA,yB);
+    }
+    for (let z = z0 + 3; z < z1 - 2; z += bay) {
+      const w = Math.min(2.9, z1 - 2 - z);
+      // front elevation skips the bays the doorway and the roll-up occupy
+      const clearDoor = !(yA < DOOR.h && z < DOOR.hw && z + w > -DOOR.hw);
+      const clearRup  = !(yA < RUP.h + 0.9 && z < RUP.z1 && z + w > RUP.z0);
+      if (clearDoor && clearRup) {
+        face(W,"x",x0 - 0.05, z,z+w, yA,yB); faceEdges(WE,"x",x0 - 0.06, z,z+w, yA,yB);
+      }
+      face(W,"x",x1 + 0.05, z,z+w, yA,yB); faceEdges(WE,"x",x1 + 0.06, z,z+w, yA,yB);
+    }
+  }
+
+  // doorway reveal + canopy — accent, so the entrance is the brightest thing
+  // on the facade and the eye goes there on approach
+  const D2 = [];
+  faceEdges(D2,"x",x0, -DOOR.hw,DOOR.hw, 0,DOOR.h);
+  faceEdges(D2,"x",x0+0.12, -DOOR.hw+0.18,DOOR.hw-0.18, 0.1,DOOR.h-0.15);
+  const cw = DOOR.hw + 1.5, cd = 2.4, cy = DOOR.h + 0.6;
+  faceEdges(D2,"y",cy, x0-cd,x0, -cw,cw);
+  line(D2, V(x0-cd,cy,-cw), V(x0,DOOR.h+0.1,-cw));
+  line(D2, V(x0-cd,cy, cw), V(x0,DOOR.h+0.1, cw));
+  for (let z = -cw; z <= cw; z += 1.0) line(D2, V(x0-cd,cy,z), V(x0,cy,z));
+  scene.add(linesOf(D2, M.accent));
+
+  // grade
+  const P0 = 90;
+  for (let x = x0-P0; x <= x1+P0; x += 9) line(G, V(x,0,z0-P0), V(x,0,z1+P0));
+  for (let z = z0-P0; z <= z1+P0; z += 9) line(G, V(x0-P0,0,z), V(x1+P0,0,z));
+
+  scene.add(meshOf(P, M.shellPanel), linesOf(E, M.shellEdge),
+            meshOf(W, M.glass),      linesOf(WE, M.shellFine),
+            linesOf(G, M.ground),    fatOf(PR, M.profileOut));
+})();
+
+/* ---- lobby, shaft, warehouse shell -------------------------------------- */
+(function interior() {
+  /* P panels · E mid steel · FN fine steel · PR heavy steel profile
+     A thin gold (attention) · H heavy gold (the two measured claims) */
+  const P = [], E = [], A = [], FN = [], PR = [], H = [];
+
+  /* A floor slab with the lift shaft punched out of it. Without the hole the
+     camera rises straight into an opaque panel and the ascent goes black. */
+  const slabWithShaft = (y, x0,x1,z0,z1) => {
+    face(P,"y",y, x0,ELEV.x0, z0,z1);          // in front of the shaft
+    face(P,"y",y, ELEV.x1,x1, z0,z1);          // beyond it
+    face(P,"y",y, ELEV.x0,ELEV.x1, z0,ELEV.z0);
+    face(P,"y",y, ELEV.x0,ELEV.x1, ELEV.z1,z1);
+    faceEdges(E,"y",y, x0,x1, z0,z1);
+  };
+
+  face(P,"y",0.02, LOB.x0,LOB.x1, LOB.z0,LOB.z1);        // lobby floor
+  face(P,"z",LOB.z0, LOB.x0,LOB.x1, 0,LOB.h);            // and its side walls +
+  face(P,"z",LOB.z1, LOB.x0,LOB.x1, 0,LOB.h);            // ceiling: the box had
+  face(P,"y",LOB.h,  LOB.x0,LOB.x1, LOB.z0,LOB.z1);      // edges but no panels,
+  boxEdges(E, LOB.x0,LOB.x1, 0,LOB.h, LOB.z0,LOB.z1);    // so it read as a void
+
+  /* -----------------------------------------------------------------------
+   * THE LOBBY — was a dark empty box carrying the strongest copy in the deck.
+   *
+   * The fix is compositional, not decorative. The camera walks 6 m up the
+   * middle at eye height on a 50° lens, so the side walls are never in shot
+   * and anything placed against them is wasted. Everything that has to be
+   * seen therefore lives in ONE composed elevation on the far wall — freight
+   * doors centre, dock door and reception either side — with the floor
+   * markings converging on it. You walk toward a designed wall, not stand in
+   * a box. Verified by projecting each object to NDC across t 0.27–0.33.
+   * --------------------------------------------------------------------- */
+  const END = LOB.x1, SILL = 0.06, RT = 2.2, LEAF = 1.55;
+
+  // the far elevation, freight opening punched out of it
+  face(P,"x",END, LOB.z0,-LEAF, 0,LOB.h);
+  face(P,"x",END, LEAF,LOB.z1,  0,LOB.h);
+  face(P,"x",END, -LEAF,LEAF, 2.72,LOB.h);
+  faceEdges(PR,"x",END, LOB.z0,LOB.z1, 0,LOB.h);
+  line(E, V(END,2.92,LOB.z0), V(END,2.92,LOB.z1));         // reveal datum across it
+  line(E, V(END,0.92,LOB.z0), V(END,0.92,LOB.z1));         // plinth line under it
+
+  // dock door in the far elevation — shut, slatted. Shut on purpose: an
+  // opening would need a whole yard behind it that nobody has measured.
+  const DK = { z0: 2.7, z1: 6.4, h: 3.5 };
+  faceEdges(PR,"x",END-0.10, DK.z0-0.20,DK.z1+0.20, 0,DK.h+0.24);
+  faceEdges(E, "x",END-0.16, DK.z0-0.30,DK.z1+0.30, DK.h+0.24,DK.h+0.72);   // drum
+  face(P,"x",END-0.07, DK.z0,DK.z1, 0,DK.h);
+  for (let y = 0.30; y < DK.h; y += 0.30) line(E, V(END-0.08,y,DK.z0), V(END-0.08,y,DK.z1));
+  for (const z of [DK.z0,DK.z1]) line(E, V(END-0.08,0,z), V(END-0.08,DK.h,z));
+
+  // reception: counter standing off a fluted feature panel, soffit over
+  const RC = { x0: END-1.45, x1: END-0.18, z0: -6.1, z1: -2.9 };
+  boxPanels(P, RC.x0,RC.x1, 0,1.08, RC.z0,RC.z1);
+  boxEdges(E, RC.x0,RC.x1, 0,1.08, RC.z0,RC.z1);
+  line(PR, V(RC.x0,1.08,RC.z0), V(RC.x0,1.08,RC.z1));      // counter nosing
+  line(PR, V(RC.x0,1.08,RC.z0), V(RC.x1,1.08,RC.z0));
+  line(PR, V(RC.x0,1.08,RC.z1), V(RC.x1,1.08,RC.z1));
+  faceEdges(E,"x",END-0.04, RC.z0-0.55,RC.z1+0.55, 0,3.2);
+  for (let z = RC.z0-0.35; z < RC.z1+0.55; z += 0.55)
+    line(FN, V(END-0.04,0,z), V(END-0.04,3.2,z));
+  faceEdges(E,"y",3.2, END-1.85,END, RC.z0-0.55,RC.z1+0.55);
+
+  /* The level datum: two heavy gold rails, sill to sill, unbroken anywhere
+     along their length. The copy claims no steps between the door and the
+     lift — this is that claim drawn instead of asserted. */
+  line(H, V(DOOR.x+0.05,SILL,-RT), V(END,SILL,-RT));
+  line(H, V(DOOR.x+0.05,SILL, RT), V(END,SILL, RT));
+  for (let x = DOOR.x + 0.9; x < END; x += 1.15) {
+    line(A, V(x,SILL,-RT), V(x,SILL,-RT+0.38));
+    line(A, V(x,SILL, RT-0.38), V(x,SILL, RT));
+  }
+  for (let x = DOOR.x + 0.4; x < END - 0.4; x += 0.55)     // hatched margin, one side
+    line(FN, V(x,0.04,-3.6), V(x+0.42,0.04,-RT-0.18));
+  line(A, V(-18.4,SILL,RT), V(-16.5,SILL,DK.z0+0.5));      // spur to the dock door
+  line(A, V(-17.5,SILL,RT), V(-15.9,SILL,DK.z1-0.7));
+
+  // threshold: the door reveal from inside, and the sill as one flat line
+  faceEdges(A,"x",DOOR.x+0.05, -DOOR.hw,DOOR.hw, 0,DOOR.h);
+  line(H, V(DOOR.x+0.05,SILL,-DOOR.hw), V(DOOR.x+0.05,SILL,DOOR.hw));
+
+  /* Drafted dimension line, sill to sill, run just outboard of the route so it
+     stays in shot. A dimension line is the most honest object available here:
+     it says measured drawing out loud, and it cannot be mistaken for a
+     photograph of a room that does not exist. */
+  const dz = -3.0;
+  line(H, V(DOOR.x+0.05,0.05,dz), V(END,0.05,dz));
+  for (const x of [DOOR.x+0.05, END]) {
+    line(H, V(x,0.05,dz-0.52), V(x,0.05,dz+0.52));
+    line(A, V(x-0.3,0.05,dz-0.3), V(x+0.3,0.05,dz+0.3));
+  }
+
+  // ceiling joists, so 4.5 m of lobby has a top edge to read against
+  for (let x = LOB.x0+1.2; x < LOB.x1; x += 1.5)
+    line(FN, V(x,LOB.h-0.12,LOB.z0), V(x,LOB.h-0.12,LOB.z1));
+
+  // bollards flanking the route, pallet stack, flat cart parked on the line
+  for (const z of [-RT-0.75, RT+0.75]) for (const x of [-20.4, -17.6]) {
+    line(E, V(x,0,z), V(x,0.92,z));
+    faceEdges(FN,"y",0.92, x-0.09,x+0.09, z-0.09,z+0.09);
+  }
+  boxPanels(P, -17.9,-16.7, 0,1.32, -5.5,-4.2);
+  boxEdges(E, -17.9,-16.7, 0,1.32, -5.5,-4.2);
+  for (let y = 0.44; y < 1.32; y += 0.44) faceEdges(FN,"y",y, -17.9,-16.7, -5.5,-4.2);
+  boxEdges(E, -18.2,-17.0, 0.14,0.32, -0.66,0.66);
+  for (const z of [-0.66,0.66]) line(E, V(-17.0,0.32,z), V(-17.0,1.02,z));
+  line(E, V(-17.0,1.02,-0.66), V(-17.0,1.02,0.66));
+
+  /* A drawn human, 1.75 m. The oldest scale device in architectural drawing
+     and the most honest one available — nobody mistakes it for survey data,
+     and it answers "how big is this" faster than any number on screen. */
+  const figure = (x, z, y0 = 0) => {
+    const s = 1.75;
+    line(E, V(x,y0+s*0.52,z), V(x,y0,z-0.19));
+    line(E, V(x,y0+s*0.52,z), V(x,y0,z+0.19));
+    line(E, V(x,y0+s*0.52,z), V(x,y0+s*0.83,z));
+    line(E, V(x,y0+s*0.79,z-0.21), V(x,y0+s*0.79,z+0.21));
+    let prev = null;
+    for (let k = 0; k <= 12; k++) {
+      const a = (k/12)*Math.PI*2;
+      const p = V(x, y0+s*0.925+0.112*Math.sin(a), z+0.112*Math.cos(a));
+      if (prev) line(E, prev, p); prev = p;
+    }
+  };
+  figure(-17.3, -1.85); figure(-16.5, 3.3);
+
+  // intermediate slab — this is what sweeps past during the ascent and sells it
+  slabWithShaft(SLAB[1], BLD.x0+1, BLD.x1-1, BLD.z0+1, BLD.z1-1);
+
+  /* Shaft: three solid walls, open toward +X so the car reads as a glass lift
+     looking back into the building as it climbs. */
+  /* The shaft's back wall needs the doorway punched out of it for the same
+     reason the slabs do: the camera crosses x = ELEV.x0 on its way from the
+     lobby into the car, and an opaque panel there blacks the shot out for a
+     beat. Fifth trap for the README. */
+  face(P,"x",ELEV.x0, ELEV.z0,-LEAF, ELEV.y0,ELEV.y1);
+  face(P,"x",ELEV.x0, LEAF,ELEV.z1,  ELEV.y0,ELEV.y1);
+  // openings only AT the two stops — a full-height slot would mean the car's
+  // door vision slot looks out into an unmodelled void for the whole climb,
+  // instead of onto wall and rungs sweeping past, which is the motion cue
+  face(P,"x",ELEV.x0, -LEAF,LEAF, 2.72,F);
+  face(P,"x",ELEV.x0, -LEAF,LEAF, F+2.72,ELEV.y1);
+  face(P,"z",ELEV.z0, ELEV.x0,ELEV.x1, ELEV.y0,ELEV.y1);
+  face(P,"z",ELEV.z1, ELEV.x0,ELEV.x1, ELEV.y0,ELEV.y1);
+  /* Ascent hierarchy: steel rungs converging, GOLD rings at each floor level.
+     Previously every rung was gold too, which flattened the climb into noise.
+     Now the eye tracks the gold rings going past and the lit opening above. */
+  boxEdges(PR, ELEV.x0,ELEV.x1, ELEV.y0,ELEV.y1, ELEV.z0,ELEV.z1);
+  for (let y = 0; y < ELEV.y1; y += 0.8) {
+    line(E, V(ELEV.x0,y,ELEV.z0), V(ELEV.x0,y,ELEV.z1));
+    line(E, V(ELEV.x1,y,ELEV.z0), V(ELEV.x1,y,ELEV.z1));
+    line(E, V(ELEV.x0,y,ELEV.z0), V(ELEV.x1,y,ELEV.z0));
+    line(E, V(ELEV.x0,y,ELEV.z1), V(ELEV.x1,y,ELEV.z1));
+  }
+  for (const y of SLAB) faceEdges(A,"y",y, ELEV.x0,ELEV.x1, ELEV.z0,ELEV.z1);
+  for (const x of [ELEV.x0+0.14, ELEV.x1-0.14])
+    for (const z of [ELEV.z0+0.14, ELEV.z1-0.14])
+      line(A, V(x,ELEV.y0,z), V(x,ELEV.y1,z));               // guide rails
+
+  /* The LANDING at each stop — frame, sill and call panel only. The moving
+     leaves belong to the car (see the cab below), the way they do in a real
+     lift: what you see in the opening is whatever the car brought with it. */
+  const landing = (y) => {
+    const dh = 2.72;
+    faceEdges(A,"x",ELEV.x0-0.03, ELEV.z0,ELEV.z1, y+0.04, y+dh);
+    faceEdges(FN,"x",ELEV.x0-0.05, ELEV.z0+0.1,ELEV.z1-0.1, y+0.07, y+dh+0.03);
+    line(H, V(ELEV.x0-0.02,y+0.05,ELEV.z0), V(ELEV.x0-0.02,y+0.05,ELEV.z1));   // sill
+    faceEdges(E,"x",ELEV.x0-0.03, ELEV.z1+0.22,ELEV.z1+0.58, y+1.02,y+1.58);   // call panel
+    for (const z of [ELEV.z1+0.30, ELEV.z1+0.50])                              // call buttons
+      faceEdges(A,"x",ELEV.x0-0.05, z,z+0.08, y+1.22,y+1.30);
+  };
+  landing(0); landing(F);
+
+  // warehouse: floor (holed for the shaft), deck, perimeter
+  slabWithShaft(F, WARE.x0,WARE.x1, WARE.z0,WARE.z1);
+  face(P,"y",F+WARE.h, WARE.x0,WARE.x1, WARE.z0,WARE.z1);
+  boxEdges(E, WARE.x0,WARE.x1, F,F+WARE.h, WARE.z0,WARE.z1);
+
+  /* ---------------------------------------------------------------------
+   * THE ONE REAL NUMBER, DRAWN.
+   * 42.7 × 30.5 m is the only measured thing in this model, so it gets the
+   * only heavy gold on the floor: the plate boundary, and two drafted
+   * dimension lines. Everything else on this level is steel.
+   * ------------------------------------------------------------------- */
+  faceEdges(H,"y",F+0.05, WARE.x0,WARE.x1, WARE.z0,WARE.z1);
+  // Run where the camera actually is at t 0.64–0.73, not tidily at the
+  // perimeter where they sit below frame and behind the lens.
+  const dy = F + 0.07, zA = -9.5, xA = -2.0;
+  line(H, V(WARE.x0,dy,zA), V(WARE.x1,dy,zA));                    // 140 ft
+  for (const x of [WARE.x0, WARE.x1]) {
+    line(H, V(x,dy,zA-0.95), V(x,dy,zA+0.95));
+    line(A, V(x-0.44,dy,zA-0.44), V(x+0.44,dy,zA+0.44));
+  }
+  line(H, V(xA,dy,WARE.z0), V(xA,dy,WARE.z1));                    // 100 ft
+  for (const z of [WARE.z0, WARE.z1]) {
+    line(H, V(xA-0.95,dy,z), V(xA+0.95,dy,z));
+    line(A, V(xA-0.44,dy,z-0.44), V(xA+0.44,dy,z+0.44));
+  }
+
+  // roof deck: joists + a light grid so 21 ft reads as height
+  for (let x = WARE.x0 + 4; x < WARE.x1; x += 4)
+    line(FN, V(x,F+WARE.h-0.15,WARE.z0), V(x,F+WARE.h-0.15,WARE.z1));
+  for (let z = WARE.z0 + 6; z < WARE.z1; z += 6)
+    line(FN, V(WARE.x0,F+WARE.h-0.3,z), V(WARE.x1,F+WARE.h-0.3,z));
+
+  // the few columns — "column-light", so two rows. Invented, therefore steel,
+  // but heavy: they are the nearest thing in frame and carry the foreground.
+  for (const z of [-7.5, 7.5])
+    for (let x = -8; x <= 16; x += 12)
+      boxEdges(PR, x-0.3,x+0.3, F,F+WARE.h, z-0.3,z+0.3);
+
+  // floor grid, 5 m — fine, so it describes the plane without competing
+  for (let x = WARE.x0; x <= WARE.x1; x += 5) line(FN, V(x,F+0.02,WARE.z0), V(x,F+0.02,WARE.z1));
+  for (let z = WARE.z0; z <= WARE.z1; z += 5) line(FN, V(WARE.x0,F+0.02,z), V(WARE.x1,F+0.02,z));
+
+  figure(3.2, -10.4, F); figure(11.8, 7.6, F);          // scale on the big span
+
+  scene.add(meshOf(P, M.innerPanel), linesOf(E, M.innerEdge), linesOf(FN, M.innerFine),
+            linesOf(A, M.accent), fatOf(PR, M.profileIn), fatOf(H, M.real));
+})();
+
+/* ---------------------------------------------------------------------------
+ * THE CAR.
+ *
+ * You ride inside it now instead of looking up the shaft. That reverses one of
+ * the README's traps, so here is why it is safe: aiming forward from inside the
+ * car used to stare into an empty tenant floor, which is why the old build
+ * aimed up. The cab now has walls, a closed rear gate and a button panel, so
+ * forward has something in it — and the climb reads on the position readout and
+ * on the shaft sweeping past the gate's vision band rather than on convergence.
+ *
+ * The cab rides at the camera's eye height by construction (see apply), so the
+ * two can never drift apart.
+ * ------------------------------------------------------------------------- */
+const CAB = { x0: -15.45, x1: -12.55, z0: -1.62, z1: 1.62, h: 2.9 };
+const CAR = new THREE.Group();
+const DOOR_L = new THREE.Group(), DOOR_R = new THREE.Group();
+const GATE = new THREE.Group();
+
+/* The button panel is drawn on a canvas and mapped to a plane. Numerals are
+   unavoidable here — a floor button with no number on it is not a floor button —
+   and a canvas texture is the honest way to get type into the scene without a
+   font loader. Redrawn only when the reading actually changes. */
+const PANEL = (() => {
+  const cv = document.createElement("canvas");
+  cv.width = 256; cv.height = 640;
+  const ctx = cv.getContext("2d");
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  const GOLD = "#F0CF50", STEEL = "#7C93A3";
+  let key = "";
+  const tri = (cx, cy, dir, s) => {
+    ctx.beginPath();
+    ctx.moveTo(cx + dir * s, cy);
+    ctx.lineTo(cx - dir * s * 0.25, cy - s * 0.9);
+    ctx.lineTo(cx - dir * s * 0.25, cy + s * 0.9);
+    ctx.closePath(); ctx.fill();
+  };
+  const round = (cx, cy, r, label, lit) => {
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = lit ? "rgba(240,207,80,.18)" : "rgba(124,147,163,.05)"; ctx.fill();
+    ctx.lineWidth = lit ? 3.5 : 1.5; ctx.strokeStyle = lit ? GOLD : STEEL; ctx.stroke();
+    ctx.fillStyle = lit ? GOLD : STEEL;
+    ctx.font = "700 30px Manrope, system-ui, sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(label, cx, cy + 2);
+  };
+  const draw = (floor, sel, doorLit) => {
+    const k = floor + "|" + sel + "|" + (doorLit ? 1 : 0);
+    if (k === key) return; key = k;
+    ctx.fillStyle = "#0B0D11"; ctx.fillRect(0, 0, 256, 640);
+    ctx.strokeStyle = "rgba(124,147,163,.55)"; ctx.lineWidth = 2.5;
+    ctx.strokeRect(2, 2, 252, 636);
+    // position readout
+    ctx.strokeStyle = "rgba(124,147,163,.3)"; ctx.lineWidth = 1.5;
+    ctx.strokeRect(50, 30, 156, 104);
+    ctx.fillStyle = GOLD;
+    ctx.font = "800 70px Manrope, system-ui, sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(floor, 128, 84);
+    ctx.fillStyle = "rgba(240,207,80,.8)";                          // travelling up
+    ctx.beginPath(); ctx.moveTo(128, 152); ctx.lineTo(112, 178); ctx.lineTo(144, 178);
+    ctx.closePath(); ctx.fill();
+    ["4", "3", "2", "1", "B"].forEach((l, i) => round(128, 238 + i * 66, 26, l, l === sel));
+    // door open / door close
+    const dbtn = (cx, out, lit) => {
+      ctx.beginPath(); ctx.rect(cx - 26, 556, 52, 52);
+      ctx.fillStyle = lit ? "rgba(240,207,80,.18)" : "rgba(124,147,163,.05)"; ctx.fill();
+      ctx.lineWidth = lit ? 3.5 : 1.5; ctx.strokeStyle = lit ? GOLD : STEEL; ctx.stroke();
+      ctx.fillStyle = lit ? GOLD : STEEL;
+      tri(cx - 9, 582, out ? -1 : 1, 9); tri(cx + 9, 582, out ? 1 : -1, 9);
+      ctx.fillRect(cx - 1.25, 570, 2.5, 24);
+    };
+    dbtn(82, true, doorLit); dbtn(174, false, false);
+    tex.needsUpdate = true;
+  };
+  draw("1", "", false);
+  if (document.fonts && document.fonts.ready)
+    document.fonts.ready.then(() => { key = ""; draw("1", "", false); });
+  return { tex, draw, reset: () => { key = ""; } };
+})();
+
+(function car() {
+  const P = [], E = [], FN = [], PR = [], A = [];
+  const { x0, x1, z0, z1, h } = CAB;
+
+  face(P,"y",0, x0,x1, z0,z1);                        // floor
+  face(P,"y",h, x0,x1, z0,z1);                        // ceiling
+  faceEdges(PR,"y",0.004, x0,x1, z0,z1);
+  for (let x = x0 + 0.28; x < x1; x += 0.28)          // deck plate
+    line(FN, V(x,0.006,z0), V(x,0.006,z1));
+
+  for (const z of [z0, z1]) {                         // ribbed side walls
+    face(P,"z",z, x0,x1, 0,h);
+    faceEdges(E,"z",z, x0,x1, 0,h);
+    for (let x = x0 + 0.22; x < x1; x += 0.22) line(FN, V(x,0.05,z), V(x,h-0.05,z));
+    line(E, V(x0,0.95,z), V(x1,0.95,z));              // handrail
+    line(E, V(x0,2.42,z), V(x1,2.42,z));              // upper reveal
+  }
+
+  // ceiling coffer — the only gold in the cab, and the only light in it
+  faceEdges(A,"y",h-0.035, x0+0.55,x1-0.55, z0+0.5,z1-0.5);
+  for (let x = x0 + 0.8; x < x1 - 0.55; x += 0.34)
+    line(A, V(x,h-0.045,z0+0.5), V(x,h-0.045,z1-0.5));
+
+  faceEdges(PR,"x",x0, z0,z1, 0,h);                   // door frame
+  faceEdges(PR,"x",x1, z0,z1, 0,h);                   // gate frame
+  faceEdges(E,"x",x1-0.06, z0+0.12,z1-0.12, 2.64,2.88);   // gate drum, at the head
+
+  // corner posts and a kick plate, so the box has edges you can read against
+  for (const x of [x0, x1]) for (const z of [z0, z1]) line(PR, V(x,0,z), V(x,h,z));
+  for (const z of [z0, z1]) line(E, V(x0,0.14,z), V(x1,0.14,z));
+  faceEdges(E,"y",h-0.004, x0,x1, z0,z1);
+
+  CAR.add(meshOf(P, M.innerPanel), linesOf(E, M.cabEdge), linesOf(FN, M.cabFine),
+          linesOf(A, M.accent), fatOf(PR, M.cabProfile));
+
+  /* Bi-parting leaves. The vision slot is a real hole — four quads around it —
+     so the shaft actually shows through as you climb. */
+  for (const s of [-1, 1]) {
+    const LP = [], LE = [], LF = [], g = s < 0 ? DOOR_L : DOOR_R;
+    const a = s < 0 ? -1.55 : 0.0, b = s < 0 ? 0.0 : 1.55, X = x0 + 0.07;
+    face(LP,"x",X, a,b, 0.02,1.36);
+    face(LP,"x",X, a,b, 1.98,2.54);
+    face(LP,"x",X, a,a+0.13, 1.36,1.98);
+    face(LP,"x",X, b-0.13,b, 1.36,1.98);
+    faceEdges(LE,"x",X, a,b, 0.02,2.54);
+    faceEdges(LE,"x",X-0.01, a+0.13,b-0.13, 1.36,1.98);
+    for (let y = 0.24; y < 2.5; y += 0.28) {
+      if (y > 1.3 && y < 2.0) continue;
+      line(LF, V(X+0.01,y,a), V(X+0.01,y,b));
+    }
+    g.add(meshOf(LP, M.innerPanel), linesOf(LE, M.cabEdge), linesOf(LF, M.cabFine));
+    CAR.add(g);
+  }
+
+  /* Rear roll-up gate, with its own vision band. Shut for the ride — which is
+     what keeps the empty tenant floor out of frame — then rolls up at the top.
+     Built from the head down so scaling Y compresses it into the drum. */
+  {
+    const GP = [], GE = [], GF = [];
+    const X = x1 - 0.09, a = z0 + 0.1, b = z1 - 0.1, top = 2.62;
+    face(GP,"x",X, a,b, 0,1.40);
+    face(GP,"x",X, a,b, 1.88,top);
+    face(GP,"x",X, a,a+0.16, 1.40,1.88);
+    face(GP,"x",X, b-0.16,b, 1.40,1.88);
+    faceEdges(GE,"x",X, a,b, 0,top);
+    faceEdges(GE,"x",X-0.01, a+0.16,b-0.16, 1.40,1.88);
+    for (let y = 0.2; y < top; y += 0.24) {
+      if (y > 1.34 && y < 1.94) continue;
+      line(GF, V(X+0.01,y,a), V(X+0.01,y,b));
+    }
+    GATE.add(meshOf(GP, M.innerPanel), linesOf(GE, M.cabEdge), linesOf(GF, M.cabFine));
+    CAR.add(GATE);
+  }
+
+  const panel = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.90),
+    new THREE.MeshBasicMaterial({ map: PANEL.tex }));
+  panel.position.set(-14.62, 1.44, CAB.z0 + 0.014);
+  CAR.add(panel);
+  const SUR = [];                                     // panel surround
+  faceEdges(SUR,"z",CAB.z0 + 0.01, -14.84,-14.40, 0.94,1.94);
+  CAR.add(fatOf(SUR, M.cabProfile));
+
+  scene.add(CAR);
+})();
+
+/* ---------------------------------------------------------------------------
+ * Setups — three ways to use the same floor. Each is its own group with its own
+ * edge material so they can cross-fade as the visitor keeps scrolling.
+ * ------------------------------------------------------------------------- */
+/* Each setup returns its parts IN BUILD ORDER, one `gold` hero per setup.
+   Ordering is the whole point: the parts arrive in sequence and strike in
+   reverse, so the floor reads as reconfiguring instead of cross-fading. */
+function setupFilm() {
+  const cyc = { E: [], P: [], gold: true }, grid = { E: [], P: [] },
+        track = { E: [], P: [] }, stands = { E: [], P: [] }, set2 = { E: [], P: [] };
+  const R = 4.5, N = 6;
+  for (let k = 0; k <= N; k++) {                        // hard cyc, far wall
+    const a = (k/N) * (Math.PI/2);
+    const x = WARE.x1 - R + R*Math.sin(a), y = F + R - R*Math.cos(a);
+    line(cyc.E, V(x,y,-11), V(x,y,11));
+  }
+  for (const z of [-11,0,11]) {
+    let prev = null;
+    for (let k = 0; k <= N; k++) {
+      const a = (k/N)*(Math.PI/2);
+      const p = V(WARE.x1 - R + R*Math.sin(a), F + R - R*Math.cos(a), z);
+      if (prev) line(cyc.E, prev, p); prev = p;
+    }
+    line(cyc.E, prev, V(WARE.x1, F+WARE.h-0.5, z));
+  }
+  for (let x = -4; x < WARE.x1-2; x += 2.5)            // lighting grid over stage
+    line(grid.E, V(x,F+WARE.h-1.2,-11), V(x,F+WARE.h-1.2,11));
+  for (const z of [-9,-4.5,0,4.5,9])
+    line(grid.E, V(-4,F+WARE.h-1.2,z), V(WARE.x1-2,F+WARE.h-1.2,z));
+  for (const z of [-1.1,1.1])                          // dolly track
+    line(track.E, V(-14,F+0.15,z), V(6,F+0.15,z));
+  for (let x = -14; x <= 6; x += 2) line(track.E, V(x,F+0.15,-1.1), V(x,F+0.15,1.1));
+  boxEdges(track.E, -1,1.6, F+0.15,F+1.5, -0.7,0.7);    // dolly + head
+  for (const [x,z] of [[-8,-8],[-8,8],[2,-10],[2,10]]) { // C-stands
+    line(stands.E, V(x,F,z), V(x,F+3.2,z));
+    line(stands.E, V(x-1,F+3.2,z), V(x+1,F+3.2,z));
+    line(stands.E, V(x,F+3.2,z-1), V(x,F+3.2,z+1));
+  }
+  boxEdges(set2.E, -20,-14, F,F+3.0, -13,-6);           // second set, flats
+  boxPanels(set2.P, -20,-14, F,F+3.0, -13,-6);
+  return [cyc, grid, track, stands, set2];
+}
+
+function setupEvent() {
+  const deck = { E: [], P: [], gold: true }, truss = { E: [], P: [] },
+        dj = { E: [], P: [] }, bar = { E: [], P: [] }, rounds = { E: [], P: [] };
+  boxEdges(deck.E, 8,20, F,F+1.0, -8,8);  boxPanels(deck.P, 8,20, F,F+1.0, -8,8);  // stage
+  for (const z of [-8,8]) {                                               // truss legs
+    line(truss.E, V(8,F+1.0,z), V(8,F+6.0,z)); line(truss.E, V(20,F+1.0,z), V(20,F+6.0,z));
+  }
+  for (const z of [-8,8]) {                                               // truss spans
+    line(truss.E, V(8,F+6.0,z), V(20,F+6.0,z));
+    for (let x = 8; x <= 20; x += 2) line(truss.E, V(x,F+5.6,z), V(x,F+6.0,z));
+  }
+  line(truss.E, V(8,F+6.0,-8), V(8,F+6.0,8)); line(truss.E, V(20,F+6.0,-8), V(20,F+6.0,8));
+  boxEdges(dj.E, 12.5,15.5, F+1.0,F+2.2, -1.5,1.5);                       // DJ booth
+  boxPanels(dj.P, 12.5,15.5, F+1.0,F+2.2, -1.5,1.5);
+  boxEdges(bar.E, -18,-2, F,F+1.15, 11,13);                               // bar
+  boxPanels(bar.P, -18,-2, F,F+1.15, 11,13);
+  const ring = (cx,cz,r) => {                                             // rounds
+    let prev = null;
+    for (let k = 0; k <= 12; k++) {
+      const a = (k/12)*Math.PI*2, p = V(cx+r*Math.cos(a), F+0.75, cz+r*Math.sin(a));
+      if (prev) line(rounds.E, prev, p); prev = p;
+    }
+  };
+  for (let x = -16; x <= 2; x += 6) for (const z of [-9,-3,3]) ring(x,z,1.6);
+  return [deck, truss, dj, bar, rounds];
+}
+
+function setupActivation() {
+  const stands = { E: [], P: [] }, banners = { E: [], P: [] },
+        feature = { E: [], P: [], gold: true };
+  for (let x = -17; x <= 13; x += 8)                                      // 12 stands
+    for (const z of [-10,-1,8]) {
+      boxEdges(stands.E, x,x+4, F,F+3, z,z+3);
+      boxPanels(stands.P, x,x+4, F,F+2.4, z,z+3);
+      line(banners.E, V(x+2,F+3,z+1.5), V(x+2,F+4.2,z+1.5));              // banner mast
+      line(banners.E, V(x+0.6,F+4.2,z+1.5), V(x+3.4,F+4.2,z+1.5));
+    }
+  let prev = null;                                                        // feature ring
+  for (let k = 0; k <= 24; k++) {
+    const a = (k/24)*Math.PI*2, p = V(19+5*Math.cos(a), F+4.5, 5*Math.sin(a));
+    if (prev) line(feature.E, prev, p); prev = p;
+    if (k % 4 === 0) line(feature.E, p, V(p.x, F, p.z));
+  }
+  return [stands, banners, feature];
+}
+
+const staged = (parts) => {
+  const g = new THREE.Group();
+  const items = parts.map((p) => {
+    const em = mk.edge(0, p.gold ? PAL.gold : PAL.steel), pm = mk.panel(0);
+    const pivot = new THREE.Group();
+    pivot.add(linesOf(p.E, em));
+    if (p.P.length) pivot.add(meshOf(p.P, pm));
+    g.add(pivot);
+    return { em, pm, pivot };
+  });
+  scene.add(g);
+  return { g, items };
+};
+const SETUPS = [setupFilm(), setupEvent(), setupActivation()].map(staged);
+
+/* ---------------------------------------------------------------------------
+ * Camera path with EXPLICIT t keyframes, so the shot list maps to scroll
+ * positions directly. Piecewise smoothstep — not a Catmull-Rom, because here
+ * knowing that the elevator occupies 0.35–0.50 matters more than curve elegance.
+ * ------------------------------------------------------------------------- */
+const KEYS = [
+  // SHOT 1 — front of the building, then through the doorway
+  { t: 0.00, pos: [-96, 26,  40], tgt: [-6,  8,  0] },
+  { t: 0.09, pos: [-62, 14,  20], tgt: [-14, 5,  0] },
+  { t: 0.16, pos: [-46,  7.0, 11], tgt: [-23, 3.0, 0] },  // entrance in context
+  { t: 0.22, pos: [-31,  2.6,  2], tgt: [-22, 2.0, 0] },  // closing on the door
+  { t: 0.25, pos: [-22.4, EYE, 0], tgt: [-16, 1.8, 0] },   // ← through the door
+  // SHOT 2 — lobby, into the car, up the shaft
+  { t: 0.31, pos: [-19.5, EYE, 0], tgt: [-14.5, 1.8, 0] },
+  { t: 0.35, pos: [-15.95, EYE, 0], tgt: [-13.4, 1.6, 0] },     // ← in through the doors
+  /* Ride it. Every ascent key sits at EYE above one of the car's own stops, so
+     CAR.position.y = camera.y - EYE holds exactly and the cab can never drift
+     off the camera. Turning to the panel is a 90° move, and turning back out to
+     the floor is another 90° the other way — never 180°, because a target that
+     sweeps through the camera makes lookAt flip. */
+  /* Framed so the button panel lands in the right third, clear of the copy —
+     which is why this beat's data-align moved from center to left. Verified by
+     projecting the panel centre to NDC with the view offset applied. */
+  { t: 0.385, pos: [-14.22, EYE, 0.92],       tgt: [-15.02, 1.40, -1.66] },   // to the buttons
+  { t: 0.450, pos: [-14.22, 4.6 + EYE, 0.92], tgt: [-15.02, 4.6 + 1.40, -1.66] },
+  // Hold the pose until the gate starts to lift, so the turn out is quick and
+  // the panel does not spend a beat sliding across behind the headline.
+  { t: 0.478, pos: [-14.22, 7.8 + EYE, 0.92], tgt: [-15.02, 7.8 + 1.40, -1.66] },
+  { t: 0.505, pos: [-14.20, F + EYE, 0.30],   tgt: [-12.2, F + 1.52, -0.10] }, // arrived, turning out
+  { t: 0.52, pos: [-14.0, F + EYE, 0], tgt: [-8, F + 2.4, 0] }, // gate up, out onto the floor
+  // SHOT 3 — out of the car, into the floor
+  { t: 0.58, pos: [-13.0, F + EYE, 0], tgt: [-1, F + 2.2, 0] },
+  { t: 0.64, pos: [ -9.0, F + 1.9, 0], tgt: [ 9, F + 2.4, 0] },  // ← it opens up
+  { t: 0.73, pos: [ -4.0, F + 2.4, -1], tgt: [ 16, F + 2.2, 1] },
+  // setups — slow drift so the room changes around a moving camera
+  { t: 0.82, pos: [ -6.0, F + 2.6,  4], tgt: [ 15, F + 2.0, -2] },
+  { t: 0.91, pos: [ -8.0, F + 3.0, -5], tgt: [ 14, F + 2.2,  3] },
+  { t: 1.00, pos: [ -5.0, F + 3.4,  2], tgt: [ 16, F + 2.4, -1] },
+];
+
+const smooth = (k) => k * k * (3 - 2 * k);
+const _p = new THREE.Vector3(), _t = new THREE.Vector3();
+const _a = new THREE.Vector3(), _b = new THREE.Vector3();
+
+function samplePath(t) {
+  let i = 0;
+  while (i < KEYS.length - 2 && t > KEYS[i + 1].t) i++;
+  const A = KEYS[i], B = KEYS[i + 1];
+  const k = smooth(Math.min(1, Math.max(0, (t - A.t) / (B.t - A.t))));
+  _p.copy(_a.fromArray(A.pos)).lerp(_b.fromArray(B.pos), k);
+  _t.copy(_a.fromArray(A.tgt)).lerp(_b.fromArray(B.tgt), k);
+}
+
+/* ---------------------------------------------------------------------------
+ * Thresholds — the two moments the camera passes through something.
+ *
+ * These used to fire a gold flash behind a closing iris. That is gone: a
+ * full-screen flash is a transition effect borrowed from video, and it was
+ * asserting significance rather than producing it. THRESHOLDS now drives
+ * RESISTANCE instead. Scroll input is warped so t crawls through each anchor
+ * and releases past it — you have to push through the door, and the door
+ * matters because it costs you something.
+ *
+ * The warp is a reparameterisation of scroll → t and NOTHING else. KEYS,
+ * data-from/data-to and THRESHOLDS are all still expressed in t and still
+ * agree with each other. The shot list is untouched.
+ * ------------------------------------------------------------------------- */
+const THRESHOLDS = [0.25, 0.52];    // the front door, and the elevator doors
+/* s = how much heavier the scroll gets at the anchor (0 = off, 3.4 ≈ 4x).
+   w = how wide the hold is, in t. These five lines are the whole tuning
+   surface — nothing else needs touching to make it lighter or heavier. */
+const MAGNETS = [
+  ...THRESHOLDS.map((t) => ({ t, w: 0.028, s: 3.4 })),
+  { t: 0.73, w: 0.020, s: 1.2 },    // and each configuration as it lands
+  { t: 0.82, w: 0.020, s: 1.2 },
+  { t: 0.91, w: 0.020, s: 1.2 },
+];
+
+/* Integrate the resistance field once, then invert it with a lookup table.
+   Monotonic by construction, so scroll can never run backwards. */
+const WARP = (() => {
+  const N = 1024, cum = new Float32Array(N + 1);
+  const resist = (t) => {
+    let r = 1;
+    for (const m of MAGNETS) { const d = (t - m.t) / m.w; r += m.s * Math.exp(-d * d); }
+    return r;
+  };
+  for (let i = 1; i <= N; i++) cum[i] = cum[i - 1] + resist((i - 0.5) / N);
+  const total = cum[N];                                // grab it BEFORE dividing
+  for (let i = 0; i <= N; i++) cum[i] /= total;         // cum[i] = scroll frac at t = i/N
+  return {
+    t(u) {                                             // scroll fraction -> t
+      u = Math.min(1, Math.max(0, u));
+      let lo = 0, hi = N;
+      while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (cum[mid] <= u) lo = mid; else hi = mid; }
+      return (lo + (u - cum[lo]) / ((cum[hi] - cum[lo]) || 1)) / N;
+    },
+    u(t) {                                             // t -> scroll fraction
+      const x = Math.min(1, Math.max(0, t)) * N, lo = Math.min(N - 1, Math.floor(x));
+      return cum[lo] + (cum[lo + 1] - cum[lo]) * (x - lo);
+    },
+  };
+})();
+
+document.body.classList.add("ready");
+
+/* ---- scroll → t --------------------------------------------------------- */
+const track = document.getElementById("top");
+const beats = [...document.querySelectorAll(".beat")].map((el) => ({
+  el, from: parseFloat(el.dataset.from), to: parseFloat(el.dataset.to),
+  align: el.dataset.align || "left",
+  label: el.dataset.label || "",
+}));
+const railFill = document.getElementById("rail-fill");
+const hint = document.getElementById("hint");
+
+let target = 0, current = 0;
+let scrollEnd = 0;
+let bookCp = null;                     // declared up here: readScroll() runs at
+                                       // init, before the rail is built, and a
+                                       // const in TDZ throws even under typeof
+function readScroll() {
+  scrollEnd = track.offsetHeight - innerHeight;
+  target = scrollEnd > 0 ? WARP.t(scrollY / scrollEnd) : 0;
+  // the stage is fixed, so it has to get out of the way of the booking section
+  const atBooking = scrollY > scrollEnd - 2;
+  stage.style.opacity = atBooking ? 0 : 1;
+  if (bookCp) bookCp.classList.toggle("on", atBooking);
+}
+/* ---------------------------------------------------------------------------
+ * Beat heights are DERIVED from the warp, never uniform.
+ *
+ * The nine t windows are already unequal (the ascent owns 0.17, the setups own
+ * 0.09 each), and the magnets stretch some of them much further in scroll than
+ * others. With equal-height sections the copy drifts out of frame while it is
+ * still the live beat — the floor beat was scrolling off the top a third of the
+ * way through its own window. Each section now owns exactly the scroll its t
+ * window owns, so copy, camera and magnets all agree by construction.
+ * ------------------------------------------------------------------------- */
+/* Cards are authored inside their beats — next to the data-from/data-to they
+   belong to, which is where they should be edited — then lifted into the stage
+   at init so their timing no longer depends on where their section sits. */
+const stage = document.createElement("div");
+stage.className = "stage";
+document.body.appendChild(stage);
+for (const b of beats) {
+  b.card = b.el.querySelector(".card");
+  b.card.dataset.align = b.align;
+  stage.appendChild(b.card);
+}
+
+const TRACK_VH = 14;                   // total track height, incl. the 1vh tail
+function layoutBeats() {
+  // innerHeight can be 0 at init in embedded, hidden or not-yet-laid-out
+  // contexts. Unguarded, every beat gets min-height:0, the track collapses to
+  // nothing and the entire flight becomes unscrollable — recoverable only if
+  // some later resize happens to fire. Fall back, then correct once the
+  // viewport reports a real height.
+  const vh = innerHeight || document.documentElement.clientHeight || 800;
+  const px = vh * (TRACK_VH - 1);
+  for (const b of beats) b.el.style.minHeight = ((WARP.u(b.to) - WARP.u(b.from)) * px) + "px";
+}
+layoutBeats();
+if (!innerHeight) {
+  const relayout = () => {
+    if (innerHeight) { layoutBeats(); readScroll(); }
+    else requestAnimationFrame(relayout);
+  };
+  requestAnimationFrame(relayout);
+}
+addEventListener("scroll", readScroll, { passive: true });
+readScroll();
+
+/* Animated jump to a shot. Duration scales with distance and caps at 1.1 s, so
+   a jump across the whole building does not become a ride. Any real scroll
+   input cancels it mid-flight — nothing should ever fight the user's wheel. */
+let glide = null;
+function glideTo(t) {
+  const end = track.offsetHeight - innerHeight;
+  if (end <= 0) return;
+  const to = WARP.u(t) * end;
+  if (reduced) { glide = null; scrollTo(0, to); return; }
+  const from = scrollY, dur = Math.min(1100, 360 + Math.abs(to - from) * 0.2);
+  glide = { from, to, dur, t0: performance.now() };
+  const step = (now) => {
+    if (!glide) return;
+    const k = Math.min(1, (now - glide.t0) / glide.dur);
+    const e = k < 0.5 ? 4*k*k*k : 1 - Math.pow(-2*k + 2, 3) / 2;
+    scrollTo(0, glide.from + (glide.to - glide.from) * e);
+    if (k < 1) requestAnimationFrame(step); else glide = null;
+  };
+  requestAnimationFrame(step);
+}
+for (const ev of ["wheel", "touchstart", "keydown", "pointerdown"])
+  addEventListener(ev, () => { glide = null; }, { passive: true });
+
+const rail = document.getElementById("rail");
+const CPS = beats.map((b) => {
+  const el = document.createElement("button");
+  el.type = "button";
+  el.className = "cp";
+  el.style.top = (b.from * 100) + "%";
+  el.setAttribute("aria-label", "Go to " + b.label);
+  const tag = document.createElement("b");
+  tag.textContent = b.label;
+  el.appendChild(tag);
+  // land just inside the shot, past the magnet, so you arrive released
+  el.addEventListener("click", () => glideTo(Math.min(1, b.from + 0.006)));
+  rail.appendChild(el);
+  return el;
+});
+
+/* A tenth node, for the booking panel. The flight ends at t = 1 but the page
+   does not, and without this the rail implies there is nothing past Setup 03.
+   It scrolls to the section rather than to a t, because it lives past the
+   track — hence the ring treatment: a destination, not a shot. */
+bookCp = document.createElement("button");
+bookCp.type = "button";
+bookCp.className = "cp cp--end";
+bookCp.style.top = "calc(100% + 26px)";
+bookCp.setAttribute("aria-label", "Go to booking");
+const bookTag = document.createElement("b");
+bookTag.textContent = "Book";
+bookCp.appendChild(bookTag);
+bookCp.addEventListener("click", () => {
+  const to = document.getElementById("book").offsetTop;
+  if (reduced) { glide = null; scrollTo(0, to); return; }
+  const from = scrollY, dur = Math.min(1100, 360 + Math.abs(to - from) * 0.2);
+  glide = { from, to, dur, t0: performance.now() };
+  const step = (now) => {
+    if (!glide) return;
+    const k = Math.min(1, (now - glide.t0) / glide.dur);
+    const e = k < 0.5 ? 4*k*k*k : 1 - Math.pow(-2*k + 2, 3) / 2;
+    scrollTo(0, glide.from + (glide.to - glide.from) * e);
+    if (k < 1) requestAnimationFrame(step); else glide = null;
+  };
+  requestAnimationFrame(step);
+});
+rail.appendChild(bookCp);
+
+const SHIFT = { left: -0.17, right: 0.17, center: 0 };
+let shift = SHIFT.left, shiftTo = SHIFT.left, liveBeat = -1;
+
+function applyFraming() {
+  const w = innerWidth, h = innerHeight;
+  if (Math.abs(shift) < 0.001) camera.clearViewOffset();
+  else camera.setViewOffset(w, h, shift * w, 0, w, h);
+}
+
+/* Interior gets brighter once you are inside; the shell dims so you are not
+   reading the facade's window grid through the back of the warehouse wall. */
+const mix = (a, b, k) => a + (b - a) * k;
+function setInsideness(k) {
+  M.shellEdge.opacity  = mix(0.55, 0.07, k);
+  M.shellFine.opacity  = mix(0.22, 0.03, k);
+  M.glass.opacity      = mix(0.55, 0.08, k);
+  M.ground.opacity     = 0.12 * (1 - k);
+  M.profileOut.opacity = mix(0.95, 0.09, k);   // envelope silhouette recedes
+  M.innerEdge.opacity  = mix(0.10, 0.62, k);
+  M.innerFine.opacity  = mix(0.03, 0.22, k);
+  M.profileIn.opacity  = mix(0.18, 0.95, k);
+  M.accent.opacity     = mix(0.80, 1.00, k);   // entrance uses this while outside
+  M.real.opacity       = mix(0.14, 1.00, k);   // heavy gold only once inside
+  scene.fog.near = mix(FOG.out[0], FOG.in[0], k);
+  scene.fog.far  = mix(FOG.out[1], FOG.in[1], k);
+}
+
+/* Setups cross-fade across the last stretch. Each owns a window; outside it the
+   group is hidden outright so it costs nothing and can never ghost. */
+const SETUP_AT = [[0.700, 0.815], [0.795, 0.905], [0.885, 1.001]];
+const clamp01 = (v) => Math.min(1, Math.max(0, v));
+
+/* Build-in, not cross-fade. Each part gets its own slice of the window's first
+   third and drops the last 1.1 m into place; on the way out they strike in
+   reverse order, last thing built leaving first. The windows overlap by design,
+   so the next configuration is already going up while this one comes down —
+   which is what actually sells "the same floor reconfigures". */
+function setSetups(t) {
+  SETUPS.forEach((s, i) => {
+    const [a, b] = SETUP_AT[i];
+    const u = (t - a) / (b - a);
+    // The LAST configuration never strikes — its window ends where the page
+    // ends, so striking it leaves the visitor on an empty floor at t = 1.
+    const strikes = i < SETUPS.length - 1;
+    s.g.visible = u > -0.03 && (strikes ? u < 1.03 : u > -0.03);
+    if (!s.g.visible) return;
+    const n = s.items.length;
+    s.items.forEach((it, j) => {
+      const inA  = (j / n) * 0.30,                  inB  = inA + 0.17;
+      const outA = 0.80 + ((n - 1 - j) / n) * 0.13, outB = outA + 0.09;
+      const k = smooth(clamp01((u - inA) / (inB - inA)))
+              * (strikes ? 1 - smooth(clamp01((u - outA) / (outB - outA))) : 1);
+      it.em.opacity = 0.95 * k;
+      it.pm.opacity = 0.82 * k;
+      it.pivot.position.y = (1 - k) * 1.1;
+      it.pivot.visible = k > 0.004;
+    });
+  });
+}
+
+/* ---------------------------------------------------------------------------
+ * The car: position, doors, gate, and what the panel reads.
+ * ------------------------------------------------------------------------- */
+/* The panel serves B,1,2,3,4 and the production floor is 4 — which is also what
+   makes the copy literally true: "three floors, forty seconds" from 1 lands on
+   4. The landings are evenly spaced between the ground and the floor plate; the
+   shaft is indicative geometry, so its stop spacing is plausible fiction like
+   the rest of it. Only F itself is tied to the real model. */
+const STOPS = [0, F / 3, (F * 2) / 3, F];   // → 1, 2, 3, 4
+function setCar(t) {
+  // the cab rides at the camera's eye height, clamped to the stops it serves
+  const y = Math.min(F, Math.max(0, camera.position.y - EYE));
+  CAR.position.y = y;
+
+  // front doors: open in the lobby to let you in, shut for the ride
+  const open = smooth(clamp01((t - 0.292) / 0.036)) * (1 - smooth(clamp01((t - 0.345) / 0.028)));
+  DOOR_L.position.z = -1.5 * open;
+  DOOR_R.position.z =  1.5 * open;
+
+  // rear gate rolls up into its drum as the floor arrives
+  // Opens EARLY and finishes before the exit key. Aiming out through a gate
+  // that is still 70% down just frames the underside of the drum.
+  const up = smooth(clamp01((t - 0.482) / 0.026));
+  GATE.scale.y = Math.max(0.002, 1 - up);
+  GATE.position.y = 2.62 * up;
+
+  // 1 = ground, 4 = the production floor. B is served but never called.
+  let n = 1;
+  for (let i = 0; i < STOPS.length; i++) if (y >= STOPS[i] - 1.1) n = i + 1;
+  PANEL.draw(String(n), t > 0.318 && t < 0.53 ? "4" : "", open > 0.03 || up > 0.03);
+}
+
+function apply(t) {
+  samplePath(t);
+  camera.position.copy(_p);
+  camera.lookAt(_t);
+  shift += (shiftTo - shift) * (reduced ? 1 : 0.06);
+  applyFraming();
+
+  // The rail is linear in t, not in scroll, so it visibly stalls at each
+  // magnet — which is the affordance that explains why scrolling got heavy.
+  railFill.style.height = (t * 100).toFixed(2) + "%";
+  hint.style.opacity = t > 0.03 ? 0 : 1;
+
+  // inside-ness ramps across the doorway and completes by the time the car moves
+  // Ramp starts AT the doorway, not before it — starting early dimmed the
+  // facade while the camera was still outside looking at it.
+  /* Ramp still STARTS at the doorway (0.245) — starting earlier dims the
+     facade while the camera is still outside looking at it. But it used to
+     take until 0.375 to finish, which meant the entire lobby beat played at
+     roughly a quarter interior brightness. That, more than the empty geometry,
+     is why the lobby read as a dark box. It now completes by ~0.305. */
+  setInsideness(smooth(Math.min(1, Math.max(0, (t - 0.245) / 0.06))));
+  setSetups(t);
+  setCar(t);
+
+  let i = beats.findIndex((b) => t >= b.from && t < b.to);
+  if (i < 0) i = t >= 1 ? beats.length - 1 : 0;
+  if (i !== liveBeat) {
+    beats.forEach((b, n) => b.card.classList.toggle("live", n === i));
+    CPS.forEach((el, n) => el.classList.toggle("on", n === i));
+    const a = beats[i].align;
+    document.body.dataset.align = a;
+    shiftTo = SHIFT[a] ?? 0;
+    liveBeat = i;
+  }
+}
+
+addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  applyFraming();
+  renderer.setSize(innerWidth, innerHeight);
+  for (const m of FATS) m.resolution.set(innerWidth, innerHeight);
+  layoutBeats();
+  readScroll();
+});
+
+if (DEBUG) {
+  const box = document.createElement("div");
+  box.className = "dbg on";
+  box.innerHTML = `<span>t</span><input type="range" min="0" max="1" step="0.001" value="0"><b>0.000</b>`;
+  document.body.appendChild(box);
+  const input = box.querySelector("input"), out = box.querySelector("b");
+  const drive = (v) => { target = current = v; out.textContent = (+v).toFixed(3); apply(v); };
+  input.addEventListener("input", () => drive(+input.value));
+  window.__setT = (v) => { input.value = v; drive(v); };
+}
+
+renderer.setAnimationLoop(() => {
+  current += (target - current) * (reduced ? 1 : 0.075);
+  apply(current);
+  renderer.render(scene, camera);
+});
+
+/* ---------------------------------------------------------------------------
+ * Booking. Date range, hours, configuration — no dependencies, no build step.
+ * Availability is seeded demo data and says so on screen; this page's whole
+ * premise is not overstating what it knows.
+ * ------------------------------------------------------------------------- */
+(function booking() {
+  const grid = document.getElementById("pk-grid");
+  if (!grid) return;
+  const monthEl = document.getElementById("pk-month"), sumEl = document.getElementById("pk-sum");
+  const goEl = document.getElementById("pk-go"), optsEl = document.getElementById("pk-opts");
+  const fromEl = document.getElementById("pk-from"), toEl = document.getElementById("pk-to");
+  const prevEl = document.getElementById("pk-prev"), nextEl = document.getElementById("pk-next");
+  const MON = ["January","February","March","April","May","June","July","August",
+               "September","October","November","December"];
+  const CFG = ["Empty floor", "Setup 01 · Film & photo",
+               "Setup 02 · Launch & event", "Setup 03 · Brand activation"];
+
+  const today = new Date(); today.setHours(0,0,0,0);
+  const view = new Date(today.getFullYear(), today.getMonth(), 1);
+  let from = null, to = null, cfg = 0;
+
+  const held = (d) =>
+    ((d.getFullYear()*372 + d.getMonth()*31 + d.getDate()) * 2654435761) % 97 < 17;
+  const same = (a, b) => a && b && a.getTime() === b.getTime();
+  const hh = (n) => String(n).padStart(2, "0") + ":00";
+
+  for (let n = 7; n <= 23; n++) { fromEl.add(new Option(hh(n), n)); toEl.add(new Option(hh(n), n)); }
+  fromEl.value = 8; toEl.value = 20;
+
+  CFG.forEach((c, i) => {
+    const el = document.createElement("button");
+    el.type = "button"; el.className = "pk-opt"; el.textContent = c;
+    el.addEventListener("click", () => { cfg = i; paint(); });
+    optsEl.appendChild(el);
+  });
+
+  function paint() {
+    monthEl.textContent = MON[view.getMonth()] + " " + view.getFullYear();
+    prevEl.disabled = view.getFullYear() === today.getFullYear()
+                   && view.getMonth() === today.getMonth();
+    grid.textContent = "";
+    const lead = (new Date(view.getFullYear(), view.getMonth(), 1).getDay() + 6) % 7;
+    const days = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
+    for (let i = 0; i < lead; i++) grid.appendChild(document.createElement("span"));
+    for (let d = 1; d <= days; d++) {
+      const date = new Date(view.getFullYear(), view.getMonth(), d);
+      const el = document.createElement("button");
+      el.type = "button"; el.className = "pk-day"; el.textContent = d;
+      if (date < today) { el.disabled = true; el.className += " past"; }
+      else if (held(date)) { el.disabled = true; el.className += " held";
+                             el.title = "Held"; }
+      if (same(date, from) || same(date, to)) el.className += " sel";
+      else if (from && to && date > from && date < to) el.className += " mid";
+      el.addEventListener("click", () => {
+        if (!from || to || date <= from) { from = date; to = null; } else { to = date; }
+        paint();
+      });
+      grid.appendChild(el);
+    }
+    [...optsEl.children].forEach((el, i) => el.classList.toggle("on", i === cfg));
+    if (+toEl.value <= +fromEl.value) toEl.value = Math.min(23, +fromEl.value + 1);
+    const hrs = +toEl.value - +fromEl.value;
+    if (!from) { sumEl.textContent = "Pick a date to start."; goEl.disabled = true; return; }
+    const fmt = (d) => d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    const n = to ? Math.round((to - from) / 864e5) + 1 : 1;
+    sumEl.innerHTML = "<b>" + (to ? fmt(from) + " – " + fmt(to) : fmt(from)) + "</b> · "
+      + n + (n > 1 ? " days" : " day") + " · " + hrs + " h/day · " + CFG[cfg];
+    goEl.disabled = false;
+  }
+
+  fromEl.addEventListener("change", paint);
+  toEl.addEventListener("change", paint);
+  prevEl.addEventListener("click", () => { view.setMonth(view.getMonth() - 1); paint(); });
+  nextEl.addEventListener("click", () => { view.setMonth(view.getMonth() + 1); paint(); });
+  /* The picker knows the dates but not who is asking, and the contact form
+     below knows who is asking but not the dates. Rather than duplicate three
+     fields into the picker, this hands the selection down to that form and
+     sends the visitor to it — one form, one endpoint, one inbox.
+     (Superseded the mailto: handoff when /api/lead landed, 2026-08-05.) */
+  goEl.addEventListener("click", () => {
+    const detail = sumEl.textContent.replace(/\s+/g, " ").trim();
+    const carry = document.getElementById("join-carry");
+    document.getElementById("j-detail").value = detail;
+    document.getElementById("j-kind").value = "booking";
+    document.getElementById("join-go").textContent = "Request these dates";
+    carry.textContent = "Requesting: " + detail;
+    carry.hidden = false;
+    document.getElementById("join").scrollIntoView({
+      behavior: reduced ? "auto" : "smooth", block: "start",
+    });
+    // Focus after the scroll settles; focusing mid-scroll cancels it in Safari.
+    setTimeout(() => document.getElementById("j-name").focus({ preventScroll: true }), reduced ? 0 : 600);
+  });
+  paint();
+})();
+
+window.__flight = { scene, camera, renderer, apply, KEYS, BLD, WARE, ELEV, SETUPS,
+                    setShift: (v) => { shift = shiftTo = v; applyFraming(); } };
+</script>
+
+<!-- Classic script, not a module: the form must work even if the import map or
+     WebGL fails and the module above never runs. The walkthrough is the selling
+     point, but the contact form is the conversion — it does not get to depend
+     on three.js loading. -->
+<script>
+(function contactList() {
+  const form = document.getElementById("join-form");
+  if (!form) return;
+  const go = document.getElementById("join-go");
+  const msg = document.getElementById("join-msg");
+  const fields = ["name", "email", "phone"];
+
+  const wrap = (n) => form.querySelector('.join-f[data-for="' + n + '"]');
+  const errEl = (n) => form.querySelector('[data-err="' + n + '"]');
+
+  function clearErrors() {
+    for (const n of fields) { wrap(n).classList.remove("bad"); errEl(n).textContent = ""; }
+  }
+  function fail(field, message) {
+    msg.className = "join-msg no";
+    msg.textContent = message;
+    if (field && wrap(field)) {
+      wrap(field).classList.add("bad");
+      errEl(field).textContent = message;
+      msg.textContent = "";                    // the inline error already says it
+      form.elements[field].focus();
+    }
+  }
+
+  form.addEventListener("input", (e) => {
+    const f = e.target.closest(".join-f");
+    if (f && f.classList.contains("bad")) {
+      f.classList.remove("bad");
+      const n = f.dataset.for;
+      if (n) errEl(n).textContent = "";
+    }
+  });
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    clearErrors();
+
+    const data = Object.fromEntries(new FormData(form));
+    data.source = location.href;
+
+    go.disabled = true;
+    const label = go.textContent;
+    go.textContent = "Sending…";
+    msg.className = "join-msg";
+    msg.textContent = "";
+
+    try {
+      const res = await fetch(form.action, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(data),
+      });
+      const out = await res.json().catch(() => ({}));
+
+      if (!res.ok || !out.ok) {
+        go.disabled = false;
+        go.textContent = label;
+        fail(out.field, out.message || "That did not go through. Please try again.");
+        return;
+      }
+
+      // "recorded" means we hold the details but the mail transport is not
+      // configured or failed. The visitor's outcome is identical — we have them
+      // — so the message is the same; the distinction lives in the JSON and the
+      // container log, where QA can see it and a customer cannot be alarmed by it.
+      form.querySelector(".join-row").hidden = true;
+      form.querySelector(".join-fine").hidden = true;
+      const carry = document.getElementById("join-carry");
+      if (carry) carry.hidden = true;
+      go.hidden = true;
+      msg.className = "join-msg ok";
+      msg.textContent = "You're on the list. We'll be in touch at " + data.email + ".";
+    } catch (_) {
+      // Offline, DNS, or the endpoint is missing because dist/ was uploaded to a
+      // static host with no server behind it. Say what to do instead of retrying
+      // into the same wall.
+      go.disabled = false;
+      go.textContent = label;
+      msg.className = "join-msg no";
+      msg.innerHTML = 'Could not reach the server. Email us at '
+        + '<a href="mailto:stephen@dgtlgroup.io">stephen@dgtlgroup.io</a>.';
+    }
+  });
+})();
+</script>
+</body>
+</html>

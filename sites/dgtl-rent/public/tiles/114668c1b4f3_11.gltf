@@ -1,0 +1,172 @@
+{
+  "accessors": [
+    {
+      "bufferView": 0,
+      "byteOffset": 0,
+      "componentType": 5123,
+      "normalized": false,
+      "count": 6657,
+      "type": "SCALAR"
+    },
+    {
+      "bufferView": 1,
+      "byteOffset": 0,
+      "componentType": 5126,
+      "normalized": false,
+      "count": 3000,
+      "type": "VEC3",
+      "max": [
+        16.973527908325195,
+        15.022798538208008,
+        15.417461395263672
+      ],
+      "min": [
+        -15.939587593078613,
+        -18.841394424438477,
+        -14.626090049743652
+      ]
+    },
+    {
+      "bufferView": 2,
+      "byteOffset": 0,
+      "componentType": 5126,
+      "normalized": false,
+      "count": 3000,
+      "type": "VEC2"
+    }
+  ],
+  "asset": {
+    "generator": "pygltflib@v1.16.4",
+    "version": "2.0"
+  },
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 13316,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 13316,
+      "byteLength": 36000,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 49316,
+      "byteLength": 24000,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 73316,
+      "byteLength": 27976
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "114668c1b4f3_11.bin",
+      "byteLength": 101292
+    }
+  ],
+  "extensionsUsed": [
+    "KHR_materials_unlit"
+  ],
+  "extensionsRequired": [
+    "KHR_materials_unlit"
+  ],
+  "images": [
+    {
+      "mimeType": "image/jpeg",
+      "bufferView": 3
+    }
+  ],
+  "materials": [
+    {
+      "extensions": {
+        "KHR_materials_unlit": {}
+      },
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "metallicFactor": 1.0,
+        "roughnessFactor": 1.0,
+        "baseColorTexture": {
+          "index": 0,
+          "texCoord": 0
+        }
+      },
+      "emissiveFactor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "alphaMode": "OPAQUE",
+      "alphaCutoff": 0.5,
+      "doubleSided": false
+    }
+  ],
+  "meshes": [
+    {
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 1,
+            "TEXCOORD_0": 2
+          },
+          "indices": 0,
+          "mode": 4,
+          "material": 0
+        }
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "mesh": 0,
+      "matrix": [
+        0.9832177235428151,
+        0.13194721288350872,
+        0.12598746415242454,
+        0.0,
+        0.18243603841150582,
+        -0.711114094609504,
+        -0.6789947248222339,
+        0.0,
+        0.0,
+        0.6905843014867769,
+        -0.7232519080790735,
+        0.0,
+        -55.372010461015726,
+        -4.556803032849398,
+        -31.47008354175825,
+        1.0
+      ]
+    }
+  ],
+  "samplers": [
+    {
+      "wrapS": 33071,
+      "wrapT": 33071
+    }
+  ],
+  "scene": 0,
+  "scenes": [
+    {
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "sampler": 0,
+      "source": 0
+    }
+  ]
+}

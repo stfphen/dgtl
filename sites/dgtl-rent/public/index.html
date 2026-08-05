@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DGTL.rent — tile inspector</title>
+<style>
+  :root { --gold:#F0CF50; --ink:#08090A; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--ink); color:#F0F0F0;
+              font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace; }
+  #app { position:fixed; inset:0; }
+  #hud { position:fixed; top:12px; left:12px; padding:12px 14px; width:290px;
+         background:rgba(8,9,10,.82); border:1px solid rgba(240,207,80,.28);
+         border-radius:10px; backdrop-filter:blur(8px); }
+  #hud h1 { margin:0 0 8px; font-size:11px; letter-spacing:.16em; text-transform:uppercase;
+            color:var(--gold); font-weight:700; }
+  .row { display:flex; justify-content:space-between; gap:10px; color:#9AA0A6; }
+  .row b { color:#F0F0F0; font-weight:500; }
+  #btns { margin-top:10px; display:flex; flex-wrap:wrap; gap:6px; }
+  button { background:transparent; border:1px solid rgba(240,207,80,.35); color:var(--gold);
+           padding:4px 9px; border-radius:6px; font:inherit; font-size:11px; cursor:pointer; }
+  button:hover { background:rgba(240,207,80,.12); }
+  button.on { background:var(--gold); color:#000; }
+  #log { position:fixed; bottom:12px; left:12px; width:290px; max-height:34vh; overflow:auto;
+         padding:10px 12px; background:rgba(8,9,10,.82); border:1px solid rgba(240,207,80,.28);
+         border-radius:10px; }
+  #log h2 { margin:0 0 6px; font-size:10px; letter-spacing:.16em; text-transform:uppercase;
+            color:var(--gold); }
+  #log div { color:#9AA0A6; padding:1px 0; }
+  #log div span { color:var(--gold); }
+  .hint { margin-top:8px; color:#6B7076; font-size:11px; line-height:1.4; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<div id="hud">
+  <h1>Tile inspector</h1>
+  <div class="row"><span>tiles</span><b id="s-tiles">…</b></div>
+  <div class="row"><span>triangles</span><b id="s-tris">…</b></div>
+  <div class="row"><span>extent X</span><b id="s-x">…</b></div>
+  <div class="row"><span>extent Y</span><b id="s-y">…</b></div>
+  <div class="row"><span>extent Z</span><b id="s-z">…</b></div>
+  <div class="row"><span>camera</span><b id="s-cam">…</b></div>
+  <div id="btns">
+    <button data-view="persp">3/4</button>
+    <button data-view="top">Top</button>
+    <button data-view="front">Front (−Z)</button>
+    <button data-view="side">Side (+X)</button>
+    <button id="b-grid">Grid</button>
+    <button id="b-wire">Wire</button>
+    <button id="b-double">2-sided</button>
+  </div>
+  <p class="hint">Click the mesh to drop a waypoint and log its world coords — that's how we author the camera path.</p>
+</div>
+
+<div id="log"><h2>Waypoints</h2><div>click the model…</div></div>
+
+<script type="importmap">
+{ "imports": {
+    "three": "/three/build/three.module.js",
+    "three/addons/": "/three/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const PREFIX = "114668c1b4f3";
+const COUNT = 40;
+
+const app = document.getElementById("app");
+// preserveDrawingBuffer keeps the frame readable by screenshot/capture tooling.
+// Inspector-only cost; the shipped walkthrough should drop it.
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+app.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x08090a);
+
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.5, 5000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+
+// Unlit (KHR_materials_unlit) tiles need no lights, but keep a hemi light so any
+// non-unlit material we add later (interior geometry) is still visible.
+scene.add(new THREE.HemisphereLight(0xffffff, 0x223344, 1.2));
+
+const city = new THREE.Group();
+scene.add(city);
+
+const grid = new THREE.GridHelper(400, 40, 0xF0CF50, 0x243040);
+grid.material.opacity = 0.35; grid.material.transparent = true;
+scene.add(grid);
+scene.add(new THREE.AxesHelper(60));
+
+const loader = new GLTFLoader();
+const meshes = [];
+let tris = 0, loaded = 0;
+
+const jobs = Array.from({ length: COUNT }, (_, i) =>
+  loader.loadAsync(`/tiles/${PREFIX}_${i + 1}.gltf`).then((gltf) => {
+    gltf.scene.traverse((o) => {
+      if (!o.isMesh) return;
+      meshes.push(o);
+      tris += o.geometry.index ? o.geometry.index.count / 3 : 0;
+    });
+    city.add(gltf.scene);
+    loaded++;
+  }).catch((e) => console.warn("tile", i + 1, "failed", e))
+);
+
+await Promise.all(jobs);
+
+const box = new THREE.Box3().setFromObject(city);
+const size = box.getSize(new THREE.Vector3());
+const mid = box.getCenter(new THREE.Vector3());
+
+// Drop the model so the grid sits at its lowest point — that reads as street level
+// until we confirm the real ground plane visually.
+city.position.y -= box.min.y;
+box.setFromObject(city);
+box.getCenter(mid);
+
+document.getElementById("s-tiles").textContent = `${loaded}/${COUNT}`;
+document.getElementById("s-tris").textContent = tris.toLocaleString();
+document.getElementById("s-x").textContent = size.x.toFixed(1) + " m";
+document.getElementById("s-y").textContent = size.y.toFixed(1) + " m";
+document.getElementById("s-z").textContent = size.z.toFixed(1) + " m";
+
+const VIEWS = {
+  persp: [mid.x + size.x * 0.9, size.y * 1.15, mid.z + size.z * 0.9],
+  top:   [mid.x, size.y * 3.0, mid.z + 0.01],
+  front: [mid.x, size.y * 0.55, mid.z + size.z * 1.4],
+  side:  [mid.x + size.x * 1.4, size.y * 0.55, mid.z],
+};
+function setView(k) {
+  camera.position.set(...VIEWS[k]);
+  controls.target.copy(mid);
+  controls.update();
+}
+setView("persp");
+
+document.querySelectorAll("[data-view]").forEach((b) =>
+  b.addEventListener("click", () => setView(b.dataset.view))
+);
+
+const toggle = (id, fn) => {
+  const b = document.getElementById(id);
+  let on = false;
+  b.addEventListener("click", () => { on = !on; b.classList.toggle("on", on); fn(on); });
+};
+toggle("b-grid", (on) => { grid.visible = !on ? true : false; });
+toggle("b-wire", (on) => meshes.forEach((m) => (m.material.wireframe = on)));
+toggle("b-double", (on) =>
+  meshes.forEach((m) => { m.material.side = on ? THREE.DoubleSide : THREE.FrontSide; })
+);
+
+// ---- waypoint picking -------------------------------------------------------
+const ray = new THREE.Raycaster();
+const ptr = new THREE.Vector2();
+const logEl = document.getElementById("log");
+const marks = new THREE.Group();
+scene.add(marks);
+let n = 0;
+
+renderer.domElement.addEventListener("click", (e) => {
+  ptr.x = (e.clientX / innerWidth) * 2 - 1;
+  ptr.y = -(e.clientY / innerHeight) * 2 + 1;
+  ray.setFromCamera(ptr, camera);
+  const hit = ray.intersectObjects(meshes, false)[0];
+  if (!hit) return;
+  const p = hit.point;
+  const dot = new THREE.Mesh(
+    new THREE.SphereGeometry(1.1, 12, 12),
+    new THREE.MeshBasicMaterial({ color: 0xf0cf50 })
+  );
+  dot.position.copy(p);
+  marks.add(dot);
+  if (n === 0) logEl.querySelector("div").remove();
+  n++;
+  const row = document.createElement("div");
+  row.innerHTML = `<span>${String(n).padStart(2, "0")}</span> ` +
+    `${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${p.z.toFixed(1)}`;
+  logEl.appendChild(row);
+  logEl.scrollTop = logEl.scrollHeight;
+  console.log(`waypoint ${n}: [${p.x.toFixed(2)}, ${p.y.toFixed(2)}, ${p.z.toFixed(2)}]`);
+});
+
+addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+const camEl = document.getElementById("s-cam");
+renderer.setAnimationLoop(() => {
+  controls.update();
+  camEl.textContent = `${camera.position.x.toFixed(0)}, ${camera.position.y.toFixed(0)}, ${camera.position.z.toFixed(0)}`;
+  renderer.render(scene, camera);
+});
+
+window.__dgtl = { scene, camera, controls, city, meshes, box, size, mid };
+console.log("bounds", box.min, box.max, "size", size);
+</script>
+</body>
+</html>

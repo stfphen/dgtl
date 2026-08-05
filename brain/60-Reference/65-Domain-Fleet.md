@@ -1,6 +1,6 @@
 ---
 tags: [reference, domains, hosting]
-updated: 2026-08-04
+updated: 2026-08-05
 ---
 
 # 65 · Domain Fleet & Hosting Map
@@ -17,8 +17,9 @@ move, sites attach, and locks expire.
   already live — the platform on dgtlmag.com (+ tenant/pitch/funding subs),
   the Influence Journal on dgtlinfluence.com, DGTL OS, deploy portal.
 - **Hostinger shared "Business" plan** (account `u111775448`, the *hosting*
-  account): the static/light fleet — creator intake + the ten new `dgtl.*`
-  placeholder properties. Human-click ceiling applies (site creation, domain
+  account): the static/light fleet — creator intake + the new `dgtl.*`
+  placeholder properties. **Nine, not ten: `dgtl.rent` outgrew the placeholder
+  and moved to the VPS on 2026-08-05 when it gained a lead-capture endpoint.** Human-click ceiling applies (site creation, domain
   attach, SSL, DB creation = hPanel only); deploys/DNS/DB automate after
   (see [[65-Domain-Fleet#Deploy pipeline]]).
 - The **old Hostinger VPS is retired** — its IP must not appear in any doc;
@@ -46,7 +47,7 @@ Expiry/renewal as read 2026-08-02 — **verify after fixing auto-renewals.**
 | dgtl.pics | 3 · Publishing | — | on | New, locked | Placeholder → `sites/dgtl-pics/` |
 | dgtl.mov | 3 · Publishing | — | on | New, locked | Placeholder → `sites/dgtl-mov/` |
 | dgtl.report | 3 · Publishing | — | on | New, locked | Placeholder → `sites/dgtl-report/` |
-| dgtl.rent | 4 · Commercial | — | on | New, locked | Placeholder → `sites/dgtl-rent/` |
+| dgtl.rent | 4 · Commercial | — | on | **Real site, staging on the VPS** at `staging.dgtl.rent` (booking walkthrough + lead capture) | **Moved off the Hostinger fleet 2026-08-05** — it has a server-side endpoint now, and the split says dynamic lives on Hetzner. `sites/dgtl-rent/` + its own compose file; see `sites/dgtl-rent/DEPLOY.md`. Apex unrouted until QA passes. |
 | dgtl.college | 4 · Commercial | — | on | New, locked | Placeholder → `sites/dgtl-college/` |
 | dgtl.at | 4 · Commercial | — | on | New, locked | Placeholder → `sites/dgtl-at/` |
 
@@ -56,6 +57,12 @@ One brief per new domain in `sites/_briefs/<slug>.md` (shared rules in
 `sites/_briefs/README.md`) — each hands one agent one `/dgtl-brand-kit` page
 into `sites/<slug>/`, branch `feat/site-<slug>`. Honesty constraint: undefined
 business lines get teaser copy, nothing invented.
+
+A placeholder is not a commitment to stay static. `dgtl.rent` is the first to
+graduate: its placeholder PR was superseded by a real site with a server-side
+form, which moved it from the Hostinger fleet to the VPS. Expect the same
+whenever a domain's page stops being a page — the hosting split follows
+dynamic-vs-static, not the original tier.
 
 ## Deploy pipeline
 

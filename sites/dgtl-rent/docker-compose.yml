@@ -1,0 +1,47 @@
+# DGTL.rent — staging on the Hetzner VPS.
+#
+# Label shape copied from deploy/decks/docker-compose.yml: this host runs
+# Coolify, whose coolify-proxy IS Traefik and already owns 80/443. Network
+# "coolify", entrypoints http/https, certresolver "letsencrypt".
+# Do NOT start deploy/vps/traefik/ here.
+#
+# Staging first (staging.dgtl.rent) so the apex stays free. To promote, change
+# the two Host() rules to `dgtl.rent` (add a www router if wanted) and
+# `docker compose up -d` — nothing else moves.
+services:
+  dgtl-rent:
+    build: .
+    container_name: dgtl-rent
+    restart: unless-stopped
+    env_file: [.env]
+    networks: [coolify]
+    volumes:
+      # Named volume, not a bind mount: the lead list must survive
+      # `docker compose down` and image rebuilds.
+      - dgtl-rent-data:/data
+    # Local-only publish, so you can curl the container directly on the VPS
+    # while debugging. Traefik reaches it over the coolify network, not this.
+    ports:
+      - "127.0.0.1:8095:8080"
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: "coolify"
+      traefik.http.routers.dgtl-rent.rule: "Host(`staging.dgtl.rent`)"
+      traefik.http.routers.dgtl-rent.entrypoints: "https"
+      traefik.http.routers.dgtl-rent.tls.certresolver: "letsencrypt"
+      traefik.http.routers.dgtl-rent-http.rule: "Host(`staging.dgtl.rent`)"
+      traefik.http.routers.dgtl-rent-http.entrypoints: "http"
+      traefik.http.routers.dgtl-rent-http.middlewares: "dgtl-rent-redirect"
+      traefik.http.middlewares.dgtl-rent-redirect.redirectscheme.scheme: "https"
+      traefik.http.services.dgtl-rent.loadbalancer.server.port: "8080"
+      # Staging is not for indexing. Removed when this moves to the apex.
+      traefik.http.middlewares.dgtl-rent-norobots.headers.customresponseheaders.X-Robots-Tag: "noindex, nofollow"
+      traefik.http.routers.dgtl-rent.middlewares: "dgtl-rent-norobots"
+
+networks:
+  # Coolify's proxy network (external).
+  coolify:
+    external: true
+
+volumes:
+  dgtl-rent-data:

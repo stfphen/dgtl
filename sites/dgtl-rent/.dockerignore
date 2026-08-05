@@ -1,0 +1,14 @@
+# The build stage runs `npm ci` itself and `node build.js` regenerates dist/ —
+# shipping either from the host is how a stale local build ends up in prod.
+node_modules/
+dist/
+data/
+.env
+.git/
+test/
+*.md
+DEPLOY.txt
+# 4.2 MB of photogrammetry tiles for the dev-only inspector; the flight does not
+# use them and build.js does not read them.
+public/tiles/
+public/index.html

@@ -8,6 +8,7 @@
 #   - every directory under sites/ (except _* like sites/_briefs) publishes to
 #     deploy/site-<dirname>
 #   - plus the explicit EXTRA_MAP entries below (apps that keep their own home)
+#   - minus SKIP below — sites that are not on Hostinger at all
 #
 # Branch history is derived with `git subtree split`, so pushes stay
 # fast-forward as long as main's history is append-only (squash merges are).
@@ -43,6 +44,13 @@ jobs:
           git config user.name  "dgtl-deploy-bot"
           git config user.email "deploy@dgtlgroup.io"
 
+          # Sites that do NOT deploy through Hostinger. A folder here is not a
+          # static webroot — splitting it would publish a branch that looks
+          # deployable and, if anyone attached it in hPanel, would serve server
+          # source as flat files with none of its routes.
+          #   dgtl-rent — Docker on the Hetzner VPS; see sites/dgtl-rent/DEPLOY.md
+          SKIP=" dgtl-rent "
+
           declare -A MAP
           # explicit entries: source folder -> deploy branch
           MAP["apps/creator-intake/site"]="deploy/creator-intake"
@@ -50,6 +58,7 @@ jobs:
           for d in sites/*/; do
             name="$(basename "$d")"
             case "$name" in _*) continue ;; esac
+            case "$SKIP" in *" $name "*) echo "skip: sites/$name (not a Hostinger site)"; continue ;; esac
             MAP["sites/$name"]="deploy/site-$name"
           done
 
