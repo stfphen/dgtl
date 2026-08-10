@@ -8,6 +8,24 @@
       "port": 8080
     },
     {
+      "name": "fleet-portal",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "8093", "--directory", "/private/tmp/claude-501/-Users-stephenprokopich-dgtl/6166b86c-c97c-4a8e-a0fd-f039c8ae769e/scratchpad/portal"],
+      "port": 8093
+    },
+    {
+      "name": "dgtl-rent",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["/private/tmp/claude-501/-Users-stephenprokopich-dgtl/cc982363-bf70-4017-87ad-0264383e0427/scratchpad/wt-rent/sites/dgtl-rent/server.js"],
+      "port": 4173
+    },
+    {
+      "name": "build-atlas",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "8094", "--directory", "/private/tmp/claude-501/-Users-stephenprokopich-dgtl/5782d568-88f3-4944-ac06-a5103d820178/scratchpad/atlas-qa"],
+      "port": 8094
+    },
+    {
       "name": "journal",
       "runtimeExecutable": "python3",
       "runtimeArgs": ["-m", "http.server", "8091", "--directory", "journal"],
