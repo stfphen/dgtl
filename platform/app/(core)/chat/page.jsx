@@ -19,7 +19,16 @@ export default async function ChatPage({ searchParams }) {
   return (
     <div className="core-page core-chat-page">
       <PageHeader eyebrow="DGTL" title="DGTL.chat" description="Grounded in canonical DGTL data. The assistant proposes; you confirm; existing workflows execute." />
-      <ChatSurface health={health} initialThreads={threads} initialQuery={String(query?.q || "").slice(0, 2000)} />
+      {/* Two DIFFERENT contracts, deliberately:
+            ?q=       auto-sends (the command palette's "Ask DGTL")
+            ?prefill= fills the composer and stops (the Gateway's quick actions)
+          A launcher shortcut must not be able to start a turn on its own. */}
+      <ChatSurface
+        health={health}
+        initialThreads={threads}
+        initialQuery={String(query?.q || "").slice(0, 2000)}
+        initialDraft={String(query?.prefill || "").slice(0, 2000)}
+      />
     </div>
   );
 }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Building2, ContactRound, Home, Import, LayoutDashboard, ListChecks, LogOut, Mail, MessageCircle, PackageOpen, Siren, Sparkles, Target } from "lucide-react";
+import { Building2, ContactRound, Home, Import, LayoutDashboard, LayoutGrid, ListChecks, LogOut, Mail, MessageCircle, PackageOpen, Siren, Sparkles, Target } from "lucide-react";
 
 // Grouped navigation. Groups render as label rows inside ONE .core-nav grid so
 // the mobile bottom bar stays a single horizontal strip (labels hide <=820px).
@@ -10,6 +10,11 @@ const navigation = [
   { label: "", items: [
     { href: "/home", label: "Home", icon: Home, mobile: true },
     { href: "/chat", label: "DGTL.chat", icon: MessageCircle, mobile: true },
+    // Gateway earns a mobile slot rather than taking one: it is the PWA's
+    // start_url, so on an installed home-screen app it is the first thing the
+    // operator lands on and the fastest way back out to anything else. The
+    // strip already scrolls horizontally, so nothing is displaced.
+    { href: "/gateway", label: "Gateway", icon: LayoutGrid, mobile: true },
   ] },
   {
     label: "Grow",

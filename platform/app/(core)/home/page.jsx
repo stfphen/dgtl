@@ -1,4 +1,6 @@
 import { DateText, EmptyState, PageHeader, Section, Status } from "../../../components/core/CoreUi";
+import Link from "next/link";
+import { LayoutGrid } from "lucide-react";
 import CommandPalette from "../../../components/core/CommandPalette";
 import { getStage5PageContext } from "../../../lib/stage5/server";
 
@@ -208,7 +210,12 @@ export default async function HomePage() {
     <div className="core-page core-home">
       <div className="core-home-header">
         <PageHeader eyebrow="DGTL" title={`Welcome back${firstName ? `, ${firstName}` : ""}`} description={attentionCount === null ? "Some sections are degraded — showing what is available." : attentionCount === 0 ? "All clear. Nothing needs your attention." : `${attentionCount} item${attentionCount === 1 ? "" : "s"} need${attentionCount === 1 ? "s" : ""} your attention.`} />
-        <CommandPalette />
+        <div className="core-home-header__actions">
+          <CommandPalette />
+          {/* HOME answers "what needs me?"; Gateway answers "where is
+              everything?". One link between them, not a merge. */}
+          <Link className="core-button" href="/gateway"><LayoutGrid size={15} strokeWidth={2} aria-hidden /> Gateway</Link>
+        </div>
       </div>
       <div className="core-grid">
         <Section title="Needs attention" description="Derived live from canonical state; items disappear when the source is resolved." count={attentionCount ?? undefined} className="is-wide">

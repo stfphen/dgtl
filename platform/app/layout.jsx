@@ -90,8 +90,20 @@ export const metadata = {
   title: "Content Day",
   description:
     "A configurable white-label content creation funnel and lead generation dashboard.",
-  // Per-tenant PWA manifest (Android/Chrome) resolved by host at request time.
+  // Per-tenant PWA manifest (Android/Chrome) resolved by host at request time;
+  // an unclaimed app host (dgtl.chat) gets the DGTL Gateway manifest instead.
   manifest: "/manifest.webmanifest",
+  // iOS reads none of the manifest. Without these an "Add to Home Screen"
+  // launch opens in a Safari chrome instead of standalone, and the tile is
+  // titled from <title> rather than the product.
+  appleWebApp: {
+    capable: true,
+    title: "DGTL Gateway",
+    // "black-translucent" lets the page paint under the status bar — which is
+    // only safe because viewportFit:"cover" + the shell's env(safe-area-inset-*)
+    // rules already keep content clear of the Dynamic Island.
+    statusBarStyle: "black-translucent",
+  },
   icons: {
     icon: [
       { url: "/icon.svg", type: "image/svg+xml" },

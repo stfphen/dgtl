@@ -67,12 +67,12 @@ function Message({ message }) {
   );
 }
 
-export default function ChatSurface({ health, initialThreads = [], initialQuery = "" }) {
+export default function ChatSurface({ health, initialThreads = [], initialQuery = "", initialDraft = "" }) {
   const [threads, setThreads] = useState(initialThreads);
   const [activeId, setActiveId] = useState(initialThreads[0]?.id || "");
   const [messages, setMessages] = useState([]);
   const [proposals, setProposals] = useState([]);
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useState(initialDraft);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const bottomRef = useRef(null);
