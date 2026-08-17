@@ -340,3 +340,19 @@ link checker intentionally does not scan templates under `engine/`.
 - **Proposal expiry is passive.** Expired proposals are refused at confirmation and shown as
   expired, but no background job transitions `proposed → expired`; listing queries treat
   past-expiry proposals as inert. A sweeper is only needed if proposal lists ever grow noisy.
+- **`deploy.dgtlmag.com` renders its full publish UI with no `noindex`.** Its siblings
+  `pitch.dgtlmag.com` and `deploy.dgtl.report` both set `noindex,nofollow`; the pitch deploy
+  portal does not. The publish action itself is still token-gated, so this is an exposure of
+  the *tool*, not of client work — but a deploy portal should not be indexable. Observed
+  2026-08-17 while verifying destinations for the DGTL Gateway.
+- **The live `dgtlinfluence.com` apex declares `canonical: https://pitch.dgtlmedia.io/journal/`**,
+  with `og:url` and `og:image` on the same retired domain. This is broader than the known
+  stale-canonical item above, which is scoped to `…/journal/creators/<slug>.html` paths and to
+  the six empty `pack.json` `canonicalUrl` fields — the *apex* canonical is wrong too, so the
+  live journal is pointing search engines and social scrapers at a domain DGTL no longer
+  controls. Observed 2026-08-17.
+- **No browser can be installed in the Cowork sandbox**, so screenshot verification is
+  unavailable there (Playwright's Chromium download is blocked, and no system Chromium or
+  Firefox exists). Work that requires a visual gate — the brand kit's own
+  `verify-screenshots.mjs`, pitch pages, the Gateway — must either run its captures on the Mac
+  or fall back to structural verification of the real server output, and say which it did.

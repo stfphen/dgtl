@@ -66,7 +66,37 @@ Create your first owner account with `OWNER_PASSWORD=... npm run create-owner`
   The legacy admin remains available while workflows migrate.
 - `/generation-jobs`, `/artifacts` — immutable generation context, bounded agent jobs,
   validation/review, artifact versions, test deployment, and exact Message attachments.
+- `/gateway` — the DGTL Gateway: the internal launcher for the whole stack. Renders
+  entirely from `lib/gateway/destinations.js`, so adding an app or a domain is one config
+  entry, not a JSX edit. Search, localStorage favourites/recents, desktop copy-URL, and
+  chat quick actions that PREFILL the composer (`/chat?prefill=`) without sending.
 - `/api/core/health` — authenticated, team-scoped worker/outbox/import/exception health.
+- `/api/core/gateway/health` — authenticated, parameterless status sweep over the gateway
+  registry.
+
+### DGTL Gateway (`/gateway`)
+
+HOME answers *what needs me?*; the Gateway answers *where is everything?*. It is an index
+and routing layer over the existing stack — it rebuilds nothing and owns no state.
+
+- **One registry.** `lib/gateway/destinations.js` is the only place a destination URL is
+  written. `status` is reviewed truth and is only ever `live` for a property that was
+  actually fetched; everything unconfirmed is `unknown`, never "offline".
+- **Health is bounded and allowlisted.** `lib/gateway/health.js` may probe only the
+  `healthCheck` URLs already in the registry — there is no code path that accepts a
+  caller-supplied URL — and each probe still goes through the platform's existing
+  `safeFetch` SSRF guard with no cookies, no auth header and a short timeout. Failure
+  resolves to `unknown`; a status dot may never block the page.
+- **One auth boundary.** `/gateway` lives in the `(core)` route group, so it inherits
+  `getCorePageContext()` and the existing relative, host-preserving bounce to
+  `/admin/login`. No second authentication system.
+- **PWA.** An unclaimed app host (`dgtl.chat`, `dgtlmag.com`, local dev) serves the
+  **DGTL Gateway** manifest with `start_url: /gateway` and the bundled DGTL spark icon set
+  (192/512 + maskable, PNG apple-touch for iOS). Tenant-claimed hosts keep their own
+  per-tenant manifest, unchanged.
+- **Legacy admin tabs have no direct URL.** They are client state in
+  `AdminTabbedShell.jsx`, so the Gateway links `/admin` and carries the tab names as search
+  tags rather than inventing `?tab=` routes that do not exist.
 
 The admin shell has eight tabs: **pipeline**, **funding**, **prospecting**,
 **accounts**, **outreach**, **calls**, **tenants**, **team**. Its styling lives in
