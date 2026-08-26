@@ -1,7 +1,7 @@
 {
   "collection": "DGTL pitches",
-  "updated": "2026-08-10",
-  "_comment": "dgtl-studios-maud added 2026-08-10 — DGTL Studios × DGTL Records, Unit B3 at 20 Maud St.",
+  "updated": "2026-08-26",
+  "_comment": "dmtv-bose-skullcandy added 2026-08-26 - THE CO-SIGN, joint Bose/Skullcandy partnership proposal + creative treatment + teaser, composed via dgtl-pitch-composer.",
   "deployScheme": "https://pitch.dgtlmag.com/<slug>/",
   "pitches": [
     "auckland247",
@@ -11,6 +11,7 @@
     "dgtl-residency",
     "dgtl-studios-maud",
     "dmtv-bose",
+    "dmtv-bose-skullcandy",
     "elixr",
     "escott",
     "escott-brand",

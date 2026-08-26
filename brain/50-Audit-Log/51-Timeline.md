@@ -3,7 +3,7 @@ title: 51 · Project Timeline
 type: log
 tags: [audit]
 status: living
-updated: 2026-08-13
+updated: 2026-08-26
 ---
 
 # Project Timeline
@@ -12,6 +12,37 @@ Chronological history, reconstructed from repo docs + git. **Append newest entri
 Dates are from doc timestamps / commit themes; treat older "status" claims as point-in-time snapshots.
 
 ## 2026-08
+- 2026-08-26 — **`pitches/dmtv-bose-skullcandy/` — "THE CO-SIGN", a joint Bose × Skullcandy partnership
+  proposal built with `dgtl-pitch-composer`.** Three self-contained pages: `index.html` (the conversion
+  pitch), `treatment.html` (a twelve-week, three-city creative treatment), `teaser.html` (front-of-funnel
+  one-pager). Registered in `pitches.index.json`; supersedes nothing — the delivered `pitches/dmtv-bose/`
+  stays as-is.
+  - **The thesis rests on a verified fact that reframes the whole approach:** the Skullcandy Crusher 1080
+    ANC ships as *"Sensory Bass Headphones with Sound by Bose Technology"* — the first third-party
+    headphone carrying the full premium Sound by Bose suite (QuietControl ANC, TrueSpatial, WaveForm,
+    SpeechClarity), after Bose historically kept QuietControl proprietary. The two brands the pitch
+    addresses are *already co-branded on the product*, so the page offers a `centerpiece.dual-track`
+    fork — "Solo Signal" (either brand alone, category-exclusive) vs "The Co-Sign" (both, cost split).
+  - Grounded on live sources, not assumptions: DMTV's published package pricing read from **dmtv.ca**
+    (Artist Content $1K–$5K · Music Video $5K+ · Brand Product Placement $10K+ · Label/Artist Rollout
+    $15K+ · Custom Brand Activation $25K+), its stats (3M+ series views, 10K avg/video month one, ~110K
+    monthly reach), founder Maxim Bayarsky, the Underground Showcase at Revival Bar, and the DMTV brand
+    tokens (#F7D64A yellow — four points off DGTL's #F0CF50 gold, used only on DMTV-attributed surfaces).
+  - Self-contained: DGTL logo/spark as SVG data URLs, 18 client marks + the DMTV mark as base64 PNG,
+    Bose and Skullcandy rendered as neutral typographic SVG wordmarks (no third-party logo files, nothing
+    hotlinked). Only external requests are Google Fonts and DGTL's own links.
+  - Verified: `check-links.py` → **missing=0**; structural validation passed on all three pages (tag
+    balance, every base64 payload decodes to a real PNG, no placeholder text); rendered and reviewed at
+    1512px desktop and at a true 375px mobile viewport (`scrollWidth == clientWidth`, no horizontal
+    overflow; the treatment's calendar table scrolls inside its own container). Four real defects were
+    found and fixed during verification: `.stat span` was also matching the count-up span inside `<b>`
+    (numbers rendered at 12px), `.nav-links a` overrode `.btn-p` (grey text on the gold nav button), the
+    5-card masonry could not balance across three columns (a sixth case, Canon R10, was added), and the
+    city cards' dividers did not align.
+  - **Open item for the owner:** the "scaled to LA, Miami, Toronto" claim is Stephen's, not yet
+    corroborated by dmtv.ca, which still reads Toronto-only. Either the site copy or the pitch copy
+    needs to move before this goes to a brand. `canonicalUrl` is empty pending the deploy domain.
+
 - 2026-08-13 — **Full repository, branch, worktree and operating-platform audit completed.** The
   evidence and recommended target architecture are recorded in
   `docs/audits/2026-08-13-repository-and-platform-audit.md`. Consolidated tested local WIP into
