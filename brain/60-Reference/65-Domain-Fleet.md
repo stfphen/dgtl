@@ -1,6 +1,6 @@
 ---
 tags: [reference, domains, hosting]
-updated: 2026-08-10
+updated: 2026-08-26
 ---
 
 # 65 · Domain Fleet & Hosting Map
@@ -39,7 +39,7 @@ Expiry/renewal as read 2026-08-02 — **verify after fixing auto-renewals.**
 | dgtlneon.com | — | 2026-10-02 | OFF | Unrouted | Decide keep/lapse before Oct. |
 | dgtlai.io | — | — | on | Unrouted | Role TBD. |
 | dgtlmedia.io | 5 · Retiring | — | — | Dead history (all `*.dgtlmedia.io` URLs retired) | Sunset. |
-| dgtl.ltd | 0 · Corporate umbrella | — | on | New, in ~96h registration/move lock | Placeholder → `sites/dgtl-ltd/` |
+| dgtl.ltd | 0 · Corporate umbrella | — | on | **A → VPS.** `pitch.dgtl.ltd` is a second pitch host (`deploy/decks`, same dir as pitch.dgtlmag.com) — router added 2026-08-26, **pending VPS redeploy**; until then it falls through to the report-host `_` catch-all and serves the reporting placeholder. Apex still unrouted. | Apex placeholder → `sites/dgtl-ltd/` |
 | dgtl.chat | 2 · Platform | — | on | New, locked | Placeholder → `sites/dgtl-chat/` |
 | dgtl.wiki | 3 · Publishing | — | on | New, locked | Placeholder → `sites/dgtl-wiki/` |
 | dgtl.gallery | 3 · Publishing | — | on | New, locked | Placeholder → `sites/dgtl-gallery/` |

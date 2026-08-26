@@ -12,11 +12,22 @@ Chronological history, reconstructed from repo docs + git. **Append newest entri
 Dates are from doc timestamps / commit themes; treat older "status" claims as point-in-time snapshots.
 
 ## 2026-08
-- 2026-08-26 — **`pitches/dmtv-bose-skullcandy/` — "THE CO-SIGN", a joint Bose × Skullcandy partnership
+- 2026-08-26 — **`pitches/dmtv/` — "THE CO-SIGN", a joint Bose × Skullcandy partnership
   proposal built with `dgtl-pitch-composer`.** Three self-contained pages: `index.html` (the conversion
   pitch), `treatment.html` (a twelve-week, three-city creative treatment), `teaser.html` (front-of-funnel
   one-pager). Registered in `pitches.index.json`; supersedes nothing — the delivered `pitches/dmtv-bose/`
-  stays as-is.
+  stays as-is. **Slug is `dmtv`** (Stephen's call) and it deploys to a *second* pitch host,
+  `pitch.dgtl.ltd/dmtv/`.
+  - **`pitch.dgtl.ltd` needed a code change, not just DNS.** The host already resolved to the VPS and
+    returned HTTP 200 — but it served the **client-reporting placeholder**, and every pitch slug 404'd
+    there while `dmtv-bose` returned 200 on `pitch.dgtlmag.com`. Cause: `deploy/decks/docker-compose.yml`
+    bound the pitch router to ``Host(`pitch.dgtlmag.com`)`` alone, while `deploy/report-host/nginx.conf`
+    ends its `server_name` list with `_` — a catch-all that swallows **any** DGTL domain pointed at the
+    box without its own explicit Traefik router. That is a fleet-wide trap, not a one-off. Fixed by
+    adding ``|| Host(`pitch.dgtl.ltd`)`` to both decks routers; an explicit host match outranks the
+    catch-all. **Pending a VPS redeploy** (`docker compose up -d --build` in `deploy/decks`) — until then
+    the URL still serves the placeholder. Deploy artifact handed over as a zip for Stephen to publish
+    through `deploy.dgtlmag.com`; the token was not used by Claude.
   - **The thesis rests on a verified fact that reframes the whole approach:** the Skullcandy Crusher 1080
     ANC ships as *"Sensory Bass Headphones with Sound by Bose Technology"* — the first third-party
     headphone carrying the full premium Sound by Bose suite (QuietControl ANC, TrueSpatial, WaveForm,

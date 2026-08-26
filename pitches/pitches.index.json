@@ -1,7 +1,7 @@
 {
   "collection": "DGTL pitches",
   "updated": "2026-08-26",
-  "_comment": "dmtv-bose-skullcandy added 2026-08-26 - THE CO-SIGN, joint Bose/Skullcandy partnership proposal + creative treatment + teaser, composed via dgtl-pitch-composer.",
+  "_comment": "dmtv added 2026-08-26 - THE CO-SIGN, joint Bose/Skullcandy partnership proposal + creative treatment + teaser, composed via dgtl-pitch-composer. First pitch targeting the pitch.dgtl.ltd host.",
   "deployScheme": "https://pitch.dgtlmag.com/<slug>/",
   "pitches": [
     "auckland247",
@@ -10,8 +10,8 @@
     "dgtl-pay-for-creators",
     "dgtl-residency",
     "dgtl-studios-maud",
+    "dmtv",
     "dmtv-bose",
-    "dmtv-bose-skullcandy",
     "elixr",
     "escott",
     "escott-brand",
@@ -36,5 +36,9 @@
     "_templates/brand-redesign-kit.html",
     "_templates/influencer-activation.html"
   ],
-  "note": "Slugs mirror live pitch.dgtlmedia.io URLs. 18 sites imported from the vps-offboard-20260721 bundle; escott family forms a portal-led discovery set."
+  "note": "Slugs mirror live pitch.dgtlmedia.io URLs. 18 sites imported from the vps-offboard-20260721 bundle; escott family forms a portal-led discovery set.",
+  "deployHosts": {
+    "pitch.dgtlmag.com": "Live pitch host (deploy/decks). Serves every slug below except where noted.",
+    "pitch.dgtl.ltd": "Second pitch host, added 2026-08-26 for the dmtv slug. Requires the Host(`pitch.dgtl.ltd`) router in deploy/decks/docker-compose.yml to be deployed on the VPS - until then it falls through to the client-reporting placeholder."
+  }
 }

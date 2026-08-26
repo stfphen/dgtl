@@ -12,11 +12,13 @@ services:
     labels:
       traefik.enable: "true"
       traefik.docker.network: "coolify"
-      # Dedicated subdomain — apex dgtlgroup.io keeps serving its own homepage, untouched.
-      traefik.http.routers.dgtl-decks.rule: "Host(`pitch.dgtlmag.com`)"
+      # Dedicated subdomains — both apexes (dgtlmag.com, dgtl.ltd) keep serving their own
+      # homepages, untouched. pitch.dgtl.ltd added 2026-08-26; without this explicit router it
+      # falls through to the report-host catch-all and serves the client-reporting placeholder.
+      traefik.http.routers.dgtl-decks.rule: "Host(`pitch.dgtlmag.com`) || Host(`pitch.dgtl.ltd`)"
       traefik.http.routers.dgtl-decks.entrypoints: "https"
       traefik.http.routers.dgtl-decks.tls.certresolver: "letsencrypt"
-      traefik.http.routers.dgtl-decks-http.rule: "Host(`pitch.dgtlmag.com`)"
+      traefik.http.routers.dgtl-decks-http.rule: "Host(`pitch.dgtlmag.com`) || Host(`pitch.dgtl.ltd`)"
       traefik.http.routers.dgtl-decks-http.entrypoints: "http"
       traefik.http.routers.dgtl-decks-http.middlewares: "decks-redirect"
       traefik.http.middlewares.decks-redirect.redirectscheme.scheme: "https"

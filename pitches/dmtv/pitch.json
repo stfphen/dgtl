@@ -1,0 +1,18 @@
+{
+  "slug": "dmtv",
+  "name": "THE CO-SIGN — DMTV × Bose × Skullcandy",
+  "type": "client-pitch",
+  "client": "Bose / Skullcandy",
+  "status": "draft",
+  "hub": "index.html",
+  "teaser": "teaser.html",
+  "pages": [
+    "index.html",
+    "teaser.html",
+    "treatment.html"
+  ],
+  "canonicalUrl": "https://pitch.dgtl.ltd/dmtv/",
+  "media": null,
+  "notes": "Composed with dgtl-pitch-composer. Self-contained: DGTL logo/spark as SVG data URLs, 18 client marks + DMTV mark as base64 PNG, Bose/Skullcandy rendered as neutral typographic SVG wordmarks (no third-party logo files). Grounded on the live dmtv.ca package pricing and the Skullcandy Crusher 1080 ANC 'Sound by Bose' spec. Cross-links between the three pages are relative. Deploys to pitch.dgtl.ltd/dmtv/ via deploy.dgtlmag.com /api/deploy-zip (index.html at zip root). pitches/dmtv-bose stays as delivered and is unaffected.",
+  "updated": "2026-08-26"
+}
