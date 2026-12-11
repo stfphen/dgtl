@@ -199,6 +199,20 @@ export const dgtlGroupTenant = normalizeTenantConfig({
   // Agency-template content. Read with defensive defaults in components
   // (tenant.agency?.x) — this block is not walked by tenant sanitization.
   // ---------------------------------------------------------------------------
+  // Culture Engine (Core > Culture): on for DGTL. Everything not set here —
+  // lane, scoring, franchises, voice, starter sources — is the engine's
+  // default, which is DGTL's (lib/culture/settings.js). Graphics use the
+  // dgtl_editorial pack, the tenant's logo above and the DGTL tokens.
+  //
+  // handle: the footer line on every graphic. The domain, not an Instagram
+  // handle: the tenant footer links instagram.com/dgtlgroup.io while the brand
+  // kit records instagram.com/dgtlgroup, so it stays the domain until the team
+  // confirms which is right (brain/50-Audit-Log/53-Known-Issues.md).
+  culture: {
+    enabled: true,
+    handle: "dgtlgroup.io",
+    brand: { watermark: "spark" }
+  },
   agency: {
     // Selected work: verified names and verified numbers only. Imagery is a
     // deliberate gap until the team supplies real stills (see Known Issues).

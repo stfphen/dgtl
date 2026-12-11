@@ -112,6 +112,12 @@ services:
       GOOGLE_OAUTH_CLIENT_SECRET: ${GOOGLE_OAUTH_CLIENT_SECRET:-}
       GOOGLE_OAUTH_REDIRECT_ORIGINS: ${GOOGLE_OAUTH_REDIRECT_ORIGINS:-}
       OAUTH_STATE_SECRET: ${OAUTH_STATE_SECRET:-}
+      # --- Culture Engine (/culture) ---
+      # Unset CULTURE_AI = Claude when its auth is set, the heuristic otherwise; "mock" = heuristic only.
+      CULTURE_AI: ${CULTURE_AI:-}
+      CULTURE_MODEL: ${CULTURE_MODEL:-}
+      # Bearer token for POST /api/cron/culture/pull (24+ characters; unset = cron refused).
+      CULTURE_CRON_TOKEN: ${CULTURE_CRON_TOKEN:-}
     depends_on:
       - content-funnel-postgres
     volumes:

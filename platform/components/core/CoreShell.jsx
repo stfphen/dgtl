@@ -3,7 +3,7 @@
 import Link from "next/link";
 import CommandPalette from "./CommandPalette";
 import { usePathname } from "next/navigation";
-import { Building2, ContactRound, Home, Import, LayoutDashboard, ListChecks, LogOut, Mail, MessageCircle, PackageOpen, ReceiptText, Siren, Sparkles, Target, Ticket } from "lucide-react";
+import { Building2, ContactRound, Home, Import, LayoutDashboard, ListChecks, LogOut, Mail, MessageCircle, Newspaper, PackageOpen, ReceiptText, Siren, Sparkles, Target, Ticket } from "lucide-react";
 import DgtlWordmark from "../brand/DgtlWordmark";
 
 // Grouped navigation. Groups render as label rows inside ONE .core-nav grid so
@@ -28,6 +28,7 @@ const navigation = [
     items: [
       { href: "/generation-jobs", label: "Generation", icon: Sparkles, mobile: false },
       { href: "/artifacts", label: "Artifacts", icon: PackageOpen, mobile: false },
+      { href: "/culture", label: "Culture", icon: Newspaper, mobile: false },
     ],
   },
   {

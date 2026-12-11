@@ -55,7 +55,8 @@ The migration build was verified on 2026-08-13. Address these audit findings bef
 new features:
 
 1. **Make the verified release gate mandatory.** `npm test` and `npm run build` pass on `main`
-   (Next 15.5.27), and `npm audit --omit=dev` is 0 since #44 (merged 2026-10-02). Both run in
+   (Next 15.5.29), and `npm audit --omit=dev` is 0 again since the 2026-12-11 advisory fix (#44 first
+   cleared it on 2026-10-02; new advisories can turn it red with no commit). Both run in
    `core-release-gate.yml`. Mark that check required on `main` (branch protection is still off)
    before treating the platform as release-ready.
 2. **Review Polish Stone content with the owner before publishing.** The three formerly untracked
@@ -210,7 +211,7 @@ Report the exact commands you ran and their output. Do not claim a check passed 
 
 | Touched | Run |
 |---|---|
-| `platform/` | `cd platform && npm test` (668 with DGTL Pass through the production config, 3 of which need `PASSES_PG_TEST_URL`) **and** `npm run build` |
+| `platform/` | `cd platform && npm test` (708 with the Culture Engine, 3 of which need `PASSES_PG_TEST_URL`) **and** `npm run build` |
 | `journal/`, `pitches/` | `python3 tools/check-links.py` — must report `missing=0` |
 | `social/` | `python3 social/render.py social/batch-NN` — no `WARN` lines, then look at `dist/contact-sheet.png` |
 | a new pack | the link check, plus confirm `pack.json` exists and the journal index links it |
