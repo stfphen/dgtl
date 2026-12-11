@@ -1,5 +1,4 @@
 import { normalizeTenantConfig } from "../defaultTenant.js";
-import { dmtvCulture } from "./dmtvCulture.js";
 
 // DMTV — Digital Music Entertainment.
 //
@@ -241,9 +240,6 @@ export const dmtvTenant = normalizeTenantConfig({
     primary: "Request Proposal",
     secondary: "Offers"
   },
-  // Culture Engine block, preserved from the original DMTV engine and OFF until
-  // it is finished. Switch it on from Core > Culture > Settings.
-  culture: dmtvCulture,
   contractorSettings: {
     serviceAreas: ["Toronto", "GTA", "Remote"],
     defaultCapacityNotes:
