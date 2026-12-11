@@ -5,7 +5,7 @@ This is the DGTL monorepo. It holds **four** surfaces under one brand:
 1. **`platform/`** — the DGTL Growth Platform, a multi-tenant Next.js app: admin panel, lead
    pipeline, prospecting, batch builder, outreach engine, telephony, checkout, funding.
 2. **The publishing operation** — `journal/` (Influence Journal creator packs), `pitches/`,
-   `deploy/`, `skill-mods/`, `engine/`.
+   `social/` (DGTL's own social graphics), `deploy/`, `skill-mods/`, `engine/`.
 3. **`apps/`** — standalone products that are not the platform and not publishing. Currently
    `apps/dgtl-os/` (the terminal, its Cloudflare Worker API, and the Mac-local server).
 4. **`sites/`** — per-client deliverables that aren't tenant funnels: static client websites and
@@ -140,6 +140,21 @@ front-of-funnel version, `media/` for its own assets, and a `pitch.json` manifes
 - Before marking pitch work complete: `python3 tools/check-links.py` must report `missing=0`, and
   any new pitch needs a `pitch.json` plus an entry in `pitches.index.json`.
 
+## `social/` — DGTL's own social graphics, one folder per batch
+
+`social/batch-NN/` holds `index.html` (one `section.ab.<format>` artboard per asset, `data-id` = PNG
+name) and `manifest.json` (format, suggested caption, and the fact source for every claim).
+`social/render.py` renders a batch to `batch-NN/dist/`, which is gitignored. Regenerate the PNGs
+instead of committing them.
+
+- **Tokens only.** Artboards link `engine/dgtl-brand-kit/assets/dgtl-tokens.css` + `social/social.css`.
+  No hex literals; tints are `color-mix()` on a token.
+- **Every claim traces to `engine/dgtl-pitch-pages/references/brand-facts.md`**, quoted in the
+  manifest. Testimonials are verbatim. Don't reword a case into something the fact doesn't say
+  (batch-01 nearly called the Anker Nebula campaign a launch).
+- **No third-party photography.** Creator media in `journal/packs/*/media` belongs to the creators.
+- A batch is a sample until the owner approves it. The manifest's `status` says so.
+
 ## `apps/` — standalone products
 
 `apps/<product>/`, self-contained, with its own README and deploy instructions. `apps/dgtl-os/` is
@@ -197,4 +212,5 @@ Report the exact commands you ran and their output. Do not claim a check passed 
 |---|---|
 | `platform/` | `cd platform && npm test` (668 with DGTL Pass through the production config, 3 of which need `PASSES_PG_TEST_URL`) **and** `npm run build` |
 | `journal/`, `pitches/` | `python3 tools/check-links.py` — must report `missing=0` |
+| `social/` | `python3 social/render.py social/batch-NN` — no `WARN` lines, then look at `dist/contact-sheet.png` |
 | a new pack | the link check, plus confirm `pack.json` exists and the journal index links it |

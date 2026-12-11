@@ -3,13 +3,16 @@ title: 51 · Project Timeline
 type: log
 tags: [audit]
 status: living
-updated: 2026-10-02
+updated: 2026-12-11
 ---
 
 # Project Timeline
 
 Chronological history, reconstructed from repo docs + git. **Append newest entries at the top.**
 Dates are from doc timestamps / commit themes; treat older "status" claims as point-in-time snapshots.
+
+## 2026-12
+- 2026-12-11 — **Sample batch of 20 branded social assets added under `social/` (branch `claude/dgtl-media-assets-social-5fc498`).** The repo had no home for DGTL's own social graphics, so a new `social/` folder holds a shared artboard stylesheet (`social.css`, which links the kit's `engine/dgtl-brand-kit/assets/dgtl-tokens.css` and contains no hex literals), `render.py` (Python Playwright to PNG, failing on a Manrope fallback or a missing image and warning on overflow), and `batch-01/` with 20 artboards in six formats (4:5 feed, square, story, LinkedIn 1.91:1 and square, X 16:9), across 18 layout archetypes. `manifest.json` holds a suggested caption for each asset and the `brand-facts.md` line behind every claim. Review caught two fact drifts before delivery: the Anker Nebula job had been framed as a launch, and the Art Villas shoot had been placed in Costa Rica. Neither is in brand-facts, so both were reworded. PNGs render to a gitignored `dist/`. Status: a sample, not approved for posting. Stephen chose to keep `social/` as a top-level folder within the publishing operation. README, CLAUDE.md and the decision log were updated to match.
 
 ## 2026-10
 - 2026-10-02 (evening) — **Production deploy prepared for `pass.dgtl.ltd` (not run); a hidden blocker found and fixed.** While writing the deploy steps: `platform/docker-compose.yml` passes the app container an explicit `environment:` list, and none of the DGTL Pass, WalletWallet, Apple certificate or Google sign-in variables were on it. As merged (#44–#46), production could never have turned passes on, whatever `.env` said. Fixed on `feat/pass-production-host`:
