@@ -3,13 +3,16 @@ title: 51 · Project Timeline
 type: log
 tags: [audit]
 status: living
-updated: 2026-10-02
+updated: 2026-12-11
 ---
 
 # Project Timeline
 
 Chronological history, reconstructed from repo docs + git. **Append newest entries at the top.**
 Dates are from doc timestamps / commit themes; treat older "status" claims as point-in-time snapshots.
+
+## 2026-12
+- 2026-12-11 — **Release gate green again: 13 new production advisories cleared with lockfile updates only** (`fix/platform-audit-advisories`). Since `main` last passed on 2026-10-02, 13 advisories (3 critical, 5 high, 5 moderate) were published against packages already in the platform tree, so `npm audit --omit=dev` in `core-release-gate.yml` failed on every branch, `main` included, whatever a PR changed (found on #49, which touches nothing under `platform/`). `npm audit fix` without `--force` resolved all 13 inside existing semver ranges: `next` 15.5.27 → 15.5.29 (critical RCE in image optimisation via SVG, among others), `cross-spawn` 7.1.2, `proxy-addr` 2.0.8, `@modelcontextprotocol/sdk` 1.32.2, `zod` 4.6.7, `body-parser` 2.4.0, `follow-redirects` 1.16.3, `source-map-js` 1.3.0, `hono` 4.13.24, `fast-uri` 3.1.9, `ip-address` 10.7.7, `qs` 6.17.2. `package.json` changes in one place: the `next` floor goes from `^15.0.0` to `^15.5.29`, so a fresh resolve can never land on a vulnerable 15.x. No new `overrides`. `zod` and the MCP SDK are not direct dependencies; they come in through `@anthropic-ai/claude-agent-sdk`. One transitive major: `@hono/node-server` 1.19.17 → 2.1.11. Every 1.x release is inside the advisory range (≤2.1.2), and MCP SDK 1.32.2 declares `^1.19.9 || ^2.0.5`. Only the MCP SDK's HTTP server transport imports it, and the agent SDK's bundled `sdk.mjs` imports neither it nor the MCP SDK, so the platform's runtime never loads it. Verified on a clean `npm ci`: audit 0, `npm test` 668 tests, 665 pass, 0 fail, 3 skipped (T-C1–T-C3 need `PASSES_PG_TEST_URL`; CI runs them), and `npm run build` exit 0 on Next.js 15.5.29 (63/63 static pages). Lesson: the advisory step can turn `main` red with no commit, so a red gate on an unrelated PR should be checked against `main` before anyone debugs the PR.
 
 ## 2026-10
 - 2026-10-02 (evening) — **Production deploy prepared for `pass.dgtl.ltd` (not run); a hidden blocker found and fixed.** While writing the deploy steps: `platform/docker-compose.yml` passes the app container an explicit `environment:` list, and none of the DGTL Pass, WalletWallet, Apple certificate or Google sign-in variables were on it. As merged (#44–#46), production could never have turned passes on, whatever `.env` said. Fixed on `feat/pass-production-host`:
