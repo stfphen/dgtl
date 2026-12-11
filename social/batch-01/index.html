@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DGTL social — batch 01 (20 assets)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!-- Brand values come only from the kit's token file. Copy lives in manifest.json with its source. -->
+<link rel="stylesheet" href="../../engine/dgtl-brand-kit/assets/dgtl-tokens.css">
+<link rel="stylesheet" href="../social.css">
+<style>
+/* ---- per-artboard layout. Tokens only: no hex literals. ---- */
+
+/* 01 statement — websites */
+#a01{--vx:92%;--vy:4%}
+#a01 .wm{width:900px;right:-260px;top:120px;transform:rotate(14deg)}
+#a01 .display{font-size:156px;margin-top:auto}
+#a01 .lede{font-size:34px;max-width:780px;margin:44px 0 64px}
+
+/* 02 network stats */
+#a02{--vx:20%;--vy:30%}
+#a02 .h2{font-size:92px;margin:96px 0 28px}
+#a02 .lede{font-size:30px;max-width:820px}
+#a02 .grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:auto 0 56px}
+#a02 .card{padding:40px 40px 36px;display:flex;flex-direction:column;gap:14px;min-height:250px}
+#a02 .card b{font-size:112px;font-weight:800;letter-spacing:-.04em;line-height:1}
+#a02 .card span{font-size:26px;color:var(--text-muted);font-weight:500;margin-top:auto}
+
+/* 03 lighthouse rings */
+#a03{--vx:78%;--vy:52%}
+#a03 .h2{font-size:76px;margin-top:52px}
+#a03 .rings{display:flex;align-items:center;justify-content:center;gap:40px;margin:auto 0}
+#a03 .ring{position:relative;width:340px;height:340px}
+#a03 .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+#a03 .ring .track{stroke:var(--border)}
+#a03 .ring .val{fill:none;stroke-linecap:round}
+#a03 .ring.before .val{stroke:var(--text-ghost)}
+#a03 .ring.after .val{stroke:var(--gold)}
+#a03 .ring .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#a03 .ring .in b{font-size:128px;font-weight:800;letter-spacing:-.04em;line-height:1}
+#a03 .ring.before .in b{color:var(--text-dim)}
+#a03 .ring .in span{font-size:22px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--text-dim);margin-top:8px}
+#a03 .arrow{font-size:72px;color:var(--text-dim);font-weight:500}
+#a03 .lede{font-size:26px;max-width:900px;margin-bottom:44px}
+
+/* 04 traffic doubled (LinkedIn) */
+#a04{flex-direction:row;gap:56px;--vx:90%;--vy:90%}
+#a04 .l{flex:1.15;display:flex;flex-direction:column}
+#a04 .h2{font-size:58px;margin:30px 0 18px}
+#a04 .lede{font-size:24px;max-width:560px}
+#a04 .r{flex:.85;display:flex;flex-direction:column}
+#a04 .chart{flex:1;display:flex;align-items:flex-end;gap:36px;padding:0 24px;border-bottom:1px solid var(--border-strong)}
+#a04 .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:14px}
+#a04 .col b{font-size:44px;font-weight:800;letter-spacing:-.03em}
+#a04 .col i{display:block;width:100%;border-radius:var(--r-control) var(--r-control) 0 0}
+#a04 .c1 i{height:150px;background:var(--surface-2);border:1px solid var(--border);border-bottom:0}
+#a04 .c1 b{color:var(--text-dim)}
+#a04 .c2 i{height:300px;background:var(--gold)}
+#a04 .axis{display:flex;gap:36px;padding:14px 24px 0;font-size:21px;font-weight:600;color:var(--text-dim);text-transform:uppercase;letter-spacing:.14em}
+#a04 .axis span{flex:1;text-align:center}
+#a04 .note{font-size:20px;color:var(--text-dim);margin-top:10px;text-align:center}
+
+/* 05 epidemic 12M+ (story) */
+#a05{--vx:50%;--vy:42%}
+#a05 .client{height:58px;margin:120px 0 36px;align-self:flex-start}
+#a05 .big{font-size:360px;font-weight:800;letter-spacing:-.055em;line-height:.85;margin-left:-14px}
+#a05 .big-sub{font-size:44px;font-weight:700;margin-top:28px}
+#a05 .lede{font-size:32px;margin-top:18px}
+#a05 ul{list-style:none;margin:auto 0 0;display:flex;flex-direction:column}
+#a05 li{display:flex;gap:28px;align-items:baseline;font-size:36px;font-weight:600;padding:32px 0;border-top:1px solid var(--border)}
+#a05 li span{font-size:22px;color:var(--gold-tan);font-weight:700;letter-spacing:.1em}
+#a05 .foot{margin-top:60px}
+
+/* 06 testimonial — Epidemic Sound */
+#a06{--vx:12%;--vy:14%}
+#a06 .q{font-size:340px;font-weight:800;line-height:.6;margin:84px 0 0 -12px;height:150px;color:var(--gold)}
+#a06 blockquote{font-size:70px;font-weight:700;letter-spacing:-.025em;line-height:1.12}
+#a06 .who{display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding-top:34px;border-top:1px solid var(--border)}
+#a06 .who b{display:block;font-size:30px;font-weight:700}
+#a06 .who span{font-size:22px;color:var(--text-dim);font-weight:500}
+#a06 .who img{height:44px}
+
+/* 07 testimonial — Art Villas */
+#a07{--vx:88%;--vy:94%}
+#a07 .q{position:absolute;right:40px;top:150px;font-size:620px;font-weight:800;line-height:1;color:var(--text-ghost);opacity:.35;z-index:-1}
+#a07 blockquote{font-size:54px;font-weight:600;letter-spacing:-.02em;line-height:1.24;margin:auto 0;color:var(--text-muted)}
+#a07 blockquote em{font-style:normal;color:var(--text)}
+#a07 blockquote strong{font-weight:800;color:var(--gold)}
+#a07 .who{display:flex;gap:24px;align-items:center;margin-bottom:56px}
+#a07 .who .bar-v{width:3px;height:84px;background:var(--border-strong)}
+#a07 .who b{display:block;font-size:32px;font-weight:700}
+#a07 .who span{font-size:24px;color:var(--text-dim);font-weight:500}
+
+/* 08 services cover */
+#a08{--vx:96%;--vy:30%}
+#a08 .h2{font-size:100px;margin:56px 0 0}
+#a08 ol{list-style:none;margin:auto 0 44px}
+#a08 li{display:flex;align-items:baseline;gap:34px;padding:21px 0;border-top:1px solid var(--border);font-size:44px;font-weight:700;letter-spacing:-.015em}
+#a08 li:last-child{border-bottom:1px solid var(--border)}
+#a08 li span{font-size:24px;font-weight:700;color:var(--gold-tan);width:44px;font-variant-numeric:tabular-nums}
+
+/* 09 service — content creation */
+#a09{--vx:84%;--vy:84%}
+#a09 .bg{position:absolute;left:50%;transform:translateX(-50%);bottom:190px;font-size:238px;font-weight:800;letter-spacing:-.05em;color:transparent;
+         -webkit-text-stroke:2px var(--border);z-index:-1;white-space:nowrap;line-height:1}
+#a09 .h2{font-size:92px;margin-top:60px}
+#a09 .chips{display:flex;flex-wrap:wrap;gap:14px;margin:auto 0 48px}
+#a09 .chip{font-size:28px;padding:16px 30px;background:var(--surface-1)}
+
+/* 10 service — advertising (LinkedIn) */
+#a10{--vx:96%;--vy:0%}
+#a10 .h2{font-size:58px;margin:28px 0 0;max-width:980px}
+#a10 .cols{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:auto 0 22px}
+#a10 .card{padding:22px 24px;display:flex;align-items:baseline;gap:16px}
+#a10 .card span{font-size:21px;font-weight:700;color:var(--gold-tan);letter-spacing:.1em}
+#a10 .card b{font-size:32px;font-weight:700;letter-spacing:-.01em}
+
+/* 11 influencer (story) */
+#a11{--vx:30%;--vy:60%}
+#a11 .wm{width:1300px;left:-420px;top:380px;transform:rotate(-12deg)}
+#a11 .h2{font-size:122px;margin:auto 0 0;letter-spacing:-.035em;line-height:.98}
+#a11 .lede{font-size:36px;margin:40px 0 0;max-width:820px}
+#a11 .strip{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:72px 0 56px}
+#a11 .card{padding:32px 34px}
+#a11 .card b{display:block;font-size:88px;font-weight:800;letter-spacing:-.04em;line-height:1}
+#a11 .card span{font-size:24px;color:var(--text-muted);font-weight:500}
+#a11 .btn-line{font-size:32px;padding:28px 40px;align-self:flex-start}
+
+/* 12 six senses — one block, four streams */
+#a12{--vx:50%;--vy:56%}
+#a12 .client{height:84px}
+#a12 .h2{font-size:94px;margin-top:64px}
+#a12 .tree{margin:auto 0 48px}
+#a12 .root{margin:0 auto;width:700px;padding:30px;text-align:center;font-size:32px;font-weight:700;line-height:1.25}
+#a12 .stem{width:1px;height:56px;background:var(--border-strong);margin:0 auto}
+#a12 .branches{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:20px;padding-top:56px}
+#a12 .branches::before{content:"";position:absolute;top:0;height:1px;background:var(--border-strong);
+                        left:calc((100% - 60px)/8);right:calc((100% - 60px)/8)}
+#a12 .leaf{position:relative;height:250px;padding:26px 22px;display:flex;flex-direction:column;justify-content:space-between}
+#a12 .leaf::before{content:"";position:absolute;top:-57px;left:50%;width:1px;height:56px;background:var(--border-strong)}
+#a12 .leaf span{font-size:22px;font-weight:700;color:var(--gold-tan);letter-spacing:.1em}
+#a12 .leaf b{font-size:31px;font-weight:700;line-height:1.15;letter-spacing:-.01em}
+
+/* 13 400 market rebuild — spec sheet (LinkedIn square) */
+#a13{--vx:86%;--vy:30%}
+#a13 .h2{font-size:84px;margin:60px 0 0;max-width:1000px}
+#a13 .body{display:grid;grid-template-columns:1.55fr 1fr;gap:24px;margin:auto 0 30px}
+#a13 table{width:100%;border-collapse:collapse}
+#a13 td{padding:17px 0;border-top:1px solid var(--border);font-size:25px;font-weight:600;vertical-align:baseline}
+#a13 tr:last-child td{border-bottom:1px solid var(--border)}
+#a13 td:first-child{width:236px;font-size:20px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--text-dim)}
+#a13 .metric{padding:34px;display:flex;flex-direction:column;gap:6px}
+#a13 .metric b{font-size:108px;font-weight:800;letter-spacing:-.05em;line-height:1}
+#a13 .metric span{font-size:24px;color:var(--text-muted);font-weight:500}
+#a13 .metric .rule{margin:26px 0 22px}
+#a13 .chips{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:40px}
+#a13 .chip{font-size:23px;padding:12px 22px}
+
+/* 14 swae lee — one day (story) */
+#a14{--vx:70%;--vy:24%}
+#a14 .client{height:84px;margin:110px 0 0}
+#a14 .h2{font-size:106px;margin-top:60px;letter-spacing:-.035em}
+#a14 .tl{margin:auto 0 0;position:relative;padding-left:52px}
+#a14 .tl::before{content:"";position:absolute;left:11px;top:16px;bottom:16px;width:1px;background:var(--border-strong)}
+#a14 .step{position:relative;padding:22px 0}
+#a14 .step::before{content:"";position:absolute;left:-52px;top:33px;width:23px;height:23px;border-radius:var(--r-pill);background:var(--bg);border:1px solid var(--border-strong)}
+#a14 .step span{display:block;font-size:22px;font-weight:700;color:var(--gold-tan);letter-spacing:.14em;text-transform:uppercase}
+#a14 .step b{display:block;font-size:42px;font-weight:700;letter-spacing:-.015em;margin-top:6px}
+#a14 .deliv{display:flex;gap:16px;margin:48px 0 56px}
+#a14 .chip{font-size:28px;padding:18px 30px;background:var(--surface-1)}
+
+/* 15 receipts — logo wall */
+#a15{--vx:50%;--vy:0%}
+#a15 .h2{font-size:104px;margin:54px 0 0}
+#a15 .wall{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:auto 0 40px}
+#a15 .cell{height:128px;display:flex;align-items:center;justify-content:center;padding:18px 20px}
+#a15 .cell img{height:var(--h,52px);max-width:100%;object-fit:contain}
+
+/* 16 book a call (story) */
+#a16{--vx:50%;--vy:50%}
+#a16 .wm{width:1500px;left:-210px;top:200px;opacity:.06}
+#a16 .h2{font-size:150px;margin:auto 0 0;letter-spacing:-.04em;line-height:.95}
+#a16 .lede{font-size:36px;margin:44px 0 64px;max-width:860px}
+#a16 .btn-gold{font-size:44px;padding:36px 52px;align-self:flex-start}
+#a16 .url{font-size:28px;color:var(--text-dim);margin:30px 0 0;font-weight:500}
+#a16 .svc{display:flex;flex-wrap:wrap;gap:12px 26px;margin:80px 0 56px;font-size:24px;color:var(--text-dim);font-weight:600}
+
+/* 17 four pillars (X) */
+#a17{--vx:8%;--vy:0%}
+#a17 .h2{font-size:84px;margin:44px 0 0;letter-spacing:-.035em}
+#a17 .cols{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin:auto 0 34px}
+#a17 .card{height:240px;padding:28px 30px;display:flex;flex-direction:column;justify-content:space-between}
+#a17 .card span{font-size:64px;font-weight:800;letter-spacing:-.04em;color:var(--text-ghost);line-height:1}
+#a17 .card b{font-size:36px;font-weight:700;letter-spacing:-.02em}
+
+/* 18 ghost statement */
+#a18{--vx:90%;--vy:96%}
+#a18 .stmt{font-size:106px;font-weight:800;letter-spacing:-.04em;line-height:1.0;color:var(--text-ghost);margin:auto 0}
+#a18 .stmt em{font-style:normal;color:var(--text)}
+
+/* 19 launch content (LinkedIn) */
+#a19{--vx:50%;--vy:110%}
+#a19 .h2{font-size:54px;margin:20px 0 0}
+#a19 .cases{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:auto 0 20px}
+#a19 .card{padding:24px 26px;display:flex;flex-direction:column;gap:10px;min-height:206px}
+#a19 .card img{height:30px;align-self:flex-start}
+#a19 .card b{font-size:28px;font-weight:700;margin-top:auto}
+#a19 .card span{font-size:21px;color:var(--text-muted);font-weight:500;line-height:1.4}
+
+/* 20 live recap — viewfinder */
+#a20{--vx:50%;--vy:50%;padding:110px}
+#a20 .vf{position:absolute;inset:56px;pointer-events:none}
+#a20 .vf i{position:absolute;width:76px;height:76px;border-color:var(--gold-tan);border-style:solid;border-width:0}
+#a20 .vf i:nth-child(1){left:0;top:0;border-left-width:3px;border-top-width:3px}
+#a20 .vf i:nth-child(2){right:0;top:0;border-right-width:3px;border-top-width:3px}
+#a20 .vf i:nth-child(3){left:0;bottom:0;border-left-width:3px;border-bottom-width:3px}
+#a20 .vf i:nth-child(4){right:0;bottom:0;border-right-width:3px;border-bottom-width:3px}
+#a20 .tc{font-size:24px;font-weight:700;letter-spacing:.14em;color:var(--text-dim);font-variant-numeric:tabular-nums}
+#a20 .h2{font-size:118px;margin:auto 0 0;letter-spacing:-.04em;line-height:.96}
+#a20 .tags{display:flex;flex-direction:column;gap:0;margin:48px 0 0}
+#a20 .tags div{display:flex;justify-content:space-between;font-size:30px;font-weight:600;padding:20px 0;border-top:1px solid var(--border)}
+#a20 .tags div span{color:var(--text-dim);font-weight:600;font-size:22px;letter-spacing:.14em}
+</style>
+</head>
+<body class="gallery">
+
+<!-- ===================== 01 · IG 4:5 · statement ===================== -->
+<figure><figcaption>01 · 1080×1350 · statement</figcaption>
+<section class="ab f45" id="a01" data-id="01-websites-that-win">
+  <img class="wm" src="../../engine/dgtl-brand-kit/assets/logos/spark.svg" alt="">
+  <div class="bar"><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"><span class="kicker">Web Design &amp; Development</span></div>
+  <h1 class="display">Websites<br>That Win.<br>Software<br>That <span class="gold">Scales.</span></h1>
+  <p class="lede">Modern, user-friendly sites, built to engage visitors and convert.</p>
+  <div class="foot"><span>dgtlgroup.io</span><span>@dgtlgroup</span></div>
+</section></figure>
+
+<!-- ===================== 02 · IG 4:5 · network stats ===================== -->
+<figure><figcaption>02 · 1080×1350 · stat grid</figcaption>
+<section class="ab f45" id="a02" data-id="02-influence-network">
+  <div class="bar"><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"><span class="kicker">DGTL Influence</span></div>
+  <h2 class="h2">The network<br>behind the work.</h2>
+  <p class="lede">Vetted creators, matched to brands, running campaigns that build trust and drive growth.</p>
+  <div class="grid">
+    <div class="card"><b class="num">80+</b><span>vetted creators</span></div>
+    <div class="card"><b class="num gold">350M+</b><span>combined followers &amp; reach</span></div>
+    <div class="card"><b class="num">5B+</b><span>impressions</span></div>
+    <div class="card"><b class="num">60+</b><span>successful campaigns</span></div>
+  </div>
+  <div class="foot"><span>Influencer Marketing</span><span>dgtlgroup.io</span></div>
+</section></figure>
+
+<!-- ===================== 03 · square · lighthouse rings ===================== -->
+<figure><figcaption>03 · 1080×1080 · before / after rings</figcaption>
+<section class="ab sq" id="a03" data-id="03-lighthouse-45-to-86">
+  <div class="bar"><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"><span class="kicker">Case · The 400 Market</span></div>
+  <h2 class="h2">Mobile Lighthouse,<br>45 → 86.</h2>
+  <div class="rings">
+    <div class="ring before">
+      <svg viewBox="0 0 340 340"><circle class="track" cx="170" cy="170" r="150" fill="none" stroke-width="16"/><circle class="val" cx="170" cy="170" r="150" stroke-width="16" stroke-dasharray="424.1 942.5"/></svg>
+      <div class="in"><b class="num">45</b><span>Before</span></div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="ring after">
+      <svg viewBox="0 0 340 340"><circle class="track" cx="170" cy="170" r="150" fill="none" stroke-width="16"/><circle class="val" cx="170" cy="170" r="150" stroke-width="16" stroke-dasharray="810.5 942.5"/></svg>
+      <div class="in"><b class="num">86</b><span>After</span></div>
+    </div>
+  </div>
+  <p class="lede">Security hardened in week one. CDN and image pipeline rebuilt, render-blocking bloat cut.</p>
+</section></figure>
+
+<!-- ===================== 04 · LinkedIn 1.91:1 · traffic doubled ===================== -->
+<figure><figcaption>04 · 1200×627 · before / after bars</figcaption>
+<section class="ab li" id="a04" data-id="04-organic-traffic-doubled">
+  <div class="l">
+    <div class="bar"><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"><span class="kicker">Case · The 400 Market · 2025</span></div>
+    <h2 class="h2">Organic traffic,<br>doubled in<br>12 months.</h2>
+    <p class="lede">Security hardened in week one, then schema markup, clean internal linking and a rebuilt image pipeline.</p>
+    <div class="foot"><span>SEO &amp; performance</span><span>dgtlgroup.io</span></div>
+  </div>
+  <div class="r">
+    <div class="chart">
+      <div class="col c1"><b class="num">1×</b><i></i></div>
+      <div class="col c2"><b class="num">2×</b><i></i></div>
+    </div>
+    <div class="axis"><span>Month 0</span><span>Month 12</span></div>
+    <div class="note">Organic traffic, indexed</div>
+  </div>
+</section></figure>
+
+<!-- ===================== 05 · story · 12M+ ===================== -->
+<figure><figcaption>05 · 1080×1920 · story · giant metric</figcaption>
+<section class="ab story" id="a05" data-id="05-epidemic-sound-12m-views">
+  <div class="bar"><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"><span class="kicker">Case · 2023</span></div>
+  <img class="client logo" src="../../engine/dgtl-brand-kit/assets/logos/epidemic-sound.png" alt="Epidemic Sound">
+  <div class="big num gold">12M+</div>
+  <div class="big-sub">views, organic + paid.</div>
+  <p class="lede">A creator-led TikTok relaunch.</p>
+  <ul>
+    <li><span>01</span>15–17s hook-first native edits</li>
+    <li><span>02</span>Three repeatable content pillars</li>
+    <li><span>03</span>Channel ops, end to end</li>
+  </ul>
+  <div class="foot"><span>Content Creation · Social</span><span>@dgtlgroup</span></div>
+</section></figure>
+
+<!-- ===================== 06 · square · testimonial ===================== -->
+<figure><figcaption>06 · 1080×1080 · testimonial</figcaption>
+<section class="ab sq" id="a06" data-id="06-testimonial-epidemic-sound">
+  <div class="bar"><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"><span class="kicker">Client words</span></div>
+  <div class="q">“</div>
+  <blockquote>Guys!!! WOW! This is awesome 😍 I love it 💖 So happy to see the results!</blockquote>
+  <div class="who">
+    <div><b>Jelena Ljubinkovic</b><span>Social Media Channel Manager</span></div>
+    <img class="logo" src="../../engine/dgtl-brand-kit/assets/logos/epidemic-sound.png" alt="Epidemic Sound">
+  </div>
+</section></figure>
+
+<!-- ===================== 07 · IG 4:5 · long testimonial ===================== -->
+<figure><figcaption>07 · 1080×1350 · long-form testimonial</figcaption>
+<section class="ab f45" id="a07" data-id="07-testimonial-art-villas">
+  <div class="q">”</div>
+  <div class="bar"><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"><span class="kicker">Client words</span></div>
+  <blockquote><em>“It’s rare to find such young and passionate professionals.</em> I am privileged to work with them... Their creativity, work ethic, skills and drive are exceptional. Just look at what they did for Art Villas in only <strong>5&nbsp;shooting days!”</strong></blockquote>
+  <div class="who"><div class="bar-v"></div><div><b>Filip Žák</b><span>Founder, Art Villas Costa Rica</span></div></div>
+  <div class="foot"><span>Content Creation</span><span>dgtlgroup.io</span></div>
+</section></figure>
+
+<!-- ===================== 08 · IG 4:5 · services index ===================== -->
+<figure><figcaption>08 · 1080×1350 · numbered index</figcaption>
+<section class="ab f45" id="a08" data-id="08-six-capabilities">
+  <div class="bar"><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"><span class="kicker">What we do</span></div>
+  <h2 class="h2">Six in-house<br>capabilities.<br><span class="gold">One team.</span></h2>
+  <ol>
+    <li><span>01</span>Content Creation</li>
+    <li><span>02</span>Social Media Marketing</li>
+    <li><span>03</span>Influencer Marketing</li>
+    <li><span>04</span>Web Design &amp; Development</li>
+    <li><span>05</span>Graphics Design</li>
+    <li><span>06</span>Advertising</li>
+  </ol>
+  <div class="foot"><span>End-to-end delivery</span><span>dgtlgroup.io/services</span></div>
+</section></figure>
+
+<!-- ===================== 09 · square · service: content ===================== -->
+<figure><figcaption>09 · 1080×1080 · service card</figcaption>
+<section class="ab sq" id="a09" data-id="09-service-content-creation">
+  <div class="bg">CONTENT</div>
+  <div class="bar"><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"><span class="kicker">Content Creation</span></div>
+  <h2 class="h2">Content that<br>amplifies your<br>voice and <span class="gold">drives<br>action.</span></h2>
+  <div class="chips"><span class="chip">Blogs</span><span class="chip">Social posts</span><span class="chip">Photo</span><span class="chip">Video</span><span class="chip">UGC</span></div>
+  <div class="foot"><span>dgtlgroup.io/services</span><span>@dgtlgroup</span></div>
+</section></figure>
+
+<!-- ===================== 10 · LinkedIn 1.91:1 · service: advertising ===================== -->
+<figure><figcaption>10 · 1200×627 · service banner</figcaption>
+<section class="ab li" id="a10" data-id="10-service-advertising">
+  <div class="bar"><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"><span class="kicker">Advertising</span></div>
+  <h2 class="h2">Strategic paid campaigns across<br>Google, Meta, <span class="gold">and beyond.</span></h2>
+  <div class="cols">
+    <div class="card"><span>01</span><b>Targeted</b></div>
+    <div class="card"><span>02</span><b>Measurable</b></div>
+    <div class="card"><span>03</span><b>Built to scale</b></div>
+  </div>
+  <div class="foot"><span>Book a Call →</span><span>dgtlgroup.io</span></div>
+</section></figure>
+
+<!-- ===================== 11 · story · influencer ===================== -->
+<figure><figcaption>11 · 1080×1920 · story · service</figcaption>
+<section class="ab story" id="a11" data-id="11-feeds-people-trust">
+  <img class="wm" src="../../engine/dgtl-brand-kit/assets/logos/spark.svg" alt="">
+  <div class="bar"><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"><span class="kicker">Influencer Marketing</span></div>
+  <h2 class="h2">Your Brand,<br>In Feeds<br>People <span class="gold">Actually<br>Trust.</span></h2>
+  <p class="lede">Authentic creator collaborations that build trust and drive growth. Powered by DGTL Influence.</p>
+  <div class="strip">
+    <div class="card"><b class="num">80+</b><span>vetted creators</span></div>
+    <div class="card"><b class="num">350M+</b><span>combined reach</span></div>
+  </div>
+  <span class="btn-line">Book a Call →</span>
+</section></figure>
+
+<!-- ===================== 12 · IG 4:5 · one block, four streams ===================== -->
+<figure><figcaption>12 · 1080×1350 · tree diagram</figcaption>
+<section class="ab f45" id="a12" data-id="12-six-senses-four-streams">
+  <div class="bar"><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"><span class="kicker">Case · 2024</span></div>
+  <h2 class="h2">One production<br>block. <span class="gold">Four<br>content streams.</span></h2>
+  <div class="tree">
+    <div class="root card solid"><img class="client logo" src="../../engine/dgtl-brand-kit/assets/logos/six-senses-ibiza.png" alt="Six Senses Ibiza" style="margin:0 auto 14px"><span class="muted">One on-property production block</span></div>
+    <div class="stem"></div>
+    <div class="branches">
+      <div class="leaf card"><span>01</span><b>Photo</b></div>
+      <div class="leaf card"><span>02</span><b>Video</b></div>
+      <div class="leaf card"><span>03</span><b>FPV drone</b></div>
+      <div class="leaf card"><span>04</span><b>Influencer activation</b></div>
+    </div>
+  </div>
+  <div class="foot"><span>Covering the resort’s next campaign cycle</span><span>@dgtlgroup</span></div>
+</section></figure>
+
+<!-- ===================== 13 · LinkedIn square · spec sheet ===================== -->
+<figure><figcaption>13 · 1200×1200 · spec sheet</figcaption>
+<section class="ab lisq" id="a13" data-id="13-400-market-rebuild">
+  <div class="bar"><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"><span class="kicker">Case · The 400 Market · 2026</span></div>
+  <h2 class="h2">A 40-year-old market,<br>rebuilt for the web.</h2>
+  <div class="body">
+    <table>
+      <tr><td>From</td><td>WordPress</td></tr>
+      <tr><td>To</td><td>Next.js 15 + React 19</td></tr>
+      <tr><td>CMS</td><td>Payload CMS v3</td></tr>
+      <tr><td>Scope</td><td>12+ routes · 8 collections</td></tr>
+      <tr><td>Commerce</td><td>Stripe, webhook order sync</td></tr>
+      <tr><td>Integrations</td><td>10+ direct</td></tr>
+    </table>
+    <div class="metric card">
+      <b class="num gold">90/91</b><span>Lighthouse, mobile / desktop</span>
+      <div class="rule"></div>
+      <b>&lt;1s</b><span>desktop LCP</span>
+    </div>
+  </div>
+  <div class="chips">
+    <span class="chip">Interactive SVG floor map</span><span class="chip">Automated Google Reviews</span>
+    <span class="chip">Bidirectional CRM sync</span><span class="chip">Marketing automation</span><span class="chip">AI features</span>
+  </div>
+  <div class="foot"><span>Web Design &amp; Development</span><span>dgtlgroup.io/work</span></div>
+</section></figure>
+
+<!-- ===================== 14 · story · one day timeline ===================== -->
+<figure><figcaption>14 · 1080×1920 · story · timeline</figcaption>
+<section class="ab story" id="a14" data-id="14-a-day-with-swae-lee">
+  <div class="bar"><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"><span class="kicker">A Day With · 2024</span></div>
+  <img class="client logo" src="../../engine/dgtl-brand-kit/assets/logos/swae-lee-w.png" alt="Swae Lee" style="align-self:flex-start">
+  <h2 class="h2">One day with<br>Swae Lee. <span class="gold">A whole<br>campaign in<br>the can.</span></h2>
+  <div class="tl">
+    <div class="step"><span>Start</span><b>Hotel pickup</b></div>
+    <div class="step"><span>All day</span><b>A single-day embed</b></div>
+    <div class="step"><span>Finish</span><b>Encore at Cabana &amp; Rebel, Toronto</b></div>
+  </div>
+  <div class="deliv"><span class="chip">Recap film</span><span class="chip">Press-grade gallery</span></div>
+  <div class="foot"><span>Content Creation</span><span>@dgtlgroup</span></div>
+</section></figure>
+
+<!-- ===================== 15 · square · logo wall ===================== -->
+<figure><figcaption>15 · 1080×1080 · logo wall</figcaption>
+<section class="ab sq" id="a15" data-id="15-receipts-not-promises">
+  <div class="bar"><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"><span class="kicker">Brands we’ve worked with</span></div>
+  <h2 class="h2">Receipts,<br><span class="gold">Not Promises.</span></h2>
+  <div class="wall">
+    <div class="cell card"><img class="logo" style="--h:84px" src="../../engine/dgtl-brand-kit/assets/logos/on-running.png" alt="On Running"></div>
+    <div class="cell card"><img class="logo" style="--h:44px" src="../../engine/dgtl-brand-kit/assets/logos/canon.png" alt="Canon"></div>
+    <div class="cell card"><img class="logo" style="--h:73px" src="../../engine/dgtl-brand-kit/assets/logos/dji.png" alt="DJI"></div>
+    <div class="cell card"><img class="logo" style="--h:51px" src="../../engine/dgtl-brand-kit/assets/logos/epidemic-sound.png" alt="Epidemic Sound"></div>
+    <div class="cell card"><img class="logo" style="--h:73px" src="../../engine/dgtl-brand-kit/assets/logos/mercedes-benz.png" alt="Mercedes-Benz"></div>
+    <div class="cell card"><img class="logo" style="--h:47px" src="../../engine/dgtl-brand-kit/assets/logos/anker.png" alt="Anker"></div>
+    <div class="cell card"><img class="logo" style="--h:35px" src="../../engine/dgtl-brand-kit/assets/logos/hyundai.png" alt="Hyundai"></div>
+    <div class="cell card"><img class="logo" style="--h:84px" src="../../engine/dgtl-brand-kit/assets/logos/six-senses-ibiza.png" alt="Six Senses Ibiza"></div>
+    <div class="cell card"><img class="logo" style="--h:78px" src="../../engine/dgtl-brand-kit/assets/logos/arcteryx.png" alt="Arc'teryx"></div>
+    <div class="cell card"><img class="logo" style="--h:56px" src="../../engine/dgtl-brand-kit/assets/logos/audi.png" alt="Audi"></div>
+    <div class="cell card"><img class="logo" style="--h:84px" src="../../engine/dgtl-brand-kit/assets/logos/porsche.png" alt="Porsche"></div>
+    <div class="cell card"><img class="logo" style="--h:64px" src="../../engine/dgtl-brand-kit/assets/logos/polarpro.png" alt="PolarPro"></div>
+  </div>
+  <div class="foot"><span>dgtlgroup.io/work</span><span>@dgtlgroup</span></div>
+</section></figure>
+
+<!-- ===================== 16 · story · CTA ===================== -->
+<figure><figcaption>16 · 1080×1920 · story · CTA</figcaption>
+<section class="ab story" id="a16" data-id="16-book-a-call">
+  <img class="wm" src="../../engine/dgtl-brand-kit/assets/logos/spark.svg" alt="">
+  <div class="bar"><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"><span class="kicker">Toronto</span></div>
+  <h2 class="h2">Ready to<br>scale your<br>brand?</h2>
+  <p class="lede">Strategy, technology, creative design and data. One team, end-to-end delivery.</p>
+  <span class="btn-gold">Book a Call →</span>
+  <div class="url">dgtlgroup.io/book-a-call</div>
+  <div class="svc"><span>Content</span><span>Social</span><span>Influencer</span><span>Web</span><span>Graphics</span><span>Advertising</span></div>
+</section></figure>
+
+<!-- ===================== 17 · X 16:9 · four pillars ===================== -->
+<figure><figcaption>17 · 1600×900 · four pillars</figcaption>
+<section class="ab x" id="a17" data-id="17-four-pillars">
+  <div class="bar"><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"><span class="kicker">How we work</span></div>
+  <h2 class="h2">Four pillars. One team.<br><span class="gold">End-to-end delivery.</span></h2>
+  <div class="cols">
+    <div class="card"><span class="num">01</span><b>Strategy</b></div>
+    <div class="card"><span class="num">02</span><b>Technology</b></div>
+    <div class="card"><span class="num">03</span><b>Creative design</b></div>
+    <div class="card"><span class="num">04</span><b>Data</b></div>
+  </div>
+  <div class="foot"><span>Full-service digital marketing · Toronto</span><span>dgtlgroup.io</span></div>
+</section></figure>
+
+<!-- ===================== 18 · IG 4:5 · ghost statement ===================== -->
+<figure><figcaption>18 · 1080×1350 · ghost statement</figcaption>
+<section class="ab f45" id="a18" data-id="18-crafted-with-precision">
+  <div class="bar"><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"><span class="kicker">The DGTL standard</span></div>
+  <p class="stmt"><em>Branding, websites and digital experiences,</em> crafted with brilliance, attention, <span class="gold">precision.</span></p>
+  <div class="foot"><span>dgtlgroup.io</span><span>@dgtlgroup</span></div>
+</section></figure>
+
+<!-- ===================== 19 · LinkedIn 1.91:1 · launch cases ===================== -->
+<figure><figcaption>19 · 1200×627 · two case cards</figcaption>
+<section class="ab li" id="a19" data-id="19-product-campaigns">
+  <div class="bar"><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"><span class="kicker">Product campaigns · 2024</span></div>
+  <h2 class="h2">Product campaigns, <span class="gold">covered.</span></h2>
+  <div class="cases">
+    <div class="card"><img class="logo" src="../../engine/dgtl-brand-kit/assets/logos/canon.png" alt="Canon"><b>Canon R10 launch campaign</b><span>Launch content and photography for Canon Canada’s mirrorless rollout.</span></div>
+    <div class="card"><img class="logo" src="../../engine/dgtl-brand-kit/assets/logos/anker.png" alt="Anker"><b>Anker Nebula projector campaign</b><span>Multi-asset content: photography, videography and UGC.</span></div>
+  </div>
+  <div class="foot"><span>Content Creation</span><span>dgtlgroup.io/work</span></div>
+</section></figure>
+
+<!-- ===================== 20 · square · viewfinder ===================== -->
+<figure><figcaption>20 · 1080×1080 · viewfinder</figcaption>
+<section class="ab sq" id="a20" data-id="20-live-recap-calgary">
+  <div class="vf"><i></i><i></i><i></i><i></i></div>
+  <div class="bar"><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"><span class="tc">LIVE RECAP · 2024</span></div>
+  <h2 class="h2">Lil Tjay,<br><span class="gold">live in Calgary.</span></h2>
+  <div class="tags">
+    <div>Live concert documentation<span>01</span></div>
+    <div>Dynamic edit<span>02</span></div>
+    <div>Custom motion graphics<span>03</span></div>
+  </div>
+</section></figure>
+
+</body>
+</html>

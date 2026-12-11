@@ -7,8 +7,9 @@ Four surfaces, one identity:
 - **`platform/`** — the DGTL Growth Platform: a multi-tenant Next.js app with the admin panel,
   lead pipeline, prospecting, batch builder, outreach engine, telephony, checkout and funding
   modules.
-- **`journal/`, `pitches/`, `deploy/`, `engine/`** — the publishing operation: Influence Journal
-  creator packs, pitch and offer pages, deploy runbooks, and the tooling that generates them.
+- **`journal/`, `pitches/`, `social/`, `deploy/`, `engine/`** — the publishing operation: Influence
+  Journal creator packs, pitch and offer pages, DGTL's own social graphics, deploy runbooks, and the
+  tooling that generates them.
 - **`apps/`** — standalone products. `apps/dgtl-os/` is the DGTL OS terminal with its Worker API
   and Mac-local server.
 - **`sites/`** — client deliverables that aren't tenant funnels: static client sites and one-off
@@ -42,6 +43,10 @@ dgtl/
 ├── pitches/                    # pitch + offer pages
 │   ├── _templates/             # generic "Your Brand × DGTL" offers, cloned per prospect
 │   └── <slug>/                 # index.html, optional teaser.html, media/, pitch.json
+│
+├── social/                     # DGTL's own social graphics, rendered to PNG
+│   ├── social.css  render.py   # shared artboard layer + Playwright renderer
+│   └── batch-NN/               # index.html artboards, manifest.json (captions + fact sources), dist/ (gitignored)
 │
 ├── apps/                       # standalone products (not platform, not publishing)
 │   └── dgtl-os/                # terminal.html + api/ (CF Worker) + local/ (Mac server)
