@@ -3,7 +3,7 @@ title: 53 · Known Issues, Risks & Tech Debt
 type: log
 tags: [audit, security]
 status: living
-updated: 2026-10-02
+updated: 2026-12-11
 source: docs/SECURITY_REVIEW.md, docs/audits/2026-07-02-codebase-audit.md, status docs
 ---
 
@@ -381,3 +381,13 @@ link checker intentionally does not scan templates under `engine/`.
 | P-7 | T-S1 / T-S2 checked by hand only | Identical 404s and no-store / no-referrer / noindex verified with curl, not in `npm test` | Add a route test (needs a Next request harness for pages) |
 | P-8 | Tenant normalisation fills legacy blue | A tenant without `brand.primaryColor` gets `#0071e3`, which then marks its passes | Set the colour when a tenant is created; consider defaulting new tenants to the DGTL token |
 | P-11 | `next build` can fail fetching Google Fonts | `next/font` crashes (`loader.js:122`, "reading '1'") when Google returns a font URL with no file extension. Hit CI on #45 and #47 (2026-10-02); the VPS Docker build does the same fetch | Re-run the build; lasting fix is to self-host the fonts with `next/font/local` (follow-up task raised) |
+
+## Social content engine — open items (2026-12-11)
+- **Full handle and domain list not recorded.** `assets/social/pages.json` holds only the handles named so far. `@dgtlto` has no descriptor (what TO stands for is unconfirmed), and `@dgtlreels` and `@dgtltravel` have no link domain yet.
+- **`dgtlmedia.io` ownership contradiction.** `deploy/DGTL-Domain-and-Deploy-Blueprint.md` says the domain is not ours, but CLAUDE.md still gives `pitch.dgtlmedia.io/<slug>/` as the pitch deploy scheme. One of them is wrong.
+- **Rights in the ClipVault library.** The index mixes DGTL's own work with client deliverables, performer footage and at least some saved screenshots of other accounts' posts. Nothing may be scheduled without a rights status (`owned`, `cleared`, `credit`); there is no field for it in ClipVault yet.
+- **Studio `dgtl` caption preset not built.** It needs the values in `social-system.md` §6 and a Manrope ExtraBold `.ttf` in Studio's `assets/fonts/` (libass will not read the web app's `.woff2`).
+- **No video grade.** DGTL Grade covers RAW stills only; reels use footage as delivered.
+- **Safe zones are house rules.** Re-check them against a live profile and reel once a quarter; a change is an edit to the `--sc-*` safe-zone tokens.
+- **Post template engine not built** (`engine/dgtl-social-graphics/`: job file → PNGs + contact sheet).
+

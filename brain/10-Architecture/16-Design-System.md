@@ -3,7 +3,7 @@ title: 16 · Design System & Mobile-First
 type: reference
 tags: [architecture, design]
 status: stable
-updated: 2026-07-04
+updated: 2026-12-11
 source: DESIGN.md, docs/prompts/ui-ux-overhaul.md, docs/specs/ui-overhaul-audit.md, docs/specs/ui-overhaul-build-plan.md, docs/specs/mobile-audit.md
 ---
 
@@ -134,6 +134,27 @@ Phase status (all phases run 2026-06-30; build + 202 tests green; final numbers 
 - ✅ **Phase 4** — funnel + funding-widget cohesion (accent eyebrows on light sections; funding CTA `--on-blue`/`--danger`). *Light-touch — funnel was already editorial; deep per-surface reskin not exhaustive.*
 - ✅ **Phase 5** — hero `next/image` → funnel Lighthouse **desktop 86→100, mobile 75→92** (LCP 15.7s→3.1s), CLS 0. *Admin code-split + CSS consolidation deferred (see build-plan "follow-ups").*
 - ⚠️ **Before merge (deferred-items pass, 07-01/02 — complete):** ✅ funding review-banner reposition (sticky/dismissible/tokenized, `f3f7eef`); ✅ dark-mode derived-token bug fixed (same commit); ✅ table/panel reskin resolved QA-first (`78970d9`) — dark-mode luminance audit of all 8 tabs found only `.research-pill--*` hardcoded hex + `-webkit-autofill` to fix, no blanket rework. ✅ CSS consolidation done (`cdd529d`) — PostCSS dead-rule prune (66 rules removed + 9 grouped rules trimmed), **styles.css 94.8 kB → 86.1 kB (net −2.5 kB vs the 88.7 kB Phase-0 baseline)**. ✅ Admin code-split done (`c3425aa`) — six off-default-tab panels lazy-loaded via `next/dynamic({ssr:false})` from a new client module `components/admin/lazyPanels.jsx`; **/admin first-load JS 169 kB → 151 kB (−18 kB)**, verified nav + deferred-chunk render in-browser. ✅ Narrow-breakpoint pass over *populated* Pipeline/Calls tables done (07-02, iframe harness at 360/375/414 with 12 seeded qa-team leads + 10 calls): no horizontal overflow, lead cards stack 1-col with ellipsis truncation, calls table stacks into `data-label` cards, Outcome select usable and saves. No CSS changes needed. **Checklist complete — branch merge-ready.**
+
+## Social layer (2026-12-11, brand kit)
+The brand kit (`engine/dgtl-brand-kit/`) gained a social layer for DGTL's Instagram pages. It lives
+in the kit, not in `platform/`: it is a publishing surface, and nothing in the app reads it.
+- **Spec:** `references/social-system.md`, covering canvases and safe zones (feed 1080×1350, story,
+  reel and cover 1080×1920, square for cross-posts), the type scale on a 1080 canvas (26px floor),
+  the page lockup, the gold budget (one gold moment a frame), photo grading via ClipVault's DGTL
+  Grade, Studio's `dgtl` caption preset, motion, post copy, rights statuses and the 14-template
+  catalogue.
+- **CSS:** `assets/dgtl-social.css`, `--sc-*` tokens and `.sc-*` classes, loaded after
+  `assets/dgtl-tokens.css`. Safe zones are named tokens, so an Instagram UI change is a token edit.
+- **Pages are config:** `assets/social/pages.json` has one entry per page (handle, descriptor, link,
+  pillars, template mix). Launch pages are `@dgtlreels`, `@dgtltravel` and `@dgtlgrowth`; the rest
+  are parked.
+- **Specimens:** `assets/social/specimens.html` shows every canvas and one worked example a template.
+- **claude.ai library:** the "DGTL" Design System artifact
+  (https://claude.ai/artifact/LoMR66uZV3hwEHGDwGYbvE, private) is generated from the kit by
+  `design-system/build.py` + `brand-book.md`. Edit the kit, rebuild, republish; never edit the
+  library by hand.
+- **Not built yet:** the template engine (`engine/dgtl-social-graphics/`: job file → PNGs +
+  contact sheet, the 5alive renderer pattern on DGTL tokens) and the Studio preset in ClipVault.
 
 See [[51-Timeline]] · [[52-Decision-Log]].
 
