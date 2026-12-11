@@ -1,0 +1,145 @@
+{
+  "batch": "batch-01",
+  "status": "sample — not yet approved for posting",
+  "created": "2026-12-11",
+  "source": "index.html",
+  "render": "python3 social/render.py social/batch-01",
+  "factSource": "engine/dgtl-pitch-pages/references/brand-facts.md",
+  "rules": [
+    "Every claim on an asset traces to a line in factSource; the `facts` field quotes the section it came from.",
+    "No photography: creator media in journal/packs belongs to the creators.",
+    "Brand values come only from engine/dgtl-brand-kit/assets/dgtl-tokens.css."
+  ],
+  "formats": {
+    "ig-feed-4x5": "1080x1350 — Instagram / Facebook feed",
+    "square": "1080x1080 — Instagram / Facebook / LinkedIn feed",
+    "story": "1080x1920 — Instagram / Facebook / TikTok story or reel cover; text kept out of the top and bottom 250px",
+    "linkedin-link": "1200x627 — LinkedIn / Facebook link and feed image",
+    "linkedin-square": "1200x1200 — LinkedIn feed",
+    "x-16x9": "1600x900 — X / LinkedIn landscape"
+  },
+  "assets": [
+    {
+      "id": "01-websites-that-win", "format": "ig-feed-4x5", "archetype": "statement + spark watermark",
+      "headline": "Websites That Win. Software That Scales.",
+      "caption": "Websites that win. Software that scales.\n\nModern, user-friendly builds made to engage visitors and convert. Design, development and the integrations behind them, from one team.\n\nBook a Call → dgtlgroup.io/book-a-call",
+      "facts": ["Voice: headline pattern \"Websites That Win. Software That Scales.\"", "Services: Web Design & Development — modern, user-friendly, built to engage visitors and convert"]
+    },
+    {
+      "id": "02-influence-network", "format": "ig-feed-4x5", "archetype": "2x2 stat grid",
+      "headline": "The network behind the work.",
+      "caption": "80+ vetted creators. 350M+ combined followers. 5B+ impressions. 60+ successful campaigns.\n\nThat's DGTL Influence, our specialised influencer subsidiary.\n\nBook a Call → dgtlgroup.io/book-a-call",
+      "facts": ["DGTL Influence network: 80+ vetted creators · 350M+ combined followers/reach · 5B+ impressions · 60+ successful campaigns", "Services: Influencer Marketing — Powered by DGTL Influence — our specialised subsidiary"]
+    },
+    {
+      "id": "03-lighthouse-45-to-86", "format": "square", "archetype": "before/after rings",
+      "headline": "Mobile Lighthouse, 45 → 86.",
+      "caption": "We inherited a WordPress site with critical security holes left unpatched for 6+ months.\n\nWeek one: hardened. Then the CDN and image pipeline were rebuilt and the render-blocking bloat was cut.\n\nMobile Lighthouse: 45 → 86. The 400 Market, 2025.",
+      "facts": ["Case: 400 Market — Performance/SEO Lift (2025): security holes unpatched 6+ months; hardened week one; CDN + image pipeline rebuilt; render-blocking bloat cut; Mobile Lighthouse 45 → 86"]
+    },
+    {
+      "id": "04-organic-traffic-doubled", "format": "linkedin-link", "archetype": "before/after bars (indexed, no invented data points)",
+      "headline": "Organic traffic, doubled in 12 months.",
+      "caption": "Performance and SEO are the same job.\n\nFor The 400 Market we hardened security in week one, then added schema markup and clean internal linking on top of a rebuilt image pipeline. Organic traffic doubled in 12 months.",
+      "facts": ["Case: 400 Market — Performance/SEO Lift (2025): schema markup + clean internal linking; organic traffic doubled in 12 months"],
+      "note": "The bars show the relative 1x → 2x the fact states. There are no monthly data points behind them, so do not add intermediate values."
+    },
+    {
+      "id": "05-epidemic-sound-12m-views", "format": "story", "archetype": "giant metric",
+      "headline": "12M+ views, organic + paid.",
+      "caption": "Epidemic Sound × DGTL: a creator-led TikTok relaunch.\n\n15–17s hook-first native edits. Three repeatable content pillars. Channel ops end to end.\n\n12M+ views across organic and paid.",
+      "facts": ["Case: Epidemic Sound — Creator-Led TikTok Relaunch (2023): 15–17s hook-first native edits, three repeatable content pillars, channel ops end-to-end; 12M+ views organic + paid"]
+    },
+    {
+      "id": "06-testimonial-epidemic-sound", "format": "square", "archetype": "short testimonial",
+      "headline": "Guys!!! WOW! This is awesome 😍 I love it 💖 So happy to see the results!",
+      "caption": "Words from Jelena Ljubinkovic, Social Media Channel Manager at Epidemic Sound.\n\nThat's the reaction we work for.",
+      "facts": ["Testimonials (verbatim): Jelena Ljubinkovic, Social Media Channel Manager, Epidemic Sound"]
+    },
+    {
+      "id": "07-testimonial-art-villas", "format": "ig-feed-4x5", "archetype": "long-form testimonial",
+      "headline": "Just look at what they did for Art Villas in only 5 shooting days!",
+      "caption": "Five shooting days.\n\n\"It's rare to find such young and passionate professionals.\" Filip Žák, Founder, Art Villas Costa Rica.",
+      "facts": ["Testimonials (verbatim): Filip Žák, Founder, Art Villas Costa Rica"]
+    },
+    {
+      "id": "08-six-capabilities", "format": "ig-feed-4x5", "archetype": "numbered index (works as a carousel cover)",
+      "headline": "Six in-house capabilities. One team.",
+      "caption": "Content. Social. Influencer. Web. Graphics. Advertising.\n\nSix in-house capabilities, one team, end-to-end delivery.\n\ndgtlgroup.io/services",
+      "facts": ["Positioning: \"Six in-house capabilities, one team, end-to-end delivery.\"", "Services: the six listed, in site order"]
+    },
+    {
+      "id": "09-service-content-creation", "format": "square", "archetype": "service card + outline type",
+      "headline": "Content that amplifies your voice and drives action.",
+      "caption": "Blogs, social posts, photo, video and UGC: content that amplifies your voice and drives action.\n\nBook a Call → dgtlgroup.io/book-a-call",
+      "facts": ["Services: Content Creation — blogs, social posts, photo, video, UGC; \"content that amplifies your voice and drives action\""]
+    },
+    {
+      "id": "10-service-advertising", "format": "linkedin-link", "archetype": "service banner",
+      "headline": "Strategic paid campaigns across Google, Meta, and beyond.",
+      "caption": "Strategic paid campaigns across Google, Meta and beyond. Targeted, measurable, built to scale.\n\nBook a Call → dgtlgroup.io/book-a-call",
+      "facts": ["Services: Advertising — \"strategic paid campaigns across Google, Meta, and beyond — targeted, measurable, and built to scale\""]
+    },
+    {
+      "id": "11-feeds-people-trust", "format": "story", "archetype": "story statement + stat strip + CTA",
+      "headline": "Your Brand, In Feeds People Actually Trust.",
+      "caption": "Authentic creator collaborations that build trust and drive growth. 80+ vetted creators, 350M+ combined reach.\n\nPowered by DGTL Influence. Book a Call → dgtlgroup.io/book-a-call",
+      "facts": ["Voice: headline pattern \"Your Brand, In Feeds People Actually Trust.\"", "DGTL Influence network: 80+ vetted creators · 350M+ combined followers/reach", "Services: Influencer Marketing — authentic collaborations that build trust and drive growth"]
+    },
+    {
+      "id": "12-six-senses-four-streams", "format": "ig-feed-4x5", "archetype": "tree diagram",
+      "headline": "One production block. Four content streams.",
+      "caption": "Six Senses Ibiza × DGTL.\n\nOne on-property production block, four content streams: photo, video, FPV drone and influencer activation. Together they cover the resort's next campaign cycle.",
+      "facts": ["Case: Six Senses Ibiza (2024): one on-property production block → four content streams (photo, video, FPV drone, influencer activation) covering the resort's next campaign cycle"]
+    },
+    {
+      "id": "13-400-market-rebuild", "format": "linkedin-square", "archetype": "spec sheet",
+      "headline": "A 40-year-old market, rebuilt for the web.",
+      "caption": "The 400 Market has been a weekend fixture in Innisfil for 40 years. We rebuilt it as a modern customer-experience platform.\n\nWordPress → Next.js 15 + React 19 on Payload CMS v3. 12+ routes, 8 collections, Stripe with webhook order sync, an interactive SVG floor map with live vendor pins, and 10+ direct integrations.\n\n90/91 Lighthouse (mobile/desktop). Under 1s desktop LCP.",
+      "facts": ["Case: The 400 Market — Website Rebuild (2026): every figure on the asset is from this entry"]
+    },
+    {
+      "id": "14-a-day-with-swae-lee", "format": "story", "archetype": "vertical timeline",
+      "headline": "One day with Swae Lee. A whole campaign in the can.",
+      "caption": "A Day With Swae Lee: a single-day embed, from hotel pickup to the encore at Cabana & Rebel Toronto.\n\nDelivered: a recap film and a press-grade gallery.",
+      "facts": ["Case: Swae Lee — \"A Day With\" (2024): single-day embed, hotel pickup through encore at Cabana & Rebel Toronto; recap film + press-grade gallery", "Voice (brand-voice.md): headline formula \"One Day With Swae Lee. A Whole Campaign in the Can.\""]
+    },
+    {
+      "id": "15-receipts-not-promises", "format": "square", "archetype": "logo wall",
+      "headline": "Receipts, Not Promises.",
+      "caption": "Receipts, not promises.\n\nSee the work → dgtlgroup.io/work",
+      "facts": ["Clients (logo wall): On Running, Canon, DJI, Epidemic Sound, Mercedes-Benz, Anker, Hyundai, Six Senses Ibiza, Arc'teryx, Audi, Porsche, PolarPro", "Voice: section title \"Receipts, Not Promises.\""],
+      "note": "Logos are the kit's pre-processed white marks, sized for equal visual weight. Never recolor."
+    },
+    {
+      "id": "16-book-a-call", "format": "story", "archetype": "CTA",
+      "headline": "Ready to scale your brand?",
+      "caption": "Strategy, technology, creative design and data. One team, end-to-end delivery.\n\nBook a Call → dgtlgroup.io/book-a-call",
+      "facts": ["Positioning: pillars strategy, technology, creative design, and data; Toronto", "Voice: primary CTA always \"Book a Call →\""]
+    },
+    {
+      "id": "17-four-pillars", "format": "x-16x9", "archetype": "four-column cards",
+      "headline": "Four pillars. One team. End-to-end delivery.",
+      "caption": "Strategy. Technology. Creative design. Data.\n\nFour pillars, one team, end-to-end delivery. dgtlgroup.io",
+      "facts": ["Positioning: Full-service digital marketing agency, Toronto. Pillars: strategy, technology, creative design, and data"]
+    },
+    {
+      "id": "18-crafted-with-precision", "format": "ig-feed-4x5", "archetype": "ghost statement with gold finale",
+      "headline": "Branding, websites and digital experiences, crafted with brilliance, attention, precision.",
+      "caption": "Branding, websites and digital experiences, crafted with brilliance, attention and precision.\n\ndgtlgroup.io",
+      "facts": ["Positioning: tagline \"Branding, websites and digital experiences, crafted with brilliance, attention, precision...\""]
+    },
+    {
+      "id": "19-product-campaigns", "format": "linkedin-link", "archetype": "two case cards",
+      "headline": "Product campaigns, covered.",
+      "caption": "Two product campaigns, both covered.\n\nCanon R10: launch content and photography for Canon Canada's mirrorless rollout.\nAnker Nebula projector: multi-asset content across photography, videography and UGC.",
+      "facts": ["Case: Canon R10 Launch Campaign (2024): launch content/photography for Canon Canada mirrorless rollout", "Case: Anker Nebula Projector Campaign (2024): multi-asset content — photography, videography, UGC"]
+    },
+    {
+      "id": "20-live-recap-calgary", "format": "square", "archetype": "viewfinder frame",
+      "headline": "Lil Tjay, live in Calgary.",
+      "caption": "Lil Tjay, live in Calgary.\n\nLive concert documentation, a dynamic edit and custom motion graphics.",
+      "facts": ["Case: Lil Tjay — Calgary Live Recap (2024): live concert documentation, dynamic edit, custom motion graphics"]
+    }
+  ]
+}
