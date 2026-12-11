@@ -37,12 +37,11 @@ Latest sweep: `docs/audits/2026-07-02-codebase-audit.md` (branch `audit/2026-07-
 - **Not ported from the original engine:** YouTube Data API search, image providers / a media library,
   event-listing adapters, and the social trackers (they stay reference-only sources). Captions are
   heuristic until Claude auth is configured in the environment (`CULTURE_AI` unset uses it).
-- 🔴 **`npm audit --omit=dev` reports 13 advisories (2026-12-11: 3 critical, 5 high, 5 moderate)**
-  in `@hono/node-server`, `@modelcontextprotocol/sdk`, `body-parser`, `cross-spawn`, `fast-uri`,
-  `follow-redirects`, `hono`, `ip-address`, `next`, `proxy-addr`, `qs`, `source-map-js`, `zod`.
-  None involve this work's two new dependencies (`@resvg/resvg-js` 2.6.2, `fast-xml-parser` 5.12.1;
-  checked in the `--json` report). The release gate expects audit 0, so CI is red on this until
-  someone does a dependency pass.
+- ✅ **The 13 production advisories published before 2026-12-11 are cleared** by PR #50's
+  lockfile-only fix (next 15.5.29 and transitive bumps), which this branch merges in as the same
+  commit (`c031a63`). With the Culture Engine's two dependencies (`@resvg/resvg-js` 2.6.2,
+  `fast-xml-parser` 5.12.1) on top, `npm ci` then `npm audit --omit=dev` reports 0. Neither
+  culture dependency was ever in an advisory path.
 - **`next/font` fetches Google Fonts at build time and flakes.** The first `npm run build` on
   2026-12-11 failed in `app/layout.jsx` (loader crashed on a null match) and the retry passed; the
   dev server logged the same fallback. Same root cause as the 2026-10-02 CI failure: self-host the
