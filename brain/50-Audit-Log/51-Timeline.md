@@ -3,13 +3,23 @@ title: 51 · Project Timeline
 type: log
 tags: [audit]
 status: living
-updated: 2026-10-02
+updated: 2026-12-11
 ---
 
 # Project Timeline
 
 Chronological history, reconstructed from repo docs + git. **Append newest entries at the top.**
 Dates are from doc timestamps / commit themes; treat older "status" claims as point-in-time snapshots.
+
+## 2026-12
+- 2026-12-11 — **Culture Engine rebuilt inside the platform for DGTL Group; DMTV kept as a tenant with its engine switched off** (`claude/dgtl-culture-engine-refactor-929aaf`, not yet committed). Stephen's standalone `stfphen/dmtv-culture-engine` (research culture news, score it, bulk-generate social graphics) never reached MVP. It is now a tenant-generic Core module, `/culture`, built on the platform's own tenants, roles, AI backend and SSRF guard:
+  - **Pipeline:** sources (RSS/Atom/RDF + manual links) → per-tenant dedupe → summary and a weighted 0–100 score on the tenant's own dimensions (brand and rights safety gate to a person) → a package of post, quote card and carousel, captioned per platform → review queue → ZIP export (PNGs + captions + manifest). Claude when configured, a deterministic heuristic otherwise, per step and per run budget (`maxAnalysedPerRun`). The heuristic never writes copy: every line is lifted from the source, and a "direct" quote must appear verbatim in it.
+  - **Graphics:** a DGTL editorial pack (1080×1350, black, one gold moment, spark watermark, DGTL wordmark) and the original DMTV flyer pack (1080×1080), drawn server-side with `@resvg/resvg-js` and the vendored Manrope only. Characters Manrope cannot draw (emoji) are dropped before layout, decided by the font's own cmap.
+  - **Tenancy:** the `culture` block in tenant config. `lib/tenants/cultureBlocks.js` supplies the code-side block when a stored row has none, so production needs no reseed. DGTL Group is on; DMTV's original lane, 13 scoring dimensions, 8 franchises and 26 sources live in `lib/tenants/dmtvCulture.js` with `enabled: false`. Owners/admins switch any stored tenant on or off in Culture → Settings; the switch writes only the `culture` key (never publishes a draft) and refuses code-only built-ins.
+  - **Data:** migration `017_culture_engine.sql` (sources, items, analyses, assets, runs). Routes under `/api/core/culture/*` (guarded; approve needs owner/admin), cron `POST /api/cron/culture/pull` (bearer `CULTURE_CRON_TOKEN`).
+  - **Deploy:** `docker-compose.yml` now passes `CULTURE_AI`, `CULTURE_MODEL` and `CULTURE_CRON_TOKEN` through. A test derives the list from the culture code, so a missing one fails `npm test` (it was missing until this check). The image copies `platform/assets` (fonts), and Next treats resvg as an external package.
+
+  Verified: `npm test` **708** (705 pass, 3 skip without `PASSES_PG_TEST_URL`), 40 of them new culture tests (engine and the Settings switch on PGlite, render, settings); `npm run build` exit 0 (the first attempt failed in `next/font` fetching Google Fonts for the untouched `app/layout.jsx`, and the retry passed). A live click-through on a throwaway Postgres 16 ran every flow: **Pull now against the real feeds pulled 10 sources, 110 items, 8 packages (24 graphics)**; package from Feed, single and bulk approve, the render endpoint (`slide`, `width`, `download`), ZIP export (4 assets → 16 PNGs), import link, and switching DMTV on (its flyer pack rendered). Fixed during the live run: captions leaking the editor note and a placeholder hook, page titles keeping " - SiteName", quoted fragments becoming quote cards, publisher boilerplate in excerpts ("Continue reading…", "Read more at…"), emoji rendering as tofu, the "Pulling…" notice never clearing, and a dangling "·" on DMTV flyers. Dead starter feeds (BlogTO, Reddit's 429s, four DMTV feeds) ship paused with a note.
 
 ## 2026-10
 - 2026-10-02 (evening) — **Production deploy prepared for `pass.dgtl.ltd` (not run); a hidden blocker found and fixed.** While writing the deploy steps: `platform/docker-compose.yml` passes the app container an explicit `environment:` list, and none of the DGTL Pass, WalletWallet, Apple certificate or Google sign-in variables were on it. As merged (#44–#46), production could never have turned passes on, whatever `.env` said. Fixed on `feat/pass-production-host`:

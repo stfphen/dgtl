@@ -32,6 +32,9 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY platform/package.json ./
 COPY platform/lib ./lib
 COPY platform/migrations ./migrations
+# Culture Engine graphics are drawn with the vendored Manrope (read at runtime
+# from ./assets/fonts/manrope; without it the renderer refuses to run).
+COPY platform/assets ./assets
 COPY platform/scripts ./scripts
 # Shared Worklog client at the same path the lib/ sources resolve to, so
 # non-bundled entry points (scripts/, migrate one-offs) can import it too.

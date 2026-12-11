@@ -3,7 +3,7 @@ title: 53 · Known Issues, Risks & Tech Debt
 type: log
 tags: [audit, security]
 status: living
-updated: 2026-10-02
+updated: 2026-12-11
 source: docs/SECURITY_REVIEW.md, docs/audits/2026-07-02-codebase-audit.md, status docs
 ---
 
@@ -11,6 +11,42 @@ source: docs/SECURITY_REVIEW.md, docs/audits/2026-07-02-codebase-audit.md, statu
 
 Open problems. Full security analysis in [[61-Security-Review]]. **Update status here as items are fixed.**
 Latest sweep: `docs/audits/2026-07-02-codebase-audit.md` (branch `audit/2026-07-02`).
+
+## Culture Engine (2026-12-11)
+
+- **The Settings switch only writes the `culture` key** (base, draft and published; the draft is
+  never published) and refuses tenants defined only in code (`tenant_not_stored`), so it cannot fork
+  a built-in such as Polish Stone into the database. `tests/culture-switch.test.js`.
+- 🟡 **Deploying it switches DGTL Group's engine on.** The code-side `culture` block applies to the
+  stored `dgtl-group` row, so the Culture tab is live for that tenant on the first deploy. Migration
+  `017_culture_engine.sql` must run first (`node server.js` does not migrate): without it every culture
+  route fails on missing tables. To stage it quietly, switch it off in Culture → Settings after deploy.
+- **Scheduled pulls need a scheduler.** `POST /api/cron/culture/pull` with
+  `Authorization: Bearer $CULTURE_CRON_TOKEN` (24+ characters, else every call is refused). Nothing
+  calls it yet; until then pulls are manual ("Pull now").
+- **Some starter feeds are dead (checked 2026-12-11).** DGTL Group: BlogTO (no public RSS) and
+  r/marketing (Reddit answers unauthenticated RSS with 429) ship paused. DMTV: The FADER, HipHopDX
+  (410), Complex Music, Exclaim!, BlogTO and four subreddits ship paused. Fix the URLs (or add the
+  Reddit API) before relying on them.
+- **DMTV's flyer pack renders in Manrope, not its original fonts.** The DMTV block keeps its
+  Helvetica/Poppins stacks as config, but only Manrope is vendored, and resvg loads no system fonts.
+  Vendor DMTV's licensed fonts before switching DMTV on for real.
+- **DGTL Group's social handle conflicts between sources.** The tenant footer links
+  `instagram.com/dgtlgroup.io`, the brand kit records `instagram.com/dgtlgroup`. Graphics print the
+  domain `dgtlgroup.io` until the team confirms the handle (`lib/tenants/dgtlGroup.js`, `culture.handle`).
+- **Not ported from the original engine:** YouTube Data API search, image providers / a media library,
+  event-listing adapters, and the social trackers (they stay reference-only sources). Captions are
+  heuristic until Claude auth is configured in the environment (`CULTURE_AI` unset uses it).
+- 🔴 **`npm audit --omit=dev` reports 13 advisories (2026-12-11: 3 critical, 5 high, 5 moderate)**
+  in `@hono/node-server`, `@modelcontextprotocol/sdk`, `body-parser`, `cross-spawn`, `fast-uri`,
+  `follow-redirects`, `hono`, `ip-address`, `next`, `proxy-addr`, `qs`, `source-map-js`, `zod`.
+  None involve this work's two new dependencies (`@resvg/resvg-js` 2.6.2, `fast-xml-parser` 5.12.1;
+  checked in the `--json` report). The release gate expects audit 0, so CI is red on this until
+  someone does a dependency pass.
+- **`next/font` fetches Google Fonts at build time and flakes.** The first `npm run build` on
+  2026-12-11 failed in `app/layout.jsx` (loader crashed on a null match) and the retry passed; the
+  dev server logged the same fallback. Same root cause as the 2026-10-02 CI failure: self-host the
+  fonts (Manrope is now vendored in `platform/assets/fonts/manrope`).
 
 ## Repository/platform integration audit (2026-08-13)
 

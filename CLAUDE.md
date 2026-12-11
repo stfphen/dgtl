@@ -195,6 +195,6 @@ Report the exact commands you ran and their output. Do not claim a check passed 
 
 | Touched | Run |
 |---|---|
-| `platform/` | `cd platform && npm test` (668 with DGTL Pass through the production config, 3 of which need `PASSES_PG_TEST_URL`) **and** `npm run build` |
+| `platform/` | `cd platform && npm test` (708 with the Culture Engine, 3 of which need `PASSES_PG_TEST_URL`) **and** `npm run build` |
 | `journal/`, `pitches/` | `python3 tools/check-links.py` — must report `missing=0` |
 | a new pack | the link check, plus confirm `pack.json` exists and the journal index links it |

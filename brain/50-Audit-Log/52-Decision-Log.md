@@ -3,7 +3,7 @@ title: 52 · Decision Log
 type: log
 tags: [audit]
 status: living
-updated: 2026-10-02
+updated: 2026-12-11
 ---
 
 # Decision Log
@@ -12,6 +12,11 @@ The "why" behind how things are built. Append new decisions at the top with a da
 
 | Date | Decision | Rationale |
 |---|---|---|
+| 2026-12-11 | **The Culture Engine is a tenant-generic Core module (`/culture`), not a DMTV fork. Each tenant's lane, scoring, franchises, sources and template pack live in a `culture` block in its config; `lib/culture` holds no client names (a test enforces it).** | Stephen asked to build the engine for DGTL now and keep DMTV's version to switch back on later. Making it config means DMTV is one block with `enabled: false`, and any future client is a block, not code. |
+| 2026-12-11 | **The `culture` block is read from the tenant's stored base config, with a code-side fallback (`lib/tenants/cultureBlocks.js`) when the row has none. It is never read from the published snapshot.** | Production tenant rows are edited in the Tenant Editor and never reseeded, so a block only in code would never reach them. It is an operating setting (like telephony), so a stale published snapshot must not override a switch flipped in Settings. |
+| 2026-12-11 | **Without a model the engine lifts, never writes: every line on a graphic or caption comes from the source, and a quote card is "direct" only if the line appears verbatim in the source (`verifyQuote`), otherwise it is labelled a paraphrase.** | The original engine's mock mode produced invented "DMTV takes". A culture desk that fabricates quotes is a legal and brand risk; an honest lift is weaker copy but safe to publish after review. |
+| 2026-12-11 | **Graphics are drawn server-side with `@resvg/resvg-js` and only the vendored Manrope (`loadSystemFonts: false`); the source's own image is never drawn.** | A silent system-font fallback is how a brand drifts unnoticed, and the same font files give layout real advance widths. Source images are reference only: the original engine's rights notes, kept. |
+| 2026-12-11 | **Nothing publishes itself. Every graphic waits in Review; approval needs owner/admin (`canApproveCore`); export is a ZIP for a person to post.** | Platform posting APIs and their tokens are out of scope for an MVP, and the approval step is the brand-safety control. |
 | 2026-10-02 | **`pass.dgtl.ltd` serves holder pages only. Traefik routes `/p/*`, `/_next/static/*` and two icons; everything else 404s at the proxy. Staff use the app host.** | Every pass QR points at this host forever and holders get it by text or email, so it must never show a sign-in form (a phishing-shaped surface) or expose an API. Doing it in the Traefik rule needs no middleware and can't be bypassed by a code path. The session cookie stays on the staff hosts. |
 | 2026-10-02 | **Each env var the pass code reads is listed in `docker-compose.yml`, checked by a test that derives the list from the code.** | Compose's explicit `environment:` list had silently dropped every pass setting, and a hand-written list would drift the same way. Test-only overrides (`WALLETWALLET_API_URL`, `NODE_ENV`) are excluded on purpose. |
 | 2026-10-02 | **Apple Wallet passes are signed with `pkijs` (CMS on Node WebCrypto) and a small in-repo ZIP writer, not `passkit-generator`.** | `passkit-generator@3.6.1` pins `joi@17.13.4` and depends on `node-forge`: three high advisories (prototype pollution, ReDoS, RSA signature-verification flaw), and the release gate requires `npm audit --omit=dev` = 0. `pkijs` + `asn1js` (BSD-3) audit clean, and the signature is verified by OpenSSL in tests, so correctness doesn't rest on our own code reading itself. |
