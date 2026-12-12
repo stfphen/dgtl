@@ -9,12 +9,14 @@
 import { Resvg } from "@resvg/resvg-js";
 import { cultureFontFiles, fontFilesFor, renderableText } from "./fonts.js";
 import { photoCredit, photoHref } from "./media.js";
+import { disclaimerFor } from "./settings.js";
 import { shortDate } from "./templates/common.js";
 import * as dgtlEditorial from "./templates/dgtlEditorial.js";
 import * as flyerSquare from "./templates/flyerSquare.js";
 import * as atlasEditorial from "./templates/atlasEditorial.js";
+import * as slashBar from "./templates/slashBar.js";
 
-export const PACKS = { dgtl_editorial: dgtlEditorial, flyer_square: flyerSquare, atlas_editorial: atlasEditorial };
+export const PACKS = { dgtl_editorial: dgtlEditorial, flyer_square: flyerSquare, atlas_editorial: atlasEditorial, slash_bar: slashBar };
 
 export function packFor(settings) {
   return PACKS[settings.templatePack] || dgtlEditorial;
@@ -52,7 +54,7 @@ export function brandFamilies(brand = {}) {
  * The fields every template reads, built from a stored asset (or a package
  * asset), cleaned to what the desk's families can all draw.
  */
-export function fieldsFor(asset, { item = {}, franchiseName = "", families } = {}) {
+export function fieldsFor(asset, { item = {}, franchiseName = "", families, disclaimer = "" } = {}) {
   const p = asset.payload || asset;
   const t = (text) => renderableText(text, families);
   return {
@@ -68,7 +70,9 @@ export function fieldsFor(asset, { item = {}, franchiseName = "", families } = {
     coverHook: t(p.cover_hook || p.title || ""),
     slides: (p.slides || []).map((slide) => ({ ...slide, heading: t(slide?.heading || ""), body: t(slide?.body || "") })),
     cta: t(p.cta || ""),
-    photo: p.photo ? { href: photoHref(p.photo), credit: t(photoCredit(p.photo)) } : null
+    photo: p.photo ? { href: photoHref(p.photo), credit: t(photoCredit(p.photo)) } : null,
+    // The desk's compliance line for this package's franchise (packs that draw it).
+    disclaimer: t(disclaimer)
   };
 }
 
@@ -76,7 +80,8 @@ export function fieldsFor(asset, { item = {}, franchiseName = "", families } = {
 export function renderAsset(asset, { settings, item = {}, franchiseName } = {}) {
   const pack = packFor(settings);
   const templateKey = resolvedTemplateKey(asset, settings);
-  const fields = fieldsFor(asset, { item, franchiseName: franchiseName || asset.payload?.franchise_name, families: brandFamilies(settings.brand) });
+  const disclaimer = disclaimerFor(settings, asset.franchise);
+  const fields = fieldsFor(asset, { item, franchiseName: franchiseName || asset.payload?.franchise_name, families: brandFamilies(settings.brand), disclaimer });
   return { templateKey, width: pack.WIDTH, height: pack.HEIGHT, slides: pack.render(templateKey, settings.brand, fields) };
 }
 

@@ -53,8 +53,8 @@ function listFontFiles(dir, depth = 0) {
 }
 
 // ---------------------------------------------------------------------------
-// Minimal OpenType reader: names, weight, unitsPerEm, cmap (format 4, the BMP)
-// and hmtx. Enough for advance widths; kerning is ignored (a ~1-2% overestimate
+// Minimal OpenType reader: names, weight, unitsPerEm, cap height (OS/2),
+// cmap (format 4, the BMP) and hmtx. Enough for advance widths; kerning is ignored (a ~1-2% overestimate
 // is safe). Works for TrueType (.ttf) and CFF (.otf) outlines alike.
 // ---------------------------------------------------------------------------
 
@@ -159,7 +159,10 @@ function readMetrics(buffer) {
     const gid = glyphId(code);
     return advances[Math.min(gid, advances.length - 1)] / unitsPerEm;
   };
-  return { unitsPerEm, advance, glyphId };
+  // Capital height in em: OS/2 sCapHeight (version 2 and later), else 0.7.
+  const os2 = tables["OS/2"];
+  const capHeight = os2 && buffer.readUInt16BE(os2.offset) >= 2 && os2.length >= 90 ? buffer.readInt16BE(os2.offset + 88) / unitsPerEm || 0.7 : 0.7;
+  return { unitsPerEm, advance, glyphId, capHeight };
 }
 
 // ---------------------------------------------------------------------------
@@ -264,6 +267,11 @@ function metricsFor(weight, family, italic = false) {
     }
   }
   return face.metrics || null;
+}
+
+/** Capital height in em of the face drawn for (family, weight): for centring caps on a bar or a chip. */
+export function capHeight(family = DEFAULT_FAMILY, weight = 400) {
+  return metricsFor(weight, family)?.capHeight || 0.7;
 }
 
 // ZWJ, the word joiner and the text/emoji variation selectors.

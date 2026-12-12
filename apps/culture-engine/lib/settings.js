@@ -17,7 +17,7 @@ import { DGTL_TOKENS, ensureContrast, isHex, readableForeground } from "./vendor
 
 export const ASSET_TYPES = ["post", "quote_card", "carousel"];
 export const CAPTION_PLATFORMS = ["instagram", "linkedin", "tiktok", "youtube_shorts", "x", "story"];
-export const TEMPLATE_PACKS = ["dgtl_editorial", "flyer_square", "atlas_editorial"];
+export const TEMPLATE_PACKS = ["dgtl_editorial", "flyer_square", "atlas_editorial", "slash_bar"];
 export const SIGNALS = ["sends", "saves", "comments"];
 
 // Scoring dimension kinds. "keywords" is the general case; the rest are fixed
@@ -213,6 +213,14 @@ export const DEFAULT_CULTURE_SETTINGS = Object.freeze({
   sourcePacks: DGTL_SOURCE_PACKS,
   templatePack: "dgtl_editorial",
   handle: "",
+  // Desk rules every AI step is told never to break (and brand safety is
+  // scored against). Empty for the default desk: its voice covers it.
+  rules: [],
+  // A line appended to every caption (the desk's one call to action).
+  signoff: "",
+  // A compliance line drawn on the graphic and appended to the captions of
+  // the listed franchises (every franchise when the list is empty).
+  disclaimer: null,
   maxItemsPerSource: 12,
   // Items per run that get AI summaries and scores; the rest of a run is
   // scored by the keyword heuristic, so a big pull stays bounded in cost and
@@ -243,14 +251,10 @@ const DGTL_GRAPHIC_COLORS = Object.freeze({
 });
 
 // Packs that alternate dark, mid and light grounds (atlas_editorial) also draw
-// on a light "paper" ground. Its colours default to the same tokens inverted,
-// so a desk that never sets them still gets legible text.
-const PAPER_COLORS = Object.freeze({
-  paper: DGTL_TOKENS["--text"],
-  ink: DGTL_TOKENS["--bg"],
-  inkMuted: DGTL_TOKENS["--border"],
-  inkAccent: DGTL_TOKENS["--bg"]
-});
+// on a light "paper" ground. Each paper colour defaults to one of the desk's own
+// colours, inverted (paper is its text colour, ink its ground), so a desk that
+// never sets them still gets legible text and never inherits DGTL's values.
+const PAPER_FROM = Object.freeze({ paper: "text", ink: "background", inkMuted: "line", inkAccent: "background" });
 
 // Ghost devices a pack may draw behind the copy. "spark" is DGTL's own mark,
 // so it is never a default; "globe" is a fine-line globe cropped off the edge.
@@ -363,9 +367,15 @@ function localLogo(value) {
   return /^(data:)?\/[A-Za-z0-9/_.-]+\.(svg|png)$/i.test(logo) && !logo.includes("..") ? logo : "";
 }
 
+const TEXTURES = ["none", "waves"];
+
 /**
  * The brand a tenant's graphics are drawn in. Precedence:
  *   culture.brand.*  ->  tenant.brand (name, logoText, logo, primaryColor)  ->  DGTL tokens
+ *
+ * Besides colours and type, a pack may read mark (a small logo, for a corner
+ * or a CTA), band (the line a slash-bar pack runs across a graphic) and
+ * texture (a background field: "waves").
  */
 export function resolveCultureBrand(tenant = {}, block = tenant?.culture || {}) {
   const brand = tenant?.brand || {};
@@ -376,14 +386,16 @@ export function resolveCultureBrand(tenant = {}, block = tenant?.culture || {}) 
   // The accent is the brand moment. A tenant's primary colour is its accent
   // unless the culture block names one.
   colors.accent = safeHex(own.colors?.accent, safeHex(brand.primaryColor, DGTL_GRAPHIC_COLORS.accent));
-  colors.onAccent = readableForeground(colors.accent);
+  // The ink on the accent: the brand's own when it names one that reads, else computed.
+  const ownInk = safeHex(own.colors?.onAccent, "");
+  colors.onAccent = ownInk && ensureContrast(ownInk, colors.accent, 4.5) === ownInk ? ownInk : readableForeground(colors.accent);
   colors.kicker = ensureContrast(colors.kicker, colors.background, 4.5);
   colors.textDim = ensureContrast(colors.textDim, colors.background, 4.5);
   // Fills (rules, bars) may be a brighter colour than accent text can be: a
   // light-ground brand whose accent fails as text sets rule to the bright one.
   colors.rule = safeHex(own.colors?.rule, colors.kicker);
   // The light ground is checked against itself, not against the dark one.
-  for (const [key, fallback] of Object.entries(PAPER_COLORS)) colors[key] = safeHex(own.colors?.[key], fallback);
+  for (const [key, from] of Object.entries(PAPER_FROM)) colors[key] = safeHex(own.colors?.[key], colors[from]);
   colors.ink = ensureContrast(colors.ink, colors.paper, 7);
   colors.inkMuted = ensureContrast(colors.inkMuted, colors.paper, 4.5);
   colors.inkAccent = ensureContrast(colors.inkAccent, colors.paper, 4.5);
@@ -394,6 +406,9 @@ export function resolveCultureBrand(tenant = {}, block = tenant?.culture || {}) 
     name,
     logoText: String(own.logoText || brand.logoText || name),
     logo: localLogo(own.logo ?? brand.logo),
+    mark: localLogo(own.mark),
+    band: String(own.band || "").trim().slice(0, 120),
+    texture: TEXTURES.includes(own.texture) ? own.texture : "none",
     handle: String(block?.handle || own.handle || ""),
     // A ghost device behind the copy: the DGTL spark (dgtl_editorial) or a
     // fine-line globe (atlas_editorial). Off unless the desk's block asks for
@@ -490,6 +505,29 @@ function cleanThresholds(raw = {}, fallback) {
   return { generate: pick("generate"), draft: pick("draft"), watchlist: pick("watchlist") };
 }
 
+function cleanDisclaimer(raw, franchises) {
+  const text = String(raw?.text || "").trim();
+  if (!text) return null;
+  const keys = Array.isArray(raw.franchises) ? raw.franchises.map(String) : [];
+  for (const key of keys) {
+    if (!franchises.some((f) => f.key === key)) throw new CultureConfigError(`The disclaimer names unknown franchise ${key}.`);
+  }
+  return { text, franchises: keys };
+}
+
+/** The desk's hard rules, for any system prompt ("" when the desk has none). */
+export function deskRulesBlock(settings) {
+  if (!settings.rules?.length) return "";
+  return `\nHard rules for this desk (never break one; leave out anything that would):\n${settings.rules.map((r) => `- ${r}`).join("\n")}`;
+}
+
+/** The disclaimer a package in this franchise carries ("" when none applies). */
+export function disclaimerFor(settings, franchiseKey) {
+  const d = settings?.disclaimer;
+  if (!d?.text) return "";
+  return !d.franchises.length || d.franchises.includes(franchiseKey) ? d.text : "";
+}
+
 function intBetween(value, fallback, min, max) {
   const n = Number(value);
   return Number.isInteger(n) && n >= min && n <= max ? n : fallback;
@@ -548,6 +586,9 @@ export function cultureSettingsForTenant(tenant = {}) {
     starterSources: Array.isArray(block.starterSources) ? block.starterSources : sourcesForPacks(sourcePacks),
     mediaLibrary: cleanLibrary(block.mediaLibrary, tenant?.brand?.name),
     templatePack,
+    rules: list(block.rules, d.rules, { max: 20 }),
+    signoff: String(block.signoff || d.signoff).trim(),
+    disclaimer: cleanDisclaimer(block.disclaimer, franchises),
     maxItemsPerSource: intBetween(block.maxItemsPerSource, d.maxItemsPerSource, 1, 50),
     maxAnalysedPerRun: intBetween(block.maxAnalysedPerRun, d.maxAnalysedPerRun, 0, 500),
     maxPackagesPerRun: intBetween(block.maxPackagesPerRun, d.maxPackagesPerRun, 0, 50),
