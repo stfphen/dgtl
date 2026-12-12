@@ -5,7 +5,7 @@
 #
 # Since 2026-12-12 stfphen/culture-engine is authoritative and this folder is a mirror. The sync goes
 # one way, from upstream into dgtl: change the code there, then run this on a dgtl branch and open a
-# PR. It copies the clone's committed tree at HEAD, so node_modules, builds, keys and local data never
+# PR. The clone's HEAD must already be on upstream main. It copies that commit's tree, so node_modules, builds, keys and local data never
 # come across. Files deleted upstream are deleted here too. Untracked files in the mirror (your
 # node_modules, a built app) are left alone.
 set -euo pipefail
@@ -18,6 +18,9 @@ grep -q '"name": *"dgtl-culture-engine"' "$SRC/package.json" 2>/dev/null \
   || { echo "$SRC is not a Culture Engine clone (no dgtl-culture-engine package.json)."; exit 1; }
 [ -z "$(git -C "$SRC" status --porcelain)" ] \
   || { echo "$SRC has uncommitted changes. Commit them there first: the mirror only takes committed work."; exit 1; }
+git -C "$SRC" fetch -q origin main
+git -C "$SRC" merge-base --is-ancestor HEAD origin/main \
+  || { echo "$SRC is at a commit that is not on stfphen/culture-engine main. Push and merge it upstream first: the mirror only takes upstream work."; exit 1; }
 [ -z "$(git -C "$ROOT" status --porcelain -- "$PREFIX")" ] \
   || { echo "$PREFIX has local changes. The mirror is not edited by hand: move them upstream, then sync."; exit 1; }
 
