@@ -8,10 +8,12 @@
 //   Approved  ready to post: export a ZIP of PNGs + captions
 //   Sources   where the desk reads from
 //   Settings  the desk's lane, scoring and look; switch the engine on/off
+//   Chat      Claude on this Mac's Claude sign-in, briefed on the desk (ChatPanel.jsx)
 //
 // Gold marks the one primary action per tab; states use the functional palette.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import ChatPanel from "./ChatPanel.jsx";
 import { Check, ChevronLeft, ChevronRight, Download, ExternalLink, Image as ImageIcon, Newspaper, RefreshCw, Search, X } from "lucide-react";
 
 const TABS = [
@@ -20,7 +22,8 @@ const TABS = [
   ["review", "Review"],
   ["approved", "Approved"],
   ["sources", "Sources"],
-  ["settings", "Settings"]
+  ["settings", "Settings"],
+  ["chat", "Chat"]
 ];
 
 const RECOMMENDATION = {
@@ -1159,6 +1162,8 @@ export default function CultureWorkspace({ tenants: initialTenants, caps, status
         <Queue key={`${tenantId}:approved`} tenantId={tenantId} status="approved" settings={settings} caps={caps} setNotice={setNotice} onChanged={onChanged} onOpen={setView} />
       ) : tab === "sources" ? (
         <Sources key={tenantId} tenantId={tenantId} settings={settings} caps={caps} enabled={enabled} setNotice={setNotice} onChanged={onChanged} />
+      ) : tab === "chat" ? (
+        <ChatPanel key={tenantId} tenantId={tenantId} deskName={tenant?.name || settings.brand?.name || "this"} />
       ) : (
         <Settings tenant={tenant} tenants={tenants} settings={settings} caps={caps} aiMode={desk.aiMode} setNotice={setNotice} onToggled={onToggled} />
       )}

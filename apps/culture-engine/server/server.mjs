@@ -16,6 +16,7 @@ import { readFile } from "node:fs/promises";
 import http from "node:http";
 import path from "node:path";
 import { cultureAiMode, cultureModel } from "../lib/ai.js";
+import { CHAT_MAX_PROMPT, chatStatus, runChatTurn } from "../lib/chat.js";
 import { closeCultureDb, openCultureDb } from "../lib/db.js";
 import { buildExportZip } from "../lib/export.js";
 import { APP_ROOT, dataDir } from "../lib/paths.js";
@@ -179,6 +180,8 @@ async function api(req, res, url) {
   const body = await readJson(req);
   const tenantId = url.searchParams.get("tenantId") || body.tenantId || "";
   const [resource, id, sub] = parts;
+
+  if (resource === "chat") return chatApi(req, res, url, body, tenantId, parts.slice(1));
 
   if (resource === "desks" && method === "GET") {
     return json(res, 200, { desks: await deskList(), database: store.cultureDatabaseAvailable(), aiMode: aiLabel() });
@@ -394,6 +397,124 @@ async function api(req, res, url) {
   throw new CultureError("not_found", "No such endpoint.", 404);
 }
 
+// ---------------------------------------------------------------------------
+// Chat: Claude on this Mac's Claude sign-in (lib/chat.js). One turn at a time.
+//
+//   GET    /api/chat/status[?refresh=1]       who Claude Code is signed in as
+//   GET    /api/chat/threads?tenantId=        the desk's chats
+//   GET    /api/chat/threads/:id?tenantId=    one chat and its messages
+//   DELETE /api/chat/threads/:id?tenantId=
+//   POST   /api/chat/messages                 { tenantId, threadId?, text, model? }
+//          streams NDJSON: thread, user, session, text, tool, limit, done
+//   POST   /api/chat/stop                     stops the turn that is running
+// ---------------------------------------------------------------------------
+
+let activeChat = null; // { controller, threadId }
+
+/** Stop the turn in progress, if any. Quitting the app calls this too. */
+export function stopActiveChat() {
+  if (!activeChat) return false;
+  activeChat.controller.abort();
+  return true;
+}
+
+const CHAT_MODEL = /^[A-Za-z0-9._\-[\]]{1,64}$/;
+
+async function chatApi(req, res, url, body, tenantId, [resource, id]) {
+  const method = req.method;
+  if (resource === "status" && method === "GET") {
+    const status = await chatStatus({ refresh: url.searchParams.get("refresh") === "1" });
+    return json(res, 200, { ...status, busy: Boolean(activeChat) });
+  }
+  if (resource === "stop" && method === "POST") return json(res, 200, { stopped: stopActiveChat() });
+  if (resource === "messages" && method === "POST") return chatTurn(res, body, tenantId);
+
+  const ctx = await deskFor(tenantId, { allowDisabled: true });
+  const scope = { teamId: ctx.teamId, tenantId: ctx.tenantId };
+  if (resource === "threads" && !id && method === "GET") return json(res, 200, { threads: await store.listChatThreads(scope) });
+  if (resource === "threads" && id) {
+    if (method === "GET") {
+      const thread = await store.getChatThread({ ...scope, id });
+      if (!thread) throw new CultureError("chat_not_found", "Chat not found.", 404);
+      return json(res, 200, { thread, messages: await store.listChatMessages({ ...scope, threadId: id }) });
+    }
+    if (method === "DELETE") {
+      if (activeChat?.threadId === id) throw new CultureError("chat_busy", "Claude is still answering in this chat. Stop it first.", 409);
+      if (!(await store.deleteChatThread({ ...scope, id }))) throw new CultureError("chat_not_found", "Chat not found.", 404);
+      return json(res, 200, { deleted: true });
+    }
+  }
+  throw new CultureError("not_found", "No such endpoint.", 404);
+}
+
+async function chatTurn(res, body, tenantId) {
+  const ctx = await deskFor(tenantId, { allowDisabled: true });
+  const scope = { teamId: ctx.teamId, tenantId: ctx.tenantId };
+  const text = String(body.text || "").trim();
+  if (!text) throw new CultureError("empty_message", "Type a message first.", 400, "text");
+  if (text.length > CHAT_MAX_PROMPT) throw new CultureError("message_too_long", `Keep a message under ${CHAT_MAX_PROMPT.toLocaleString()} characters.`, 400, "text");
+  if (body.model !== undefined && body.model !== null && !CHAT_MODEL.test(String(body.model))) throw new CultureError("invalid_model", "Pick a model from the list.", 400, "model");
+  const model = body.model ? String(body.model) : null;
+  if (activeChat) throw new CultureError("chat_busy", "Claude is still answering. Stop it first.", 409);
+
+  const controller = new AbortController();
+  activeChat = { controller, threadId: null };
+  try {
+    let thread = null;
+    if (body.threadId) {
+      thread = await store.getChatThread({ ...scope, id: String(body.threadId) });
+      if (!thread) throw new CultureError("chat_not_found", "Chat not found.", 404);
+    } else {
+      thread = await store.createChatThread({ ...scope, title: text, model });
+    }
+    activeChat.threadId = thread.id;
+    const userMessage = await store.addChatMessage({ ...scope, threadId: thread.id, role: "user", text });
+
+    res.writeHead(200, { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" });
+    const send = (event) => {
+      if (!res.writableEnded && !res.destroyed) res.write(`${JSON.stringify(event)}\n`);
+    };
+    // Closing the window (or the page's Stop) ends the turn and the Claude Code process with it.
+    res.on("close", () => {
+      if (!res.writableFinished) controller.abort();
+    });
+    send({ type: "thread", thread });
+    send({ type: "user", message: userMessage });
+
+    try {
+      let final = null;
+      for await (const event of runChatTurn({ prompt: text, sessionId: thread.sessionId, model: model || thread.model, settings: ctx.settings, signal: controller.signal })) {
+        if (event.type === "done") {
+          final = event;
+          break;
+        }
+        if (event.type === "session") thread = await store.setChatThreadSession({ ...scope, id: thread.id, sessionId: event.sessionId, model });
+        send(event);
+      }
+      thread = await store.setChatThreadSession({ ...scope, id: thread.id, sessionId: final.resumeLost ? null : final.sessionId || thread.sessionId, model });
+      const message = await store.addChatMessage({
+        ...scope,
+        threadId: thread.id,
+        role: "assistant",
+        text: final.text,
+        status: final.ok ? "done" : final.stopped ? "stopped" : "error",
+        error: final.error || null,
+        tools: final.tools,
+        model: final.model || null,
+        costUsd: final.costUsd,
+        durationMs: final.durationMs
+      });
+      send({ type: "done", message, thread });
+    } catch (error) {
+      console.error("[culture] chat turn failed:", error);
+      send({ type: "error", error: "The chat stopped unexpectedly. The server log has the details." });
+    }
+    res.end();
+  } finally {
+    activeChat = null;
+  }
+}
+
 // GET /api/assets/:id/render?slide=1&width=1080&download=1 · one slide as PNG.
 // Graphics are never stored: they render from the asset's copy and the desk's
 // current brand, so a brand change shows on every graphic at once.
@@ -508,6 +629,7 @@ async function main() {
   const shutdown = async () => {
     if (closing) return;
     closing = true;
+    stopActiveChat();
     server.close();
     await closeCultureDb(db).catch(() => {});
     process.exit(0);

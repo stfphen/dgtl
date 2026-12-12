@@ -67,9 +67,25 @@ Latest sweep: `docs/audits/2026-07-02-codebase-audit.md` (branch `audit/2026-07-
   `fetchPhoto` test-draws each photo and refuses it if nothing draws (JPEG fill bytes are stripped
   first: that was the one real failure seen).
 - **Not ported from the original engine:** YouTube Data API search, automatic image selection / a media library,
-  event-listing adapters, and the social trackers (they stay reference-only sources). The platform's
-  Claude subscription (Agent SDK) path did not come along: the app uses an Anthropic API key or the
-  heuristic.
+  event-listing adapters, and the social trackers (they stay reference-only sources). The pipeline
+  steps use an Anthropic API key or the heuristic; only the Chat tab runs on a Claude subscription
+  (Agent SDK, added 2026-12-11).
+- **The Chat tab only works where `claude` is signed in to a Claude plan** (or a `claude setup-token`
+  token sits in `~/.culture-engine/oauth-token.txt`). An expired login shows as "not signed in" until
+  `claude` → /login is run again. Its sessions accumulate in `~/.claude/projects` under the
+  `~/.culture-engine/chat` folder; deleting a chat in the app does not delete its Claude Code session.
+- **Two Culture Engine copies on one host share a session cookie in a browser.** Cookies ignore the
+  port, so a dev copy (`npm run dev`, 8792) and another copy opened in the same browser overwrite
+  each other's `ce_session` and the other answers 401 "The app restarted". Found 2026-12-11 with
+  several worktrees' dev copies in one browser pane. The Mac app's WKWebView has its own cookie store,
+  so the app itself is unaffected. A port-specific cookie name would fix it.
+- 🟡 **The hosted platform prefers the owner's Claude subscription for tenant-facing AI.**
+  `platform/lib/ai/claudeBackend.js` uses `CLAUDE_CODE_OAUTH_TOKEN` first (decision 2026-06), and
+  `platform/docker-compose.yml` passes it to production. Anthropic's Agent SDK docs say third-party
+  products may not offer claude.ai login or its rate limits without approval, so a sellable B2B
+  platform running customers' work on one person's plan is at risk. Review it (API key in production,
+  or Anthropic's approval) before selling. Noted while adding the Culture Engine chat, which stays
+  personal and local for this reason.
 - **`next/font` fetches Google Fonts at build time and flakes.** The first `npm run build` on
   2026-12-11 failed in `app/layout.jsx` (loader crashed on a null match) and the retry passed; the
   dev server logged the same fallback. When the engine left the platform the same day, the build
@@ -447,3 +463,4 @@ link checker intentionally does not scan templates under `engine/`.
 | P-7 | T-S1 / T-S2 checked by hand only | Identical 404s and no-store / no-referrer / noindex verified with curl, not in `npm test` | Add a route test (needs a Next request harness for pages) |
 | P-8 | Tenant normalisation fills legacy blue | A tenant without `brand.primaryColor` gets `#0071e3`, which then marks its passes | Set the colour when a tenant is created; consider defaulting new tenants to the DGTL token |
 | P-11 | `next build` can fail fetching Google Fonts | `next/font` crashes (`loader.js:122`, "reading '1'") when Google returns a font URL with no file extension. Hit CI on #45 and #47 (2026-10-02); the VPS Docker build does the same fetch | Re-run the build; lasting fix is to self-host the fonts with `next/font/local` (follow-up task raised) |
+| P-12 | The issue form's default start date ignores the tenant's business day | `todayLocal()` in `components/passes/PassesWorkspace.jsx` uses the browser's calendar date. With the default 4 am cutoff, a pass issued at 01:00 opens at 04:00 that day, so it scans "Not valid yet". A browser in another zone than the tenant picks the wrong day outright. Same root cause as the race-test failure fixed 2026-12-11 | Default the date from `businessDate(now, settings)` for the tenant: send it from the server, or fill it in the route when `startDate` is absent |
