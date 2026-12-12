@@ -245,7 +245,7 @@ function PickerThumb({ photo }) {
 
 function PhotoPicker({ tenantId, asset, onClose, onPicked }) {
   const [providers, setProviders] = useState([]);
-  const [provider, setProvider] = useState("openverse");
+  const [provider, setProvider] = useState("");
   const [query, setQuery] = useState(() => starterQuery(asset));
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -254,8 +254,13 @@ function PhotoPicker({ tenantId, asset, onClose, onPicked }) {
   const current = providers.find((p) => p.key === provider);
 
   useEffect(() => {
-    api("/api/media/providers").then((data) => setProviders(data.providers)).catch((e) => setError(e.message));
-  }, []);
+    api(`/api/media/providers?${q({ tenantId })}`)
+      .then((data) => {
+        setProviders(data.providers);
+        setProvider((current) => current || data.providers.find((p) => p.ready)?.key || "openverse");
+      })
+      .catch((e) => setError(e.message));
+  }, [tenantId]);
   useEffect(() => {
     const onKey = (event) => event.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -263,21 +268,21 @@ function PhotoPicker({ tenantId, asset, onClose, onPicked }) {
   }, [onClose]);
 
   const search = useCallback(async (page = 1) => {
-    if (!query.trim()) return;
+    if (!provider || (!query.trim() && provider !== "library")) return;
     setLoading(true);
     setError("");
     try {
-      setResult(await api(`/api/media/search?${q({ provider, q: query, page })}`));
+      setResult(await api(`/api/media/search?${q({ tenantId, provider, q: query, page })}`));
     } catch (e) {
       setResult(null);
       setError(e.message);
     } finally {
       setLoading(false);
     }
-  }, [provider, query]);
+  }, [tenantId, provider, query]);
   // Search on open and when the provider changes; typing waits for Enter.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (!current || current.ready) search(1); }, [provider, current?.ready]);
+  useEffect(() => { if (provider && (!current || current.ready)) search(1); }, [provider, current?.ready]);
 
   async function pick(photo) {
     setPicking(photo.id);
@@ -308,7 +313,7 @@ function PhotoPicker({ tenantId, asset, onClose, onPicked }) {
           </div>
           <form className="culture-picker__search" onSubmit={(event) => { event.preventDefault(); search(1); }}>
             <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search photos" aria-label="Search photos" />
-            <button type="submit" className="core-button" disabled={loading || !query.trim() || (current && !current.ready)}><Search size={15} /> Search</button>
+            <button type="submit" className="core-button" disabled={loading || (!query.trim() && provider !== "library") || (current && !current.ready)}><Search size={15} /> Search</button>
           </form>
         </div>
         {current ? <p className="culture-dim">{current.note}</p> : null}
@@ -328,6 +333,7 @@ function PhotoPicker({ tenantId, asset, onClose, onPicked }) {
                       {photo.pageUrl ? <> · <a href={photo.pageUrl} target="_blank" rel="noreferrer noopener">{photo.provider === "unsplash" ? "Unsplash" : photo.source || "Source"}</a></> : null}
                     </span>
                     <Tone>{photo.licenseName}</Tone>
+                    {photo.pictured ? <span className="culture-dim">Pictured: {photo.pictured}</span> : null}
                   </figcaption>
                 </figure>
               ))}
@@ -341,7 +347,7 @@ function PhotoPicker({ tenantId, asset, onClose, onPicked }) {
             <button type="button" className="core-icon-button" disabled={loading || result.page >= result.totalPages} onClick={() => search(result.page + 1)} aria-label="Next page"><ChevronRight size={16} /></button>
           </div>
         ) : null}
-        <p className="culture-dim">The photo is drawn behind the copy with its credit on the graphic, in the captions and in the export manifest.</p>
+        <p className="culture-dim">{provider === "library" ? "The desk's own footage is drawn behind the copy. It needs no credit, and the rights note names who is pictured." : "The photo is drawn behind the copy with its credit on the graphic, in the captions and in the export manifest."}</p>
       </div>
     </div>
   );

@@ -27,7 +27,7 @@ import { fontFamilies, refreshFonts } from "../lib/fonts.js";
 import { PACKS, cachedPng, clearRenderCache, renderAsset, supportsPhoto, svgToPng } from "../lib/render.js";
 import { SOURCE_PACKS, sourcesForPacks, suggestPacks } from "../lib/sourcePacks.js";
 import { shortDate } from "../lib/templates/common.js";
-import { ensurePhotoFile, fetchPhoto, mediaProviders, openverseThumb, searchPhotos } from "../lib/media.js";
+import { ensurePhotoFile, fetchPhoto, libraryThumb, mediaProviders, openverseThumb, searchPhotos } from "../lib/media.js";
 import { CultureConfigError, cultureSettingsForTenant } from "../lib/settings.js";
 import * as store from "../lib/store.js";
 import { PROFILES, profileById } from "../profiles/index.js";
@@ -450,15 +450,25 @@ async function api(req, res, url) {
   // Stock photos: the picker searches; choosing one goes through /assets/:id/photo.
   // Unsplash thumbnails load from Unsplash itself (its rules ask for that);
   // Openverse blocks browsers, so its thumbnails come through /api/media/thumb.
+  // A desk with its own library (its profile's mediaLibrary) gets it as a source.
   if (resource === "media" && method === "GET") {
-    if (id === "providers") return json(res, 200, { providers: mediaProviders() });
+    const library = tenantId ? (await deskFor(tenantId, { allowDisabled: true })).settings.mediaLibrary : null;
+    if (id === "providers") return json(res, 200, { providers: mediaProviders(library) });
+    if (id === "library") {
+      const thumb = libraryThumb(url.searchParams.get("id"), { library });
+      res.writeHead(200, { "content-type": thumb.mime, "cache-control": "private, max-age=86400", "x-content-type-options": "nosniff" });
+      return res.end(thumb.buffer);
+    }
     if (id === "thumb") {
       const thumb = await openverseThumb(url.searchParams.get("id"));
       res.writeHead(200, { "content-type": thumb.mime, "cache-control": "private, max-age=86400", "x-content-type-options": "nosniff" });
       return res.end(thumb.buffer);
     }
     if (id === "search") {
-      return json(res, 200, await searchPhotos({ provider: url.searchParams.get("provider") || "openverse", query: url.searchParams.get("q"), page: url.searchParams.get("page") }));
+      const found = await searchPhotos({ provider: url.searchParams.get("provider") || "openverse", query: url.searchParams.get("q"), page: url.searchParams.get("page") }, { library });
+      // A library thumbnail is served per desk, so its link names the desk.
+      if (found.provider === "library") found.results = found.results.map((p) => ({ ...p, thumb: `${p.thumb}&tenantId=${encodeURIComponent(tenantId)}` }));
+      return json(res, 200, found);
     }
   }
 
@@ -499,7 +509,7 @@ async function api(req, res, url) {
       if (!asset) throw new CultureError("asset_not_found", "Asset not found.", 404);
       if (asset.status === "exported") throw new CultureError("asset_exported", "This graphic was already exported, so its photo stays as it is.", 409);
       if (method === "POST" && !supportsPhoto(asset, ctx.settings)) throw new CultureError("photo_not_supported", "This template has no photo slot.", 409);
-      const photo = method === "POST" ? await fetchPhoto({ provider: String(body.provider || ""), id: body.photoId }) : null;
+      const photo = method === "POST" ? await fetchPhoto({ provider: String(body.provider || ""), id: body.photoId }, { library: ctx.settings.mediaLibrary }) : null;
       const item = (await store.getItem({ ...scope, id: asset.itemId })) || {};
       const updated = await store.setAssetPhoto({ ...scope, id, photo, rightsNotes: rightsNotesFor(item, asset.payload, photo) });
       if (!updated) throw new CultureError("asset_exported", "This graphic was already exported, so its photo stays as it is.", 409);
@@ -515,7 +525,7 @@ async function api(req, res, url) {
       ? (await store.listAssets({ ...scope, ids })).filter((a) => a.status === "approved" || a.status === "exported")
       : await store.listAssets({ ...scope, status: "approved" });
     if (!assets.length) throw new CultureError("nothing_to_export", "Nothing approved to export yet.", 400);
-    for (const asset of assets) await ensurePhotoFile(asset.payload?.photo);
+    for (const asset of assets) await ensurePhotoFile(asset.payload?.photo, { library: ctx.settings.mediaLibrary });
     assets.reverse(); // oldest first, so the numbering follows the order they were made
     const items = new Map();
     for (const itemId of new Set(assets.map((a) => a.itemId))) items.set(itemId, await store.getItem({ ...scope, id: itemId }));
@@ -577,7 +587,7 @@ async function renderPng(res, url, id) {
   const ctx = await deskFor(found.tenantId, { allowDisabled: true });
   const asset = await store.getAsset({ teamId: LOCAL_TEAM, tenantId: ctx.tenantId, id });
   const item = (await store.getItem({ teamId: LOCAL_TEAM, tenantId: ctx.tenantId, id: asset.itemId })) || {};
-  await ensurePhotoFile(asset.payload?.photo);
+  await ensurePhotoFile(asset.payload?.photo, { library: ctx.settings.mediaLibrary });
   const rendered = renderAsset(asset, { settings: ctx.settings, item });
   const index = Math.min(Math.max(Number.parseInt(url.searchParams.get("slide") || "1", 10) || 1, 1), rendered.slides.length) - 1;
   const width = Math.min(Math.max(Number.parseInt(url.searchParams.get("width") || String(rendered.width), 10) || rendered.width, 200), rendered.width);

@@ -284,7 +284,7 @@ function familyStack(value, fallback) {
 export function resolveBrandType(own = {}) {
   const t = own.type && typeof own.type === "object" ? own.type : {};
   const d = DEFAULT_TYPE;
-  // The legacy fontHeading / fontBody fields still name the display and body families.
+  // The flat fontHeading / fontLabel / fontBody fields still name the display, label and body families.
   const displayFamily = familyStack(t.display?.family ?? own.fontHeading, d.display.family);
   const bodyFamily = familyStack(t.body?.family ?? own.fontBody, d.body.family);
   const maxWeight = weightOf(t.maxWeight, d.maxWeight);
@@ -303,7 +303,7 @@ export function resolveBrandType(own = {}) {
       strong: cap(weightOf(t.body?.strong, d.body.strong))
     },
     label: {
-      family: familyStack(t.label?.family, displayFamily === d.display.family ? d.label.family : displayFamily),
+      family: familyStack(t.label?.family ?? own.fontLabel, displayFamily === d.display.family ? d.label.family : displayFamily),
       weight: cap(weightOf(t.label?.weight, d.label.weight)),
       // Quiet labels (meta, credits) are a step lighter: by default the label weight less 100, never under 400.
       quiet: cap(weightOf(t.label?.quiet, t.label?.weight === undefined ? d.label.quiet : Math.max(400, weightOf(t.label.weight, d.label.weight) - 100))),
@@ -320,6 +320,25 @@ export function resolveBrandType(own = {}) {
 
 function safeHex(value, fallback) {
   return isHex(value) ? String(value).trim() : fallback;
+}
+
+/**
+ * A desk's own photos, offered in the picker before stock sources: files under
+ * the app's assets/media/, each with an id, a title and who is pictured.
+ */
+function cleanLibrary(value, brandName) {
+  const items = (Array.isArray(value?.items) ? value.items : [])
+    .filter((x) => x && /^[a-z0-9_-]{1,40}$/.test(String(x.id || "")))
+    .filter((x) => /^assets\/media\/[A-Za-z0-9/_.-]+\.(jpe?g|png)$/i.test(String(x.file || "")) && !String(x.file).includes(".."))
+    .slice(0, 60)
+    .map((x) => ({
+      id: String(x.id),
+      file: String(x.file),
+      title: String(x.title || x.id).slice(0, 80),
+      pictured: String(x.pictured || "").slice(0, 200),
+      tags: (Array.isArray(x.tags) ? x.tags : []).map((t) => String(t).toLowerCase().trim()).filter(Boolean).slice(0, 12)
+    }));
+  return items.length ? { owner: String(value.owner || brandName || "").slice(0, 60), items } : null;
 }
 
 // A logo the renderer may embed: a file under the app root (/assets/...) or,
@@ -367,7 +386,11 @@ export function resolveCultureBrand(tenant = {}, block = tenant?.culture || {}) 
     colors,
     type,
     fontHeading: type.display.family,
-    fontBody: type.body.family
+    // Kickers, eyebrows and handles. A desk without a label face uses its heading face.
+    fontLabel: type.label.family,
+    fontBody: type.body.family,
+    // "mono" grades a stock photo to grayscale (for a palette with no hue).
+    photoFinish: own.photoFinish === "mono" ? "mono" : "colour"
   };
 }
 
@@ -499,6 +522,7 @@ export function cultureSettingsForTenant(tenant = {}) {
     // list) or names packs from the library; neither means the default packs.
     sourcePacks,
     starterSources: Array.isArray(block.starterSources) ? block.starterSources : sourcesForPacks(sourcePacks),
+    mediaLibrary: cleanLibrary(block.mediaLibrary, tenant?.brand?.name),
     templatePack,
     maxItemsPerSource: intBetween(block.maxItemsPerSource, d.maxItemsPerSource, 1, 50),
     maxAnalysedPerRun: intBetween(block.maxAnalysedPerRun, d.maxAnalysedPerRun, 0, 500),

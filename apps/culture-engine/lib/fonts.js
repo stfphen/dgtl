@@ -4,7 +4,8 @@
 // loads ONLY these (scanning system fonts is slow, and a silent Arial fallback
 // is how a brand drifts unnoticed). Two places hold them:
 //   assets/fonts/<family>/   vendored with the app, licence beside each family
-//                            (Manrope, Technor, Inter, JetBrains Mono)
+//                            (Manrope, Bricolage Grotesque, Space Grotesk, Geist,
+//                            Technor, Inter, JetBrains Mono)
 //   <data dir>/fonts/<desk>/ fonts a design-system import brought in
 // A file's family and weight are read from the file itself (typographic family,
 // name ID 16, else ID 1; OS/2 usWeightClass), the way resvg's font database
@@ -25,6 +26,9 @@ export function fontRoots() {
   if (process.env.CULTURE_FONT_DIR) return [process.env.CULTURE_FONT_DIR];
   return [path.join(APP_ROOT, "assets", "fonts"), path.join(dataDir(), "fonts")];
 }
+
+/** The vendored folder, one folder per family. */
+export const fontRoot = () => fontRoots()[0];
 
 function listFontFiles(dir, depth = 0) {
   let entries;
@@ -225,6 +229,9 @@ export function resolveFamily(stack) {
   return family;
 }
 
+/** The same as resolveFamily: the first loaded family of a stack, else Manrope. */
+export const vendoredFamily = resolveFamily;
+
 /** The face resvg draws for (family, weight): the closest upright weight in the family. */
 function faceFor(weight, family) {
   const resolved = resolveFamily(family || DEFAULT_FAMILY).toLowerCase();
@@ -265,7 +272,7 @@ export function renderableText(text, family = DEFAULT_FAMILY) {
     else dropped = true;
   }
   if (!dropped) return str;
-  return out.replace(/[ \t ]{2,}/g, " ").replace(/ ([,.!?;:)])/g, "$1").trim();
+  return out.replace(/[ \t\u00a0]{2,}/g, " ").replace(/ ([,.!?;:)])/g, "$1").trim();
 }
 
 /** Width in px of `text` at `size`px in `family` at `weight`, plus letter-spacing per glyph. */

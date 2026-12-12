@@ -33,10 +33,10 @@ Latest sweep: `docs/audits/2026-07-02-codebase-audit.md` (branch `audit/2026-07-
   with 429) ship paused. DMTV: HipHopDX (410), Complex Music (404), Exclaim! (404), BlogTO and four
   subreddits ship paused. The FADER works again at `thefader.com/feed`. Columbia, 300 and Quality
   Control were left out (no recent uploads). Fix the URLs (or add the Reddit API) before relying on them.
-- **DMTV's flyer pack renders in Manrope, not its original fonts.** The DMTV profile keeps its
-  Helvetica/Poppins stacks as config, but only Manrope, Technor, Inter and JetBrains Mono are vendored,
-  and resvg loads no system fonts.
-  Vendor DMTV's licensed fonts before switching DMTV on for real.
+- **DMTV's brand is a copy of its site's, and does not follow it.** The Culture Engine's DMTV
+  profile, mark and fonts were taken from `stfphen/dmtv-site` at `ff5af00` on 2026-12-11 (the
+  original engine's gold and Helvetica/Poppins were never DMTV's). If the site's palette, type or mark
+  changes, re-read it and update `apps/culture-engine/profiles/dmtv.js`; nothing checks the two agree.
 - **DGTL Group's social handle conflicts between sources.** The platform tenant footer links
   `instagram.com/dgtlgroup.io`, the brand kit records `instagram.com/dgtlgroup`. Graphics print the
   domain `dgtlgroup.io` until the team confirms the handle (`apps/culture-engine/profiles/dgtl-group.js`).

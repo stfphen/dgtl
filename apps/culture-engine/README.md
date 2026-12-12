@@ -35,9 +35,15 @@ series, sources, template pack). Built-in desks are profiles in `profiles/`, reg
 | Desk | Default | Look |
 |---|---|---|
 | DGTL Group (`profiles/dgtl-group.js`) | on | `dgtl_editorial`, 1080×1350, black and gold, Manrope |
-| DMTV (`profiles/dmtv.js`) | off | `flyer_square`, 1080×1080, DMTV's original engine |
+| DMTV (`profiles/dmtv.js`) | off | `flyer_square`, 1080×1080, DMTV's own brand from `stfphen/dmtv-site` |
 | Oction Agency (`profiles/oction-agency.js`) | off | `dgtl_editorial` in the Signal kit v2.0: white, ink, Signal Deep, Technor Light, Inter, JetBrains Mono caps, nothing over 500 |
 | Oction Labs (`profiles/oction-labs.js`) | off | `dgtl_editorial`, ink ground, coral accent, the same type |
+
+DMTV's brand is taken from its site, not invented: the DM mark (`dm-logo-white.png`), the monotone
+ink `#0A0A0B` and paper `#F4F4F2` with no other hue, Bricolage Grotesque for headlines, Space Grotesk
+for labels and Geist for body copy, and the share-card photo treatment (grayscale, a bottom-up ink
+scrim, the mark at 16% of the width, 5% in from the bottom-left). The profile header records the
+commit it came from. To refresh it, re-read the site; do not restyle the profile by eye.
 
 The on/off switch in Settings is stored in the database and wins over the file's default. `lib/`
 names no client (a test checks).
@@ -111,6 +117,11 @@ A post, or a carousel's cover, can carry a licensed stock photo behind the copy.
 **Add photo** on a graphic, search, and click a photo. The license and credit show under each
 result.
 
+- **The desk's library** comes first when its profile lists one (`mediaLibrary`): the desk's own
+  footage, read from `assets/media/<desk>/`, never fetched, and drawn with no credit. DMTV's holds the
+  three clean hero frames from its site (provenance in `assets/media/dmtv/SOURCE.md`). Each frame
+  shows an artist, so the rights note names who is pictured and says to keep them behind the desk's
+  own stories.
 - **Openverse** works with no key. It searches openly licensed images (Flickr, Wikimedia Commons
   and more) and only offers licenses that allow commercial use and edits: CC0, the Public Domain
   Mark and CC BY. CC BY needs credit. Openverse does not verify licenses, so check the photo's
@@ -176,7 +187,7 @@ to a folder (`~/Downloads` by default).
 | `lib/vendor/` | copies of platform helpers (SSRF guard, zip, brand kit, brand assets): keep in step by hand |
 | `migrations/` | the schema, applied on every start (idempotent) |
 | `ui/` | the React workspace, bundled by esbuild into `ui/dist` on start when stale |
-| `assets/` | vendored fonts (Manrope, Inter, JetBrains Mono: OFL; Technor: ITF Free Font License) and desk logos |
+| `assets/` | vendored fonts, one folder per family with its licence (Manrope, Bricolage Grotesque, Space Grotesk, Geist, Inter, JetBrains Mono: OFL; Technor: ITF Free Font License), and desk logos |
 | `mcp/` | the MCP server for Claude Code |
 
 ## Security

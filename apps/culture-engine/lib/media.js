@@ -61,8 +61,13 @@ export function unsplashKey() {
 const utm = () => `utm_source=${encodeURIComponent(process.env.UNSPLASH_APP_NAME || "culture_engine")}&utm_medium=referral`;
 const withUtm = (url) => (url ? `${url}${url.includes("?") ? "&" : "?"}${utm()}` : null);
 
-export function mediaProviders() {
+/** The picker's sources. A desk with its own library (settings.mediaLibrary) gets it first. */
+export function mediaProviders(library = null) {
+  const own = library?.items?.length
+    ? [{ key: "library", name: `${library.owner || "Desk"} library`, ready: true, note: `${library.owner || "The desk"}'s own footage. No credit needed, but check who is pictured before using it.` }]
+    : [];
   return [
+    ...own,
     { key: "openverse", name: "Openverse", ready: true, note: "Free, no key. CC0, public domain and CC BY only." },
     {
       key: "unsplash",
@@ -156,7 +161,63 @@ function fromUnsplash(p) {
   };
 }
 
-const publicCard = ({ downloadUrl, trackUrl, attribution, ...card }) => card;
+const publicCard = ({ downloadUrl, trackUrl, attribution, localFile, ...card }) => card;
+
+// ---------------------------------------------------------------------------
+// The desk's own library: files under assets/media/, listed in its profile.
+// Passed in as deps.library ({ owner, items }); the page only ever sends an id.
+// ---------------------------------------------------------------------------
+
+const LIBRARY_ROOT = () => path.join(APP_ROOT, "assets", "media");
+
+function fromLibrary(item, library) {
+  const owner = library.owner || "The desk";
+  return {
+    provider: "library",
+    id: item.id,
+    title: item.title,
+    creator: owner,
+    creatorUrl: null,
+    pageUrl: null,
+    source: owner,
+    license: "owned",
+    licenseName: `${owner}'s own`,
+    licenseUrl: null,
+    pictured: item.pictured || "",
+    thumb: `/api/media/library?id=${encodeURIComponent(item.id)}`,
+    localFile: item.file
+  };
+}
+
+function libraryPhoto(id, deps) {
+  const library = deps.library;
+  const item = library?.items?.find((x) => x.id === id);
+  if (!item) throw new CultureError("photo_not_found", "That photo is not in this desk's library.", 404);
+  return fromLibrary(item, library);
+}
+
+/** A library file's bytes, only from inside assets/media/. */
+function readLibraryFile(relative) {
+  const root = LIBRARY_ROOT();
+  const file = path.resolve(APP_ROOT, String(relative || ""));
+  if (!file.startsWith(`${root}${path.sep}`)) throw new CultureError("photo_not_found", "That photo is not in this desk's library.", 404);
+  let buffer;
+  try {
+    buffer = readFileSync(file);
+  } catch {
+    throw new CultureError("photo_not_found", "That library photo's file is missing.", 404);
+  }
+  const kind = sniff(buffer);
+  if (!kind) throw new CultureError("photo_download_failed", "That library photo is not a JPEG or PNG.", 502);
+  return { buffer, ...kind };
+}
+
+/** A picker thumbnail for a library photo: the file itself. */
+export function libraryThumb(id, deps = {}) {
+  const photo = libraryPhoto(validId(id), deps);
+  const { buffer, mime } = readLibraryFile(photo.localFile);
+  return { buffer, mime };
+}
 
 // Unsplash+ photos come back in search but are paid, not under the free licence.
 const isUnsplashPlus = (p) => Boolean(p.premium || p.plus) || /(^|\.)plus\.unsplash\.com$/i.test(safeHost(p.urls?.raw));
@@ -170,6 +231,15 @@ function safeHost(url) {
 
 export async function searchPhotos({ provider, query, page = 1 }, deps = {}) {
   const q = String(query || "").trim().slice(0, 100);
+  if (provider === "library") {
+    // A handful of photos: all of them, best matches first.
+    const library = deps.library;
+    if (!library?.items?.length) throw new CultureError("invalid_provider", "This desk has no photo library.", 400, "provider");
+    const words = q.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
+    const score = (item) => words.filter((w) => [item.title, item.pictured, ...(item.tags || [])].join(" ").toLowerCase().includes(w)).length;
+    const results = [...library.items].sort((a, b) => score(b) - score(a)).map((item) => fromLibrary(item, library));
+    return { provider, page: 1, totalPages: 1, results: results.map(publicCard) };
+  }
   if (!q) throw new CultureError("invalid_query", "Type something to search for.", 400, "q");
   const pageNo = Math.min(Math.max(Number.parseInt(page, 10) || 1, 1), provider === "openverse" ? OPENVERSE_MAX_PAGE : 20);
   if (provider === "openverse") {
@@ -188,12 +258,13 @@ export async function searchPhotos({ provider, query, page = 1 }, deps = {}) {
     const results = (data.results || []).filter((p) => !isUnsplashPlus(p)).map(fromUnsplash);
     return { provider, page: pageNo, totalPages: Math.min(Number(data.total_pages) || 1, 20), results: results.map(publicCard) };
   }
-  throw new CultureError("invalid_provider", "Provider must be openverse or unsplash.", 400, "provider");
+  throw new CultureError("invalid_provider", "Provider must be library, openverse or unsplash.", 400, "provider");
 }
 
 /** Look a photo up by provider + id, the only thing the page may send. */
 export async function lookupPhoto({ provider, id }, deps = {}) {
   const photoId = validId(id);
+  if (provider === "library") return libraryPhoto(photoId, deps);
   if (provider === "openverse") {
     const photo = fromOpenverse(await getJson(`${OPENVERSE}${encodeURIComponent(photoId)}/`, deps));
     if (!ALLOWED_LICENSES.includes(photo.license)) throw new CultureError("license_not_allowed", "That photo's licence does not allow commercial edits.", 422);
@@ -206,7 +277,7 @@ export async function lookupPhoto({ provider, id }, deps = {}) {
     if (isUnsplashPlus(raw)) throw new CultureError("license_not_allowed", "That is an Unsplash+ photo: it is not free to use.", 422);
     return fromUnsplash(raw);
   }
-  throw new CultureError("invalid_provider", "Provider must be openverse or unsplash.", 400, "provider");
+  throw new CultureError("invalid_provider", "Provider must be library, openverse or unsplash.", 400, "provider");
 }
 
 // ---------------------------------------------------------------------------
@@ -341,8 +412,8 @@ const fileFor = (photo) => path.join(mediaDir(), path.basename(String(photo.file
  */
 export async function fetchPhoto({ provider, id }, deps = {}) {
   const photo = await lookupPhoto({ provider, id }, deps);
-  if (!photo.downloadUrl) throw new CultureError("photo_download_failed", "That photo has no downloadable file.", 502);
-  const fetched = await download(photo.downloadUrl, deps);
+  if (photo.provider !== "library" && !photo.downloadUrl) throw new CultureError("photo_download_failed", "That photo has no downloadable file.", 502);
+  const fetched = photo.provider === "library" ? readLibraryFile(photo.localFile) : await download(photo.downloadUrl, deps);
   const { ext, mime } = fetched;
   const buffer = mime === "image/jpeg" ? normalizeJpeg(fetched.buffer) : fetched.buffer;
   if (!drawable(buffer, mime)) throw new CultureError("photo_not_drawable", "That photo's file can't be drawn into a graphic. Pick another one.", 422);
@@ -353,7 +424,7 @@ export async function fetchPhoto({ provider, id }, deps = {}) {
     // Unsplash's "a photo was used" ping: required by its API guidelines.
     await getJson(photo.trackUrl, { ...deps, headers: { authorization: `Client-ID ${unsplashKey()}`, "accept-version": "v1" } }).catch(() => {});
   }
-  const { downloadUrl, trackUrl, thumb, ...stored } = photo;
+  const { downloadUrl, trackUrl, thumb, localFile, ...stored } = photo;
   return { ...stored, file, mime, pickedAt: new Date().toISOString() };
 }
 
@@ -379,9 +450,9 @@ export function photoHref(photo) {
   return `data:${kind.mime};base64,${bytes.toString("base64")}`;
 }
 
-/** Short credit drawn on the graphic. */
+/** Short credit drawn on the graphic. The desk's own footage carries none. */
 export function photoCredit(photo) {
-  if (!photo) return "";
+  if (!photo || photo.license === "owned") return "";
   const who = photo.creator || "Unknown";
   if (photo.provider === "unsplash") return `Photo: ${who} / Unsplash`;
   if (photo.license === "pdm" || photo.license === "cc0") return `Photo: ${who} (${photo.licenseName})`;
@@ -391,6 +462,9 @@ export function photoCredit(photo) {
 /** Full credit for captions, the manifest and the rights note. */
 export function photoAttribution(photo) {
   if (!photo) return "";
+  if (photo.license === "owned") {
+    return `"${photo.title || "Photo"}", ${photo.source}'s own footage${photo.pictured ? `. Pictured: ${photo.pictured}` : ""}.`;
+  }
   if (photo.provider === "unsplash") {
     return `Photo by ${photo.creator || "unknown"} on Unsplash${photo.pageUrl ? ` (${photo.pageUrl})` : ""}. Unsplash License: ${photo.licenseUrl}`;
   }

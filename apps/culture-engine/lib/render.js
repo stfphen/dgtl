@@ -87,7 +87,7 @@ export class RenderError extends Error {
  */
 export function svgToPng(svg, { width } = {}) {
   const fontFiles = cultureFontFiles();
-  if (!fontFiles.length) throw new RenderError("Culture fonts are missing (assets/fonts/manrope). Graphics cannot render text without them.");
+  if (!fontFiles.length) throw new RenderError("Culture fonts are missing (assets/fonts). Graphics cannot render text without them.");
   const resvg = new Resvg(svg, {
     ...(width ? { fitTo: { mode: "width", value: width } } : {}),
     font: { fontFiles, loadSystemFonts: false, defaultFontFamily: "Manrope", sansSerifFamily: "Manrope", serifFamily: "Manrope" }

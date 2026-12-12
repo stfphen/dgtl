@@ -16,7 +16,7 @@ delete process.env.UNSPLASH_ACCESS_KEY;
 
 const { applySchema } = await import("../lib/db.js");
 const { captionText } = await import("../lib/export.js");
-const { fetchPhoto, lookupPhoto, mediaProviders, normalizeJpeg, openverseThumb, photoAttribution, searchPhotos, unsplashKey, wikimediaThumb } = await import("../lib/media.js");
+const { fetchPhoto, libraryThumb, lookupPhoto, mediaProviders, normalizeJpeg, openverseThumb, photoAttribution, photoCredit, searchPhotos, unsplashKey, wikimediaThumb } = await import("../lib/media.js");
 const { rightsNotesFor } = await import("../lib/pipeline.js");
 const { renderAsset, supportsPhoto, svgToPng } = await import("../lib/render.js");
 const { cultureSettingsForTenant } = await import("../lib/settings.js");
@@ -281,6 +281,45 @@ test("A photo is drawn behind the copy, embedded, with its credit; the source im
   assert.doesNotMatch(flyer, /href="https?:/);
 
   assert.throws(() => renderAsset(asset("post", { photo: { ...PHOTO, file: "openverse-gone.jpg" } }), { settings: dgtl, item: ITEM }), codeOf("photo_missing"));
+});
+
+test("A desk's own library: offered first, read from assets/media only, never fetched, no credit drawn", async () => {
+  const library = dmtv.mediaLibrary;
+  assert.equal(dgtl.mediaLibrary, null, "only a desk whose profile lists one");
+  assert.deepEqual(library.items.map((x) => x.id), ["stage", "artist", "city"]);
+  assert.deepEqual(mediaProviders(library).map((p) => p.key), ["library", "openverse", "unsplash"]);
+  assert.deepEqual(mediaProviders().map((p) => p.key), ["openverse", "unsplash"]);
+
+  const calls = [];
+  const offline = { library, fetchImpl: async (url) => (calls.push(String(url)), new Response("no", { status: 500 })), lookup };
+  const found = await searchPhotos({ provider: "library", query: "toronto street" }, offline);
+  assert.equal(found.results[0].id, "city", "best match first");
+  assert.equal(found.results.length, 3, "a small library shows everything");
+  assert.ok(found.results.every((p) => p.thumb.startsWith("/api/media/library?id=") && !("localFile" in p)), "the page sees ids, never paths");
+  assert.equal((await searchPhotos({ provider: "library", query: "" }, offline)).results.length, 3, "no search words needed");
+  await assert.rejects(searchPhotos({ provider: "library", query: "x" }, {}), codeOf("invalid_provider"));
+  assert.equal(libraryThumb("stage", { library }).mime, "image/jpeg");
+  assert.throws(() => libraryThumb("nope", { library }), codeOf("photo_not_found"));
+
+  const stored = await fetchPhoto({ provider: "library", id: "city" }, offline);
+  assert.equal(calls.length, 0, "nothing went to the network");
+  assert.equal(stored.file, "library-city.jpg");
+  assert.equal(stored.license, "owned");
+  assert.ok(!("localFile" in stored));
+  assert.equal(photoCredit(stored), "", "own footage carries no credit on the graphic");
+  assert.match(photoAttribution(stored), /"City", DMTV's own footage\. Pictured: an artist/);
+  const notes = rightsNotesFor(ITEM, {}, stored);
+  assert.match(notes, /Uses DMTV's own footage \("City"\): no credit needed\./);
+  assert.match(notes, /never as if that person were the subject of someone else's news/);
+  assert.doesNotMatch(notes, /licensed stock photo|Openverse/);
+
+  const flyer = renderAsset(asset("post", { photo: stored }), { settings: dmtv, item: ITEM }).slides[0];
+  assert.match(flyer, /<image href="data:image\/jpeg;base64,[^"]+"[^>]+filter="url\(#mono\)"/, "graded to DMTV's monotone");
+  assert.doesNotMatch(flyer, /rotate\(-90\)/, "no credit mark");
+
+  // A profile cannot point the library outside assets/media/.
+  const sneaky = cultureSettingsForTenant({ ...dmtvProfile, culture: { ...dmtvProfile.culture, mediaLibrary: { items: [{ id: "a", file: "assets/media/../../package.json" }, { id: "b", file: "/etc/hosts.jpg" }, { id: "c", file: "lib/media.js" }] } } });
+  assert.equal(sneaky.mediaLibrary, null);
 });
 
 test("The credit follows the photo into the rights note and the captions", () => {
