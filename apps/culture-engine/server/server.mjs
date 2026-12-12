@@ -20,12 +20,13 @@ import path from "node:path";
 import { cultureAiMode, cultureModel } from "../lib/ai.js";
 import { CHAT_MAX_PROMPT, chatStatus, runChatTurn } from "../lib/chat.js";
 import { closeCultureDb, openCultureDb } from "../lib/db.js";
-import { buildExportZip } from "../lib/export.js";
+import { autoPickPhoto, photoQueries } from "../lib/autoPhoto.js";
+import { buildExportZip, draftDownload } from "../lib/export.js";
 import { APP_ROOT, dataDir } from "../lib/paths.js";
 import { importLink, packageItem, rightsNotesFor, runPull } from "../lib/pipeline.js";
 import { DESK_ID_PREFIX, buildDeskProfile, deskWarnings, parseTokens, saveLogo, suggestDraft, validateDesk } from "../lib/designSystems.js";
 import { fontFamilies, refreshFonts } from "../lib/fonts.js";
-import { PACKS, brandFamilies, cachedPng, clearRenderCache, renderAsset, supportsPhoto, svgToPng } from "../lib/render.js";
+import { PACKS, brandFamilies, cachedPng, clearRenderCache, packFor, renderAsset, supportsPhoto, svgToPng } from "../lib/render.js";
 import { SOURCE_PACKS, sourcesForPacks, suggestPacks } from "../lib/sourcePacks.js";
 import { shortDate } from "../lib/templates/common.js";
 import { ensurePhotoFile, fetchPhoto, libraryThumb, mediaProviders, openverseThumb, searchPhotos } from "../lib/media.js";
@@ -135,12 +136,18 @@ const json = (res, status, body, headers = {}) => {
   res.end(JSON.stringify(body));
 };
 
-function errorResponse(res, error) {
-  if (error instanceof CultureError) return json(res, error.status, { error: error.message, code: error.code, ...(error.field ? { field: error.field } : {}) });
-  if (error instanceof CultureConfigError) return json(res, 500, { error: error.message, code: "culture_config_invalid" });
-  if (error?.name === "SsrfBlockedError") return json(res, 400, { error: "That URL is not reachable from here.", code: "url_blocked" });
+/** [status, body] for an error: the message is shown to the person, so unknown errors stay generic. */
+function errorBody(error) {
+  if (error instanceof CultureError) return [error.status, { error: error.message, code: error.code, ...(error.field ? { field: error.field } : {}) }];
+  if (error instanceof CultureConfigError) return [500, { error: error.message, code: "culture_config_invalid" }];
+  if (error?.name === "SsrfBlockedError") return [400, { error: "That URL is not reachable from here.", code: "url_blocked" }];
   console.error("[culture]", error);
-  return json(res, 500, { error: "Something went wrong. The server log has the details.", code: "server_error" });
+  return [500, { error: "Something went wrong. The server log has the details.", code: "server_error" }];
+}
+
+function errorResponse(res, error) {
+  const [status, body] = errorBody(error);
+  return json(res, status, body);
 }
 
 const allowedHosts = (port) => new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
@@ -199,8 +206,31 @@ async function readJson(req, limit = MAX_BODY) {
 
 const slug = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "asset";
 
-/** Tells the page which graphics have a photo slot under the desk's template pack. */
-const withPhotoFlag = (assets, settings) => assets.map((asset) => ({ ...asset, photoCapable: supportsPhoto(asset, settings) }));
+/**
+ * Tells the page which graphics have a photo slot under the desk's template
+ * pack, and what the manual picker searches first (the auto-pick's first rung).
+ */
+const withPhotoFlag = (assets, settings) =>
+  assets.map((asset) => {
+    const photoCapable = supportsPhoto(asset, settings);
+    return { ...asset, photoCapable, ...(photoCapable ? { photoQuery: photoQueries(asset)[0] || "" } : {}) };
+  });
+
+/** One slide as PNG, cached per (asset version, brand, template, slide, width). */
+function slidePng(asset, settings, rendered, index, width) {
+  const brandKey = crypto.createHash("sha1").update(JSON.stringify([settings.templatePack, settings.brand, rendered.templateKey])).digest("hex").slice(0, 12);
+  return cachedPng(`${asset.id}:${asset.updatedAt}:${brandKey}:${index}:${width}`, () => svgToPng(rendered.slides[index], { width, families: brandFamilies(settings.brand) }));
+}
+
+const PREVIEW_WIDTH = 432; // the Review card's thumbnail (ui: <Graphic width>)
+
+// Tests swap in a canned fetcher for the photo providers (no DNS, no network).
+// The app never sets this.
+let mediaDeps = {};
+export function __setMediaDepsForTests(deps) {
+  mediaDeps = deps || {};
+}
+const nextTick = () => new Promise((resolve) => setImmediate(resolve));
 
 // ---------------------------------------------------------------------------
 // Design systems: import a brand as a desk
@@ -282,7 +312,7 @@ async function api(req, res, url) {
   // An import carries token files and a logo, so it may be larger than other requests.
   const body = await readJson(req, parts[0] === "design-systems" ? MAX_IMPORT_BODY : MAX_BODY);
   const tenantId = url.searchParams.get("tenantId") || body.tenantId || "";
-  const [resource, id, sub] = parts;
+  const [resource, id, sub, action] = parts;
 
   if (resource === "chat") return chatApi(req, res, url, body, tenantId, parts.slice(1));
 
@@ -508,9 +538,11 @@ async function api(req, res, url) {
       return json(res, 200, { asset });
     }
     if (id && sub === "render" && method === "GET") return renderPng(res, url, id);
+    if (id && sub === "download" && method === "GET") return downloadAsset(res, id);
+    if (id && sub === "photo" && action === "auto" && method === "POST") return autoPhoto(res, tenantId, id);
     // POST {provider, photoId} sets the photo; DELETE takes it off. The server
     // looks the photo up by id itself: the page never supplies a URL.
-    if (id && sub === "photo" && (method === "POST" || method === "DELETE")) {
+    if (id && sub === "photo" && !action && (method === "POST" || method === "DELETE")) {
       const ctx = await deskFor(tenantId, { allowDisabled: true });
       const scope = { teamId: ctx.teamId, tenantId: ctx.tenantId };
       const asset = await store.getAsset({ ...scope, id });
@@ -717,8 +749,7 @@ async function renderPng(res, url, id) {
   const rendered = renderAsset(asset, { settings: ctx.settings, item });
   const index = Math.min(Math.max(Number.parseInt(url.searchParams.get("slide") || "1", 10) || 1, 1), rendered.slides.length) - 1;
   const width = Math.min(Math.max(Number.parseInt(url.searchParams.get("width") || String(rendered.width), 10) || rendered.width, 200), rendered.width);
-  const brandKey = crypto.createHash("sha1").update(JSON.stringify([ctx.settings.templatePack, ctx.settings.brand, rendered.templateKey])).digest("hex").slice(0, 12);
-  const png = cachedPng(`${asset.id}:${asset.updatedAt}:${brandKey}:${index}:${width}`, () => svgToPng(rendered.slides[index], { width, families: brandFamilies(ctx.settings.brand) }));
+  const png = slidePng(asset, ctx.settings, rendered, index, width);
   const headers = { "content-type": "image/png", "cache-control": "private, max-age=60", "x-content-type-options": "nosniff", "x-slide-count": String(rendered.slides.length) };
   if (url.searchParams.get("download") === "1") {
     const suffix = rendered.slides.length > 1 ? `-${index + 1}` : "";
@@ -726,6 +757,77 @@ async function renderPng(res, url, id) {
   }
   res.writeHead(200, headers);
   res.end(png);
+}
+
+// GET /api/assets/:id/download · the graphic as a file to save now: a PNG, or
+// for a carousel a ZIP of every slide plus captions. Unlike /api/export it
+// needs no approval and marks nothing exported, so the graphic stays editable.
+async function downloadAsset(res, id) {
+  const found = await store.getAssetForTeam({ teamId: LOCAL_TEAM, id });
+  if (!found) throw new CultureError("asset_not_found", "Asset not found.", 404);
+  const ctx = await deskFor(found.tenantId, { allowDisabled: true });
+  const asset = await store.getAsset({ teamId: LOCAL_TEAM, tenantId: ctx.tenantId, id });
+  const item = (await store.getItem({ teamId: LOCAL_TEAM, tenantId: ctx.tenantId, id: asset.itemId })) || {};
+  await ensurePhotoFile(asset.payload?.photo, { ...mediaDeps, library: ctx.settings.mediaLibrary });
+  const file = draftDownload(asset, { settings: ctx.settings, item, pngFor: (rendered, k) => slidePng(asset, ctx.settings, rendered, k, rendered.width) });
+  res.writeHead(200, {
+    "content-type": file.type,
+    "content-length": String(file.buffer.length),
+    "content-disposition": `attachment; filename="${file.name}"`,
+    "cache-control": "no-store",
+    "x-content-type-options": "nosniff",
+    "x-slide-count": String(file.slides)
+  });
+  res.end(file.buffer);
+}
+
+// POST /api/assets/:id/photo/auto · find, rank and set the best licensed photo,
+// then render the graphic so its download is ready. Streams NDJSON, one event
+// a line: {type:"progress", stage, label, pct} ... then {type:"done", ...} or
+// {type:"error", error, code}. Checks that can fail fast answer as plain JSON
+// before the stream starts; after that every failure is an error event.
+async function autoPhoto(res, tenantId, id) {
+  const ctx = await deskFor(tenantId, { allowDisabled: true });
+  const scope = { teamId: ctx.teamId, tenantId: ctx.tenantId };
+  const asset = await store.getAsset({ ...scope, id });
+  if (!asset) throw new CultureError("asset_not_found", "Asset not found.", 404);
+  if (asset.status === "exported") throw new CultureError("asset_exported", "This graphic was already exported, so its photo stays as it is.", 409);
+  if (!supportsPhoto(asset, ctx.settings)) throw new CultureError("photo_not_supported", "This template has no photo slot.", 409);
+  const item = (await store.getItem({ ...scope, id: asset.itemId })) || {};
+  const pack = packFor(ctx.settings);
+
+  res.writeHead(200, { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" });
+  const send = (event) => {
+    if (!res.writableEnded && !res.destroyed) res.write(`${JSON.stringify(event)}\n`);
+  };
+  try {
+    const result = await autoPickPhoto({ asset, item, width: pack.WIDTH, height: pack.HEIGHT }, { ...mediaDeps, onProgress: (p) => send({ type: "progress", ...p }) });
+    send({ type: "progress", stage: "save", label: "Putting the photo on the graphic", pct: 88 });
+    const updated = await store.setAssetPhoto({ ...scope, id, photo: result.photo, rightsNotes: rightsNotesFor(item, asset.payload, result.photo) });
+    if (!updated) throw new CultureError("asset_exported", "This graphic was exported meanwhile, so its photo stays as it is.", 409);
+    const rendered = renderAsset(updated, { settings: ctx.settings, item });
+    const total = rendered.slides.length;
+    for (let k = 0; k < total; k += 1) {
+      send({ type: "progress", stage: "render", label: total > 1 ? `Rendering slide ${k + 1} of ${total}` : "Rendering the graphic", pct: Math.round(90 + (9 * k) / total) });
+      await nextTick(); // rendering is synchronous: let the event above go out first
+      slidePng(updated, ctx.settings, rendered, k, rendered.width);
+    }
+    slidePng(updated, ctx.settings, rendered, 0, PREVIEW_WIDTH);
+    send({
+      type: "done",
+      pct: 100,
+      asset: withPhotoFlag([updated], ctx.settings)[0],
+      pick: result.pick,
+      considered: result.considered,
+      queries: result.queries,
+      reopened: asset.status === "approved" && updated.status === "needs_review",
+      slides: total,
+      download: `/api/assets/${encodeURIComponent(id)}/download`
+    });
+  } catch (error) {
+    send({ type: "error", ...errorBody(error)[1] });
+  }
+  res.end();
 }
 
 // ---------------------------------------------------------------------------

@@ -3,7 +3,7 @@ title: 42 · Go-Live Plan (12 phases)
 type: runbook
 tags: [ops, roadmap]
 status: living
-updated: 2026-08-14
+updated: 2026-12-11
 source: GO_LIVE_PLAN.md
 ---
 
@@ -19,7 +19,7 @@ Phases are dependency-ordered; 4–9 can run in parallel once the app + auth/DB 
 | **1** ← start | Restore live site (fix 502) | SSH VPS; `docker compose ps`/logs; bring up postgres then app; confirm on `traefik-public`, port label 3000; back up DB first. **Done = `curl -I https://dgtlmag.com/` → 200.** | [[41-Deployment-Runbook]] |
 | **2** | Database live | Strong `POSTGRES_PASSWORD`; migrations 001–005; create owner with **`TEAM_SLUG=default`**; prove backup/restore + cadence. | [[13-Data-Model]] / [[45-Database-Backups]] |
 | **3** | Auth, roles & live creds | Strong `SESSION_SECRET` + owner password (no defaults); verify `requireRole` guards; create team accounts. | [[21-Admin-Shell]] |
-| **4** | Claude / AI features | Pick `CLAUDE_CODE_OAUTH_TOKEN` (subscription) **or** `ANTHROPIC_API_KEY`; verify Tenant Builder + Deep Research + Fill-missing; set model + web-search cap. | [[2B-AI-Backend]] |
+| **4** | Claude / AI features | Set `ANTHROPIC_API_KEY` (the only path; remove any `CLAUDE_CODE_OAUTH_TOKEN` from the VPS `.env`); verify Tenant Builder + Deep Research + Fill-missing; set model + web-search cap. | [[2B-AI-Backend]] |
 | **5** | Payments (Stripe live) | `sk_live_` key; register webhook `https://dgtlmag.com/api/webhooks/stripe` for `checkout.session.completed`; paste `whsec_`; test `4242...`; confirm `metadata.order.status=paid`, replay no-op, graceful fallback. | [[27-Checkout-Payments]] |
 | **6** | Email & outreach (Resend) | Verify sender domain (SPF/DKIM/DMARC on dgtlmag.com); match `/admin` sender; validate suppression/unsubscribe, caps; send a real batch. | [[26-Outreach]] |
 | **7** | Telephony / call forwarding | Buy +1 number; Voice → `/api/telephony/inbound`, status → `/status` (URLs byte-exact w/ `TELEPHONY_WEBHOOK_BASE_URL`); set SID/token; admin Phone Settings: enable, number, routing, per-rep + fallback; keep `recordingEnabled=false` until consent. | [[28-Telephony]] |

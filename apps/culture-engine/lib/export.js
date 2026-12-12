@@ -5,6 +5,9 @@
 //   <nn>-<franchise>-<type>.txt            captions per platform + hashtags + source
 //   manifest.json                          every file, its asset id, source, rights notes and photo credit
 //
+// draftDownload() is the one-graphic download (Review → Auto photo, or a card's
+// Download): the same files for one asset, with nothing marked exported.
+//
 // Posting stays manual: the engine never pushes to a social account.
 
 import { zip } from "./vendor/zip.js";
@@ -65,4 +68,23 @@ export function buildExportZip(assets, { settings, items = new Map(), tenantSlug
   });
   files["manifest.json"] = JSON.stringify({ tenant: tenantSlug, exportedAt: exportedAt.toISOString(), count: assets.length, assets: manifest }, null, 2);
   return { buffer: zip(files), files: Object.keys(files) };
+}
+
+/**
+ * One graphic as a file to save right now, without exporting it (nothing is
+ * marked exported, so its photo and copy stay editable): a single graphic is
+ * its PNG; a carousel is a ZIP of its slides in order plus the caption .txt.
+ * `pngFor(rendered, index)` lets the server reuse its render cache.
+ */
+export function draftDownload(asset, { settings, item = {}, pngFor } = {}) {
+  const rendered = renderAsset(asset, { settings, item });
+  const png = (k) => (pngFor ? pngFor(rendered, k) : svgToPng(rendered.slides[k], { width: rendered.width, families: brandFamilies(settings.brand) }));
+  const base = `${slug(asset.payload?.franchise_name || asset.franchise)}-${slug(asset.assetType)}`;
+  if (rendered.slides.length === 1) return { name: `${base}.png`, type: "image/png", buffer: png(0), slides: 1 };
+  const files = {};
+  rendered.slides.forEach((_, k) => {
+    files[`${base}-${k + 1}.png`] = png(k);
+  });
+  files[`${base}.txt`] = captionText(asset, { platforms: settings.captionPlatforms });
+  return { name: `${base}.zip`, type: "application/zip", buffer: zip(files), slides: rendered.slides.length };
 }

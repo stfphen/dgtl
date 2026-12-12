@@ -3,7 +3,7 @@ title: 2A · AI Tenant Builder
 type: module
 tags: [module, ai, tenancy]
 status: stable
-updated: 2026-06-27
+updated: 2026-12-11
 ---
 
 # AI Tenant Builder
@@ -23,7 +23,7 @@ a new white-label client can be spun up quickly. Keeps the no-hardcoding invaria
 - Lifecycle: generated config → draft → publish (`saveTenantDraftConfig` → `publishTenantConfig`).
 
 ## Env
-Needs `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY` (else `AiNotConfigured`). See [[2B-AI-Backend]].
+Needs `ANTHROPIC_API_KEY` (else `TenantBuilderNotConfigured`); a Claude subscription token is ignored. See [[2B-AI-Backend]].
 
 ## Related
 [[2B-AI-Backend]] · [[15-Multi-Tenancy]] · [[63-Tenants-Catalog]] · [[25-Lead-Research-AI]]
