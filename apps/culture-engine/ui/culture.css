@@ -168,6 +168,36 @@
   .culture-two, .culture-detail__grid { grid-template-columns: minmax(0, 1fr); }
   .culture-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Design systems: the import form. */
+.culture-import { gap: 14px; }
+.culture-field { display: grid; gap: 6px; color: var(--core-muted); font-size: 12px; font-weight: 600; }
+.culture-file { position: relative; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.culture-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100% !important; min-height: 0 !important; padding: 0 !important; }
+.culture-inline select { width: auto; min-height: 34px; padding: 0 10px; border: 1px solid var(--core-line); border-radius: var(--r-control); background: var(--core-surface); color: var(--core-text); font: inherit; }
+.culture-notes { display: grid; gap: 6px; margin: 0; padding: 12px 16px 12px 30px; border: 1px solid var(--core-line); border-radius: var(--r-control); color: var(--core-muted); font-size: 13px; line-height: 1.5; }
+.culture-notes.is-warning { border-color: color-mix(in srgb, var(--warning) 45%, transparent); }
+.culture-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+.culture-swatch { display: grid; gap: 6px; }
+.culture-swatch__inputs { display: flex; gap: 8px; }
+.culture-swatch__inputs input[type="color"] { flex: 0 0 46px; width: 46px; padding: 4px; cursor: pointer; }
+.culture-swatch__inputs input[type="text"] { font-variant-numeric: tabular-nums; text-transform: uppercase; }
+.culture-types { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.culture-typerole { display: grid; gap: 10px; margin: 0; padding: 14px; border: 1px solid var(--core-line); border-radius: var(--r-control); }
+.culture-typerole legend { padding: 0 6px; color: var(--core-text); font-size: 13px; font-weight: 700; }
+.culture-packs { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin: 0; padding: 0; border: 0; }
+.culture-packs legend { margin-bottom: 8px; color: var(--core-muted); font-size: 12px; font-weight: 600; }
+.culture-packs label { position: relative; display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--core-line); border-radius: var(--r-control); cursor: pointer; }
+.culture-packs label.is-on { border-color: var(--border-hover); background: var(--surface-3); }
+.culture-packs label:focus-within { box-shadow: 0 0 0 3px var(--gold-ring); }
+.culture-packs input { position: absolute; opacity: 0; width: 1px !important; height: 1px; min-height: 0 !important; pointer-events: none; }
+.culture-packs strong { color: var(--core-text); font-size: 13px; }
+.culture-packs em { color: var(--core-muted); font-style: normal; font-size: 12px; }
+.culture-packs small { color: var(--core-dim); font-size: 12px; line-height: 1.45; }
+.culture-previews { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.culture-previews img { display: block; width: 100%; height: auto; border: 1px solid var(--core-line); border-radius: var(--r-control); }
+@media (max-width: 900px) { .culture-previews { grid-template-columns: minmax(0, 1fr); } }
+
 /* core.css hides every table column from the 4th on below 820px. The Feed and
    Sources tables keep their actions in the last column, so keep it: without
    it nothing can be packaged, archived or switched off on a narrow screen. */

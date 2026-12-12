@@ -41,9 +41,11 @@ export function supportsPhoto(asset, settings) {
   return packFor(settings).PHOTO_TEMPLATES.includes(resolvedTemplateKey(asset, settings));
 }
 
-/** The families a desk's graphics are set in (CSS-style stacks): headings, labels and body. */
+/** The families a desk's graphics are set in (CSS-style stacks): every type role it names (display, label, body, number). */
 export function brandFamilies(brand = {}) {
-  return [...new Set([brand.fontHeading, brand.fontLabel, brand.fontBody].filter(Boolean))];
+  const type = brand.type || {};
+  const roles = [brand.fontHeading, brand.fontLabel, brand.fontBody, type.display?.family, type.label?.family, type.body?.family, type.number?.family];
+  return [...new Set(roles.filter(Boolean))];
 }
 
 /**
@@ -108,6 +110,11 @@ export function svgToPng(svg, { width, families } = {}) {
 // Rendered PNGs are deterministic per (asset version, brand, slide, width).
 const CACHE_LIMIT = 300;
 const pngCache = new Map();
+
+/** Forget every rendered PNG: after fonts change, the same key would draw differently. */
+export function clearRenderCache() {
+  pngCache.clear();
+}
 
 export function cachedPng(key, make) {
   if (pngCache.has(key)) {

@@ -4,10 +4,12 @@
 // parsing.
 
 import assert from "node:assert/strict";
+import { readdirSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { Resvg } from "@resvg/resvg-js";
-import { cultureFontFiles, fitText, fontFilesFor, measureText, renderableText, vendoredFamilies, vendoredFamily, wrapText } from "../lib/fonts.js";
+import { APP_ROOT } from "../lib/paths.js";
+import { cultureFontFiles, fitText, fontFilesFor, measureText, renderableText, vendoredFamily, wrapText } from "../lib/fonts.js";
 import { PACKS, brandFamilies, fieldsFor, listTemplates, renderAsset, svgToPng, templateKeyFor } from "../lib/render.js";
 import { cultureSettingsForTenant } from "../lib/settings.js";
 import { canonicalizeUrl, contentHash, leadSentences, stripHtml, trimBoilerplate } from "../lib/normalize.js";
@@ -48,12 +50,38 @@ const pngSize = (png) => ({ width: png.readUInt32BE(16), height: png.readUInt32B
 // Every colour in an SVG, as [r, g, b].
 const hexColours = (svg) => [...svg.matchAll(/#([0-9a-f]{6})\b/gi)].map(([, h]) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)));
 
-test("only the vendored families are loaded, and weights measure differently", () => {
-  const files = cultureFontFiles();
-  assert.deepEqual(vendoredFamilies(), ["Bricolage Grotesque", "EB Garamond", "Geist", "Manrope", "Roboto", "Space Grotesk"]);
-  assert.equal(files.length, 17);
-  assert.equal(files.filter((f) => /Manrope_\d00\w+\.ttf$/.test(f)).length, 5, "Manrope stays the default, all five weights");
-  assert.ok(files.every((f) => f.includes(`${path.sep}assets${path.sep}fonts${path.sep}`)), "nothing from the system");
+test("only vendored fonts are loaded, each family with its licence beside it, and weights measure differently", () => {
+  const vendored = cultureFontFiles().filter((f) => f.startsWith(path.join(APP_ROOT, "assets", "fonts")));
+  assert.deepEqual(
+    vendored.map((f) => path.relative(path.join(APP_ROOT, "assets", "fonts"), f)).sort(),
+    [
+      "bricolage-grotesque/BricolageGrotesque-400.ttf",
+      "bricolage-grotesque/BricolageGrotesque-700.ttf",
+      "eb-garamond/EBGaramond_400Regular.ttf",
+      "eb-garamond/EBGaramond_400Regular_Italic.ttf",
+      "eb-garamond/EBGaramond_500Medium.ttf",
+      "geist/Geist-400.ttf",
+      "geist/Geist-500.ttf",
+      "geist/Geist-600.ttf",
+      "inter/Inter-Regular.ttf",
+      "jetbrains-mono/JetBrainsMono-Regular.ttf",
+      "manrope/Manrope_400Regular.ttf",
+      "manrope/Manrope_500Medium.ttf",
+      "manrope/Manrope_600SemiBold.ttf",
+      "manrope/Manrope_700Bold.ttf",
+      "manrope/Manrope_800ExtraBold.ttf",
+      "roboto/Roboto_400Regular.ttf",
+      "roboto/Roboto_500Medium.ttf",
+      "space-grotesk/SpaceGrotesk-500.ttf",
+      "space-grotesk/SpaceGrotesk-700.ttf",
+      "technor/Technor-Extralight.otf",
+      "technor/Technor-Light.otf"
+    ]
+  );
+  for (const dir of new Set(vendored.map((f) => path.dirname(f)))) {
+    assert.ok(readdirSync(dir).some((name) => /^(OFL\.txt|LICENSE\.md)$/.test(name)), `${path.basename(dir)} has its licence`);
+  }
+  const files = vendored.filter((f) => /Manrope_\d00\w+\.ttf$/.test(f));
   const bold = measureText("DGTL Culture", { size: 96, weight: 800 });
   const regular = measureText("DGTL Culture", { size: 96, weight: 400 });
   assert.ok(bold > regular, "800 is wider than 400");

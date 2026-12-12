@@ -28,10 +28,11 @@ Latest sweep: `docs/audits/2026-07-02-codebase-audit.md` (branch `audit/2026-07-
   `engine/dgtl-brand-kit/assets/dgtl-tokens.css` and `platform/app/dgtl-tokens.css`; nothing pins
   the rest, so a fix in one copy must be made in the other by hand.
 - **Scheduled pulls only run while the app is open** (`CULTURE_AUTO_PULL_HOURS`, default off).
-- **Some starter feeds are dead (checked 2026-12-11).** DGTL Group: BlogTO (no public RSS) and
-  r/marketing (Reddit answers unauthenticated RSS with 429) ship paused. DMTV: The FADER, HipHopDX
-  (410), Complex Music, Exclaim!, BlogTO and four subreddits ship paused. Fix the URLs (or add the
-  Reddit API) before relying on them.
+- **Some starter feeds are dead (checked 2026-12-11).** In the source library: BlogTO (no public RSS),
+  Toronto Life (403), CBC Toronto (timed out twice) and r/marketing (Reddit answers unauthenticated RSS
+  with 429) ship paused. DMTV: HipHopDX (410), Complex Music (404), Exclaim! (404), BlogTO and four
+  subreddits ship paused. The FADER works again at `thefader.com/feed`. Columbia, 300 and Quality
+  Control were left out (no recent uploads). Fix the URLs (or add the Reddit API) before relying on them.
 - **Henley & Partners concept desk: open refinements (2026-12-11 samples).**
   - Heuristic copy only (no API key): headlines are the source's own titles, the italic accent lands
     on whatever the last word is ("NBA Seattle *Bid*"), and captions close in DGTL's voice ("What's
@@ -66,6 +67,17 @@ Latest sweep: `docs/audits/2026-07-02-codebase-audit.md` (branch `audit/2026-07-
   only; quote cards stay typographic. resvg skips any image it cannot decode without an error, so
   `fetchPhoto` test-draws each photo and refuses it if nothing draws (JPEG fill bytes are stripped
   first: that was the one real failure seen).
+- 🟡 **Which Oction Labs palette is current is unconfirmed.** The Labs desk uses coral `#FF4B26` on ink,
+  from `ds/oction-labs/tokens/colors.css`, but the 22 Nov YOUTH DAY page draws Labs in Signal `#02CCB6`.
+  Confirm with the owner; the colours are seven lines in `apps/culture-engine/profiles/oction-labs.js`.
+- **Only Regular cuts of Inter and JetBrains Mono are vendored**, so the Oction desks' 500 weights draw
+  as 400 (the importer warns about it). Add `Inter-Medium.ttf` (OFL) to `assets/fonts/inter/` to fix.
+- **Removing an imported desk keeps its data**, and importing a desk with the same name brings its old
+  sources, stories and graphics back. There is no purge yet.
+- **Dates on graphics are UTC** (`shortDate` in `lib/templates/common.js`): a story published in the
+  evening in Toronto shows the next day's date.
+- **The MCP server needs a running app built from 0.2.0 or later**, which writes `~/.culture-engine/mcp.json`.
+  If the app crashes, the file stays behind and the MCP reports that the app has quit.
 - **Not ported from the original engine:** YouTube Data API search, automatic image selection / a media library,
   event-listing adapters, and the social trackers (they stay reference-only sources). The pipeline
   steps use an Anthropic API key or the heuristic; only the Chat tab runs on a Claude subscription

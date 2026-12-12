@@ -1,6 +1,6 @@
 {
   "name": "dgtl-culture-engine",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "DGTL Culture Engine — research culture news, score it for a desk, and turn the best into on-brand graphics for review. A local Mac app.",
   "type": "module",
@@ -13,7 +13,9 @@
     "build:ui": "node server/build-ui.mjs",
     "build:app": "bash native/build-app.sh",
     "test": "node --test \"tests/*.test.js\"",
-    "samples": "node --env-file-if-exists=.env scripts/samples.mjs"
+    "samples": "node --env-file-if-exists=.env scripts/samples.mjs",
+    "mcp": "node mcp/server.mjs",
+    "mcp:check": "node mcp/server.mjs --selftest"
   },
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "^0.3.346",
