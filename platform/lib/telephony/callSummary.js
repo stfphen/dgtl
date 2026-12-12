@@ -1,5 +1,5 @@
 // Turn a call transcript into a short CRM summary using the shared Claude backend
-// (subscription or API key). Returns a plain-text summary, or null when AI is not
+// (Messages API, ANTHROPIC_API_KEY). Returns a plain-text summary, or null when AI is not
 // configured / the transcript is empty / the model declines. Never throws.
 
 import { aiMode, generateJson } from "../ai/claudeBackend.js";
