@@ -1,0 +1,1173 @@
+"use client";
+
+// Culture Engine — the workspace (the whole app UI; ui/main.jsx mounts it).
+//
+//   Desk      pull now, import one link, what the last runs did
+//   Feed      everything pulled, best score first, with why it scored that way
+//   Review    the queue: every graphic waits here for a person
+//   Approved  ready to post: export a ZIP of PNGs + captions
+//   Sources   where the desk reads from
+//   Settings  the desk's lane, scoring and look; switch the engine on/off
+//   Chat      Claude on this Mac's Claude sign-in, briefed on the desk (ChatPanel.jsx)
+//
+// Gold marks the one primary action per tab; states use the functional palette.
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import ChatPanel from "./ChatPanel.jsx";
+import { Check, ChevronLeft, ChevronRight, Download, ExternalLink, Image as ImageIcon, Newspaper, RefreshCw, Search, X } from "lucide-react";
+import { api, q } from "./api.js";
+import { DesignSystems, SourcePacks } from "./DesignSystems.jsx";
+
+const TABS = [
+  ["desk", "Desk"],
+  ["feed", "Feed"],
+  ["review", "Review"],
+  ["approved", "Approved"],
+  ["sources", "Sources"],
+  ["settings", "Settings"],
+  ["chat", "Chat"]
+];
+
+const RECOMMENDATION = {
+  generate: ["Generate", "success"],
+  draft: ["Draft", "info"],
+  watchlist: ["Watchlist", "neutral"],
+  archive: ["Archive", "neutral"],
+  needs_human_review: ["Flagged", "error"]
+};
+const RUN_TONE = { running: "info", success: "success", partial: "warning", failed: "error" };
+const ASSET_LABEL = { post: "Post", quote_card: "Quote card", carousel: "Carousel" };
+
+const when = (value) => (value ? new Date(value).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "Never");
+const human = (value) => String(value || "").replaceAll("_", " ");
+const slideCount = (asset) => (asset.assetType === "carousel" ? Math.min((asset.payload?.slides || []).length, 6) + 2 : 1);
+const renderUrl = (asset, { slide = 1, width, download } = {}) =>
+  `/api/assets/${encodeURIComponent(asset.id)}/render?${q({ slide, width, download: download ? 1 : undefined, v: asset.updatedAt })}`;
+
+function Tone({ tone = "neutral", children }) {
+  return <span className={`core-status is-${tone}`}>{children}</span>;
+}
+
+function Score({ value, thresholds, flagged }) {
+  if (value === null || value === undefined) return <span className="culture-score is-none">—</span>;
+  const tone = flagged ? "error" : value >= thresholds.generate ? "success" : value >= thresholds.draft ? "info" : value >= thresholds.watchlist ? "warning" : "neutral";
+  return <span className={`culture-score is-${tone}`}>{value}</span>;
+}
+
+// ---------------------------------------------------------------------------
+// Graphic preview: a thumbnail, slide pager and a full-size view.
+// ---------------------------------------------------------------------------
+
+function Graphic({ asset, width = 432, onOpen }) {
+  const [slide, setSlide] = useState(1);
+  const total = slideCount(asset);
+  return (
+    <div className="culture-graphic">
+      <button type="button" className="culture-graphic__frame" onClick={() => onOpen?.(asset, slide)} aria-label="Open full size">
+        {/* Rendered on demand from the asset's copy and the tenant's brand. */}
+        <img src={renderUrl(asset, { slide, width })} alt={`${ASSET_LABEL[asset.assetType] || asset.assetType}: ${asset.hook || asset.title || ""}`} loading="lazy" />
+      </button>
+      {total > 1 ? (
+        <div className="culture-pager">
+          <button type="button" className="core-icon-button" onClick={() => setSlide((s) => Math.max(1, s - 1))} disabled={slide === 1} aria-label="Previous slide">
+            <ChevronLeft size={16} />
+          </button>
+          <span>{slide} / {total}</span>
+          <button type="button" className="core-icon-button" onClick={() => setSlide((s) => Math.min(total, s + 1))} disabled={slide === total} aria-label="Next slide">
+            <ChevronRight size={16} />
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function Lightbox({ view, onClose }) {
+  const [slide, setSlide] = useState(view?.slide || 1);
+  useEffect(() => setSlide(view?.slide || 1), [view]);
+  useEffect(() => {
+    if (!view) return undefined;
+    const onKey = (event) => {
+      if (event.key === "Escape") onClose();
+      if (event.key === "ArrowRight") setSlide((s) => Math.min(slideCount(view.asset), s + 1));
+      if (event.key === "ArrowLeft") setSlide((s) => Math.max(1, s - 1));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [view, onClose]);
+  if (!view) return null;
+  const { asset } = view;
+  const total = slideCount(asset);
+  return (
+    <div className="culture-lightbox" role="dialog" aria-modal="true" aria-label="Graphic preview" onClick={onClose}>
+      <div className="culture-lightbox__panel" onClick={(event) => event.stopPropagation()}>
+        <header>
+          <span>{asset.payload?.franchise_name || human(asset.franchise)} · {ASSET_LABEL[asset.assetType]}{total > 1 ? ` · ${slide}/${total}` : ""}</span>
+          <div className="core-actions">
+            <a className="core-button" href={renderUrl(asset, { slide, download: true })}><Download size={15} /> PNG</a>
+            <button type="button" className="core-icon-button" onClick={onClose} aria-label="Close"><X size={18} /></button>
+          </div>
+        </header>
+        <img src={renderUrl(asset, { slide, width: 1080 })} alt="" />
+        {total > 1 ? (
+          <div className="culture-pager">
+            <button type="button" className="core-icon-button" onClick={() => setSlide((s) => Math.max(1, s - 1))} disabled={slide === 1} aria-label="Previous slide"><ChevronLeft size={18} /></button>
+            <span>{slide} / {total}</span>
+            <button type="button" className="core-icon-button" onClick={() => setSlide((s) => Math.min(total, s + 1))} disabled={slide === total} aria-label="Next slide"><ChevronRight size={18} /></button>
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Asset card (Review and Approved)
+// ---------------------------------------------------------------------------
+
+function Captions({ asset, platforms, editable, onSave }) {
+  const [draft, setDraft] = useState(() => ({ ...asset.captions }));
+  const [saving, setSaving] = useState(false);
+  useEffect(() => setDraft({ ...asset.captions }), [asset.id, asset.updatedAt]); // eslint-disable-line react-hooks/exhaustive-deps
+  const dirty = [...platforms, "hashtags"].some((p) => (draft[p] || "") !== (asset.captions?.[p] || ""));
+  return (
+    <details className="culture-captions">
+      <summary>Captions</summary>
+      <div className="core-form">
+        {[...platforms, "hashtags"].map((platform) => (
+          <label key={platform}>
+            {human(platform)}
+            <textarea
+              value={draft[platform] || ""}
+              readOnly={!editable}
+              rows={platform === "hashtags" ? 2 : 4}
+              onChange={(event) => setDraft((d) => ({ ...d, [platform]: event.target.value }))}
+            />
+          </label>
+        ))}
+        {editable ? (
+          <div className="core-actions">
+            <button type="button" className="core-button" disabled={!dirty || saving} onClick={async () => {
+              setSaving(true);
+              try {
+                await onSave(draft);
+              } finally {
+                setSaving(false);
+              }
+            }}>
+              {saving ? "Saving…" : "Save captions"}
+            </button>
+          </div>
+        ) : null}
+      </div>
+    </details>
+  );
+}
+
+function AssetCard({ asset, platforms, caps, selected, onSelect, onDecide, onSaveCaptions, onOpen, onPhoto, onRemovePhoto, busy }) {
+  const p = asset.payload || {};
+  return (
+    <article className={`culture-asset${selected ? " is-selected" : ""}`}>
+      <Graphic asset={asset} onOpen={onOpen} />
+      <div className="culture-asset__body">
+        <div className="culture-asset__meta">
+          {onSelect ? (
+            <label className="culture-check">
+              <input type="checkbox" checked={selected} onChange={(event) => onSelect(asset.id, event.target.checked)} />
+              <span className="culture-sr">Select</span>
+            </label>
+          ) : null}
+          <span className="culture-kicker">{p.franchise_name || human(asset.franchise)}</span>
+          <Tone>{ASSET_LABEL[asset.assetType] || asset.assetType}</Tone>
+          {asset.assetType === "quote_card" && p.quote_kind ? <Tone tone={p.quote_kind === "direct" ? "success" : "neutral"}>{human(p.quote_kind)}</Tone> : null}
+        </div>
+        <h3>{asset.title}</h3>
+        {p.why_this_works ? <p className="culture-muted">{p.why_this_works}</p> : null}
+        {asset.itemUrl ? (
+          <a className="culture-source" href={asset.itemUrl} target="_blank" rel="noreferrer noopener">
+            {asset.sourceName || "Source"} <ExternalLink size={12} aria-hidden />
+          </a>
+        ) : null}
+        {asset.rightsNotes ? <p className="culture-dim">{asset.rightsNotes}</p> : null}
+        {onPhoto && asset.photoCapable && caps.write && asset.status !== "exported" ? (
+          <div className="culture-photo">
+            {p.photo ? <span className="culture-dim"><ImageIcon size={13} aria-hidden /> {p.photo.creator || "Photo"} · {p.photo.licenseName}</span> : null}
+            <div className="core-actions">
+              <button type="button" className="core-button is-ghost" disabled={busy} onClick={() => onPhoto(asset)}><ImageIcon size={15} /> {p.photo ? "Change photo" : "Add photo"}</button>
+              {p.photo ? <button type="button" className="core-button is-ghost" disabled={busy} onClick={() => onRemovePhoto(asset)}>Remove photo</button> : null}
+            </div>
+          </div>
+        ) : null}
+        <Captions asset={asset} platforms={platforms} editable={caps.write && asset.status !== "exported"} onSave={(captions) => onSaveCaptions(asset, captions)} />
+        {onDecide ? (
+          <div className="core-actions">
+            {asset.status === "needs_review" ? (
+              <>
+                {caps.approve ? (
+                  <button type="button" className="core-button culture-approve" disabled={busy} onClick={() => onDecide(asset, "approved")}><Check size={15} /> Approve</button>
+                ) : null}
+                {caps.write ? (
+                  <button type="button" className="core-button is-ghost" disabled={busy} onClick={() => onDecide(asset, "rejected")}><X size={15} /> Reject</button>
+                ) : null}
+              </>
+            ) : caps.write && asset.status !== "exported" ? (
+              <button type="button" className="core-button is-ghost" disabled={busy} onClick={() => onDecide(asset, "needs_review")}>Back to review</button>
+            ) : null}
+            <a className="core-button is-ghost" href={renderUrl(asset, { download: true })}><Download size={15} /> PNG</a>
+          </div>
+        ) : null}
+      </div>
+    </article>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Photo picker: licensed stock photos from Openverse (no key) or Unsplash.
+// Thumbnails load straight from the provider, as Unsplash requires; picking
+// sends only {provider, photoId} and the server fetches the file itself.
+// ---------------------------------------------------------------------------
+
+// A first search from the graphic's title: past any "Label:" prefix, three
+// content words. Photo search matches every word, so fewer finds more.
+const STOP = new Set(["about", "after", "their", "there", "these", "this", "that", "what", "when", "will", "with", "from", "your", "into", "just", "more", "have", "here", "they", "than", "then", "show", "shows", "says"]);
+const starterQuery = (asset) =>
+  String(asset.title || asset.itemTitle || "")
+    .replace(/^[^:]{1,24}:\s*/, "")
+    .replace(/[’']s\b/g, "")
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .split(/\s+/)
+    .filter((word) => word.length > 3 && !/^\d+$/.test(word) && !STOP.has(word.toLowerCase()))
+    .slice(0, 3)
+    .join(" ");
+
+function PickerThumb({ photo }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <span className="culture-picker__none">No preview<br />{photo.title ? photo.title.slice(0, 60) : ""}</span>;
+  return <img src={photo.thumb} alt={photo.title || ""} loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />;
+}
+
+function PhotoPicker({ tenantId, asset, onClose, onPicked }) {
+  const [providers, setProviders] = useState([]);
+  const [provider, setProvider] = useState("");
+  const [query, setQuery] = useState(() => starterQuery(asset));
+  const [result, setResult] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [picking, setPicking] = useState("");
+  const [error, setError] = useState("");
+  const current = providers.find((p) => p.key === provider);
+
+  useEffect(() => {
+    api(`/api/media/providers?${q({ tenantId })}`)
+      .then((data) => {
+        setProviders(data.providers);
+        setProvider((current) => current || data.providers.find((p) => p.ready)?.key || "openverse");
+      })
+      .catch((e) => setError(e.message));
+  }, [tenantId]);
+  useEffect(() => {
+    const onKey = (event) => event.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const search = useCallback(async (page = 1) => {
+    if (!provider || (!query.trim() && provider !== "library")) return;
+    setLoading(true);
+    setError("");
+    try {
+      setResult(await api(`/api/media/search?${q({ tenantId, provider, q: query, page })}`));
+    } catch (e) {
+      setResult(null);
+      setError(e.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [tenantId, provider, query]);
+  // Search on open and when the provider changes; typing waits for Enter.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (provider && (!current || current.ready)) search(1); }, [provider, current?.ready]);
+
+  async function pick(photo) {
+    setPicking(photo.id);
+    setError("");
+    try {
+      const data = await api(`/api/assets/${encodeURIComponent(asset.id)}/photo`, { method: "POST", body: JSON.stringify({ tenantId, provider: photo.provider, photoId: photo.id }) });
+      onPicked(data.asset, asset);
+    } catch (e) {
+      setError(e.message);
+      setPicking("");
+    }
+  }
+
+  return (
+    <div className="culture-lightbox" role="dialog" aria-modal="true" aria-label="Pick a photo" onClick={onClose}>
+      <div className="culture-lightbox__panel culture-picker" onClick={(event) => event.stopPropagation()}>
+        <header>
+          <span>Photo for “{asset.title}”</span>
+          <button type="button" className="core-icon-button" onClick={onClose} aria-label="Close"><X size={18} /></button>
+        </header>
+        <div className="culture-picker__bar">
+          <div className="culture-filters" role="tablist" aria-label="Photo source">
+            {providers.map((p) => (
+              <button key={p.key} type="button" role="tab" aria-selected={provider === p.key} className={`culture-filter${provider === p.key ? " is-active" : ""}`} onClick={() => setProvider(p.key)}>
+                {p.name}
+              </button>
+            ))}
+          </div>
+          <form className="culture-picker__search" onSubmit={(event) => { event.preventDefault(); search(1); }}>
+            <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search photos" aria-label="Search photos" />
+            <button type="submit" className="core-button" disabled={loading || (!query.trim() && provider !== "library") || (current && !current.ready)}><Search size={15} /> Search</button>
+          </form>
+        </div>
+        {current ? <p className="culture-dim">{current.note}</p> : null}
+        {error ? <p className="culture-dim culture-error">{error}</p> : null}
+        {loading ? <p className="culture-dim">Searching…</p> : null}
+        {result && !loading ? (
+          result.results.length ? (
+            <div className="culture-picker__grid">
+              {result.results.map((photo) => (
+                <figure key={photo.id} className={`culture-picker__item${picking === photo.id ? " is-picking" : ""}`}>
+                  <button type="button" disabled={Boolean(picking)} onClick={() => pick(photo)} aria-label={`Use ${photo.title || "this photo"}`} title={photo.title || ""}>
+                    <PickerThumb photo={photo} />
+                  </button>
+                  <figcaption>
+                    <span>
+                      {photo.creatorUrl ? <a href={photo.creatorUrl} target="_blank" rel="noreferrer noopener">{photo.creator || "Unknown"}</a> : photo.creator || "Unknown"}
+                      {photo.pageUrl ? <> · <a href={photo.pageUrl} target="_blank" rel="noreferrer noopener">{photo.provider === "unsplash" ? "Unsplash" : photo.source || "Source"}</a></> : null}
+                    </span>
+                    <Tone>{photo.licenseName}</Tone>
+                    {photo.pictured ? <span className="culture-dim">Pictured: {photo.pictured}</span> : null}
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          ) : <p className="culture-dim">No photos for that search. Try fewer or broader words.</p>
+        ) : null}
+        {result && result.totalPages > 1 ? (
+          <div className="culture-pager">
+            <button type="button" className="core-icon-button" disabled={loading || result.page <= 1} onClick={() => search(result.page - 1)} aria-label="Previous page"><ChevronLeft size={16} /></button>
+            <span>{result.page} / {result.totalPages}</span>
+            <button type="button" className="core-icon-button" disabled={loading || result.page >= result.totalPages} onClick={() => search(result.page + 1)} aria-label="Next page"><ChevronRight size={16} /></button>
+          </div>
+        ) : null}
+        <p className="culture-dim">{provider === "library" ? "The desk's own footage is drawn behind the copy. It needs no credit, and the rights note names who is pictured." : "The photo is drawn behind the copy with its credit on the graphic, in the captions and in the export manifest."}</p>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Tabs
+// ---------------------------------------------------------------------------
+
+function Desk({ tenantId, desk, caps, enabled, onChanged, setNotice }) {
+  const [form, setForm] = useState({ url: "", title: "", text: "", generate: true });
+  const [importing, setImporting] = useState(false);
+  const [pulling, setPulling] = useState(false);
+  const running = desk?.runs?.find((r) => r.status === "running");
+  const o = desk?.overview;
+
+  async function pull() {
+    setPulling(true);
+    try {
+      await api("/api/runs", { method: "POST", body: JSON.stringify({ tenantId }) });
+      setNotice({ tone: "info", text: "Pulling sources. New packages land in Review as they are made." });
+      await onChanged();
+    } catch (error) {
+      setNotice({ tone: "error", text: error.message });
+    } finally {
+      setPulling(false);
+    }
+  }
+
+  async function importLink(event) {
+    event.preventDefault();
+    setImporting(true);
+    try {
+      const result = await api("/api/items", { method: "POST", body: JSON.stringify({ tenantId, ...form }) });
+      const text = result.duplicate
+        ? "Already in the feed: that story was pulled before."
+        : result.packaged
+          ? `Packaged as ${result.packaged.franchise}: ${result.packaged.assets.length} graphics in Review.`
+          : result.recommendation === "needs_human_review"
+            ? "Imported, but flagged for a person: it is in the Feed, not packaged."
+            : "Imported to the Feed.";
+      setNotice({ tone: result.recommendation === "needs_human_review" ? "warning" : "success", text });
+      setForm({ url: "", title: "", text: "", generate: true });
+      await onChanged();
+    } catch (error) {
+      setNotice({ tone: "error", text: error.message });
+    } finally {
+      setImporting(false);
+    }
+  }
+
+  return (
+    <div className="culture-stack">
+      <div className="culture-kpis">
+        <div className="culture-kpi"><span>Waiting for review</span><strong>{o?.assets.needs_review ?? "—"}</strong><small>graphics</small></div>
+        <div className="culture-kpi"><span>Approved</span><strong>{o?.assets.approved ?? "—"}</strong><small>ready to export</small></div>
+        <div className="culture-kpi"><span>Pulled today</span><strong>{o?.items.today ?? "—"}</strong><small>{o ? `${o.items.total} in the feed · ${o.items.flagged} flagged` : ""}</small></div>
+        <div className="culture-kpi"><span>Sources</span><strong>{o?.sources.active ?? "—"}</strong><small>{o ? `active of ${o.sources.total}` : ""}</small></div>
+      </div>
+
+      <div className="culture-two">
+        <section className="core-card">
+          <header className="core-card__header">
+            <div>
+              <h2>Pull the lane</h2>
+              <p>Reads every active feed, scores what is new, and packages the best {desk?.settings?.maxPackagesPerRun ?? ""}.</p>
+            </div>
+          </header>
+          <div className="core-card__body culture-stack">
+            <div className="core-actions">
+              <button type="button" className="core-button is-primary" disabled={!caps.write || !enabled || pulling || Boolean(running)} onClick={pull}>
+                <RefreshCw size={15} className={running ? "culture-spin" : ""} /> {running ? "Pulling…" : "Pull now"}
+              </button>
+              {!o?.sources.active ? <span className="culture-dim">Add or load sources first.</span> : null}
+            </div>
+            {desk?.runs?.length ? (
+              <ul className="culture-runs">
+                {desk.runs.slice(0, 6).map((run) => (
+                  <li key={run.id}>
+                    <Tone tone={RUN_TONE[run.status]}>{run.status}</Tone>
+                    <span>{when(run.startedAt)} · {run.trigger}</span>
+                    <span className="culture-dim">
+                      {run.sourcesChecked} sources · {run.itemsCreated} new · {run.packagesGenerated} packages{run.errors?.length ? ` · ${run.errors.length} errors` : ""}
+                    </span>
+                    {run.errors?.length ? (
+                      <details>
+                        <summary>Errors</summary>
+                        <ul>{run.errors.slice(0, 8).map((e, i) => <li key={i}>{e.source || e.item || e.stage}: {e.error}</li>)}</ul>
+                      </details>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="culture-dim">No runs yet.</p>
+            )}
+          </div>
+        </section>
+
+        <section className="core-card">
+          <header className="core-card__header">
+            <div>
+              <h2>Import a link</h2>
+              <p>Any public story, post or video. It is scored like the rest and packaged unless it is flagged.</p>
+            </div>
+          </header>
+          <form className="core-card__body core-form" onSubmit={importLink}>
+            <label>Link<input type="url" required placeholder="https://" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} /></label>
+            <label>Headline <span className="culture-dim">(optional, else the page title)</span><input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></label>
+            <label>Text <span className="culture-dim">(optional: paste the story if the page will not load)</span><textarea rows={4} value={form.text} onChange={(e) => setForm({ ...form, text: e.target.value })} /></label>
+            <label className="culture-inline"><input type="checkbox" checked={form.generate} onChange={(e) => setForm({ ...form, generate: e.target.checked })} /> Package it straight away</label>
+            <div className="core-actions">
+              <button type="submit" className="core-button" disabled={!caps.write || !enabled || importing}>{importing ? "Importing…" : "Import"}</button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+const FEED_FILTERS = [
+  ["all", "All"],
+  ["generate", "Generate"],
+  ["draft", "Draft"],
+  ["needs_human_review", "Flagged"],
+  ["watchlist", "Watchlist"],
+  ["archived", "Archived"]
+];
+
+function Feed({ tenantId, settings, caps, enabled, setNotice, onChanged }) {
+  const [items, setItems] = useState(null);
+  const [filter, setFilter] = useState("all");
+  const [open, setOpen] = useState(null);
+  const [busy, setBusy] = useState("");
+
+  const load = useCallback(async () => {
+    const data = await api(`/api/items?${q({ tenantId })}`);
+    setItems(data.items);
+  }, [tenantId]);
+  useEffect(() => {
+    load().catch((error) => setNotice({ tone: "error", text: error.message }));
+  }, [load, setNotice]);
+
+  const shown = useMemo(() => {
+    if (!items) return [];
+    if (filter === "all") return items.filter((i) => i.status !== "archived");
+    if (filter === "archived") return items.filter((i) => i.status === "archived");
+    return items.filter((i) => i.analysis?.recommendation === filter && i.status !== "archived");
+  }, [items, filter]);
+
+  async function act(item, action) {
+    setBusy(item.id);
+    try {
+      if (action === "package") {
+        const pkg = await api(`/api/items/${encodeURIComponent(item.id)}`, { method: "POST", body: JSON.stringify({ tenantId }) });
+        setNotice({ tone: "success", text: `Packaged as ${pkg.franchise}: ${pkg.assets.length} graphics in Review.` });
+      } else {
+        await api(`/api/items/${encodeURIComponent(item.id)}`, { method: "PATCH", body: JSON.stringify({ tenantId, status: action }) });
+      }
+      await Promise.all([load(), onChanged()]);
+    } catch (error) {
+      setNotice({ tone: "error", text: error.message });
+    } finally {
+      setBusy("");
+    }
+  }
+
+  if (!items) return <p className="culture-dim">Loading the feed…</p>;
+  return (
+    <div className="culture-stack">
+      <div className="culture-filters" role="tablist" aria-label="Filter the feed">
+        {FEED_FILTERS.map(([key, label]) => (
+          <button key={key} type="button" role="tab" aria-selected={filter === key} className={`culture-filter${filter === key ? " is-active" : ""}`} onClick={() => setFilter(key)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {!shown.length ? (
+        <div className="core-empty"><span className="core-empty__icon" aria-hidden><Newspaper size={20} /></span><p>Nothing here yet.</p><small>Pull the lane from the Desk, or import a link.</small></div>
+      ) : (
+        <div className="core-table-wrap">
+          <table className="core-table culture-feed">
+            <thead>
+              <tr><th className="core-table__num">Score</th><th>Story</th><th>Call</th><th>Packages</th><th aria-label="Actions" /></tr>
+            </thead>
+            <tbody>
+              {shown.map((item) => {
+                const [label, tone] = RECOMMENDATION[item.analysis?.recommendation] || ["Unscored", "neutral"];
+                const expanded = open === item.id;
+                return (
+                  <FeedRow
+                    key={item.id}
+                    item={item}
+                    label={label}
+                    tone={tone}
+                    expanded={expanded}
+                    settings={settings}
+                    caps={caps}
+                    enabled={enabled}
+                    busy={busy === item.id}
+                    onToggle={() => setOpen(expanded ? null : item.id)}
+                    onAct={(action) => act(item, action)}
+                  />
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function FeedRow({ item, label, tone, expanded, settings, caps, enabled, busy, onToggle, onAct }) {
+  const dims = settings?.dimensions || [];
+  return (
+    <>
+      <tr>
+        <td className="core-table__num"><Score value={item.analysis?.finalScore} thresholds={settings.thresholds} flagged={item.analysis?.recommendation === "needs_human_review"} /></td>
+        <td>
+          <div className="core-table__primary">
+            <button type="button" className="culture-link" onClick={onToggle} aria-expanded={expanded}>{item.title}</button>
+            <small>{item.source_name || "Manual"} · {when(item.published_at || item.discoveredAt)}{item.analysis?.model === "heuristic" ? " · heuristic" : ""}</small>
+          </div>
+        </td>
+        <td><Tone tone={tone}>{label}</Tone></td>
+        <td>{item.assetCount ? <Tone tone="success">{item.assetCount} graphics</Tone> : <span className="culture-dim">None</span>}</td>
+        <td>
+          <div className="core-actions culture-row-actions">
+            {caps.write && enabled && !item.assetCount && item.status !== "archived" ? (
+              <button type="button" className="core-button" disabled={busy} onClick={() => onAct("package")}>{busy ? "Working…" : "Package"}</button>
+            ) : null}
+            {caps.write ? (
+              <button type="button" className="core-button is-ghost" disabled={busy} onClick={() => onAct(item.status === "archived" ? "scored" : "archived")}>
+                {item.status === "archived" ? "Restore" : "Archive"}
+              </button>
+            ) : null}
+          </div>
+        </td>
+      </tr>
+      {expanded ? (
+        <tr className="culture-detail">
+          <td colSpan={5}>
+            <div className="culture-detail__grid">
+              <div>
+                <p className="culture-label">Summary</p>
+                <p>{item.analysis?.summary?.short_summary || item.raw_excerpt || "Not analysed yet."}</p>
+                {item.analysis?.summary?.why_it_matters ? (<><p className="culture-label">Why it matters</p><p>{item.analysis.summary.why_it_matters}</p></>) : null}
+                {item.analysis?.summary?.risk_notes ? (<><p className="culture-label">Risks</p><p>{item.analysis.summary.risk_notes}</p></>) : null}
+                {item.analysis?.explanation ? (<><p className="culture-label">Score</p><p>{item.analysis?.explanation}</p></>) : null}
+                {item.original_url ? <a className="culture-source" href={item.original_url} target="_blank" rel="noreferrer noopener">Open the original <ExternalLink size={12} aria-hidden /></a> : null}
+              </div>
+              <div>
+                <p className="culture-label">Subscores</p>
+                <ul className="culture-bars">
+                  {dims.filter((d) => d.weight > 0).map((d) => {
+                    const v = Number(item.analysis?.subscores?.[d.key] ?? 0);
+                    return (
+                      <li key={d.key}>
+                        <span>{d.label}</span>
+                        <span className="culture-bar"><span style={{ width: `${v * 10}%` }} /></span>
+                        <span className="culture-bar__n">{v}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            </div>
+          </td>
+        </tr>
+      ) : null}
+    </>
+  );
+}
+
+function Queue({ tenantId, status, settings, caps, setNotice, onChanged, onOpen }) {
+  const [assets, setAssets] = useState(null);
+  const [selected, setSelected] = useState(() => new Set());
+  const [busy, setBusy] = useState(false);
+  const [picker, setPicker] = useState(null);
+  const review = status === "needs_review";
+
+  const load = useCallback(async () => {
+    const data = await api(`/api/assets?${q({ tenantId, status })}`);
+    setAssets(data.assets);
+    setSelected(new Set());
+  }, [tenantId, status]);
+  useEffect(() => {
+    load().catch((error) => setNotice({ tone: "error", text: error.message }));
+  }, [load, setNotice]);
+
+  const select = (id, on) => setSelected((prev) => {
+    const next = new Set(prev);
+    if (on) next.add(id);
+    else next.delete(id);
+    return next;
+  });
+
+  async function decide(asset, next) {
+    setBusy(true);
+    try {
+      await api(`/api/assets/${encodeURIComponent(asset.id)}`, { method: "PATCH", body: JSON.stringify({ tenantId, status: next }) });
+      await Promise.all([load(), onChanged()]);
+    } catch (error) {
+      setNotice({ tone: "error", text: error.message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function bulk(action) {
+    setBusy(true);
+    try {
+      const result = await api("/api/assets", { method: "POST", body: JSON.stringify({ tenantId, action, ids: [...selected] }) });
+      setNotice({ tone: "success", text: `${result.updated} graphic${result.updated === 1 ? "" : "s"} ${action === "approve" ? "approved" : action === "reject" ? "rejected" : "moved back"}.` });
+      await Promise.all([load(), onChanged()]);
+    } catch (error) {
+      setNotice({ tone: "error", text: error.message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function photoChanged(updated, before) {
+    setPicker(null);
+    const reopened = before.status === "approved" && updated.status === "needs_review";
+    setNotice({ tone: "success", text: `${updated.payload?.photo ? "Photo set" : "Photo removed"}.${reopened ? " The graphic went back to Review for a fresh approval." : ""}` });
+    await Promise.all([load(), onChanged()]);
+  }
+
+  async function removePhoto(asset) {
+    setBusy(true);
+    try {
+      const data = await api(`/api/assets/${encodeURIComponent(asset.id)}/photo?${q({ tenantId })}`, { method: "DELETE" });
+      await photoChanged(data.asset, asset);
+    } catch (error) {
+      setNotice({ tone: "error", text: error.message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveCaptions(asset, captions) {
+    try {
+      await api(`/api/assets/${encodeURIComponent(asset.id)}`, { method: "PATCH", body: JSON.stringify({ tenantId, captions }) });
+      setNotice({ tone: "success", text: "Captions saved." });
+      await load();
+    } catch (error) {
+      setNotice({ tone: "error", text: error.message });
+    }
+  }
+
+  async function exportZip() {
+    setBusy(true);
+    try {
+      const response = await fetch("/api/export", {
+        method: "POST",
+        headers: { Accept: "application/zip, application/json", "Content-Type": "application/json" },
+        body: JSON.stringify({ tenantId, ...(selected.size ? { ids: [...selected] } : {}) })
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || `Export failed (${response.status}).`);
+      }
+      const blob = await response.blob();
+      const name = /filename="([^"]+)"/.exec(response.headers.get("content-disposition") || "")?.[1] || "culture-export.zip";
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      URL.revokeObjectURL(url);
+      setNotice({ tone: "success", text: `Exported ${response.headers.get("x-export-count") || ""} graphics to ${name}. They are marked exported.` });
+      await Promise.all([load(), onChanged()]);
+    } catch (error) {
+      setNotice({ tone: "error", text: error.message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!assets) return <p className="culture-dim">Loading…</p>;
+  const all = assets.length > 0 && selected.size === assets.length;
+  return (
+    <div className="culture-stack">
+      <div className="culture-toolbar">
+        <label className="culture-inline">
+          <input type="checkbox" checked={all} disabled={!assets.length} onChange={(e) => setSelected(e.target.checked ? new Set(assets.map((a) => a.id)) : new Set())} />
+          {selected.size ? `${selected.size} selected` : `${assets.length} graphic${assets.length === 1 ? "" : "s"}`}
+        </label>
+        <div className="core-actions">
+          {review ? (
+            <>
+              {caps.write ? <button type="button" className="core-button is-ghost" disabled={busy || !selected.size} onClick={() => bulk("reject")}>Reject selected</button> : null}
+              {caps.approve ? <button type="button" className="core-button is-primary" disabled={busy || !selected.size} onClick={() => bulk("approve")}>Approve selected</button> : null}
+            </>
+          ) : (
+            <>
+              {caps.write ? <button type="button" className="core-button is-ghost" disabled={busy || !selected.size} onClick={() => bulk("reset")}>Back to review</button> : null}
+              {caps.write ? (
+                <button type="button" className="core-button is-primary" disabled={busy || !assets.length} onClick={exportZip}>
+                  <Download size={15} /> {selected.size ? `Export ${selected.size}` : "Export all"} (ZIP)
+                </button>
+              ) : null}
+            </>
+          )}
+        </div>
+      </div>
+      {!caps.approve && review ? <p className="culture-dim">Approving is an owner or admin decision. You can edit captions and reject.</p> : null}
+      {!assets.length ? (
+        <div className="core-empty">
+          <span className="core-empty__icon" aria-hidden><Check size={20} /></span>
+          <p>{review ? "Nothing waiting for review." : "Nothing approved yet."}</p>
+          <small>{review ? "Pull the lane or import a link from the Desk." : "Approve graphics in Review and they land here, ready to export."}</small>
+        </div>
+      ) : (
+        <div className="culture-grid">
+          {assets.map((asset) => (
+            <AssetCard
+              key={asset.id}
+              asset={asset}
+              platforms={settings.captionPlatforms}
+              caps={caps}
+              selected={selected.has(asset.id)}
+              onSelect={select}
+              onDecide={decide}
+              onSaveCaptions={saveCaptions}
+              onOpen={(a, slide) => onOpen({ asset: a, slide })}
+              onPhoto={setPicker}
+              onRemovePhoto={removePhoto}
+              busy={busy}
+            />
+          ))}
+        </div>
+      )}
+      {picker ? <PhotoPicker tenantId={tenantId} asset={picker} onClose={() => setPicker(null)} onPicked={photoChanged} /> : null}
+    </div>
+  );
+}
+
+function Sources({ tenantId, settings, caps, enabled, setNotice, onChanged }) {
+  const [sources, setSources] = useState(null);
+  const [form, setForm] = useState({ name: "", url: "", source_type: "rss", category_tags: [] });
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    const data = await api(`/api/sources?${q({ tenantId })}`);
+    setSources(data.sources);
+  }, [tenantId]);
+  useEffect(() => {
+    load().catch((error) => setNotice({ tone: "error", text: error.message }));
+  }, [load, setNotice]);
+
+  async function run(fn, success) {
+    setBusy(true);
+    try {
+      const result = await fn();
+      if (success) setNotice({ tone: "success", text: typeof success === "function" ? success(result) : success });
+      await Promise.all([load(), onChanged()]);
+    } catch (error) {
+      setNotice({ tone: "error", text: error.message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const starters = () => run(
+    () => api("/api/sources", { method: "POST", body: JSON.stringify({ tenantId, starters: true }) }),
+    (r) => `Loaded ${r.added} of ${r.total} starter sources (names you already had were skipped).`
+  );
+  const add = (event) => {
+    event.preventDefault();
+    run(async () => {
+      await api("/api/sources", { method: "POST", body: JSON.stringify({ tenantId, ...form, url: form.url || null }) });
+      setForm({ name: "", url: "", source_type: "rss", category_tags: [] });
+    }, "Source added.");
+  };
+  const toggle = (source) => run(() => api(`/api/sources/${encodeURIComponent(source.id)}`, { method: "PATCH", body: JSON.stringify({ tenantId, is_active: !source.isActive }) }));
+  const remove = (source) => {
+    if (!window.confirm(`Remove ${source.name}? Stories already pulled from it stay in the feed.`)) return;
+    run(() => api(`/api/sources/${encodeURIComponent(source.id)}?${q({ tenantId })}`, { method: "DELETE" }), "Source removed.");
+  };
+
+  if (!sources) return <p className="culture-dim">Loading sources…</p>;
+  const empty = sources.length === 0;
+  return (
+    <div className="culture-stack">
+      <div className="culture-toolbar">
+        <p className="culture-muted">{sources.filter((s) => s.isActive).length} active of {sources.length}. RSS feeds are pulled; manual and social sources are imported by link from the Desk.</p>
+        {caps.write ? (
+          <button type="button" className={`core-button${empty ? " is-primary" : ""}`} disabled={busy || !enabled} onClick={starters}>
+            Load {settings.starterSourceCount} starter sources
+          </button>
+        ) : null}
+      </div>
+      {empty ? null : (
+        <div className="core-table-wrap">
+          <table className="core-table culture-sources">
+            <thead><tr><th>Source</th><th>Type</th><th>Lane</th><th>Last checked</th><th aria-label="Actions" /></tr></thead>
+            <tbody>
+              {sources.map((source) => (
+                <tr key={source.id}>
+                  <td>
+                    <div className="core-table__primary">
+                      <strong className="culture-strong">{source.name}</strong>
+                      <small>{source.url || "No feed: import by link"}</small>
+                      {source.notes ? <small>{source.notes}</small> : null}
+                    </div>
+                  </td>
+                  <td><Tone tone={source.isActive ? "success" : "neutral"}>{source.isActive ? human(source.sourceType) : "off"}</Tone></td>
+                  <td className="culture-dim">{(source.categoryTags || []).map(human).join(", ")}</td>
+                  <td>
+                    <div className="core-table__primary">
+                      <span>{when(source.lastCheckedAt)}</span>
+                      {source.lastError ? <small className="culture-error">{source.lastError}</small> : null}
+                    </div>
+                  </td>
+                  <td>
+                    {caps.write ? (
+                      <div className="core-actions culture-row-actions">
+                        <button type="button" className="core-button is-ghost" disabled={busy} onClick={() => toggle(source)}>{source.isActive ? "Pause" : "Resume"}</button>
+                        <button type="button" className="core-button is-ghost" disabled={busy} onClick={() => remove(source)}>Remove</button>
+                      </div>
+                    ) : null}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {caps.write ? <SourcePacks tenantId={tenantId} enabled={enabled} setNotice={setNotice} onAdded={() => Promise.all([load(), onChanged()])} /> : null}
+      {caps.write ? (
+        <section className="core-card">
+          <header className="core-card__header"><div><h2>Add a source</h2><p>An RSS or Atom feed URL, or a manual lane for links you import by hand.</p></div></header>
+          <form className="core-card__body core-form" onSubmit={add}>
+            <div className="core-form__row">
+              <label>Name<input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
+              <label>Type
+                <select value={form.source_type} onChange={(e) => setForm({ ...form, source_type: e.target.value })}>
+                  <option value="rss">RSS / Atom feed</option>
+                  <option value="manual">Manual (import by link)</option>
+                  <option value="social_tracker">Social tracker (reference only)</option>
+                </select>
+              </label>
+            </div>
+            <label>Feed URL<input type="url" placeholder="https://" required={form.source_type === "rss"} value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} /></label>
+            <fieldset className="culture-chips">
+              <legend>Lane</legend>
+              {settings.categories.map((c) => (
+                <label key={c} className={form.category_tags.includes(c) ? "is-on" : ""}>
+                  <input
+                    type="checkbox"
+                    checked={form.category_tags.includes(c)}
+                    onChange={(e) => setForm({ ...form, category_tags: e.target.checked ? [...form.category_tags, c] : form.category_tags.filter((x) => x !== c) })}
+                  />
+                  {human(c)}
+                </label>
+              ))}
+            </fieldset>
+            <div className="core-actions">
+              <button type="submit" className={`core-button${empty ? "" : " is-primary"}`} disabled={busy || !enabled}>Add source</button>
+            </div>
+          </form>
+        </section>
+      ) : null}
+    </div>
+  );
+}
+
+function Settings({ tenant, tenants, settings, caps, aiMode, setNotice, onToggled, onDesksChanged }) {
+  const [busy, setBusy] = useState("");
+  async function toggle(target, enabled) {
+    setBusy(target.id);
+    try {
+      await api("/api", { method: "PATCH", body: JSON.stringify({ tenantId: target.id, enabled }) });
+      setNotice({ tone: "success", text: `The Culture Engine is ${enabled ? "on" : "off"} for ${target.name}.` });
+      await onToggled(target.id, enabled);
+    } catch (error) {
+      setNotice({ tone: "error", text: error.message });
+    } finally {
+      setBusy("");
+    }
+  }
+  const others = tenants.filter((t) => t.id !== tenant.id && !t.configured);
+  return (
+    <div className="culture-stack">
+      <section className="core-card">
+        <header className="core-card__header">
+          <div>
+            <h2>{tenant.name}</h2>
+            <p>{settings.enabled ? "The engine is on." : "The engine is off. Its settings are kept; nothing is pulled or packaged."}</p>
+          </div>
+          {caps.approve ? (
+            <button type="button" className={`core-button${settings.enabled ? " is-ghost" : " is-primary"}`} disabled={busy === tenant.id} onClick={() => toggle(tenant, !settings.enabled)}>
+              {settings.enabled ? "Switch off" : "Switch on"}
+            </button>
+          ) : null}
+        </header>
+        <div className="core-card__body">
+          <dl className="core-definition-grid">
+            <div className="is-wide"><dt>Lane</dt><dd>{settings.lane.join(" · ")}</dd></div>
+            <div className="is-wide"><dt>Audience</dt><dd>{settings.audience}</dd></div>
+            <div className="is-wide"><dt>Voice</dt><dd>{settings.voice}</dd></div>
+            <div><dt>Look</dt><dd>{human(settings.templatePack)} · {settings.brand.name}{settings.brand.handle ? ` · ${settings.brand.handle}` : ""} · {settings.brand.scheme} ground</dd></div>
+            <div><dt>Type</dt><dd>{[...new Set([settings.brand.type.display, settings.brand.type.body, settings.brand.type.label].map((f) => f.split(",")[0].trim()))].join(" / ")}</dd></div>
+            <div className="is-wide"><dt>Starter packs</dt><dd>{settings.sourcePacks.length ? settings.sourcePacks.map(human).join(", ") : "Its own list"} · {settings.starterSourceCount} sources</dd></div>
+            <div><dt>Copy</dt><dd>{aiMode === "mock" ? "Heuristic (no AI configured): lifted from the source, never written" : `Claude (${aiMode})`}</dd></div>
+            <div><dt>Thresholds</dt><dd>Package at {settings.thresholds.draft}+ (priority {settings.thresholds.generate}+) · watch at {settings.thresholds.watchlist}+</dd></div>
+            <div><dt>Per run</dt><dd>{settings.maxItemsPerSource} per source · {settings.maxAnalysedPerRun} AI-scored · {settings.maxPackagesPerRun} packaged</dd></div>
+            <div className="is-wide"><dt>Captions</dt><dd>{settings.captionPlatforms.map(human).join(", ")} · {settings.hashtags.base.join(" ")}</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <div className="culture-two">
+        <section className="core-card">
+          <header className="core-card__header"><div><h2>Scoring</h2><p>Weights out of 100. Brand and rights safety gate: a low score sends the story to a person.</p></div></header>
+          <div className="core-card__body">
+            <ul className="culture-bars">
+              {settings.dimensions.filter((d) => d.weight > 0).map((d) => (
+                <li key={d.key}>
+                  <span>{d.label}</span>
+                  <span className="culture-bar"><span style={{ width: `${d.weight * 4}%` }} /></span>
+                  <span className="culture-bar__n">{d.weight}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+        <section className="core-card">
+          <header className="core-card__header"><div><h2>Franchises</h2><p>The recurring series a package is routed into, and the engagement each is built for.</p></div></header>
+          <div className="core-card__body">
+            <ul className="culture-franchises">
+              {settings.franchises.map((f) => (
+                <li key={f.key}><strong>{f.name}</strong><Tone>{f.signal}</Tone><span className="culture-dim">{f.blurb}</span></li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      </div>
+
+      {caps.approve ? <DesignSystems tenants={tenants} setNotice={setNotice} onDesksChanged={onDesksChanged} /> : null}
+
+      {caps.approve && others.length ? (
+        <section className="core-card">
+          <header className="core-card__header"><div><h2>Other tenants</h2><p>Switching one on gives it the default lane and scoring, drawn in its own brand.</p></div></header>
+          <div className="core-card__body">
+            <ul className="culture-others">
+              {others.map((t) => (
+                <li key={t.id}>
+                  <span>{t.name}</span>
+                  {t.stored ? (
+                    <button type="button" className="core-button" disabled={busy === t.id} onClick={() => toggle(t, true)}>Switch on</button>
+                  ) : (
+                    <span className="culture-muted">Defined in code only. Save it in the Tenant Builder first.</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      ) : null}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Workspace
+// ---------------------------------------------------------------------------
+
+export default function CultureWorkspace({ tenants: initialTenants, caps, status }) {
+  const [tenants, setTenants] = useState(initialTenants);
+  const configured = tenants.filter((t) => t.configured);
+  const [tenantId, setTenantId] = useState(() => configured.find((t) => t.enabled)?.id || configured[0]?.id || "");
+  const [tab, setTab] = useState("desk");
+  const [desk, setDesk] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const [view, setView] = useState(null);
+  const [revision, setRevision] = useState(0);
+
+  const tenant = tenants.find((t) => t.id === tenantId);
+  const loadDesk = useCallback(async () => {
+    if (!tenantId || !status.database) return;
+    try {
+      setDesk(await api(`/api?${q({ tenantId })}`));
+    } catch (error) {
+      setNotice({ tone: "error", text: error.message });
+    }
+  }, [tenantId, status.database]);
+
+  useEffect(() => {
+    setDesk(null);
+    loadDesk();
+  }, [loadDesk]);
+
+  // While a pull runs, refresh the desk until it finishes.
+  const running = desk?.runs?.some((r) => r.status === "running");
+  useEffect(() => {
+    if (!running) return undefined;
+    const timer = setInterval(() => {
+      loadDesk();
+      setRevision((n) => n + 1);
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [running, loadDesk]);
+
+  // When a run this page watched finishes, replace "Pulling…" with what it did.
+  const watchedRuns = useRef(new Set());
+  useEffect(() => {
+    for (const run of desk?.runs || []) {
+      if (run.status === "running") {
+        watchedRuns.current.add(run.id);
+      } else if (watchedRuns.current.has(run.id)) {
+        watchedRuns.current.delete(run.id);
+        const errors = run.errors?.length ? ` ${run.errors.length} source${run.errors.length === 1 ? "" : "s"} failed.` : "";
+        setNotice({
+          tone: RUN_TONE[run.status] || "info",
+          text: run.status === "failed"
+            ? `The pull failed.${errors}`
+            : `Pull finished: ${run.itemsCreated} new, ${run.packagesGenerated} packaged for review.${errors}`
+        });
+      }
+    }
+  }, [desk]);
+
+  const onChanged = useCallback(async () => {
+    await loadDesk();
+  }, [loadDesk]);
+
+  const onToggled = useCallback(async (id, enabled) => {
+    setTenants((list) => list.map((t) => (t.id === id ? { ...t, configured: true, enabled } : t)));
+    if (id !== tenantId) setTenantId(id);
+    else await loadDesk();
+  }, [tenantId, loadDesk]);
+
+  // An import or a removal changes the desk list; select the new desk, or
+  // move off a removed one.
+  const onDesksChanged = useCallback((desks, selectId) => {
+    setTenants(desks);
+    if (selectId) setTenantId(selectId);
+    else if (!desks.some((t) => t.id === tenantId)) setTenantId(desks.find((t) => t.enabled)?.id || desks[0]?.id || "");
+  }, [tenantId]);
+
+  if (!status.database) {
+    return <p className="core-notice is-warning">The Culture Engine database did not open. Quit and reopen the app; the server log says why.</p>;
+  }
+  if (!configured.length) {
+    return (
+      <div className="core-empty">
+        <span className="core-empty__icon" aria-hidden><Newspaper size={20} /></span>
+        <p>No desk profiles found.</p>
+        <small>Add a profile under <code>profiles/</code> and register it in <code>profiles/index.js</code>.</small>
+      </div>
+    );
+  }
+
+  const settings = desk?.settings;
+  const enabled = Boolean(settings?.enabled);
+  const reviewCount = desk?.overview?.assets?.needs_review;
+  const approvedCount = desk?.overview?.assets?.approved;
+
+  return (
+    <div className="culture-stack">
+      <div className="culture-toolbar">
+        <label className="culture-tenant">
+          Desk
+          <select value={tenantId} onChange={(e) => { setTenantId(e.target.value); setNotice(null); }}>
+            {configured.map((t) => <option key={t.id} value={t.id}>{t.name}{t.enabled ? "" : " (off)"}</option>)}
+          </select>
+        </label>
+        {desk ? <span className="culture-dim">{status.aiMode === "mock" ? "Heuristic mode: no AI configured" : `AI: Claude (${status.aiMode})`}</span> : null}
+      </div>
+
+      {tenant?.error ? <p className="core-notice is-error">This tenant's culture settings are invalid: {tenant.error}</p> : null}
+      {settings && !enabled ? (
+        <p className="core-notice is-warning">
+          The Culture Engine is off for {tenant?.name}. Its settings are kept, so it can be switched back on in Settings{caps.approve ? "" : " by an owner or admin"}.
+        </p>
+      ) : null}
+      {notice ? (
+        <p className={`core-notice is-${notice.tone}`} role="status">
+          {notice.text}
+          <button type="button" className="culture-dismiss" onClick={() => setNotice(null)} aria-label="Dismiss"><X size={14} /></button>
+        </p>
+      ) : null}
+
+      <nav className="culture-tabs" role="tablist" aria-label="Culture">
+        {TABS.map(([key, label]) => (
+          <button key={key} type="button" role="tab" aria-selected={tab === key} className={`culture-tab${tab === key ? " is-active" : ""}`} onClick={() => setTab(key)}>
+            {label}
+            {key === "review" && reviewCount ? <span className="culture-count">{reviewCount}</span> : null}
+            {key === "approved" && approvedCount ? <span className="culture-count">{approvedCount}</span> : null}
+          </button>
+        ))}
+      </nav>
+
+      {!settings ? (
+        <p className="culture-dim">Loading…</p>
+      ) : tab === "desk" ? (
+        <Desk tenantId={tenantId} desk={desk} caps={caps} enabled={enabled} onChanged={onChanged} setNotice={setNotice} />
+      ) : tab === "feed" ? (
+        <Feed key={`${tenantId}:${revision}`} tenantId={tenantId} settings={settings} caps={caps} enabled={enabled} setNotice={setNotice} onChanged={onChanged} />
+      ) : tab === "review" ? (
+        <Queue key={`${tenantId}:review:${revision}`} tenantId={tenantId} status="needs_review" settings={settings} caps={caps} setNotice={setNotice} onChanged={onChanged} onOpen={setView} />
+      ) : tab === "approved" ? (
+        <Queue key={`${tenantId}:approved`} tenantId={tenantId} status="approved" settings={settings} caps={caps} setNotice={setNotice} onChanged={onChanged} onOpen={setView} />
+      ) : tab === "sources" ? (
+        <Sources key={tenantId} tenantId={tenantId} settings={settings} caps={caps} enabled={enabled} setNotice={setNotice} onChanged={onChanged} />
+      ) : tab === "chat" ? (
+        <ChatPanel key={tenantId} tenantId={tenantId} deskName={tenant?.name || settings.brand?.name || "this"} />
+      ) : (
+        <Settings tenant={tenant} tenants={tenants} settings={settings} caps={caps} aiMode={desk.aiMode} setNotice={setNotice} onToggled={onToggled} onDesksChanged={onDesksChanged} />
+      )}
+
+      <Lightbox view={view} onClose={() => setView(null)} />
+    </div>
+  );
+}

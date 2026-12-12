@@ -5,9 +5,10 @@ This is the DGTL monorepo. It holds **four** surfaces under one brand:
 1. **`platform/`** — the DGTL Growth Platform, a multi-tenant Next.js app: admin panel, lead
    pipeline, prospecting, batch builder, outreach engine, telephony, checkout, funding.
 2. **The publishing operation** — `journal/` (Influence Journal creator packs), `pitches/`,
-   `deploy/`, `skill-mods/`, `engine/`.
+   `social/` (DGTL's own social graphics), `deploy/`, `skill-mods/`, `engine/`.
 3. **`apps/`** — standalone products that are not the platform and not publishing. Currently
-   `apps/dgtl-os/` (the terminal, its Cloudflare Worker API, and the Mac-local server).
+   `apps/dgtl-os/` (the terminal, its Cloudflare Worker API, and the Mac-local server) and
+   `apps/culture-engine/` (the Culture Engine, a local Mac app).
 4. **`sites/`** — per-client deliverables that aren't tenant funnels: static client websites and
    one-off client tools. Currently `sites/polishstone/` and `sites/on-home-decor/`.
 
@@ -55,7 +56,8 @@ The migration build was verified on 2026-08-13. Address these audit findings bef
 new features:
 
 1. **Make the verified release gate mandatory.** `npm test` and `npm run build` pass on `main`
-   (Next 15.5.27), and `npm audit --omit=dev` is 0 since #44 (merged 2026-10-02). Both run in
+   (Next 15.5.29), and `npm audit --omit=dev` is 0 again since the 2026-12-11 advisory fix (#44 first
+   cleared it on 2026-10-02; new advisories can turn it red with no commit). Both run in
    `core-release-gate.yml`. Mark that check required on `main` (branch protection is still off)
    before treating the platform as release-ready.
 2. **Review Polish Stone content with the owner before publishing.** The three formerly untracked
@@ -140,17 +142,43 @@ front-of-funnel version, `media/` for its own assets, and a `pitch.json` manifes
 - Before marking pitch work complete: `python3 tools/check-links.py` must report `missing=0`, and
   any new pitch needs a `pitch.json` plus an entry in `pitches.index.json`.
 
+## `social/` — DGTL's own social graphics, one folder per batch
+
+`social/batch-NN/` holds `index.html` (one `section.ab.<format>` artboard per asset, `data-id` = PNG
+name) and `manifest.json` (format, suggested caption, and the fact source for every claim).
+`social/render.py` renders a batch to `batch-NN/dist/`, which is gitignored. Regenerate the PNGs
+instead of committing them.
+
+- **Tokens only.** Artboards link `engine/dgtl-brand-kit/assets/dgtl-tokens.css` + `social/social.css`.
+  No hex literals; tints are `color-mix()` on a token.
+- **Every claim traces to `engine/dgtl-pitch-pages/references/brand-facts.md`**, quoted in the
+  manifest. Testimonials are verbatim. Don't reword a case into something the fact doesn't say
+  (batch-01 nearly called the Anker Nebula campaign a launch).
+- **No third-party photography.** Creator media in `journal/packs/*/media` belongs to the creators.
+- A batch is a sample until the owner approves it. The manifest's `status` says so.
+
 ## `apps/` — standalone products
 
 `apps/<product>/`, self-contained, with its own README and deploy instructions. `apps/dgtl-os/` is
-`terminal.html` + `api/` (Cloudflare Worker) + `local/` (Mac-local Node server).
+`terminal.html` + `api/` (Cloudflare Worker) + `local/` (Mac-local Node server). `apps/culture-engine/`
+is the Culture Engine: a native window (`native/`, built like ClipVault's) around a local Node server
+with a PGlite database in `~/.culture-engine`. It left `platform/` on 2026-12-11.
 
 - **Never commit a key.** DGTL OS reads its key from `api-key.txt`, which is gitignored at the repo
   root (`**/api-key.txt`) *and* by `apps/dgtl-os/local/.gitignore`. Only `.env.example` ships, with
   placeholders. The whole point of its three-mode design is that the key never reaches a client-side
   file — do not undo that.
+- **A Claude subscription stays personal and local.** The Culture Engine's Chat tab runs on the
+  owner's own Claude sign-in through the Agent SDK (`lib/chat.js`). Anthropic does not allow
+  third-party products to offer claude.ai login or its usage limits, so that path never moves into
+  `platform/`, a hosted server or anything a tenant touches. Keep it stripping every API-key variable
+  and limited to web search.
 - An app must not import from `platform/`. If they need shared code, that is a conversation, not a
-  relative path.
+  relative path. The Culture Engine keeps hand-maintained copies in `lib/vendor/` and `ui/`
+  (SSRF guard, zip, brand kit, Core CSS, tokens); its tests pin the tokens to the canonical files.
+  Its Unsplash key lives in `~/.culture-engine/unsplash-key.txt` (or a gitignored `.env`), the same rule.
+  Its MCP server (`mcp/`) drives the running app through the per-launch token the app writes to
+  `~/.culture-engine/mcp.json` (0600); never copy that file into the repo or an MCP config.
 
 ## `sites/` — client deliverables
 
@@ -195,6 +223,8 @@ Report the exact commands you ran and their output. Do not claim a check passed 
 
 | Touched | Run |
 |---|---|
-| `platform/` | `cd platform && npm test` (668 with DGTL Pass through the production config, 3 of which need `PASSES_PG_TEST_URL`) **and** `npm run build` |
+| `platform/` | `cd platform && npm test` (671, 3 of which need `PASSES_PG_TEST_URL`) **and** `npm run build` |
+| `apps/culture-engine/` | `cd apps/culture-engine && npm test` (100), and for a UI or `native/` change `npm run build:app` and open the app |
 | `journal/`, `pitches/` | `python3 tools/check-links.py` — must report `missing=0` |
+| `social/` | `python3 social/render.py social/batch-NN` — no `WARN` lines, then look at `dist/contact-sheet.png` |
 | a new pack | the link check, plus confirm `pack.json` exists and the journal index links it |

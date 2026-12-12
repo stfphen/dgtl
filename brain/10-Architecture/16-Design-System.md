@@ -165,6 +165,9 @@ in the kit, not in `platform/`: it is a publishing surface, and nothing in the a
   an internal name or a `../` / root-absolute path reaches the page.
 - **Not built yet:** the template engine (`engine/dgtl-social-graphics/`: job file → PNGs +
   contact sheet, the 5alive renderer pattern on DGTL tokens) and the Studio preset in ClipVault.
+  `social/` on `main` (batch-01 and `render.py`) is a separate, hand-built batch with its own
+  `social.css`. Its safe zones differ from the `--sc-*` tokens. See `53-Known-Issues.md` before
+  building on either.
 
 See [[51-Timeline]] · [[52-Decision-Log]].
 

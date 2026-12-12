@@ -3,7 +3,7 @@ title: 63 · Tenants Catalog
 type: reference
 tags: [reference, tenancy]
 status: stable
-updated: 2026-07-04
+updated: 2026-12-11
 ---
 
 # Tenants Catalog
