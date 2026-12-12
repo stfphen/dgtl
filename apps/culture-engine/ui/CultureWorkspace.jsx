@@ -8,10 +8,12 @@
 //   Approved  ready to post: export a ZIP of PNGs + captions
 //   Sources   where the desk reads from
 //   Settings  the desk's lane, scoring and look; switch the engine on/off
+//   Chat      Claude on this Mac's Claude sign-in, briefed on the desk (ChatPanel.jsx)
 //
 // Gold marks the one primary action per tab; states use the functional palette.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import ChatPanel from "./ChatPanel.jsx";
 import { Check, ChevronLeft, ChevronRight, Download, ExternalLink, Image as ImageIcon, Newspaper, RefreshCw, Search, Sparkles, X } from "lucide-react";
 
 const TABS = [
@@ -20,7 +22,8 @@ const TABS = [
   ["review", "Review"],
   ["approved", "Approved"],
   ["sources", "Sources"],
-  ["settings", "Settings"]
+  ["settings", "Settings"],
+  ["chat", "Chat"]
 ];
 
 const RECOMMENDATION = {
@@ -361,7 +364,7 @@ function PickerThumb({ photo }) {
 
 function PhotoPicker({ tenantId, asset, onClose, onPicked }) {
   const [providers, setProviders] = useState([]);
-  const [provider, setProvider] = useState("openverse");
+  const [provider, setProvider] = useState("");
   // The server's first search for this graphic (lib/autoPhoto.js photoQueries).
   const [query, setQuery] = useState(() => asset.photoQuery || "");
   const [result, setResult] = useState(null);
@@ -371,8 +374,13 @@ function PhotoPicker({ tenantId, asset, onClose, onPicked }) {
   const current = providers.find((p) => p.key === provider);
 
   useEffect(() => {
-    api("/api/media/providers").then((data) => setProviders(data.providers)).catch((e) => setError(e.message));
-  }, []);
+    api(`/api/media/providers?${q({ tenantId })}`)
+      .then((data) => {
+        setProviders(data.providers);
+        setProvider((current) => current || data.providers.find((p) => p.ready)?.key || "openverse");
+      })
+      .catch((e) => setError(e.message));
+  }, [tenantId]);
   useEffect(() => {
     const onKey = (event) => event.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -380,21 +388,21 @@ function PhotoPicker({ tenantId, asset, onClose, onPicked }) {
   }, [onClose]);
 
   const search = useCallback(async (page = 1) => {
-    if (!query.trim()) return;
+    if (!provider || (!query.trim() && provider !== "library")) return;
     setLoading(true);
     setError("");
     try {
-      setResult(await api(`/api/media/search?${q({ provider, q: query, page })}`));
+      setResult(await api(`/api/media/search?${q({ tenantId, provider, q: query, page })}`));
     } catch (e) {
       setResult(null);
       setError(e.message);
     } finally {
       setLoading(false);
     }
-  }, [provider, query]);
+  }, [tenantId, provider, query]);
   // Search on open and when the provider changes; typing waits for Enter.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (!current || current.ready) search(1); }, [provider, current?.ready]);
+  useEffect(() => { if (provider && (!current || current.ready)) search(1); }, [provider, current?.ready]);
 
   async function pick(photo) {
     setPicking(photo.id);
@@ -425,7 +433,7 @@ function PhotoPicker({ tenantId, asset, onClose, onPicked }) {
           </div>
           <form className="culture-picker__search" onSubmit={(event) => { event.preventDefault(); search(1); }}>
             <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search photos" aria-label="Search photos" />
-            <button type="submit" className="core-button" disabled={loading || !query.trim() || (current && !current.ready)}><Search size={15} /> Search</button>
+            <button type="submit" className="core-button" disabled={loading || (!query.trim() && provider !== "library") || (current && !current.ready)}><Search size={15} /> Search</button>
           </form>
         </div>
         {current ? <p className="culture-dim">{current.note}</p> : null}
@@ -445,6 +453,7 @@ function PhotoPicker({ tenantId, asset, onClose, onPicked }) {
                       {photo.pageUrl ? <> · <a href={photo.pageUrl} target="_blank" rel="noreferrer noopener">{photo.provider === "unsplash" ? "Unsplash" : photo.source || "Source"}</a></> : null}
                     </span>
                     <Tone>{photo.licenseName}</Tone>
+                    {photo.pictured ? <span className="culture-dim">Pictured: {photo.pictured}</span> : null}
                   </figcaption>
                 </figure>
               ))}
@@ -458,7 +467,7 @@ function PhotoPicker({ tenantId, asset, onClose, onPicked }) {
             <button type="button" className="core-icon-button" disabled={loading || result.page >= result.totalPages} onClick={() => search(result.page + 1)} aria-label="Next page"><ChevronRight size={16} /></button>
           </div>
         ) : null}
-        <p className="culture-dim">The photo is drawn behind the copy with its credit on the graphic, in the captions and in the export manifest.</p>
+        <p className="culture-dim">{provider === "library" ? "The desk's own footage is drawn behind the copy. It needs no credit, and the rights note names who is pictured." : "The photo is drawn behind the copy with its credit on the graphic, in the captions and in the export manifest."}</p>
       </div>
     </div>
   );
@@ -707,8 +716,8 @@ function FeedRow({ item, label, tone, expanded, settings, caps, enabled, busy, o
               <div>
                 <p className="culture-label">Summary</p>
                 <p>{item.analysis?.summary?.short_summary || item.raw_excerpt || "Not analysed yet."}</p>
-                {item.analysis?.summary?.why_it_matters ? (<><p className="culture-label">Why it matters</p><p>{item.summary.why_it_matters}</p></>) : null}
-                {item.analysis?.summary?.risk_notes ? (<><p className="culture-label">Risks</p><p>{item.summary.risk_notes}</p></>) : null}
+                {item.analysis?.summary?.why_it_matters ? (<><p className="culture-label">Why it matters</p><p>{item.analysis.summary.why_it_matters}</p></>) : null}
+                {item.analysis?.summary?.risk_notes ? (<><p className="culture-label">Risks</p><p>{item.analysis.summary.risk_notes}</p></>) : null}
                 {item.analysis?.explanation ? (<><p className="culture-label">Score</p><p>{item.analysis?.explanation}</p></>) : null}
                 {item.original_url ? <a className="culture-source" href={item.original_url} target="_blank" rel="noreferrer noopener">Open the original <ExternalLink size={12} aria-hidden /></a> : null}
               </div>
@@ -1063,7 +1072,7 @@ function Sources({ tenantId, settings, caps, enabled, setNotice, onChanged }) {
       </div>
       {empty ? null : (
         <div className="core-table-wrap">
-          <table className="core-table">
+          <table className="core-table culture-sources">
             <thead><tr><th>Source</th><th>Type</th><th>Lane</th><th>Last checked</th><th aria-label="Actions" /></tr></thead>
             <tbody>
               {sources.map((source) => (
@@ -1362,6 +1371,8 @@ export default function CultureWorkspace({ tenants: initialTenants, caps, status
         <Queue key={`${tenantId}:approved`} tenantId={tenantId} status="approved" settings={settings} caps={caps} setNotice={setNotice} onChanged={onChanged} onOpen={setView} />
       ) : tab === "sources" ? (
         <Sources key={tenantId} tenantId={tenantId} settings={settings} caps={caps} enabled={enabled} setNotice={setNotice} onChanged={onChanged} />
+      ) : tab === "chat" ? (
+        <ChatPanel key={tenantId} tenantId={tenantId} deskName={tenant?.name || settings.brand?.name || "this"} />
       ) : (
         <Settings tenant={tenant} tenants={tenants} settings={settings} caps={caps} aiMode={desk.aiMode} setNotice={setNotice} onToggled={onToggled} />
       )}

@@ -32,9 +32,10 @@ Latest sweep: `docs/audits/2026-07-02-codebase-audit.md` (branch `audit/2026-07-
   r/marketing (Reddit answers unauthenticated RSS with 429) ship paused. DMTV: The FADER, HipHopDX
   (410), Complex Music, Exclaim!, BlogTO and four subreddits ship paused. Fix the URLs (or add the
   Reddit API) before relying on them.
-- **DMTV's flyer pack renders in Manrope, not its original fonts.** The DMTV profile keeps its
-  Helvetica/Poppins stacks as config, but only Manrope is vendored, and resvg loads no system fonts.
-  Vendor DMTV's licensed fonts before switching DMTV on for real.
+- **DMTV's brand is a copy of its site's, and does not follow it.** The Culture Engine's DMTV
+  profile, mark and fonts were taken from `stfphen/dmtv-site` at `ff5af00` on 2026-12-11 (the
+  original engine's gold and Helvetica/Poppins were never DMTV's). If the site's palette, type or mark
+  changes, re-read it and update `apps/culture-engine/profiles/dmtv.js`; nothing checks the two agree.
 - **DGTL Group's social handle conflicts between sources.** The platform tenant footer links
   `instagram.com/dgtlgroup.io`, the brand kit records `instagram.com/dgtlgroup`. Graphics print the
   domain `dgtlgroup.io` until the team confirms the handle (`apps/culture-engine/profiles/dgtl-group.js`).
@@ -54,15 +55,27 @@ Latest sweep: `docs/audits/2026-07-02-codebase-audit.md` (branch `audit/2026-07-
   and the pick can be generic. Openverse's Flickr files are 1024px and soft on a full-bleed 1080x1350 graphic;
   sharp ones mostly come from StockSnap and rawpixel. A card's **Try another** steps through the next best.
   The Unsplash path is covered by tests only, as for the manual picker.
-- **Two dev copies on `localhost` share one session cookie.** `ce_session` is set per host, not per port, so
-  running a second Culture Engine (another worktree's `npm run dev`) in the same browser overwrites the first
-  one's cookie, and its next API call answers 401 "The app restarted". Reload the window. Seen with two dev
-  servers in one browser; not checked between two copies of the Mac app.
 - **Not ported from the original engine:** YouTube Data API search, a media library (automatic image selection
   now exists as Auto photo, licensed stock only),
-  event-listing adapters, and the social trackers (they stay reference-only sources). The platform's
-  Claude subscription (Agent SDK) path did not come along: the app uses an Anthropic API key or the
-  heuristic.
+  event-listing adapters, and the social trackers (they stay reference-only sources). The pipeline
+  steps use an Anthropic API key or the heuristic; only the Chat tab runs on a Claude subscription
+  (Agent SDK, added 2026-12-11).
+- **The Chat tab only works where `claude` is signed in to a Claude plan** (or a `claude setup-token`
+  token sits in `~/.culture-engine/oauth-token.txt`). An expired login shows as "not signed in" until
+  `claude` → /login is run again. Its sessions accumulate in `~/.claude/projects` under the
+  `~/.culture-engine/chat` folder; deleting a chat in the app does not delete its Claude Code session.
+- **Two Culture Engine copies on one host share a session cookie in a browser.** Cookies ignore the
+  port, so a dev copy (`npm run dev`, 8792) and another copy opened in the same browser overwrite
+  each other's `ce_session` and the other answers 401 "The app restarted". Found 2026-12-11 with
+  several worktrees' dev copies in one browser pane. The Mac app's WKWebView has its own cookie store,
+  so the app itself is unaffected. A port-specific cookie name would fix it.
+- 🟡 **The hosted platform prefers the owner's Claude subscription for tenant-facing AI.**
+  `platform/lib/ai/claudeBackend.js` uses `CLAUDE_CODE_OAUTH_TOKEN` first (decision 2026-06), and
+  `platform/docker-compose.yml` passes it to production. Anthropic's Agent SDK docs say third-party
+  products may not offer claude.ai login or its rate limits without approval, so a sellable B2B
+  platform running customers' work on one person's plan is at risk. Review it (API key in production,
+  or Anthropic's approval) before selling. Noted while adding the Culture Engine chat, which stays
+  personal and local for this reason.
 - **`next/font` fetches Google Fonts at build time and flakes.** The first `npm run build` on
   2026-12-11 failed in `app/layout.jsx` (loader crashed on a null match) and the retry passed; the
   dev server logged the same fallback. When the engine left the platform the same day, the build
