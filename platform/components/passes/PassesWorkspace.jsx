@@ -23,10 +23,6 @@ const STATUS_TONE = { active: "success", scheduled: "info", used: "neutral", exp
 const TIER_NAME = { day: "Steel", monthly: "Bronze", yearly: "Silver", vip_lifetime: "VIP", custom: "Custom" };
 
 const newRequestId = () => `issue_${crypto.randomUUID().replace(/-/g, "")}`;
-const todayLocal = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
 const timeLabel = (value) => new Date(value).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 const dateLabel = (value) => (value ? new Date(value).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }) : "Never");
 
@@ -122,7 +118,7 @@ export default function PassesWorkspace({ tenants, tierAccents, caps, status }) 
   const [passes, setPasses] = useState([]);
   const [overview, setOverview] = useState(null);
   const [loadError, setLoadError] = useState("");
-  const [form, setForm] = useState({ passTypeId: "", name: "", email: "", phone: "", startDate: todayLocal() });
+  const [form, setForm] = useState({ passTypeId: "", name: "", email: "", phone: "", startDate: "" });
   const [formError, setFormError] = useState({ message: "", field: "" });
   const [issuing, setIssuing] = useState(false);
   const [installing, setInstalling] = useState(false);
@@ -192,7 +188,9 @@ export default function PassesWorkspace({ tenants, tierAccents, caps, status }) 
           tenantId,
           passTypeId: form.passTypeId,
           holder: { name: form.name, email: form.email || undefined, phone: form.phone || undefined },
-          startDate: form.startDate,
+          // Blank: the server issues for the tenant's business day (its zone and
+          // day cutoff), not the browser's calendar date.
+          startDate: form.startDate || undefined,
           issueRequestId: requestId.current
         })
       });
@@ -336,6 +334,7 @@ export default function PassesWorkspace({ tenants, tierAccents, caps, status }) 
                 <label>
                   Starts
                   <input type="date" value={form.startDate} onChange={(event) => setForm({ ...form, startDate: event.target.value })} />
+                  <small className="passes-dim">Leave blank for the current business day.</small>
                 </label>
                 {formError.message && !formError.field.startsWith("holder.") ? <div className="core-notice is-error" role="alert">{formError.message}</div> : null}
                 <div className="core-actions passes-issue__actions">
