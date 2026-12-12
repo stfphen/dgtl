@@ -8,7 +8,8 @@ This is the DGTL monorepo. It holds **four** surfaces under one brand:
    `social/` (DGTL's own social graphics), `deploy/`, `skill-mods/`, `engine/`.
 3. **`apps/`** — standalone products that are not the platform and not publishing. Currently
    `apps/dgtl-os/` (the terminal, its Cloudflare Worker API, and the Mac-local server) and
-   `apps/culture-engine/` (the Culture Engine, a local Mac app).
+   `apps/culture-engine/` (a mirror of the Culture Engine, a local Mac app whose home is now
+   `stfphen/culture-engine`).
 4. **`sites/`** — per-client deliverables that aren't tenant funnels: static client websites and
    one-off client tools. Currently `sites/polishstone/` and `sites/on-home-decor/`.
 
@@ -169,6 +170,18 @@ instead of committing them.
 is the Culture Engine: a native window (`native/`, built like ClipVault's) around a local Node server
 with a PGlite database in `~/.culture-engine`. It left `platform/` on 2026-12-11.
 
+**`apps/culture-engine/` is a mirror.** Since 2026-12-12 the Culture Engine's home is its own private
+repository, `stfphen/culture-engine`, split from here with its history. Never edit the mirror by hand,
+because the next sync overwrites it. Instead:
+
+1. Change the Culture Engine in a clone of `stfphen/culture-engine` (`~/Code/culture-engine` on the
+   owner's Mac).
+2. On a dgtl branch, run `tools/sync-culture-engine.sh [path to the clone]`.
+3. Open a PR here.
+
+The script copies the clone's committed tree and refuses to run over local edits. The Culture
+Engine's own `CLAUDE.md` restates the rules below for sessions working in its repo.
+
 - **Never commit a key.** DGTL OS reads its key from `api-key.txt`, which is gitignored at the repo
   root (`**/api-key.txt`) *and* by `apps/dgtl-os/local/.gitignore`. Only `.env.example` ships, with
   placeholders. The whole point of its three-mode design is that the key never reaches a client-side
@@ -229,7 +242,7 @@ Report the exact commands you ran and their output. Do not claim a check passed 
 | Touched | Run |
 |---|---|
 | `platform/` | `cd platform && npm test` (688, 3 of which need `PASSES_PG_TEST_URL`) **and** `npm run build` |
-| `apps/culture-engine/` | `cd apps/culture-engine && npm test` (139), and for a UI or `native/` change `npm run build:app` and open the app |
+| `apps/culture-engine/` | A mirror: work and test in the `stfphen/culture-engine` clone first. After `tools/sync-culture-engine.sh`, run `cd apps/culture-engine && npm test` (139, the token-drift tests included). For a UI or `native/` change, also run `npm run build:app` and open the app |
 | `journal/`, `pitches/` | `python3 tools/check-links.py` — must report `missing=0` |
 | `social/` | `python3 social/render.py social/batch-NN` — no `WARN` lines, then look at `dist/contact-sheet.png` |
 | a new pack | the link check, plus confirm `pack.json` exists and the journal index links it |

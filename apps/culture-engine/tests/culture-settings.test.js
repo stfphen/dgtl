@@ -4,6 +4,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -245,18 +246,25 @@ test(".env.example documents every setting the app reads", async () => {
   assert.deepEqual(missing, [], `read by the app but not in .env.example: ${missing.join(", ")}`);
 });
 
-// The vendored brand kit must not drift from the repo's canonical token files.
-const repoRoot = path.resolve(root, "../..");
+// The vendored brand kit must not drift from the canonical token files, which live in the DGTL
+// monorepo (stfphen/dgtl). These two tests run when this folder is dgtl's mirror at
+// apps/culture-engine, or when DGTL_REPO points at a dgtl checkout (DGTL_REPO=~/dgtl npm test);
+// in a plain clone of stfphen/culture-engine they skip.
+const repoRoot = process.env.DGTL_REPO ? path.resolve(process.env.DGTL_REPO) : path.resolve(root, "../..");
+const dgtlTokens = ["engine/dgtl-brand-kit/assets/dgtl-tokens.css", "platform/app/dgtl-tokens.css"];
+const needsDgtl = dgtlTokens.every((f) => existsSync(path.join(repoRoot, f)))
+  ? false
+  : "needs the DGTL monorepo's canonical tokens: set DGTL_REPO to a dgtl checkout";
 const tokenValue = (css, name) => new RegExp(`${name.replace(/[-]/g, "\\-")}\\s*:\\s*(#[0-9a-fA-F]{6})`).exec(css)?.[1] ?? null;
 
-test("DGTL_TOKENS mirror the brand kit's dgtl-tokens.css exactly", async () => {
+test("DGTL_TOKENS mirror the brand kit's dgtl-tokens.css exactly", { skip: needsDgtl }, async () => {
   const css = await readFile(path.join(repoRoot, "engine/dgtl-brand-kit/assets/dgtl-tokens.css"), "utf8");
   for (const [name, value] of Object.entries(DGTL_TOKENS)) {
     assert.equal(tokenValue(css, name)?.toLowerCase(), value.toLowerCase(), `${name} drifted from the brand kit`);
   }
 });
 
-test("the app's copy of the token layer matches platform/app/dgtl-tokens.css", async () => {
+test("the app's copy of the token layer matches platform/app/dgtl-tokens.css", { skip: needsDgtl }, async () => {
   const [ours, theirs] = await Promise.all([
     readFile(path.join(root, "ui/dgtl-tokens.css"), "utf8"),
     readFile(path.join(repoRoot, "platform/app/dgtl-tokens.css"), "utf8")

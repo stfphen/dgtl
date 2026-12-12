@@ -14,6 +14,15 @@ Latest sweep: `docs/audits/2026-07-02-codebase-audit.md` (branch `audit/2026-07-
 
 ## Culture Engine (2026-12-11) — now `apps/culture-engine/`, a local Mac app
 
+Since 2026-12-12 the Culture Engine lives in `stfphen/culture-engine`, and `apps/culture-engine/` is a
+mirror of it (see the Decision Log). File new Culture Engine issues there.
+
+- 🟡 **No CI checks the vendored tokens against dgtl's canonical files.** dgtl's release gate never ran
+  the Culture Engine's tests: `affected-apps` covers worklog, creator-intake, worklog-mcp and dgtl-os
+  only. The new repo's CI runs `npm test`, but its two token-drift tests skip there because there is
+  no dgtl checkout. Until one of the two gates runs them, run `cd apps/culture-engine && npm test`
+  after every sync (139, nothing skipped) and `DGTL_REPO=~/dgtl npm test` upstream when touching
+  `lib/vendor/` or `ui/dgtl-tokens.css`.
 - 🟡 **Databases that ran platform migration `017_culture_engine.sql` keep orphaned `culture_*`
   tables** (sources, items, analyses, packages, assets, runs). The migration file is gone from
   `platform/migrations`, so nothing creates or reads them any more; no drop migration was written.

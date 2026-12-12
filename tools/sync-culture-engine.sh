@@ -1,0 +1,39 @@
+#!/bin/bash
+# Refresh dgtl's apps/culture-engine mirror from the Culture Engine's own repository.
+#
+#   tools/sync-culture-engine.sh [path to a stfphen/culture-engine clone]   (default ~/Code/culture-engine)
+#
+# Since 2026-12-12 stfphen/culture-engine is authoritative and this folder is a mirror. The sync goes
+# one way, from upstream into dgtl: change the code there, then run this on a dgtl branch and open a
+# PR. It copies the clone's committed tree at HEAD, so node_modules, builds, keys and local data never
+# come across. Files deleted upstream are deleted here too. Untracked files in the mirror (your
+# node_modules, a built app) are left alone.
+set -euo pipefail
+
+SRC="${1:-$HOME/Code/culture-engine}"
+ROOT="$(git rev-parse --show-toplevel)"
+PREFIX="apps/culture-engine"
+
+grep -q '"name": *"dgtl-culture-engine"' "$SRC/package.json" 2>/dev/null \
+  || { echo "$SRC is not a Culture Engine clone (no dgtl-culture-engine package.json)."; exit 1; }
+[ -z "$(git -C "$SRC" status --porcelain)" ] \
+  || { echo "$SRC has uncommitted changes. Commit them there first: the mirror only takes committed work."; exit 1; }
+[ -z "$(git -C "$ROOT" status --porcelain -- "$PREFIX")" ] \
+  || { echo "$PREFIX has local changes. The mirror is not edited by hand: move them upstream, then sync."; exit 1; }
+
+SHA="$(git -C "$SRC" rev-parse HEAD)"
+UPSTREAM="$(git -C "$SRC" remote get-url origin 2>/dev/null || echo "$SRC")"
+
+git -C "$ROOT" rm -rq --ignore-unmatch -- "$PREFIX"
+git -C "$SRC" archive --prefix="$PREFIX/" "$SHA" | tar -x -C "$ROOT"
+git -C "$ROOT" add -A -- "$PREFIX"
+
+if git -C "$ROOT" diff --cached --quiet -- "$PREFIX"; then
+  echo "$PREFIX already matches ${SHA:0:7}. Nothing to sync."
+  exit 0
+fi
+git -C "$ROOT" diff --cached --stat -- "$PREFIX" | tail -1
+echo
+echo "Staged $PREFIX from $UPSTREAM at ${SHA:0:7}. Check it, run its tests, then commit:"
+echo "  (cd $PREFIX && npm test)"
+echo "  git commit -m \"sync(culture-engine): mirror stfphen/culture-engine@${SHA:0:7}\""
