@@ -11,12 +11,26 @@
 //   - the eight-franchise slate, post formats and caption platforms,
 //   - the approved-source list (feeds that the platform cannot pull yet are
 //     kept inactive with a note, so nothing is lost),
-//   - the brand: black, off-white and DMTV gold, the 1080x1080 flyer layouts
-//     (template pack "flyer_square") and the DMTV logo.
+//   - the 1080x1080 flyer layouts (template pack "flyer_square").
 //
-// Not finished, and why this stays off: the original's Helvetica/Poppins type
-// is not vendored (graphics fall back to Manrope), YouTube search and event
-// adapters were never ported, and the source list needs re-verifying.
+// The brand comes from DMTV's own site, stfphen/dmtv-site at ff5af00
+// (2026-09-28), not from the original engine, whose gold and Helvetica/Poppins
+// were never DMTV's:
+//   - the DM mark: public/assets/brand/dm-logo-white.png, resized to 960px wide
+//     into assets/brand/dmtv-culture-logo.png. White on ink, never recoloured.
+//   - the monotone palette (styles.css, components/showcase/Showcase.module.css):
+//     ink #0A0A0B and paper #F4F4F2. Every other tone below is paper laid over
+//     ink at the site's own alphas (4, 8, 12, 24, 56, 90%). No hue, ever: not
+//     for accents, not for states.
+//   - the type (app/fonts.css): Bricolage Grotesque for display, Space Grotesk
+//     for labels, Geist for body. Vendored as OFL static cuts from Google Fonts
+//     (the files the site loads) under assets/fonts/.
+//   - the photo treatment (scripts/build-share-cards.mjs): a grayscale grade, a
+//     bottom-up ink scrim, the mark at 16% of the frame width, 5% in from the
+//     bottom-left corner.
+//
+// Not finished, and why this stays off: YouTube search and event adapters were
+// never ported, and the source list needs re-verifying.
 
 const HIP_HOP = ["rap", "hip-hop", "hip hop", "mixtape", "verse", "bars", "freestyle", "drill", "producer", "beat"];
 const TORONTO = ["toronto", "the 6", "the six", "ovo", "drake", "6ix", "ontario", "scarborough", "416", "tdot"];
@@ -32,21 +46,25 @@ export const dmtvCulture = {
   handle: "@dmtv",
   brand: {
     logo: "/assets/brand/dmtv-culture-logo.png",
+    // Ink and paper, and paper over ink at the site's alphas. Every key is set,
+    // so nothing falls back to another desk's palette.
     colors: {
-      background: "#0A0A0A",
-      surface: "#111111",
-      surfaceRaised: "#1A1A1A",
-      line: "#2A2A2A",
-      text: "#F5F5F0",
-      textMuted: "#D6D6CF",
-      textDim: "#9A9A94",
-      textGhost: "#3A3A38",
-      kicker: "#E8C24A",
-      accent: "#E8C24A"
+      background: "#0A0A0B", // ink
+      surface: "#131314", // paper 4%
+      surfaceRaised: "#1D1D1E", // paper 8%
+      line: "#262627", // paper 12%
+      text: "#F4F4F2", // paper
+      textMuted: "#DDDDDB", // paper 90%: body copy
+      textDim: "#8D8D8C", // paper 56%: meta, credits
+      textGhost: "#424242", // paper 24%
+      kicker: "#F4F4F2",
+      accent: "#F4F4F2"
     },
-    // The original type. Not vendored yet, so the renderer uses Manrope.
-    fontHeading: "Helvetica Neue, Helvetica, Arial, Manrope",
-    fontBody: "Poppins, Helvetica Neue, Arial, Manrope"
+    fontHeading: "Bricolage Grotesque",
+    fontLabel: "Space Grotesk",
+    fontBody: "Geist",
+    // Photos are graded to grayscale so a graphic stays inside the two colours.
+    photoFinish: "mono"
   },
   lane: [
     "Toronto hip-hop and rap",
@@ -148,11 +166,11 @@ export const dmtvCulture = {
   ]
 };
 
-// The brand the platform's DMTV tenant carried (graphics read name, logoText and
-// primaryColor from it; the culture block's own brand overrides win).
+// DMTV's tenant brand, as its site's studio config has it (graphics read name,
+// logoText and primaryColor from it; the culture block's own brand wins).
 export const dmtvProfile = Object.freeze({
   id: "dmtv",
   slug: "dmtv",
-  brand: { name: "DMTV", logoText: "DMTV", logo: "", primaryColor: "#f7d64a" },
+  brand: { name: "DMTV", logoText: "DMTV", logo: "", primaryColor: "#f4f4f2" },
   culture: dmtvCulture
 });

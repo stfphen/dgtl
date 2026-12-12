@@ -34,7 +34,13 @@ scoring, franchises, sources, template pack). Both carried over from the platfor
 | Desk | Default | Look |
 |---|---|---|
 | DGTL Group (`profiles/dgtl-group.js`) | on | `dgtl_editorial`, 1080×1350, DGTL tokens |
-| DMTV (`profiles/dmtv.js`) | off | `flyer_square`, 1080×1080, DMTV's original engine |
+| DMTV (`profiles/dmtv.js`) | off | `flyer_square`, 1080×1080, DMTV's own brand from `stfphen/dmtv-site` |
+
+DMTV's brand is taken from its site, not invented: the DM mark (`dm-logo-white.png`), the monotone
+ink `#0A0A0B` and paper `#F4F4F2` with no other hue, Bricolage Grotesque for headlines, Space Grotesk
+for labels and Geist for body copy, and the share-card photo treatment (grayscale, a bottom-up ink
+scrim, the mark at 16% of the width, 5% in from the bottom-left). The profile header records the
+commit it came from. To refresh it, re-read the site; do not restyle the profile by eye.
 
 The on/off switch in Settings is stored in the database and wins over the file's default. To add a
 desk, add a profile and register it in `profiles/index.js`. `lib/` names no client (a test checks).
@@ -88,7 +94,7 @@ images people save there.
 | `lib/vendor/` | copies of platform helpers (SSRF guard, zip, brand kit, brand assets): keep in step by hand |
 | `migrations/` | the schema, applied on every start (idempotent) |
 | `ui/` | the React workspace, bundled by esbuild into `ui/dist` on start when stale |
-| `assets/` | vendored Manrope (OFL) and desk logos |
+| `assets/` | vendored fonts, one folder per family (Manrope, Bricolage Grotesque, Space Grotesk, Geist; all OFL, licence beside the files), and desk logos |
 
 ## Security
 

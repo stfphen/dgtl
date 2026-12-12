@@ -296,7 +296,11 @@ export function resolveCultureBrand(tenant = {}, block = tenant?.culture || {}) 
     watermark: own.watermark === "spark" ? "spark" : "none",
     colors,
     fontHeading: String(own.fontHeading || CULTURE_FONT_STACK),
-    fontBody: String(own.fontBody || CULTURE_FONT_STACK)
+    // Kickers, eyebrows and handles. A desk without a label face uses its heading face.
+    fontLabel: String(own.fontLabel || own.fontHeading || CULTURE_FONT_STACK),
+    fontBody: String(own.fontBody || CULTURE_FONT_STACK),
+    // "mono" grades a stock photo to grayscale (for a palette with no hue).
+    photoFinish: own.photoFinish === "mono" ? "mono" : "colour"
   };
 }
 

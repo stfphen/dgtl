@@ -1,11 +1,13 @@
 // Culture Engine: graphics and ingestion without a database.
-// Fonts (vendored Manrope only), every template to SVG and PNG, gold rationing
-// on the DGTL pack, logo embedding, and RSS / Atom / RDF parsing.
+// Fonts (vendored families only), every template to SVG and PNG, gold rationing
+// on the DGTL pack, DMTV's monotone brand, logo embedding, and RSS / Atom / RDF
+// parsing.
 
 import assert from "node:assert/strict";
+import path from "node:path";
 import test from "node:test";
 import { Resvg } from "@resvg/resvg-js";
-import { cultureFontFiles, fitText, measureText, renderableText, wrapText } from "../lib/fonts.js";
+import { cultureFontFiles, fitText, measureText, renderableText, vendoredFamily, wrapText } from "../lib/fonts.js";
 import { PACKS, fieldsFor, listTemplates, renderAsset, svgToPng, templateKeyFor } from "../lib/render.js";
 import { cultureSettingsForTenant } from "../lib/settings.js";
 import { canonicalizeUrl, contentHash, leadSentences, stripHtml, trimBoilerplate } from "../lib/normalize.js";
@@ -41,10 +43,14 @@ const FIELDS = {
 
 const pngSize = (png) => ({ width: png.readUInt32BE(16), height: png.readUInt32BE(20) });
 
-test("only the vendored Manrope is loaded, and weights measure differently", () => {
+// Every colour in an SVG, as [r, g, b].
+const hexColours = (svg) => [...svg.matchAll(/#([0-9a-f]{6})\b/gi)].map(([, h]) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)));
+
+test("only the vendored families are loaded, and weights measure differently", () => {
   const files = cultureFontFiles();
-  assert.equal(files.length, 5);
-  assert.ok(files.every((f) => /Manrope_\d00\w+\.ttf$/.test(f)));
+  assert.equal(files.length, 12);
+  assert.equal(files.filter((f) => /Manrope_\d00\w+\.ttf$/.test(f)).length, 5);
+  assert.ok(files.every((f) => f.includes(`${path.sep}assets${path.sep}fonts${path.sep}`)), "nothing from the system");
   const bold = measureText("DGTL Culture", { size: 96, weight: 800 });
   const regular = measureText("DGTL Culture", { size: 96, weight: 400 });
   assert.ok(bold > regular, "800 is wider than 400");
@@ -133,6 +139,7 @@ test("the desk logo is embedded from the app's assets/, never fetched", () => {
   assert.ok(svgLogo.aspect > 1.5 && svgLogo.aspect < 3.5, `trimmed to the wordmark (aspect ${svgLogo.aspect.toFixed(2)})`);
   const pngLogo = loadLogo("/assets/brand/dmtv-culture-logo.png");
   assert.match(pngLogo.href, /^data:image\/png;base64,/);
+  assert.ok(pngLogo.aspect > 1.8 && pngLogo.aspect < 2, `the DM mark from dmtv-site, not a square placeholder (aspect ${pngLogo.aspect.toFixed(2)})`);
   assert.equal(loadLogo("/../package.json"), null, "no escaping the app root");
   assert.equal(loadLogo("/assets/brand/missing.svg"), null);
   const [svg] = PACKS.dgtl_editorial.render("dgtl_signal", dgtl.brand, FIELDS);
@@ -140,18 +147,50 @@ test("the desk logo is embedded from the app's assets/, never fetched", () => {
   assert.doesNotMatch(svg, /href="https?:/);
 });
 
-test("the DMTV flyer pack still renders its six layouts at 1080x1080", () => {
+test("the DMTV flyer pack renders its six layouts at 1080x1080 in DMTV's monotone brand", () => {
   for (const { key } of listTemplates(dmtv)) {
     for (const svg of PACKS.flyer_square.render(key, dmtv.brand, FIELDS)) {
       assert.deepEqual(pngSize(svgToPng(svg, { width: 1080 })), { width: 1080, height: 1080 }, key);
-      assert.match(svg, /#E8C24A/i, "DMTV gold, from its tenant block");
-      assert.doesNotMatch(svg, /#F0CF50/i, "never DGTL's gold");
+      // Ink and paper only: every colour is a neutral (r, g and b within 2).
+      const colours = hexColours(svg);
+      assert.ok(colours.length > 3, key);
+      for (const [r, g, b] of colours) assert.ok(Math.max(r, g, b) - Math.min(r, g, b) <= 2, `${key}: a hue crept in (${r}, ${g}, ${b})`);
+      assert.match(svg, /font-family="Bricolage Grotesque"/, `${key}: display face`);
+      assert.match(svg, /font-family="Space Grotesk"/, `${key}: label face`);
+      assert.match(svg, /<image href="data:image\/png;base64,[^"]+" x="54" y="\d+" width="173"/, `${key}: the DM mark, 16% wide, 5% in`);
     }
   }
   assert.equal(templateKeyFor(dmtv, "post", "DMTV Take"), "core_take");
   assert.equal(templateKeyFor(dmtv, "post", "Scene Watch"), "core_scene");
   assert.equal(templateKeyFor(dgtl, "post", "Take"), "dgtl_take");
   assert.equal(templateKeyFor(dgtl, "carousel", "Signal"), "dgtl_carousel");
+});
+
+test("DMTV's own faces are what gets drawn, and long copy stays inside the frame", () => {
+  const fontFiles = cultureFontFiles();
+  const raster = (svg) => new Resvg(svg, { font: { fontFiles, loadSystemFonts: false, defaultFontFamily: "Manrope" } }).render();
+  const draw = (family, weight = 700) =>
+    Buffer.from(raster(`<svg xmlns="http://www.w3.org/2000/svg" width="700" height="100"><text x="10" y="80" font-family="${family}" font-weight="${weight}" font-size="64">CULTURE RADAR</text></svg>`).pixels);
+  const manrope = draw("Manrope");
+  for (const family of [dmtv.brand.fontHeading, dmtv.brand.fontLabel, dmtv.brand.fontBody]) {
+    assert.equal(vendoredFamily(family), family, `${family} is vendored`);
+    assert.ok(!draw(family).equals(manrope), `${family} is drawn, not Manrope standing in for it`);
+  }
+  assert.ok(!draw(dmtv.brand.fontHeading, 400).equals(draw(dmtv.brand.fontHeading, 700)), "static cuts: the weight is honoured");
+
+  const long = "Toronto rapper drops a surprise mixtape with a six-city tour attached and a Scarborough listening party nobody saw coming";
+  const fields = { ...FIELDS, headline: long, body: `${long}. ${long}.`, coverHook: long, cta: long, quote: `${long}, and that is the whole story.`, source: `exclaim.ca/${"x".repeat(120)}`, slides: [{ heading: long, body: `${long}. ${long}. ${long}.` }] };
+  for (const { key } of listTemplates(dmtv)) {
+    for (const svg of PACKS.flyer_square.render(key, dmtv.brand, fields)) {
+      const { pixels, width, height } = raster(svg);
+      for (let y = 0; y < height; y += 1) {
+        for (let x = 1032; x < width; x += 1) {
+          const i = (y * width + x) * 4;
+          assert.ok(Math.max(pixels[i], pixels[i + 1], pixels[i + 2]) < 60, `${key}: something is drawn at x=${x}, y=${y}, past the right margin`);
+        }
+      }
+    }
+  }
 });
 
 test("a heuristic package renders end to end from a stored-asset shape", () => {
