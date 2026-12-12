@@ -261,6 +261,25 @@ function safeHex(value, fallback) {
   return isHex(value) ? String(value).trim() : fallback;
 }
 
+/**
+ * A desk's own photos, offered in the picker before stock sources: files under
+ * the app's assets/media/, each with an id, a title and who is pictured.
+ */
+function cleanLibrary(value, brandName) {
+  const items = (Array.isArray(value?.items) ? value.items : [])
+    .filter((x) => x && /^[a-z0-9_-]{1,40}$/.test(String(x.id || "")))
+    .filter((x) => /^assets\/media\/[A-Za-z0-9/_.-]+\.(jpe?g|png)$/i.test(String(x.file || "")) && !String(x.file).includes(".."))
+    .slice(0, 60)
+    .map((x) => ({
+      id: String(x.id),
+      file: String(x.file),
+      title: String(x.title || x.id).slice(0, 80),
+      pictured: String(x.pictured || "").slice(0, 200),
+      tags: (Array.isArray(x.tags) ? x.tags : []).map((t) => String(t).toLowerCase().trim()).filter(Boolean).slice(0, 12)
+    }));
+  return items.length ? { owner: String(value.owner || brandName || "").slice(0, 60), items } : null;
+}
+
 // A logo the renderer may embed: a file under public/ (svg or png), never a
 // remote URL (rendering must not fetch).
 function localLogo(value) {
@@ -296,7 +315,11 @@ export function resolveCultureBrand(tenant = {}, block = tenant?.culture || {}) 
     watermark: own.watermark === "spark" ? "spark" : "none",
     colors,
     fontHeading: String(own.fontHeading || CULTURE_FONT_STACK),
-    fontBody: String(own.fontBody || CULTURE_FONT_STACK)
+    // Kickers, eyebrows and handles. A desk without a label face uses its heading face.
+    fontLabel: String(own.fontLabel || own.fontHeading || CULTURE_FONT_STACK),
+    fontBody: String(own.fontBody || CULTURE_FONT_STACK),
+    // "mono" grades a stock photo to grayscale (for a palette with no hue).
+    photoFinish: own.photoFinish === "mono" ? "mono" : "colour"
   };
 }
 
@@ -422,6 +445,7 @@ export function cultureSettingsForTenant(tenant = {}) {
     })(),
     hashtags,
     starterSources: Array.isArray(block.starterSources) ? block.starterSources : d.starterSources,
+    mediaLibrary: cleanLibrary(block.mediaLibrary, tenant?.brand?.name),
     templatePack,
     maxItemsPerSource: intBetween(block.maxItemsPerSource, d.maxItemsPerSource, 1, 50),
     maxAnalysedPerRun: intBetween(block.maxAnalysedPerRun, d.maxAnalysedPerRun, 0, 500),

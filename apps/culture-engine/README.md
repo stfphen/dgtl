@@ -34,7 +34,13 @@ scoring, franchises, sources, template pack). Both carried over from the platfor
 | Desk | Default | Look |
 |---|---|---|
 | DGTL Group (`profiles/dgtl-group.js`) | on | `dgtl_editorial`, 1080×1350, DGTL tokens |
-| DMTV (`profiles/dmtv.js`) | off | `flyer_square`, 1080×1080, DMTV's original engine |
+| DMTV (`profiles/dmtv.js`) | off | `flyer_square`, 1080×1080, DMTV's own brand from `stfphen/dmtv-site` |
+
+DMTV's brand is taken from its site, not invented: the DM mark (`dm-logo-white.png`), the monotone
+ink `#0A0A0B` and paper `#F4F4F2` with no other hue, Bricolage Grotesque for headlines, Space Grotesk
+for labels and Geist for body copy, and the share-card photo treatment (grayscale, a bottom-up ink
+scrim, the mark at 16% of the width, 5% in from the bottom-left). The profile header records the
+commit it came from. To refresh it, re-read the site; do not restyle the profile by eye.
 
 The on/off switch in Settings is stored in the database and wins over the file's default. To add a
 desk, add a profile and register it in `profiles/index.js`. `lib/` names no client (a test checks).
@@ -48,18 +54,52 @@ in `.env`). The key is read by the local server only and never reaches the page.
 server-side refusal fallbacks; any failed step falls back to the heuristic for that item.
 `CULTURE_AI=mock` forces the heuristic. All settings: `.env.example`.
 
+## Stock photos
+
+A post, or a carousel's cover, can carry a licensed stock photo behind the copy. In Review, use
+**Add photo** on a graphic, search, and click a photo. The license and credit show under each
+result.
+
+- **The desk's library** comes first when its profile lists one (`mediaLibrary`): the desk's own
+  footage, read from `assets/media/<desk>/`, never fetched, and drawn with no credit. DMTV's holds the
+  three clean hero frames from its site (provenance in `assets/media/dmtv/SOURCE.md`). Each frame
+  shows an artist, so the rights note names who is pictured and says to keep them behind the desk's
+  own stories.
+- **Openverse** works with no key. It searches openly licensed images (Flickr, Wikimedia Commons
+  and more) and only offers licenses that allow commercial use and edits: CC0, the Public Domain
+  Mark and CC BY. CC BY needs credit. Openverse does not verify licenses, so check the photo's
+  source page before you post.
+- **Unsplash** needs a free access key. Go to [unsplash.com/developers](https://unsplash.com/developers),
+  choose New Application, copy the **Access Key**, and put it in `~/.culture-engine/unsplash-key.txt`
+  (or set `UNSPLASH_ACCESS_KEY` in `.env`), then reopen the app. A new key runs in demo mode, which
+  allows 50 requests an hour. Production approval raises that, and Unsplash only grants it to apps
+  that follow its [API guidelines](https://help.unsplash.com/api-guidelines/unsplash-api-guidelines).
+  The app does: thumbnails load from Unsplash, picking a photo reports the download, and the
+  photographer and Unsplash are credited. Paid Unsplash+ photos are filtered out.
+
+The credit is drawn up the graphic's right edge, written into the rights note and the caption
+`.txt`, and listed in the export's `manifest.json`. Changing the photo on an approved graphic sends
+it back to Review. An exported graphic's photo is locked. Photos are kept in `~/.culture-engine/media`
+and embedded at render time, so rendering never touches the network. The page only ever sends a
+provider and a photo id: the server looks the photo up and downloads it itself, through the SSRF
+guard (12 MB cap, JPEG or PNG only). The source article's own image is never drawn.
+
+Cosmos (cosmos.so) is not supported. It has no public API, and its terms give no reuse rights to the
+images people save there.
+
 ## Where things live
 
 | | |
 |---|---|
 | `~/.culture-engine/pgdata` | the database (PGlite: Postgres in-process, no install) |
+| `~/.culture-engine/media` | stock photos picked for graphics |
 | `~/.culture-engine/server.log` | the server log for the current launch (app menu > Show Server Log) |
 | `~/Downloads` | PNG and ZIP downloads from the app window |
 | `lib/` | the engine: sources, normalise, analyse, package, render, export, store |
 | `lib/vendor/` | copies of platform helpers (SSRF guard, zip, brand kit, brand assets): keep in step by hand |
 | `migrations/` | the schema, applied on every start (idempotent) |
 | `ui/` | the React workspace, bundled by esbuild into `ui/dist` on start when stale |
-| `assets/` | vendored Manrope (OFL) and desk logos |
+| `assets/` | vendored fonts, one folder per family (Manrope, Bricolage Grotesque, Space Grotesk, Geist; all OFL, licence beside the files), and desk logos |
 
 ## Security
 

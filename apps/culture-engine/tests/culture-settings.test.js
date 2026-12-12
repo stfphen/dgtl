@@ -49,7 +49,16 @@ test("DMTV keeps its original engine as config, switched off", () => {
   assert.equal(s.brand.name, "DMTV");
   assert.equal(s.brand.handle, "@dmtv");
   assert.equal(s.brand.watermark, "none", "DGTL's spark is never inherited");
-  assert.equal(s.brand.colors.accent, "#E8C24A");
+  // DMTV's brand is its site's: ink and paper, Bricolage / Space Grotesk / Geist.
+  assert.equal(s.brand.colors.background, "#0A0A0B");
+  assert.equal(s.brand.colors.accent, "#F4F4F2");
+  for (const hex of Object.values(s.brand.colors)) {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    assert.ok(Math.max(r, g, b) - Math.min(r, g, b) <= 2, `no hue in DMTV's palette (${hex})`);
+  }
+  assert.deepEqual([s.brand.fontHeading, s.brand.fontLabel, s.brand.fontBody], ["Bricolage Grotesque", "Space Grotesk", "Geist"]);
+  assert.equal(s.brand.photoFinish, "mono");
+  assert.equal(cultureSettingsForTenant(dgtlGroupTenant).brand.photoFinish, "colour", "DGTL keeps photos in colour");
   assert.equal(s.franchises.length, 8);
   assert.ok(s.franchises.some((f) => f.name === "Who Ran The City"));
   assert.ok(s.dimensions.some((d) => d.kind === "max_of" && d.maxOf.length === 3), "category_fit is the best of three lanes");

@@ -12,6 +12,24 @@ Chronological history, reconstructed from repo docs + git. **Append newest entri
 Dates are from doc timestamps / commit themes; treat older "status" claims as point-in-time snapshots.
 
 ## 2026-12
+- 2026-12-11 — **Culture Engine: DMTV's real brand** (same branch, PR #53). The DMTV desk's logo was an old
+  placeholder and its gold, Helvetica/Poppins and layouts came from the original engine. Now taken from
+  `stfphen/dmtv-site@ff5af00`: the DM mark, the monotone ink/paper palette, Bricolage Grotesque
+  (display), Space Grotesk (labels) and Geist (body), vendored as OFL TTFs, and the share-card photo
+  treatment (grayscale, ink scrim, mark at 16% width). The `flyer_square` pack was rewritten to wrap and
+  shrink headlines against the real glyph widths. The photo picker gets a per-desk **library** of the
+  desk's own footage; DMTV's holds the three hero frames its site marks as clean plates (no baked-in
+  mark), with a rights note naming who is pictured. `npm test` 55/55; DGTL's graphics are byte-identical.
+- 2026-12-11 — **Culture Engine: licensed stock photos on graphics** (same branch, PR #53). Review gets **Add
+  photo**: search Openverse (no key; CC0, Public Domain Mark and CC BY only) or Unsplash (free key in
+  `~/.culture-engine/unsplash-key.txt`), and click a photo to place it behind a post or carousel cover. A scrim keeps
+  the copy readable, and the credit is drawn on the graphic and written into the rights note, the
+  captions and the export manifest. The server resolves photos by id through the SSRF guard and
+  embeds the bytes, so a render never fetches anything. Cosmos was asked for and left out: it has
+  no API and no reuse rights. `npm test` 53/53. Verified live on the dev server with Openverse
+  (search, pick, remove, re-review, export, both template packs); Unsplash is covered by tests only.
+  Live testing turned up a Flickr JPEG that resvg silently drew as nothing (an 0xFF fill byte
+  after SOI): fill bytes are now stripped, and a photo resvg cannot draw is refused at pick time.
 - 2026-12-11 — **Culture Engine taken out of the platform and shipped as a standalone Mac app, `apps/culture-engine/`** (branch `claude/dgtl-culture-engine-standalone-3105d3`). The engine (`lib/culture/*`), its UI, migration, Manrope, the DMTV block and the tests moved with `git mv`; the platform's `/culture` page, `/api/core/culture/*`, the cron route, `cultureBlocks.js`, the Culture nav item, the CULTURE_* env/compose lines, the Dockerfile `COPY platform/assets` and the `@resvg/resvg-js` / `fast-xml-parser` dependencies are gone (PR #50's Next advisory bump kept). The app is ClipVault's shape: a Swift WKWebView window (`native/`) that starts a 127.0.0.1-only Node server (Host/Origin/session-cookie guarded) over PGlite in `~/.culture-engine`; desks are `profiles/` (DGTL on, DMTV off); AI is the Anthropic API key or the heuristic. Verified live: starter feeds pulled (110 items, 8 packages), review, captions, PNG + ZIP downloads, DMTV flyer, confirm dialog, quit/kill stopping the server.
 - 2026-12-11 — **Culture Engine rebuilt inside the platform for DGTL Group; DMTV kept as a tenant with its engine switched off** (`claude/dgtl-culture-engine-refactor-929aaf`, PR #51). Stephen's standalone `stfphen/dmtv-culture-engine` (research culture news, score it, bulk-generate social graphics) never reached MVP. It is now a tenant-generic Core module, `/culture`, built on the platform's own tenants, roles, AI backend and SSRF guard:
   - **Pipeline:** sources (RSS/Atom/RDF + manual links) → per-tenant dedupe → summary and a weighted 0–100 score on the tenant's own dimensions (brand and rights safety gate to a person) → a package of post, quote card and carousel, captioned per platform → review queue → ZIP export (PNGs + captions + manifest). Claude when configured, a deterministic heuristic otherwise, per step and per run budget (`maxAnalysedPerRun`). The heuristic never writes copy: every line is lifted from the source, and a "direct" quote must appear verbatim in it.
