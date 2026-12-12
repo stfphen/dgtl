@@ -14,11 +14,17 @@ services:
     container_name: dgtl-rent
     restart: unless-stopped
     env_file: [.env]
+    environment:
+      MEDIA_DIR: /app/media
     networks: [coolify]
     volumes:
       # Named volume, not a bind mount: the lead list must survive
       # `docker compose down` and image rebuilds.
       - dgtl-rent-data:/data
+      # Walkthrough footage. Read-only bind mount, NOT in git and NOT in the image:
+      # copy it to sites/dgtl-rent/media/ on the box (DEPLOY.md §6a). Missing
+      # footage is not an error — /media 404s and the page falls back to wireframe.
+      - ./media:/app/media:ro
     # Local-only publish, so you can curl the container directly on the VPS
     # while debugging. Traefik reaches it over the coolify network, not this.
     ports:

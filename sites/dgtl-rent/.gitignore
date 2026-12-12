@@ -3,3 +3,7 @@ dist/
 data/
 .env
 .DS_Store
+# Walkthrough footage (~50 MB). Not in git — see lib/media.js and DEPLOY.md §6a.
+media/
+# Source clips, keyframes and review films (~300 MB). Not in git, not shipped.
+media-src/

@@ -17,6 +17,7 @@ const http = require("http");
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "dgtl-rent-test-"));
 process.env.LEADS_FILE = path.join(TMP, "leads.jsonl");
 process.env.MAIL_TO = "test@example.com";
+process.env.MEDIA_DIR = path.join(TMP, "media");
 // Guarantee the "none" transport regardless of the developer's shell.
 delete process.env.RESEND_API_KEY;
 delete process.env.SMTP_HOST;
@@ -217,6 +218,69 @@ test("/api/health reports the transport", async () => {
     assert.equal(r.body.mail, "none");
     assert.equal(r.body.to, "test@example.com");
   });
+});
+
+/* ---- /media (walkthrough footage) --------------------------------------- */
+
+const media = require("../lib/media");
+
+function getMedia(urlPath, headers = {}, method = "GET") {
+  return new Promise((resolve, reject) => {
+    const srv = http.createServer((req, res) => {
+      if (!media.handle(req, res, decodeURIComponent(req.url.split("?")[0]))) res.writeHead(404).end();
+    });
+    srv.listen(0, "127.0.0.1", () => {
+      const r = http.request({ port: srv.address().port, host: "127.0.0.1", path: urlPath, method, headers },
+        (res) => {
+          const chunks = [];
+          res.on("data", (d) => chunks.push(d));
+          res.on("end", () => { srv.close(); resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks) }); });
+        });
+      r.on("error", (e) => { srv.close(); reject(e); });
+      r.end();
+    });
+  });
+}
+
+const CLIP = Buffer.from(Array.from({ length: 1000 }, (_, i) => i % 256));
+fs.mkdirSync(process.env.MEDIA_DIR, { recursive: true });
+fs.writeFileSync(path.join(process.env.MEDIA_DIR, "walk.mp4"), CLIP);
+
+test("media: whole file advertises byte ranges", async () => {
+  const r = await getMedia("/media/walk.mp4");
+  assert.equal(r.status, 200);
+  assert.equal(r.headers["accept-ranges"], "bytes");
+  assert.equal(r.headers["content-type"], "video/mp4");
+  assert.equal(r.body.length, 1000);
+});
+
+test("media: a range request gets exactly those bytes as a 206", async () => {
+  // Safari will not play an MP4 without this, and seeking — all the scrubber
+  // does — is nothing but range requests.
+  const r = await getMedia("/media/walk.mp4", { Range: "bytes=100-199" });
+  assert.equal(r.status, 206);
+  assert.equal(r.headers["content-range"], "bytes 100-199/1000");
+  assert.deepEqual(r.body, CLIP.subarray(100, 200));
+  const open = await getMedia("/media/walk.mp4", { Range: "bytes=990-" });
+  assert.equal(open.headers["content-range"], "bytes 990-999/1000");
+  const suffix = await getMedia("/media/walk.mp4", { Range: "bytes=-10" });
+  assert.deepEqual(suffix.body, CLIP.subarray(990));
+});
+
+test("media: an unsatisfiable range is a 416, not a crash", async () => {
+  const r = await getMedia("/media/walk.mp4", { Range: "bytes=5000-6000" });
+  assert.equal(r.status, 416);
+  assert.equal(r.headers["content-range"], "bytes */1000");
+});
+
+test("media: no traversal, no unknown types, missing footage is a plain 404", async () => {
+  fs.writeFileSync(path.join(TMP, "secret.mp4"), "x");
+  assert.equal((await getMedia("/media/../secret.mp4")).status, 404);
+  assert.equal((await getMedia("/media/%2e%2e/secret.mp4")).status, 404);
+  fs.writeFileSync(path.join(process.env.MEDIA_DIR, "notes.txt"), "x");
+  assert.equal((await getMedia("/media/notes.txt")).status, 404);
+  assert.equal((await getMedia("/media/walk-720x1280.mp4")).status, 404);
+  assert.equal((await getMedia("/media/walk.mp4", {}, "POST")).status, 405);
 });
 
 process.on("exit", () => fs.rmSync(TMP, { recursive: true, force: true }));

@@ -15,6 +15,7 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const api = require("./lib/api");
+const media = require("./lib/media");
 
 const PORT = parseInt(process.env.PORT || "8080", 10);
 const HOST = process.env.HOST || "0.0.0.0";
@@ -56,6 +57,9 @@ http
     }
 
     if (url.startsWith("/api/") && (await api.handle(req, res, url))) return;
+    // Walkthrough footage: streamed with Range from MEDIA_DIR (a bind mount on the
+    // VPS — the video is not in git and not in the image). See lib/media.js.
+    if (media.handle(req, res, url)) return;
 
     // Resolve, then confirm the result is still inside ROOT. Checking the
     // string before normalisation lets "/../" through on some inputs.
@@ -90,6 +94,8 @@ http
     console.log(`  mail transport : ${mailer.provider()}`);
     console.log(`  leads to       : ${leads.MAIL_TO}`);
     console.log(`  leads file     : ${leads.LEADS_FILE}`);
+    const walk = path.join(media.MEDIA_DIR, "walk-1280x720.mp4");
+    console.log(`  media          : ${media.MEDIA_DIR}${fs.existsSync(walk) ? "" : "  (no footage — page falls back to wireframe)"}`);
     if (!mailer.configured()) {
       console.warn("  !  No mail transport configured — leads are recorded to disk only.");
     }

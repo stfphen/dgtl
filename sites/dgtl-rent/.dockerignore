@@ -12,3 +12,7 @@ DEPLOY.txt
 # use them and build.js does not read them.
 public/tiles/
 public/index.html
+# Footage is bind-mounted at runtime (docker-compose.yml), never baked into the image.
+media/
+media-src/
+tools/

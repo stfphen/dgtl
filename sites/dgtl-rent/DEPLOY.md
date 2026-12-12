@@ -131,6 +131,33 @@ After editing `.env`: `docker compose up -d` (recreates with the new env).
 
 ---
 
+## 5a · The walkthrough footage (not in git)
+
+The page scrubs a video from `media/` (about 46 MB: `walk-1280x720.mp4`,
+`walk-720x1280.mp4` and two posters). It is gitignored and dockerignored on
+purpose. It reaches the box by copy, and the container sees it through the
+read-only bind mount `./media:/app/media:ro` in `docker-compose.yml`.
+
+From your Mac, with the footage in `sites/dgtl-rent/media/`:
+
+```bash
+rsync -az sites/dgtl-rent/media/ root@37.27.198.189:<site-dir>/media/
+```
+
+`<site-dir>` is wherever `docker-compose.yml` lives on the box. No rebuild is
+needed after replacing footage: the files are read per request.
+
+**If the footage is missing, nothing breaks.** `/media/*` returns a 404, the video
+never becomes ready, and the page is exactly the wireframe build. `?mode=wire`
+forces that version on purpose.
+
+The footage itself is built from the Higgsfield clips by `tools/scrub.py <clips-dir>`. It holds the
+clips back to back with hard cuts, at 24 fps, with a keyframe every 4 frames so
+scroll-seeking is instant. The clip ↔ `t` map is `FOOT` in `public/flight.html`.
+If you re-cut the file, change both.
+
+---
+
 ## 6 · Bring it up
 
 ```bash
@@ -145,6 +172,7 @@ dgtl-rent serving /app/dist on http://0.0.0.0:8080
   mail transport : none            ← or "resend" / "smtp"
   leads to       : stephen@dgtlgroup.io
   leads file     : /data/leads.jsonl
+  media          : /app/media      ← "(no footage …)" here means §5a was skipped
 ```
 
 The first `--build` takes a minute or two (it runs `npm ci` and `node build.js`

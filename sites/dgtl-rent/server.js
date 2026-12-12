@@ -11,6 +11,7 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const api = require("./lib/api");
+const media = require("./lib/media");
 
 const PORT = process.env.PORT || 4173;
 const PUBLIC = path.join(__dirname, "public");
@@ -36,6 +37,7 @@ http
   .createServer(async (req, res) => {
     const url = decodeURIComponent(req.url.split("?")[0]);
     if (url.startsWith("/api/") && (await api.handle(req, res, url))) return;
+    if (media.handle(req, res, url)) return;   // walkthrough footage, Range-aware
     let file;
     if (url.startsWith("/three/")) {
       file = path.join(THREE_PKG, url.slice("/three/".length));

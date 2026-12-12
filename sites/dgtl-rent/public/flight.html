@@ -214,6 +214,34 @@
   .key b{font-weight:700;color:var(--paper)}
   .key span{color:var(--muted);letter-spacing:.1em}
 
+  /* ---- footage layer ----
+     Real footage where it exists (the exterior, and the floor from the freight
+     doors on), the drawing where it does not (lobby + shaft). The video sits
+     above the canvas and under the veils, and cross-fades on t — see footage().
+     ?mode=wire keeps the all-drawing version. If /media is absent the video
+     never becomes ready and the page is exactly the wireframe build. */
+  canvas{z-index:0}
+  .walk{position:fixed;inset:0;width:100vw;height:100vh;object-fit:cover;z-index:1;
+        opacity:0;pointer-events:none;background:var(--ink)}
+  /* Source label — the footage equivalent of the drawing key. Same register,
+     same corner; the two swap as the picture swaps. Gold tick = real floor. */
+  .src{position:fixed;left:var(--pad);bottom:24px;z-index:6;display:flex;align-items:center;
+       gap:9px;pointer-events:none;opacity:0;transition:opacity .5s ease;
+       font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;line-height:1.3;
+       padding:7px 10px 7px 0}
+  .src i{width:18px;height:0;flex:none;border-top:2px solid var(--steel)}
+  .src[data-kind=real] i{border-top-color:var(--gold)}
+  .src b{font-weight:700;color:var(--paper);white-space:nowrap}
+  .src span{color:var(--body);letter-spacing:.08em;text-transform:none;font-size:11.5px}
+  /* Footage is far brighter than the drawing the scrim was tuned for. This
+     extra veil darkens only while footage is up (opacity set in footage()),
+     so the drawing beats keep their original contrast. */
+  .veil--foot{opacity:0;background:linear-gradient(to right,rgba(8,9,10,.55) 0%,rgba(8,9,10,.3) 45%,transparent 70%)}
+  body[data-align=right] .veil--foot{
+    background:linear-gradient(to left,rgba(8,9,10,.55) 0%,rgba(8,9,10,.3) 45%,transparent 70%)}
+  body:not([data-mode=photo]) .note--photo,
+  body[data-mode=photo] .note--wire{display:none}
+
   /* ---- progress + hint ---- */
   /* The rail is now navigation, not just a readout: one checkpoint per shot,
      click to glide there. Linear in t, so it stalls visibly at each magnet. */
@@ -263,6 +291,13 @@
     .key{left:16px;bottom:16px;gap:5px}
     .key > div{font-size:9.5px;letter-spacing:.09em}
     .key span{display:none}
+    .src{left:16px;bottom:16px;flex-wrap:wrap;max-width:calc(100vw - 60px)}
+    /* Phone: copy spans the full width, so the footage veil is a centred band
+       behind the card rather than a side gradient. */
+    .veil--foot,body[data-align=right] .veil--foot{
+      background:linear-gradient(to bottom,transparent 0%,rgba(8,9,10,.55) 30%,
+                 rgba(8,9,10,.55) 64%,transparent 92%)}
+    .src span{flex-basis:100%;padding-left:27px}
     .stage{place-items:center start}
     .stage > .card[data-align=right],.stage > .card[data-align=center]{
       justify-self:start;text-align:left;max-width:none}
@@ -276,7 +311,13 @@
 </head>
 <body>
 
+<!-- Footage layer. src is set by script (landscape vs portrait file). Muted +
+     playsinline + no autoplay: it is never played, only seeked by scroll. -->
+<video class="walk" id="walk" muted playsinline preload="auto" disablepictureinpicture
+       disableremoteplayback aria-hidden="true" tabindex="-1"></video>
+
 <div class="veil veil--scrim"></div>
+<div class="veil veil--foot" id="veil-foot"></div>
 <div class="veil veil--vig"></div>
 <div class="veil veil--floor"></div>
 
@@ -292,6 +333,7 @@
   <div><i class="key__g"></i><b>Exact</b><span>140 × 100 ft floor plate</span></div>
   <div><i class="key__s"></i><b>Indicative</b><span>envelope · lobby · shaft · setups</span></div>
 </div>
+<div class="src" id="src" aria-live="polite"><i></i><b></b><span></span></div>
 
 <main class="track" id="top">
 
@@ -363,9 +405,11 @@
       <p class="body">Hard cyc at the far wall, lighting grid overhead, dolly track down
          the centre — and <b>still room to build a second set</b> behind camera.</p>
       <div class="tags"><span class="tag">Cyc wall</span><span class="tag">Grid</span><span class="tag">Dolly track</span></div>
-      <p class="note">Placeholder geometry. The three configurations are drawn to scale
+      <p class="note note--wire">Placeholder geometry. The three configurations are drawn to scale
          inside the real 140 × 100 ft plate, but nothing here has been surveyed —
          everything in steel is indicative.</p>
+      <p class="note note--photo">Concept render. The floor is the real one, from site
+         photos; the three set-ups are illustrative, not bookable configurations.</p>
     </div>
   </section>
 
@@ -1598,10 +1642,130 @@ if (DEBUG) {
   window.__setT = (v) => { input.value = v; drive(v); };
 }
 
+/* ---------------------------------------------------------------------------
+ * Footage. Real footage where it exists, the drawing where it does not.
+ *
+ * One scrub file holds every clip back to back with hard cuts (built by
+ * scrub.py from the Higgsfield clips; not in git — see lib/media.js). It is
+ * never played, only seeked from t, so it rides the same warped scroll, magnets
+ * and rail as the drawing. KEYS / THRESHOLDS / data-from / data-to are
+ * untouched: FOOT is a second consumer of t, not a retiming.
+ *
+ * The gap is deliberate. There is no footage of the lobby or the freight car,
+ * so 0.25–0.52 stays the drawing — which is already labelled indicative. The
+ * 0.52 doors-open threshold becomes the reveal into the real floor.
+ * ------------------------------------------------------------------------- */
+const MODE = new URLSearchParams(location.search).get("mode") === "wire" ? "wire" : "photo";
+document.body.dataset.mode = MODE;
+const MEDIA = "media/";                 // relative: works from a subdirectory too
+const FPS = 24, EPS = 1.5 / FPS;        // stay inside a clip, never on a cut frame
+
+// s = seconds in the scrub file. kind drives the source label.
+// build = a setup clip: the set assembles over the first ~70% of its window and
+// then holds, so the magnet at the start of each window does not park on an
+// empty floor and the copy reads against the finished set.
+const FOOT = [
+  { t: [0.00, 0.25],  s: [0.0, 6.0],   kind: "map" },
+  { t: [0.52, 0.58],  s: [6.0, 11.0],  kind: "real" },
+  { t: [0.58, 0.64],  s: [11.0, 17.0], kind: "real" },
+  { t: [0.64, 0.73],  s: [17.0, 22.5], kind: "real" },
+  { t: [0.73, 0.82],  s: [22.5, 28.5], kind: "concept", build: true },
+  { t: [0.82, 0.91],  s: [28.5, 34.5], kind: "concept", build: true },
+  { t: [0.91, 1.001], s: [34.5, 40.5], kind: "concept", build: true },
+];
+// Footage opacity: on for the exterior, out across the front door (the drawing
+// takes the lobby + shaft), back in as the freight doors open.
+const FADE = { outFrom: 0.235, outTo: 0.255, inFrom: 0.515, inTo: 0.535 };
+const LABEL = {
+  map:     ["Exterior", "AI-rendered from 3D map imagery · Imagery ©Google"],
+  real:    ["The real floor", "Animated from site photos"],
+  concept: ["Concept render", "The floor is real · the set is illustrative"],
+};
+
+const walk = document.getElementById("walk");
+const srcEl = document.getElementById("src");
+const keyEl = document.getElementById("key");
+const footVeil = document.getElementById("veil-foot");
+let walkReady = false, pendingSeek = null, srcKind = "", walkFile = "";
+
+function pickFile() {
+  const tall = innerHeight > innerWidth * 1.1;
+  const name = tall ? "walk-720x1280" : "walk-1280x720";
+  if (name === walkFile) return;
+  walkFile = name;
+  walkReady = false;
+  walk.poster = MEDIA + name.replace("walk", "poster") + ".jpg";
+  walk.src = MEDIA + name + ".mp4";
+  walk.load();
+}
+if (MODE === "photo") {
+  // loadeddata, not loadedmetadata: wait until a frame can actually be shown,
+  // or the first fade-in shows the black video background over the drawing.
+  walk.addEventListener("loadeddata", () => { walkReady = true; });
+  walk.addEventListener("error", () => { walkReady = false; });  // no /media → drawing only
+  walk.addEventListener("seeked", () => {
+    if (pendingSeek == null) return;
+    const s = pendingSeek; pendingSeek = null;
+    if (Math.abs(walk.currentTime - s) > 0.5 / FPS) walk.currentTime = s;
+  });
+  // iOS will not paint a seeked frame until the element has been played once
+  // inside a user gesture. The first touch does that, silently.
+  const unlock = () => {
+    walk.play().then(() => walk.pause()).catch(() => {});
+    removeEventListener("touchstart", unlock);
+    removeEventListener("pointerdown", unlock);
+  };
+  addEventListener("touchstart", unlock, { passive: true });
+  addEventListener("pointerdown", unlock);
+  addEventListener("resize", pickFile);
+  pickFile();
+}
+
+function footTime(t) {
+  let seg = FOOT.find((f) => t >= f.t[0] && t < f.t[1]);
+  if (!seg) seg = t < 0.4 ? FOOT[0] : FOOT[1];      // inside the drawing gap: park on an edge
+  const [a, b] = seg.t, [s0, s1] = seg.s;
+  let u = Math.min(1, Math.max(0, (t - a) / (b - a)));
+  if (seg.build) u = smooth(Math.min(1, u / 0.7));
+  return { s: Math.min(s1 - EPS, s0 + u * (s1 - s0)), kind: seg.kind };
+}
+
+function seekTo(s) {
+  if (walk.seeking) { pendingSeek = s; return; }      // coalesce: never queue a backlog
+  if (Math.abs(walk.currentTime - s) > 0.5 / FPS) walk.currentTime = s;
+}
+
+/** Returns footage opacity 0..1 and drives the video + labels. */
+function footage(t) {
+  if (MODE !== "photo" || !walkReady) {
+    walk.style.opacity = 0; srcEl.style.opacity = 0; keyEl.style.opacity = 1;
+    footVeil.style.opacity = 0;
+    return 0;
+  }
+  const ramp = (x, a, b) => Math.min(1, Math.max(0, (x - a) / (b - a)));
+  const op = t < 0.4 ? 1 - smooth(ramp(t, FADE.outFrom, FADE.outTo))
+                     : smooth(ramp(t, FADE.inFrom, FADE.inTo));
+  const { s, kind } = footTime(t);
+  if (op > 0) seekTo(s);
+  walk.style.opacity = op.toFixed(3);
+  footVeil.style.opacity = op.toFixed(3);
+  keyEl.style.opacity = (1 - op).toFixed(3);         // the drawing key belongs to the drawing
+  srcEl.style.opacity = op > 0.5 ? 1 : 0;
+  if (kind !== srcKind) {
+    srcKind = kind;
+    srcEl.dataset.kind = kind;
+    srcEl.querySelector("b").textContent = LABEL[kind][0];
+    srcEl.querySelector("span").textContent = LABEL[kind][1];
+  }
+  return op;
+}
+
 renderer.setAnimationLoop(() => {
   current += (target - current) * (reduced ? 1 : 0.075);
   apply(current);
-  renderer.render(scene, camera);
+  // Skip the GL render while the footage fully covers it — the drawing is
+  // the expensive half of the page and nobody can see it.
+  if (footage(current) < 0.999) renderer.render(scene, camera);
 });
 
 /* ---------------------------------------------------------------------------
