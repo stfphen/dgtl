@@ -38,7 +38,17 @@ Latest sweep: `docs/audits/2026-07-02-codebase-audit.md` (branch `audit/2026-07-
 - **DGTL Group's social handle conflicts between sources.** The platform tenant footer links
   `instagram.com/dgtlgroup.io`, the brand kit records `instagram.com/dgtlgroup`. Graphics print the
   domain `dgtlgroup.io` until the team confirms the handle (`apps/culture-engine/profiles/dgtl-group.js`).
-- **Not ported from the original engine:** YouTube Data API search, image providers / a media library,
+- **Stock photos (added 2026-12-11).** Openverse does not verify licenses: the rights note says to
+  check the source page. Its thumbnailer fails for Wikimedia photos ("Thumbnail unavailable from
+  provider"), so the server falls back to Wikimedia's 330px rendition. A full page still trips
+  Wikimedia's rate limit for a few tiles, which show "No preview" but can still be picked.
+  Anonymous Openverse allows 20 results a page and 12 pages (more returns a 401). **Unsplash is
+  untested against the live API** (no key on this Mac): demo keys allow 50 requests an hour, and
+  production approval depends on following its guidelines. Photos go on posts and carousel covers
+  only; quote cards stay typographic. resvg skips any image it cannot decode without an error, so
+  `fetchPhoto` test-draws each photo and refuses it if nothing draws (JPEG fill bytes are stripped
+  first: that was the one real failure seen).
+- **Not ported from the original engine:** YouTube Data API search, automatic image selection / a media library,
   event-listing adapters, and the social trackers (they stay reference-only sources). The platform's
   Claude subscription (Agent SDK) path did not come along: the app uses an Anthropic API key or the
   heuristic.

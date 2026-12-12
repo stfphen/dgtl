@@ -48,11 +48,40 @@ in `.env`). The key is read by the local server only and never reaches the page.
 server-side refusal fallbacks; any failed step falls back to the heuristic for that item.
 `CULTURE_AI=mock` forces the heuristic. All settings: `.env.example`.
 
+## Stock photos
+
+A post, or a carousel's cover, can carry a licensed stock photo behind the copy. In Review, use
+**Add photo** on a graphic, search, and click a photo. The license and credit show under each
+result.
+
+- **Openverse** works with no key. It searches openly licensed images (Flickr, Wikimedia Commons
+  and more) and only offers licenses that allow commercial use and edits: CC0, the Public Domain
+  Mark and CC BY. CC BY needs credit. Openverse does not verify licenses, so check the photo's
+  source page before you post.
+- **Unsplash** needs a free access key. Go to [unsplash.com/developers](https://unsplash.com/developers),
+  choose New Application, copy the **Access Key**, and put it in `~/.culture-engine/unsplash-key.txt`
+  (or set `UNSPLASH_ACCESS_KEY` in `.env`), then reopen the app. A new key runs in demo mode, which
+  allows 50 requests an hour. Production approval raises that, and Unsplash only grants it to apps
+  that follow its [API guidelines](https://help.unsplash.com/api-guidelines/unsplash-api-guidelines).
+  The app does: thumbnails load from Unsplash, picking a photo reports the download, and the
+  photographer and Unsplash are credited. Paid Unsplash+ photos are filtered out.
+
+The credit is drawn up the graphic's right edge, written into the rights note and the caption
+`.txt`, and listed in the export's `manifest.json`. Changing the photo on an approved graphic sends
+it back to Review. An exported graphic's photo is locked. Photos are kept in `~/.culture-engine/media`
+and embedded at render time, so rendering never touches the network. The page only ever sends a
+provider and a photo id: the server looks the photo up and downloads it itself, through the SSRF
+guard (12 MB cap, JPEG or PNG only). The source article's own image is never drawn.
+
+Cosmos (cosmos.so) is not supported. It has no public API, and its terms give no reuse rights to the
+images people save there.
+
 ## Where things live
 
 | | |
 |---|---|
 | `~/.culture-engine/pgdata` | the database (PGlite: Postgres in-process, no install) |
+| `~/.culture-engine/media` | stock photos picked for graphics |
 | `~/.culture-engine/server.log` | the server log for the current launch (app menu > Show Server Log) |
 | `~/Downloads` | PNG and ZIP downloads from the app window |
 | `lib/` | the engine: sources, normalise, analyse, package, render, export, store |

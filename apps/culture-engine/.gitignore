@@ -5,4 +5,5 @@ Culture Engine.app/
 # Runtime data lives in ~/.culture-engine; guard local overrides too.
 .culture-engine/
 api-key.txt
+unsplash-key.txt
 .env
