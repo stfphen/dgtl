@@ -12,7 +12,7 @@
 // Gold marks the one primary action per tab; states use the functional palette.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronLeft, ChevronRight, Download, ExternalLink, Image as ImageIcon, Newspaper, RefreshCw, Search, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Download, ExternalLink, Image as ImageIcon, Newspaper, RefreshCw, Search, Sparkles, X } from "lucide-react";
 
 const TABS = [
   ["desk", "Desk"],
@@ -54,6 +54,76 @@ const human = (value) => String(value || "").replaceAll("_", " ");
 const slideCount = (asset) => (asset.assetType === "carousel" ? Math.min((asset.payload?.slides || []).length, 6) + 2 : 1);
 const renderUrl = (asset, { slide = 1, width, download } = {}) =>
   `/api/assets/${encodeURIComponent(asset.id)}/render?${q({ slide, width, download: download ? 1 : undefined, v: asset.updatedAt })}`;
+// The graphic as a file, not exported: its PNG, or a carousel's slides + captions as a ZIP.
+const downloadUrl = (asset) => `/api/assets/${encodeURIComponent(asset.id)}/download?${q({ v: asset.updatedAt })}`;
+
+/** Hand a blob to the browser (or the Mac app, which saves it to ~/Downloads). */
+function saveBlob(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  // Revoked later, not at once: the native window reads the blob after click() returns.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+const filenameOf = (response, fallback) => /filename="([^"]+)"/.exec(response.headers.get("content-disposition") || "")?.[1] || fallback;
+
+async function failure(response, fallback) {
+  const data = await response.json().catch(() => ({}));
+  const error = new Error(data.error || `${fallback} (${response.status}).`);
+  error.code = data.code;
+  error.status = response.status;
+  return error;
+}
+
+/** Read a newline-delimited JSON stream, one event per line. A throw in onEvent stops it. */
+async function readEvents(response, onEvent) {
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
+      let nl;
+      while ((nl = buffer.indexOf("\n")) >= 0) {
+        const line = buffer.slice(0, nl).trim();
+        buffer = buffer.slice(nl + 1);
+        if (line) onEvent(JSON.parse(line));
+      }
+      if (done) break;
+    }
+    if (buffer.trim()) onEvent(JSON.parse(buffer));
+  } finally {
+    reader.cancel().catch(() => {});
+  }
+}
+
+/** GET a file with byte progress. Returns { blob, name }. */
+async function fetchFile(url, onProgress) {
+  const response = await fetch(url);
+  if (!response.ok) throw await failure(response, "Download failed");
+  const total = Number(response.headers.get("content-length") || 0);
+  const reader = response.body.getReader();
+  const chunks = [];
+  let received = 0;
+  let shown = -1;
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    received += value.length;
+    // Re-render on a visible change only, not per chunk.
+    const pct = total ? Math.floor((received / total) * 100) : Math.floor(received / 262144);
+    if (pct !== shown) {
+      shown = pct;
+      onProgress(received, total);
+    }
+  }
+  return { blob: new Blob(chunks, { type: response.headers.get("content-type") || "application/octet-stream" }), name: filenameOf(response, "culture-graphic") };
+}
 
 function Tone({ tone = "neutral", children }) {
   return <span className={`core-status is-${tone}`}>{children}</span>;
@@ -175,8 +245,40 @@ function Captions({ asset, platforms, editable, onSave }) {
   );
 }
 
-function AssetCard({ asset, platforms, caps, selected, onSelect, onDecide, onSaveCaptions, onOpen, onPhoto, onRemovePhoto, busy }) {
+// What an auto-photo run is doing. The server streams stages; "file" is the
+// download in the page. Colour is state only (info while running, success,
+// error): gold stays on the primary action.
+const AUTO_STEPS = [
+  ["search", "Search", ["read", "search"]],
+  ["rank", "Rank", ["rank"]],
+  ["fetch", "Fetch", ["download", "save"]],
+  ["render", "Render", ["render"]],
+  ["file", "Download", ["file"]]
+];
+
+function AutoProgress({ run }) {
+  const steps = run.download ? AUTO_STEPS : AUTO_STEPS.slice(0, -1);
+  const at = run.status === "done" ? steps.length : Math.max(0, steps.findIndex(([, , stages]) => stages.includes(run.stage)));
+  const tone = run.status === "error" ? "error" : run.status === "done" ? "success" : "info";
+  const pct = Math.round(Math.min(100, Math.max(0, run.pct || 0)));
+  return (
+    <div className={`culture-auto is-${tone}`}>
+      <ol className="culture-auto__steps" aria-hidden>
+        {steps.map(([key, label], i) => (
+          <li key={key} className={i < at ? "is-done" : i === at && run.status !== "done" ? "is-current" : ""}>{label}</li>
+        ))}
+      </ol>
+      <div className="culture-auto__bar" role="progressbar" aria-label="Auto photo progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+        <span style={{ width: `${run.status === "error" ? 100 : pct}%` }} />
+      </div>
+      <p className={`culture-dim${run.status === "error" ? " culture-error" : ""}`} aria-live="polite">{run.status === "error" ? run.error : run.label}</p>
+    </div>
+  );
+}
+
+function AssetCard({ asset, platforms, caps, selected, onSelect, onDecide, onSaveCaptions, onOpen, onPhoto, onRemovePhoto, onAutoPhoto, run, busy }) {
   const p = asset.payload || {};
+  const running = run?.status === "running";
   return (
     <article className={`culture-asset${selected ? " is-selected" : ""}`}>
       <Graphic asset={asset} onOpen={onOpen} />
@@ -202,11 +304,22 @@ function AssetCard({ asset, platforms, caps, selected, onSelect, onDecide, onSav
         {asset.rightsNotes ? <p className="culture-dim">{asset.rightsNotes}</p> : null}
         {onPhoto && asset.photoCapable && caps.write && asset.status !== "exported" ? (
           <div className="culture-photo">
-            {p.photo ? <span className="culture-dim"><ImageIcon size={13} aria-hidden /> {p.photo.creator || "Photo"} · {p.photo.licenseName}</span> : null}
+            {p.photo ? (
+              <span className="culture-dim">
+                <ImageIcon size={13} aria-hidden /> {p.photo.creator || "Photo"} · {p.photo.licenseName}
+                {p.photo.autoPick ? ` · auto-picked from ${p.photo.autoPick.considered}${p.photo.autoPick.why?.length ? `: ${p.photo.autoPick.why.join(", ")}` : ""}` : ""}
+              </span>
+            ) : null}
             <div className="core-actions">
-              <button type="button" className="core-button is-ghost" disabled={busy} onClick={() => onPhoto(asset)}><ImageIcon size={15} /> {p.photo ? "Change photo" : "Add photo"}</button>
-              {p.photo ? <button type="button" className="core-button is-ghost" disabled={busy} onClick={() => onRemovePhoto(asset)}>Remove photo</button> : null}
+              {onAutoPhoto ? (
+                <button type="button" className="core-button is-ghost" disabled={busy || running} onClick={() => onAutoPhoto(asset)} title="Find the best licensed photo for this post, put it on the graphic and download the result">
+                  <Sparkles size={15} /> {running ? "Working…" : p.photo ? "Try another" : "Auto photo"}
+                </button>
+              ) : null}
+              <button type="button" className="core-button is-ghost" disabled={busy || running} onClick={() => onPhoto(asset)}><ImageIcon size={15} /> {p.photo ? "Change photo" : "Add photo"}</button>
+              {p.photo ? <button type="button" className="core-button is-ghost" disabled={busy || running} onClick={() => onRemovePhoto(asset)}>Remove photo</button> : null}
             </div>
+            {run ? <AutoProgress run={run} /> : null}
           </div>
         ) : null}
         <Captions asset={asset} platforms={platforms} editable={caps.write && asset.status !== "exported"} onSave={(captions) => onSaveCaptions(asset, captions)} />
@@ -224,7 +337,9 @@ function AssetCard({ asset, platforms, caps, selected, onSelect, onDecide, onSav
             ) : caps.write && asset.status !== "exported" ? (
               <button type="button" className="core-button is-ghost" disabled={busy} onClick={() => onDecide(asset, "needs_review")}>Back to review</button>
             ) : null}
-            <a className="core-button is-ghost" href={renderUrl(asset, { download: true })}><Download size={15} /> PNG</a>
+            <a className="core-button is-ghost" href={downloadUrl(asset)} title={asset.assetType === "carousel" ? "Every slide plus captions, as a ZIP. Not marked exported." : "The graphic as a PNG. Not marked exported."}>
+              <Download size={15} /> {asset.assetType === "carousel" ? "ZIP" : "PNG"}
+            </a>
           </div>
         ) : null}
       </div>
@@ -238,19 +353,6 @@ function AssetCard({ asset, platforms, caps, selected, onSelect, onDecide, onSav
 // sends only {provider, photoId} and the server fetches the file itself.
 // ---------------------------------------------------------------------------
 
-// A first search from the graphic's title: past any "Label:" prefix, three
-// content words. Photo search matches every word, so fewer finds more.
-const STOP = new Set(["about", "after", "their", "there", "these", "this", "that", "what", "when", "will", "with", "from", "your", "into", "just", "more", "have", "here", "they", "than", "then", "show", "shows", "says"]);
-const starterQuery = (asset) =>
-  String(asset.title || asset.itemTitle || "")
-    .replace(/^[^:]{1,24}:\s*/, "")
-    .replace(/[’']s\b/g, "")
-    .replace(/[^\p{L}\p{N}\s]/gu, " ")
-    .split(/\s+/)
-    .filter((word) => word.length > 3 && !/^\d+$/.test(word) && !STOP.has(word.toLowerCase()))
-    .slice(0, 3)
-    .join(" ");
-
 function PickerThumb({ photo }) {
   const [failed, setFailed] = useState(false);
   if (failed) return <span className="culture-picker__none">No preview<br />{photo.title ? photo.title.slice(0, 60) : ""}</span>;
@@ -260,7 +362,8 @@ function PickerThumb({ photo }) {
 function PhotoPicker({ tenantId, asset, onClose, onPicked }) {
   const [providers, setProviders] = useState([]);
   const [provider, setProvider] = useState("openverse");
-  const [query, setQuery] = useState(() => starterQuery(asset));
+  // The server's first search for this graphic (lib/autoPhoto.js photoQueries).
+  const [query, setQuery] = useState(() => asset.photoQuery || "");
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [picking, setPicking] = useState("");
@@ -637,7 +740,15 @@ function Queue({ tenantId, status, settings, caps, setNotice, onChanged, onOpen 
   const [selected, setSelected] = useState(() => new Set());
   const [busy, setBusy] = useState(false);
   const [picker, setPicker] = useState(null);
+  const [runs, setRuns] = useState({}); // asset id -> auto-photo run
+  const [bulkRun, setBulkRun] = useState(null);
   const review = status === "needs_review";
+  const setRun = useCallback((id, patch) => setRuns((prev) => {
+    const next = { ...prev };
+    if (patch === null) delete next[id];
+    else next[id] = { ...(prev[id] || {}), ...patch };
+    return next;
+  }), []);
 
   const load = useCallback(async () => {
     const data = await api(`/api/assets?${q({ tenantId, status })}`);
@@ -699,6 +810,105 @@ function Queue({ tenantId, status, settings, caps, setNotice, onChanged, onOpen 
     }
   }
 
+  /**
+   * One auto-photo run: the server finds, ranks, fetches and sets the photo and
+   * renders the graphic, streaming each stage; then (when download is on) the
+   * file comes down with byte progress. With a download the server's part fills
+   * the bar to 90% and the file the rest. Returns the server's "done" event.
+   */
+  async function runAutoPhoto(asset, { download }) {
+    const scale = download ? 0.9 : 1;
+    setRun(asset.id, { status: "running", stage: "read", label: "Starting…", pct: 1, download, error: "" });
+    const response = await fetch(`/api/assets/${encodeURIComponent(asset.id)}/photo/auto`, {
+      method: "POST",
+      headers: { Accept: "application/x-ndjson, application/json", "Content-Type": "application/json" },
+      body: JSON.stringify({ tenantId })
+    });
+    if (!response.ok) throw await failure(response, "Auto photo failed");
+    let done = null;
+    await readEvents(response, (event) => {
+      if (event.type === "progress") setRun(asset.id, { stage: event.stage, label: event.label, pct: event.pct * scale });
+      else if (event.type === "done") done = event;
+      else if (event.type === "error") throw Object.assign(new Error(event.error || "Auto photo failed."), { code: event.code });
+    });
+    if (!done) throw new Error("The auto photo run stopped before it finished. Try again.");
+    if (download) {
+      const label = done.slides > 1 ? `Downloading the carousel (${done.slides} slides)` : "Downloading the PNG";
+      setRun(asset.id, { stage: "file", label, pct: 90 });
+      const file = await fetchFile(done.download, (received, total) => setRun(asset.id, {
+        label: `${label}${total ? ` · ${Math.round((received / total) * 100)}%` : ""}`,
+        pct: total ? 90 + 10 * (received / total) : 95
+      }));
+      saveBlob(file.blob, file.name);
+      done.fileName = file.name;
+    }
+    setRun(asset.id, { status: "done", stage: "done", pct: 100, label: "Done" });
+    return done;
+  }
+
+  async function autoPhoto(asset) {
+    try {
+      const done = await runAutoPhoto(asset, { download: true });
+      const who = done.pick?.creator ? ` by ${done.pick.creator}` : "";
+      setNotice({
+        tone: "success",
+        text: `Picked a photo${who} (best of ${done.considered}) and downloaded ${done.fileName}.${done.reopened ? " The graphic went back to Review for a fresh approval." : ""}`
+      });
+      setRun(asset.id, null);
+    } catch (error) {
+      setRun(asset.id, { status: "error", error: error.message });
+      setNotice({ tone: "error", text: error.message });
+    } finally {
+      // Always: the photo is already on the graphic if only the file download failed.
+      await Promise.all([load(), onChanged()]).catch(() => {});
+    }
+  }
+
+  // Review: auto photos for the selected graphics, one at a time (Openverse
+  // rate-limits anonymous use). A graphic that already has a photo is skipped,
+  // so a hand-picked photo is never replaced. No downloads: export does that.
+  async function autoSelected() {
+    const chosen = assets.filter((a) => selected.has(a.id));
+    const todo = chosen.filter((a) => a.photoCapable && !a.payload?.photo && a.status !== "exported");
+    const skipped = chosen.length - todo.length;
+    if (!todo.length) {
+      setNotice({ tone: "info", text: "Every selected graphic already has a photo or has no photo slot." });
+      return;
+    }
+    setBusy(true);
+    let ok = 0;
+    let tried = 0;
+    const failed = [];
+    try {
+      for (const [i, asset] of todo.entries()) {
+        tried += 1;
+        setBulkRun({ done: i, total: todo.length, title: asset.title });
+        try {
+          await runAutoPhoto(asset, { download: false });
+          ok += 1;
+          setRun(asset.id, null);
+        } catch (error) {
+          failed.push(error);
+          setRun(asset.id, { status: "error", error: error.message });
+          // Every provider is refusing (the server already fell back where it could): the rest would fail too.
+          if (["media_rate_limited", "media_unauthorized", "media_unavailable"].includes(error.code)) break;
+        }
+      }
+      const parts = [`Auto photos: ${ok} of ${todo.length} picked`];
+      if (skipped) parts.push(`${skipped} skipped (already had a photo or no photo slot)`);
+      if (failed.length) parts.push(`${failed.length} not picked: ${failed.at(-1).message}`);
+      if (tried < todo.length) parts.push(`${todo.length - tried} not tried, because the photo provider stopped answering; run Auto photos again later`);
+      setNotice({ tone: failed.length ? (ok ? "warning" : "error") : "success", text: `${parts.join("; ")}.` });
+      await Promise.all([load(), onChanged()]);
+      // Errors stay on their cards; the rest of the runs are cleared by load().
+    } catch (error) {
+      setNotice({ tone: "error", text: error.message });
+    } finally {
+      setBulkRun(null);
+      setBusy(false);
+    }
+  }
+
   async function saveCaptions(asset, captions) {
     try {
       await api(`/api/assets/${encodeURIComponent(asset.id)}`, { method: "PATCH", body: JSON.stringify({ tenantId, captions }) });
@@ -717,18 +927,9 @@ function Queue({ tenantId, status, settings, caps, setNotice, onChanged, onOpen 
         headers: { Accept: "application/zip, application/json", "Content-Type": "application/json" },
         body: JSON.stringify({ tenantId, ...(selected.size ? { ids: [...selected] } : {}) })
       });
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        throw new Error(data.error || `Export failed (${response.status}).`);
-      }
-      const blob = await response.blob();
-      const name = /filename="([^"]+)"/.exec(response.headers.get("content-disposition") || "")?.[1] || "culture-export.zip";
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = name;
-      a.click();
-      URL.revokeObjectURL(url);
+      if (!response.ok) throw await failure(response, "Export failed");
+      const name = filenameOf(response, "culture-export.zip");
+      saveBlob(await response.blob(), name);
       setNotice({ tone: "success", text: `Exported ${response.headers.get("x-export-count") || ""} graphics to ${name}. They are marked exported.` });
       await Promise.all([load(), onChanged()]);
     } catch (error) {
@@ -740,6 +941,7 @@ function Queue({ tenantId, status, settings, caps, setNotice, onChanged, onOpen 
 
   if (!assets) return <p className="culture-dim">Loading…</p>;
   const all = assets.length > 0 && selected.size === assets.length;
+  const canAuto = assets.some((a) => selected.has(a.id) && a.photoCapable && !a.payload?.photo);
   return (
     <div className="culture-stack">
       <div className="culture-toolbar">
@@ -750,6 +952,11 @@ function Queue({ tenantId, status, settings, caps, setNotice, onChanged, onOpen 
         <div className="core-actions">
           {review ? (
             <>
+              {caps.write ? (
+                <button type="button" className="core-button is-ghost" disabled={busy || !canAuto} onClick={autoSelected} title="Pick the best licensed photo for each selected graphic that has none yet">
+                  <Sparkles size={15} /> {bulkRun ? `Auto photos ${bulkRun.done + 1} of ${bulkRun.total}…` : "Auto photos"}
+                </button>
+              ) : null}
               {caps.write ? <button type="button" className="core-button is-ghost" disabled={busy || !selected.size} onClick={() => bulk("reject")}>Reject selected</button> : null}
               {caps.approve ? <button type="button" className="core-button is-primary" disabled={busy || !selected.size} onClick={() => bulk("approve")}>Approve selected</button> : null}
             </>
@@ -787,6 +994,8 @@ function Queue({ tenantId, status, settings, caps, setNotice, onChanged, onOpen 
               onOpen={(a, slide) => onOpen({ asset: a, slide })}
               onPhoto={setPicker}
               onRemovePhoto={removePhoto}
+              onAutoPhoto={autoPhoto}
+              run={runs[asset.id]}
               busy={busy}
             />
           ))}

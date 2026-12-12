@@ -48,7 +48,18 @@ Latest sweep: `docs/audits/2026-07-02-codebase-audit.md` (branch `audit/2026-07-
   only; quote cards stay typographic. resvg skips any image it cannot decode without an error, so
   `fetchPhoto` test-draws each photo and refuses it if nothing draws (JPEG fill bytes are stripped
   first: that was the one real failure seen).
-- **Not ported from the original engine:** YouTube Data API search, automatic image selection / a media library,
+- **Auto photo ranks on words and sizes, not pixels (added 2026-12-11).** It cannot see a photo: it scores the
+  title, tags, size and source Openverse or Unsplash return. Brand and team names often have no openly licensed
+  coverage ("Toronto Raptors" on Openverse is birds of prey in Toronto), so the ladder falls back to the category
+  and the pick can be generic. Openverse's Flickr files are 1024px and soft on a full-bleed 1080x1350 graphic;
+  sharp ones mostly come from StockSnap and rawpixel. A card's **Try another** steps through the next best.
+  The Unsplash path is covered by tests only, as for the manual picker.
+- **Two dev copies on `localhost` share one session cookie.** `ce_session` is set per host, not per port, so
+  running a second Culture Engine (another worktree's `npm run dev`) in the same browser overwrites the first
+  one's cookie, and its next API call answers 401 "The app restarted". Reload the window. Seen with two dev
+  servers in one browser; not checked between two copies of the Mac app.
+- **Not ported from the original engine:** YouTube Data API search, a media library (automatic image selection
+  now exists as Auto photo, licensed stock only),
   event-listing adapters, and the social trackers (they stay reference-only sources). The platform's
   Claude subscription (Agent SDK) path did not come along: the app uses an Anthropic API key or the
   heuristic.

@@ -12,6 +12,25 @@ Chronological history, reconstructed from repo docs + git. **Append newest entri
 Dates are from doc timestamps / commit themes; treat older "status" claims as point-in-time snapshots.
 
 ## 2026-12
+- 2026-12-11 — **Culture Engine: Auto photo, a one-click pick, render and download with live progress** (branch
+  `claude/photos-auto-select-progress-408338`, built on the stock-photo commits `d2132b0`/`b0fa95b`, which are not
+  on `main` yet). Picking a photo by hand was the slow part of Review, so each photo-capable card gets **Auto photo**
+  (**Try another** once it has one). `lib/autoPhoto.js` builds a search ladder from the post (title nouns 3, 2
+  and 1, then its category, with headline verbs dropped), searches every ready provider (Openverse with no key;
+  Unsplash only with a key, and a refused key is dropped mid-run), asks Openverse for photographs at medium or
+  large size, ranks with a pure function (search relevance, words in title and tags, crop fit to the template's
+  frame, licence and source, with the whole score scaled down by how far the photo must be blown up), and fetches
+  the best through the existing guarded `fetchPhoto`, passing over a file that cannot be fetched or drawn. A
+  provider that refuses (rate limit, bad key, outage) is set aside and the run finishes on the other, so an
+  Unsplash demo key running out falls back to Openverse; the run stops only when every provider refuses. Seen live: Openverse's Flickr files are 1024px, soft at 1080x1350, so the ladder keeps
+  climbing until 3 sharp candidates are in (on "Sneaker culture runway" that moved the pick from a 1024px Flickr
+  photo to a 3000px CC0 StockSnap one). `POST /api/assets/:id/photo/auto` streams NDJSON stages (search, rank,
+  fetch with byte percent, save, render per slide), then `GET /api/assets/:id/download` serves a PNG, or for a
+  carousel a ZIP of slides plus captions, **without** marking anything exported (unlike `/api/export`); the card's
+  PNG link now uses it too, so a carousel downloads every slide. The Review toolbar's **Auto photos** fills the
+  selected graphics that have no photo, one at a time, never replacing a chosen one. Also fixed: a long photo-credit
+  URL widened a card past its grid column and clipped it. `npm test` 64/64 (11 new); verified live against
+  Openverse on the dev server (post, Try another, carousel ZIP, bulk).
 - 2026-12-11 — **Culture Engine: licensed stock photos on graphics** (same branch, PR #53). Review gets **Add
   photo**: search Openverse (no key; CC0, Public Domain Mark and CC BY only) or Unsplash (free key in
   `~/.culture-engine/unsplash-key.txt`), and click a photo to place it behind a post or carousel cover. A scrim keeps

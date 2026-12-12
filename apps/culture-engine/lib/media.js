@@ -128,6 +128,9 @@ function fromOpenverse(r) {
     licenseName: `${LICENSE_NAMES[license] || license.toUpperCase()}${version}`,
     licenseUrl: r.license_url || null,
     attribution: r.attribution || null,
+    // For the auto-pick ranking only (lib/autoPhoto.js); never sent to the page.
+    tags: (r.tags || []).map((tag) => String(tag?.name || "").toLowerCase()).filter(Boolean).slice(0, 30),
+    category: r.category || null,
     // Large Wikimedia originals can run to tens of MB: take the 1920px rendition.
     downloadUrl: (Number(r.width) > 1920 && wikimediaThumb(r.url, 1920)) || r.url || null
   };
@@ -150,13 +153,16 @@ function fromUnsplash(p) {
     licenseName: LICENSE_NAMES.unsplash,
     licenseUrl: "https://unsplash.com/license",
     attribution: null,
+    tags: (p.tags || []).map((tag) => String(tag?.title || "").toLowerCase()).filter(Boolean).slice(0, 30),
+    likes: Number(p.likes) || 0,
+    category: "photograph",
     // urls.raw keeps its ixid tracking parameter; the size and format are added to it.
     downloadUrl: raw ? `${raw}${raw.includes("?") ? "&" : "?"}fm=jpg&q=80&w=2000&fit=max` : null,
     trackUrl: p.links?.download_location || null
   };
 }
 
-const publicCard = ({ downloadUrl, trackUrl, attribution, ...card }) => card;
+const publicCard = ({ downloadUrl, trackUrl, attribution, tags, likes, category, ...card }) => card;
 
 // Unsplash+ photos come back in search but are paid, not under the free licence.
 const isUnsplashPlus = (p) => Boolean(p.premium || p.plus) || /(^|\.)plus\.unsplash\.com$/i.test(safeHost(p.urls?.raw));
@@ -168,27 +174,46 @@ function safeHost(url) {
   }
 }
 
-export async function searchPhotos({ provider, query, page = 1 }, deps = {}) {
+/**
+ * Search one provider; results are full server-side records (with download
+ * URLs and ranking fields). Only lib/ sees these: the page gets searchPhotos.
+ *
+ * `photosOnly` asks Openverse for photographs at medium or large size (the
+ * auto-pick wants a picture to put copy on, not a logo, scan or icon);
+ * `orientation` (portrait | landscape | squarish) is passed to Unsplash.
+ */
+export async function searchRecords({ provider, query, page = 1, photosOnly = false, orientation } = {}, deps = {}) {
   const q = String(query || "").trim().slice(0, 100);
   if (!q) throw new CultureError("invalid_query", "Type something to search for.", 400, "q");
   const pageNo = Math.min(Math.max(Number.parseInt(page, 10) || 1, 1), provider === "openverse" ? OPENVERSE_MAX_PAGE : 20);
   if (provider === "openverse") {
     const params = new URLSearchParams({ q, license: ALLOWED_LICENSES.join(","), extension: "jpg,png", page_size: String(OPENVERSE_PER_PAGE), page: String(pageNo) });
+    if (photosOnly) {
+      params.set("category", "photograph");
+      params.set("size", "large,medium");
+    }
     const data = await getJson(`${OPENVERSE}?${params}`, deps);
     // The licence filter is asked for in the query and enforced again here.
     const results = (data.results || []).map(fromOpenverse).filter((p) => ALLOWED_LICENSES.includes(p.license) && p.downloadUrl);
     results.forEach(remember);
-    return { provider, page: pageNo, totalPages: Math.min(Number(data.page_count) || 1, OPENVERSE_MAX_PAGE), results: results.map(publicCard) };
+    return { provider, page: pageNo, totalPages: Math.min(Number(data.page_count) || 1, OPENVERSE_MAX_PAGE), results };
   }
   if (provider === "unsplash") {
     const key = unsplashKey();
     if (!key) throw new CultureError("media_key_missing", "Unsplash needs a free access key first (see the README).", 409);
     const params = new URLSearchParams({ query: q, per_page: String(PER_PAGE), page: String(pageNo), content_filter: "high" });
+    if (["portrait", "landscape", "squarish"].includes(orientation)) params.set("orientation", orientation);
     const data = await getJson(`${UNSPLASH}/search/photos?${params}`, { ...deps, headers: { authorization: `Client-ID ${key}`, "accept-version": "v1" } });
     const results = (data.results || []).filter((p) => !isUnsplashPlus(p)).map(fromUnsplash);
-    return { provider, page: pageNo, totalPages: Math.min(Number(data.total_pages) || 1, 20), results: results.map(publicCard) };
+    return { provider, page: pageNo, totalPages: Math.min(Number(data.total_pages) || 1, 20), results };
   }
   throw new CultureError("invalid_provider", "Provider must be openverse or unsplash.", 400, "provider");
+}
+
+/** The picker's search: the same results as cards, without private URLs. */
+export async function searchPhotos({ provider, query, page = 1 }, deps = {}) {
+  const found = await searchRecords({ provider, query, page }, deps);
+  return { ...found, results: found.results.map(publicCard) };
 }
 
 /** Look a photo up by provider + id, the only thing the page may send. */
@@ -223,20 +248,23 @@ function sniff(buffer, { webp = false } = {}) {
   return null;
 }
 
-async function download(url, deps = {}, { max = MAX_BYTES, webp = false } = {}) {
+async function download(url, deps = {}, { max = MAX_BYTES, webp = false, onProgress } = {}) {
   // Openverse's thumbnail endpoint answers 406 to an Accept that names WebP or image/*.
   const response = await safeFetch(url, { headers: { "user-agent": UA, accept: "image/jpeg,image/png" } }, deps);
   if (response.status === 404) throw new CultureError("photo_not_found", "That photo is no longer available.", 404);
   if (response.status === 429) throw new CultureError("media_rate_limited", "The photo host is rate limiting. Try again in a minute.", 429);
   if (!response.ok) throw new CultureError("photo_download_failed", `The photo could not be downloaded (${response.status}).`, 502);
   const tooLarge = () => new CultureError("photo_too_large", `That file is too large (over ${Math.round(max / 1048576)} MB).`, 422);
-  if (Number(response.headers?.get?.("content-length") || 0) > max) throw tooLarge();
+  const total = Number(response.headers?.get?.("content-length") || 0);
+  if (total > max) throw tooLarge();
   const chunks = [];
   let size = 0;
   for await (const chunk of response.body) {
     size += chunk.length;
     if (size > max) throw tooLarge();
     chunks.push(Buffer.from(chunk));
+    // total is 0 when the host sends no content-length: the caller shows bytes only.
+    onProgress?.({ received: size, total });
   }
   const buffer = Buffer.concat(chunks);
   const kind = sniff(buffer, { webp });
@@ -338,11 +366,12 @@ const fileFor = (photo) => path.join(mediaDir(), path.basename(String(photo.file
 /**
  * Pick a photo: look it up by id, download it, tell Unsplash it was used.
  * Returns what is stored on the asset (no private URLs beyond the source's).
+ * deps.onDownload({received, total}) follows the file's bytes as they arrive.
  */
 export async function fetchPhoto({ provider, id }, deps = {}) {
   const photo = await lookupPhoto({ provider, id }, deps);
   if (!photo.downloadUrl) throw new CultureError("photo_download_failed", "That photo has no downloadable file.", 502);
-  const fetched = await download(photo.downloadUrl, deps);
+  const fetched = await download(photo.downloadUrl, deps, { onProgress: deps.onDownload });
   const { ext, mime } = fetched;
   const buffer = mime === "image/jpeg" ? normalizeJpeg(fetched.buffer) : fetched.buffer;
   if (!drawable(buffer, mime)) throw new CultureError("photo_not_drawable", "That photo's file can't be drawn into a graphic. Pick another one.", 422);
@@ -353,7 +382,7 @@ export async function fetchPhoto({ provider, id }, deps = {}) {
     // Unsplash's "a photo was used" ping: required by its API guidelines.
     await getJson(photo.trackUrl, { ...deps, headers: { authorization: `Client-ID ${unsplashKey()}`, "accept-version": "v1" } }).catch(() => {});
   }
-  const { downloadUrl, trackUrl, thumb, ...stored } = photo;
+  const { downloadUrl, trackUrl, thumb, tags, likes, category, ...stored } = photo;
   return { ...stored, file, mime, pickedAt: new Date().toISOString() };
 }
 
