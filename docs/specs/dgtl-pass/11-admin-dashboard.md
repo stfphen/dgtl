@@ -85,6 +85,9 @@ OFFER (VIP invitation only; defaults from tenant)  ▸ edit
 
 - `issueRequestId` is generated when the form mounts and regenerated only after a success. A
   double-click is safe.
+- **Starts** is left blank by default, which issues for the tenant's current business day,
+  computed on the server at issue time. The browser's date is never used: at 01:00 under a 4 am
+  cutoff it is already the next day, and the pass would not open until 04:00 (P-12).
 - Phone input normalises to E.164 as you type (default country from the tenant's timezone
   region), and the preview shows the exact SMS with its character count.
 - **The preview is the real renderer.** `POST /api/admin/passes/preview` (pass.issue) returns

@@ -1,11 +1,13 @@
 // DGTL Pass business-day helpers, pinned to the hours where the UTC date and
 // the tenant's date disagree. The race tests in passes.pg.test.js once built
 // their start date from the UTC date and failed every evening in Toronto,
-// from 00:00 UTC until local midnight.
+// from 00:00 UTC until local midnight. The issue form had the same fault
+// (known issue P-12): it prefilled the browser's calendar date, so a pass
+// issued at 01:00 under a 4 am cutoff opened at 04:00 and scanned "Not valid yet".
 
 import assert from "node:assert/strict";
 import test from "node:test";
-import { businessDate, businessDayStart } from "../lib/passes/settings.js";
+import { businessDate, businessDayStart, defaultStartDate, passSettingsForTenant } from "../lib/passes/settings.js";
 import { computeValidityWindow } from "../lib/passes/validity.js";
 import { decideScan } from "../lib/passes/verify.js";
 
@@ -42,4 +44,30 @@ test("with a 4am cutoff, 01:00 local still belongs to the previous business date
   assert.equal(businessDate(now, late), "2026-12-11");
   assert.equal(businessDayStart(now, late).toISOString(), "2026-12-11T09:00:00.000Z");
   assert.equal(decideScan({ pass: dayPass(businessDate(now, late), late), now, scannerTeamId: "team_a" }).result, "valid");
+});
+
+test("a pass issued at 01:00 with no start date, under a 4 am cutoff, starts on the business date and admits", () => {
+  const settings = passSettingsForTenant({ passes: { timeZone: "America/Toronto", dayCutoffHour: 4 } });
+  const now = new Date("2026-12-12T06:00:00Z"); // 01:00 on Sat 12 Dec in Toronto
+  const startDate = defaultStartDate(undefined, settings, now);
+  assert.equal(startDate, "2026-12-11", "01:00 Saturday is still Friday's business day");
+  assert.equal(defaultStartDate("", settings, now), "2026-12-11", "a blank form field defaults the same way");
+  assert.equal(decideScan({ pass: dayPass(startDate, settings), now, scannerTeamId: "team_a" }).result, "valid");
+
+  // What the form used to send: the browser's calendar date, which opens at 04:00.
+  assert.equal(decideScan({ pass: dayPass("2026-12-12", settings), now, scannerTeamId: "team_a" }).result, "not_yet_valid");
+
+  assert.equal(defaultStartDate("2026-12-20", settings, now), "2026-12-20", "a date staff picked is kept");
+});
+
+test("the default start date follows each tenant's own zone, not the server's or the browser's", () => {
+  const now = new Date("2026-12-12T09:00:00Z"); // 04:00 Sat in Toronto, 01:00 Sat in Vancouver
+  const east = passSettingsForTenant({ passes: { timeZone: "America/Toronto", dayCutoffHour: 4 } });
+  const west = passSettingsForTenant({ passes: { timeZone: "America/Vancouver", dayCutoffHour: 4 } });
+  assert.equal(defaultStartDate(undefined, east, now), "2026-12-12", "Toronto has reached its cutoff");
+  assert.equal(defaultStartDate(undefined, west, now), "2026-12-11", "Vancouver is still on Friday night");
+  for (const settings of [east, west]) {
+    const pass = dayPass(defaultStartDate(undefined, settings, now), settings);
+    assert.equal(decideScan({ pass, now, scannerTeamId: "team_a" }).result, "valid", settings.timeZone);
+  }
 });
