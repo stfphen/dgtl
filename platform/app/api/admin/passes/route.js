@@ -1,6 +1,7 @@
 import { requirePassCapability } from "../../../../lib/permissions";
 import { auditPass, passErrorResponse, requirePassesReady, tenantForSession } from "../../../../lib/passes/http";
 import { formatShortCode } from "../../../../lib/passes/credentials";
+import { defaultStartDate } from "../../../../lib/passes/settings";
 import { issuePass, listPasses, passLinks, withTransaction, withUniqueRetry } from "../../../../lib/passes/store";
 import { effectiveStatus } from "../../../../lib/passes/verify";
 
@@ -41,7 +42,7 @@ export async function POST(request) {
             tenantId: tenant.id,
             passTypeId: String(body.passTypeId || ""),
             holder: body.holder || {},
-            startDate: body.startDate || undefined,
+            startDate: defaultStartDate(body.startDate, settings),
             validFrom: body.validFrom || undefined,
             validUntil: body.validUntil || undefined,
             issuedBy: session.user?.id || null,

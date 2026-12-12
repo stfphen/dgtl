@@ -458,7 +458,7 @@ link checker intentionally does not scan templates under `engine/`.
 | P-7 | T-S1 / T-S2 checked by hand only | Identical 404s and no-store / no-referrer / noindex verified with curl, not in `npm test` | Add a route test (needs a Next request harness for pages) |
 | P-8 | Tenant normalisation fills legacy blue | A tenant without `brand.primaryColor` gets `#0071e3`, which then marks its passes | Set the colour when a tenant is created; consider defaulting new tenants to the DGTL token |
 | P-11 | `next build` can fail fetching Google Fonts | `next/font` crashes (`loader.js:122`, "reading '1'") when Google returns a font URL with no file extension. Hit CI on #45 and #47 (2026-10-02); the VPS Docker build does the same fetch | Re-run the build; lasting fix is to self-host the fonts with `next/font/local` (follow-up task raised) |
-| P-12 | The issue form's default start date ignores the tenant's business day | `todayLocal()` in `components/passes/PassesWorkspace.jsx` uses the browser's calendar date. With the default 4 am cutoff, a pass issued at 01:00 opens at 04:00 that day, so it scans "Not valid yet". A browser in another zone than the tenant picks the wrong day outright. Same root cause as the race-test failure fixed 2026-12-11 | Default the date from `businessDate(now, settings)` for the tenant: send it from the server, or fill it in the route when `startDate` is absent |
+| ✅ P-12 | The issue form's default start date ignored the tenant's business day | `todayLocal()` in `components/passes/PassesWorkspace.jsx` used the browser's calendar date. With the default 4 am cutoff, a pass issued at 01:00 opened at 04:00 that day, so it scanned "Not valid yet". A browser in another zone than the tenant picked the wrong day outright. Same root cause as the race-test failure fixed 2026-12-11 | **Fixed 2026-12-11** (`claude/clever-kare-024a3f`). The form no longer prefills a date: a blank "Starts" field is sent as no date, and `POST /api/admin/passes` fills it with `defaultStartDate()` (`lib/passes/settings.js`), the tenant's `businessDate` at issue time from its own zone and cutoff. A date staff pick is kept. Pinned in `tests/passes-settings.test.js`: at 01:00 Toronto under a 4 am cutoff the default admits and the browser's date does not; Toronto and Vancouver default to different dates at the same instant |
 
 ## Social content engine — open items (2026-12-11)
 - **Full handle and domain list not recorded.** `assets/social/pages.json` holds only the handles named so far. `@dgtlto` has no descriptor (what TO stands for is unconfirmed), and `@dgtlreels` and `@dgtltravel` have no link domain yet.
@@ -496,6 +496,21 @@ link checker intentionally does not scan templates under `engine/`.
   brand-kit page were built before the LinkedIn, LinkedIn square and X canvases were added. Rebuild
   both with `design-system/build.py` and `media-kit/build.py` (both pass locally), then republish.
   Republishing is the owner's step.
+- **A third registry and a third set of safe zones: `tools/content-pack/` (DGTL Studios, PR #60;
+  open, the owner's call).** `tools/content-pack/pages.json` holds the Studios pages (hub, lens,
+  nights, build), each with its own lockup corner and end card. The kit's `assets/social/pages.json`
+  does not list them. `dgtl_pack.py` also hardcodes its own formats and safe zones (`FORMATS`, `SAFE`):
+  - 9:16 1080×1920 keeps text out of the top 150px, bottom 384px and right 140px, with 64px sides.
+  - 4:5 keeps 48px at the top and sides and 96px at the bottom.
+  - It adds a 16:9 1920×1080 master, which the kit does not have.
+
+  The kit's reel zone is 220px top, 460px bottom, 160px right and 72px sides. The tool reads colours
+  from `dgtl-tokens.css` but nothing from `dgtl-social.css`. Under the "one social system" decision
+  it should read the `--sc-*` tokens, parsing the CSS as the kit's build scripts already do. The
+  Studios pages would then become entries in the kit's registry. Changing its zones moves the
+  captions and lockup in every packaged video, so re-run its 37 tests
+  (`python3 -m unittest discover -s tools/content-pack/tests`) and look at real frames before
+  switching.
 - **Brand-kit page is live on the wrong Oction destination.** The first upload, on 2026-12-11, went to
   Partnership pitch: https://pitch.oction.dev/dgtl-brand-kit-page/. The read-me inside the downloadable
   kit names https://kit.oction.dev/dgtl-brand-kit/, which returns 404 until the same zip is uploaded
