@@ -83,9 +83,9 @@ colors = [
 ]
 
 social_usage = {
-    "sc-width": "Width of every social canvas.",
+    "sc-width": "Width of every 1080 canvas: feed, square, story, reel and cover.",
     "sc-feed-h": "Height of feed posts and carousel slides (4:5).",
-    "sc-square-h": "Height of square cross-posts (LinkedIn, X).",
+    "sc-square-h": "Height of square posts, when a square is required.",
     "sc-tall-h": "Height of story, reel and cover canvases (9:16).",
     "sc-margin": "Outer margin on every canvas; also covers the profile grid's 3:4 crop on feed posts.",
     "sc-story-top": "Story: keep text below this line (progress bar, account row).",
@@ -95,6 +95,13 @@ social_usage = {
     "sc-reel-right": "Reel: keep text clear of the right-hand action rail.",
     "sc-cover-top": "Reel cover: the top of the area that survives both the 3:4 grid crop and the 4:5 feed crop.",
     "sc-cover-bottom": "Reel cover: the bottom inset of that area.",
+    "sc-linkedin-w": "Width of the LinkedIn canvases (link image and square).",
+    "sc-linkedin-h": "Height of the LinkedIn post and link image (1.91:1).",
+    "sc-linkedin-square-h": "Height of the LinkedIn square.",
+    "sc-linkedin-margin": "Outer margin on the 1200 × 627 LinkedIn canvas.",
+    "sc-x-w": "Width of the X canvas (16:9).",
+    "sc-x-h": "Height of the X canvas.",
+    "sc-x-margin": "Outer margin on the X canvas.",
     "sc-display": "Font size of .sc-display: hero statements, 3 lines max.",
     "sc-headline": "Font size of .sc-headline: slide titles and photo headlines.",
     "sc-title": "Font size of .sc-title: step titles, places, names.",
@@ -271,7 +278,11 @@ w("components/Lockup/README.md", "# Lockup\n\nThe page lockup: the DGTL wordmark
 guides = "".join(cells[i] for i in ("guide-feed", "guide-story", "guide-reel", "guide-cover"))
 w("components/SafeZones/preview.html", doc('<!-- @dsCard group="Social foundations" height=470 subtitle="dashed: safe zone · dotted: 3:4 grid crop" -->',
     f'<div class="stage">{guides}</div>', ".stage .sc{zoom:.2;border:1px solid var(--border)}"))
-w("components/SafeZones/README.md", "# SafeZones\n\nThe five social canvases and the area on each where text and faces are safe from Instagram's UI and crops.\n\n**The consumer provides:** nothing; add `data-guides` to any `.sc` while designing to draw its safe zone.\n\n**Use it for:** checking a layout. Guides are never exported.\n\nfeed 1080 × 1350 with sc-margin all round · story 1080 × 1920 inside sc-story-top and sc-story-bottom · reel adds sc-reel-right for the action rail · cover keeps the headline between sc-cover-top and sc-cover-bottom.\n")
+w("components/SafeZones/README.md", "# SafeZones\n\nThe Instagram canvases where the app's UI or the profile grid covers part of the frame, and the area on each where text and faces are safe.\n\n**The consumer provides:** nothing; add `data-guides` to any `.sc` while designing to draw its safe zone.\n\n**Use it for:** checking a layout. Guides are never exported.\n\nfeed 1080 × 1350 with sc-margin all round · story 1080 × 1920 inside sc-story-top and sc-story-bottom · reel adds sc-reel-right for the action rail · cover keeps the headline between sc-cover-top and sc-cover-bottom. The square, LinkedIn and X canvases are in CrossPostCanvases.\n")
+cross = "".join(cells[i] for i in ("guide-square", "guide-linkedin", "guide-linkedin-square", "guide-x"))
+w("components/CrossPostCanvases/preview.html", doc('<!-- @dsCard group="Social foundations" height=240 subtitle="dashed: margin · square, LinkedIn, X" -->',
+    f'<div class="stage">{cross}</div>', ".stage .sc{zoom:.15;border:1px solid var(--border)}"))
+w("components/CrossPostCanvases/README.md", "# CrossPostCanvases\n\nThe square, LinkedIn and X canvases. No app UI sits over them, so the safe zone is a plain margin.\n\n**The consumer provides:** nothing; add `data-guides` to any `.sc` while designing to draw its margin.\n\n**Use it for:** cross-posting to LinkedIn and X, and square posts when a square is required.\n\nsquare 1080 × 1080 with sc-margin · linkedin 1200 × 627 with sc-linkedin-margin · linkedin-square 1200 × 1200 with sc-margin · x 1600 × 900 with sc-x-margin. The 1080 type scale is set for a phone; a scale for these wider canvases is not set yet.\n")
 
 # Web and app primitives
 WEB = {

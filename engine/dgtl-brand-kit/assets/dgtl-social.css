@@ -6,8 +6,11 @@
    every brand value (--gold, --text, --gold-tan, --border-strong, --font …)
    from there, so a palette change happens in one place.
 
-   Usage:  <div class="sc" data-format="feed|story|reel|cover|square"> … </div>
+   Usage:  <div class="sc" data-format="feed|square|story|reel|cover|linkedin|linkedin-square|x"> … </div>
    Add data-guides to any .sc to draw its safe zone.
+
+   This is the one source of social formats and safe zones. social/social.css
+   (DGTL's own batches) reads these tokens; it declares no sizes of its own.
    ========================================================================== */
 :root{
   /* canvas sizes and safe zones (house rules, social-system.md §2) */
@@ -23,6 +26,14 @@
   --sc-reel-right:160px;
   --sc-cover-top:312px;
   --sc-cover-bottom:312px;
+  /* cross-post canvases: LinkedIn and X, seen on desktop as much as on a phone */
+  --sc-linkedin-w:1200px;
+  --sc-linkedin-h:627px;
+  --sc-linkedin-square-h:1200px;
+  --sc-linkedin-margin:60px;
+  --sc-x-w:1600px;
+  --sc-x-h:900px;
+  --sc-x-margin:88px;
 
   /* type scale on a 1080 canvas (1 canvas px ≈ 0.36pt on a phone) */
   --sc-display:132px;
@@ -68,6 +79,13 @@
 .sc[data-format="story"]{height:var(--sc-tall-h);--sc-safe-top:var(--sc-story-top);--sc-safe-bottom:var(--sc-story-bottom)}
 .sc[data-format="reel"]{height:var(--sc-tall-h);--sc-safe-top:var(--sc-reel-top);--sc-safe-bottom:var(--sc-reel-bottom);--sc-safe-right:var(--sc-reel-right)}
 .sc[data-format="cover"]{height:var(--sc-tall-h);--sc-safe-top:var(--sc-cover-top);--sc-safe-bottom:var(--sc-cover-bottom)}
+.sc[data-format="linkedin"]{width:var(--sc-linkedin-w);height:var(--sc-linkedin-h);
+    --sc-safe-top:var(--sc-linkedin-margin);--sc-safe-right:var(--sc-linkedin-margin);
+    --sc-safe-bottom:var(--sc-linkedin-margin);--sc-safe-left:var(--sc-linkedin-margin)}
+.sc[data-format="linkedin-square"]{width:var(--sc-linkedin-w);height:var(--sc-linkedin-square-h)}
+.sc[data-format="x"]{width:var(--sc-x-w);height:var(--sc-x-h);
+    --sc-safe-top:var(--sc-x-margin);--sc-safe-right:var(--sc-x-margin);
+    --sc-safe-bottom:var(--sc-x-margin);--sc-safe-left:var(--sc-x-margin)}
 .sc[data-transparent]{background:transparent}
 
 /* the content box: everything that must be read sits inside it */

@@ -23,7 +23,8 @@ This skill is deliberately unopinionated about page structure. It gives you the 
    and safe zones, the type scale on a 1080 canvas, the page lockup, the gold budget, Studio's
    caption preset, motion, post copy, rights, and the template catalogue.
 9. `assets/dgtl-social.css` — the social layer (`--sc-*` tokens and `.sc-*` classes). Load it after
-   `assets/dgtl-tokens.css`.
+   `assets/dgtl-tokens.css`. Its eight formats and safe zones are the only ones: the repo's
+   `social/social.css` (DGTL's own post batches) reads them rather than declaring sizes.
 10. `assets/social/pages.json` — the page registry: one entry per Instagram page (handle,
     descriptor, link, pillars, template mix). A new page is a new entry, never a new style.
 11. `assets/social/specimens.html` — every canvas and one worked example per template family.

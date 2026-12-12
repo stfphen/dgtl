@@ -149,8 +149,13 @@ name) and `manifest.json` (format, suggested caption, and the fact source for ev
 `social/render.py` renders a batch to `batch-NN/dist/`, which is gitignored. Regenerate the PNGs
 instead of committing them.
 
-- **Tokens only.** Artboards link `engine/dgtl-brand-kit/assets/dgtl-tokens.css` + `social/social.css`.
-  No hex literals; tints are `color-mix()` on a token.
+- **Tokens only.** Artboards link `engine/dgtl-brand-kit/assets/dgtl-tokens.css`, then
+  `engine/dgtl-brand-kit/assets/dgtl-social.css`, then `social/social.css`. No hex literals; tints
+  are `color-mix()` on a token.
+- **The kit owns formats and safe zones.** `<format>` is one of the kit's eight (`feed`, `square`,
+  `story`, `reel`, `cover`, `linkedin`, `linkedin-square`, `x`), and `social.css` sizes and pads each
+  from the `--sc-*` tokens. A new size or a moved safe zone is a kit token edit
+  (`references/social-system.md` §2), never a pixel value in `social/`.
 - **Every claim traces to `engine/dgtl-pitch-pages/references/brand-facts.md`**, quoted in the
   manifest. Testimonials are verbatim. Don't reword a case into something the fact doesn't say
   (batch-01 nearly called the Anker Nebula campaign a launch).

@@ -1,39 +1,48 @@
 /* ==========================================================================
    DGTL social artboards — shared layout layer.
-   Every brand value comes from the kit's token file, linked before this one:
-   engine/dgtl-brand-kit/assets/dgtl-tokens.css. Do not add hex literals here.
+   Every brand value comes from the kit, linked before this file in this order:
+     engine/dgtl-brand-kit/assets/dgtl-tokens.css   colours, type, radii
+     engine/dgtl-brand-kit/assets/dgtl-social.css   formats and safe zones (--sc-*)
+   Do not add hex literals or canvas sizes here. A format or safe-zone change is
+   an edit to the --sc-* tokens in the kit, never to this file.
    ========================================================================== */
 
-/* ---------- artboard sizes (exact export pixels) ---------- */
+/* ---------- artboards: one class per kit format; the padding is the safe zone ---------- */
 .ab{position:relative;overflow:hidden;isolation:isolate;display:flex;flex-direction:column;
     background:var(--bg);color:var(--text);font-family:var(--font);
-    --pad:80px;padding:var(--pad);-webkit-font-smoothing:antialiased}
-.ab.f45  {width:1080px;height:1350px}             /* IG / FB feed 4:5      */
-.ab.sq   {width:1080px;height:1080px}             /* IG / FB square        */
-.ab.story{width:1080px;height:1920px;padding:260px 80px} /* story/reel: keep text out of the top + bottom 250px */
-.ab.li   {width:1200px;height:627px;--pad:60px}   /* LinkedIn / link 1.91:1 */
-.ab.lisq {width:1200px;height:1200px}             /* LinkedIn square       */
-.ab.x    {width:1600px;height:900px;--pad:88px}   /* X 16:9                */
+    --pad:var(--sc-margin);padding:var(--pad);-webkit-font-smoothing:antialiased}
+.ab.feed           {width:var(--sc-width);height:var(--sc-feed-h)}
+.ab.square         {width:var(--sc-width);height:var(--sc-square-h)}
+.ab.story          {width:var(--sc-width);height:var(--sc-tall-h);
+                    padding:var(--sc-story-top) var(--pad) var(--sc-story-bottom)}
+.ab.reel           {width:var(--sc-width);height:var(--sc-tall-h);
+                    padding:var(--sc-reel-top) var(--sc-reel-right) var(--sc-reel-bottom) var(--pad)}
+.ab.cover          {width:var(--sc-width);height:var(--sc-tall-h);
+                    padding:var(--sc-cover-top) var(--pad) var(--sc-cover-bottom)}
+.ab.linkedin       {width:var(--sc-linkedin-w);height:var(--sc-linkedin-h);--pad:var(--sc-linkedin-margin)}
+.ab.linkedin-square{width:var(--sc-linkedin-w);height:var(--sc-linkedin-square-h)}
+.ab.x              {width:var(--sc-x-w);height:var(--sc-x-h);--pad:var(--sc-x-margin)}
 
-/* ---------- atmosphere: barely-there vignette + spark watermark ---------- */
+/* ---------- atmosphere: barely-there vignette + spark watermark ----------
+   The vignette is white, as in the kit: gold never fills a background. */
 .ab::before{content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;background:
   radial-gradient(55% 45% at var(--vx,88%) var(--vy,8%),
-    color-mix(in srgb,var(--gold) 7%,transparent),transparent 72%),
+    color-mix(in srgb,var(--text) 4.5%,transparent),transparent 72%),
   radial-gradient(70% 55% at var(--vx2,6%) var(--vy2,100%),
     color-mix(in srgb,var(--text) 3.5%,transparent),transparent 70%)}
-.wm{position:absolute;z-index:-1;opacity:.05;pointer-events:none;user-select:none}
+.wm{position:absolute;z-index:-1;opacity:var(--sc-watermark-opacity);pointer-events:none;user-select:none}
 
 /* ---------- chrome ---------- */
 .bar{display:flex;justify-content:space-between;align-items:center;gap:24px}
 .mark{height:52px;width:auto;display:block}
-.li .mark{height:38px} .x .mark{height:46px}
+.linkedin .mark{height:38px} .x .mark{height:46px}
 .kicker{font-size:22px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--gold-tan)}
-.li .kicker{font-size:21px}
+.linkedin .kicker{font-size:21px}
 .x .kicker{font-size:19px}
 .foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center;
       padding-top:30px;border-top:1px solid var(--border);
       font-size:22px;font-weight:500;color:var(--text-dim)}
-.li .foot{font-size:21px;padding-top:16px}
+.linkedin .foot{font-size:21px;padding-top:16px}
 .x .foot{font-size:19px;padding-top:24px}
 
 /* ---------- type ---------- */
