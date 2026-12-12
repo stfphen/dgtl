@@ -30,6 +30,16 @@ This skill is deliberately unopinionated about page structure. It gives you the 
 12. `design-system/` — `build.py` and `brand-book.md`, which generate the claude.ai "DGTL" design
     system library from this kit. Change the kit, then rebuild and republish the library; never
     edit the library by hand.
+13. `media-kit/` — the hosted brand-kit page (logo, colour, type, social system, downloads).
+    `python3 media-kit/build.py --url <where it will live>` writes the project zip
+    `media-kit/dist/dgtl-brand-kit-page.zip` and a single-file copy `dgtl-brand-kit.single.html`.
+    Its home is Oction Publish's Media kit destination (`kit`) as `dgtl-brand-kit`
+    (kit.oction.dev/dgtl-brand-kit/, the build's default `--url`); upload the zip with the
+    oction-publish CLI or the portal at deploy.oction.dev. Check `53-Known-Issues.md` for where it is
+    actually live. The zip also works on DGTL's
+    deploy.dgtl.ltd (`pitch-ltd`).
+    Copy and layout live in `template.html`; PNG exports in `png/` come from `render-pngs.cjs`.
+    It ships no client logos and no internal planning files.
 
 ## Workflow
 

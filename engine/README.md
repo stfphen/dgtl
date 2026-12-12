@@ -18,7 +18,7 @@ because there was nowhere to apply it. See `docs/skill-integration-audit.md` for
 | `dgtl-pitch-pages` | the long 14-section pitch page | `pitches/<slug>/index.html` |
 | `dgtl-pitch-teasers` | the short front-of-funnel opener | `pitches/<slug>/teaser.html` |
 | `dgtl-pitch-composer` | a block-composed pitch page (layout varies per offer) | `pitches/<slug>/index.html` |
-| `dgtl-brand-kit` | any other DGTL-branded surface, including the social layer for DGTL's Instagram pages, and the claude.ai "DGTL" design system library | wherever the build lives |
+| `dgtl-brand-kit` | any other DGTL-branded surface, including the social layer for DGTL's Instagram pages, the claude.ai "DGTL" design system library, and the hosted brand-kit page (`media-kit/`, published to Oction Publish's Media kit as `dgtl-brand-kit`) | wherever the build lives |
 
 `dgtl-pitch-pages` and `dgtl-pitch-composer` are alternatives, not a sequence: fixed proven layout
 vs. composed-per-offer layout. Pick one per pitch.

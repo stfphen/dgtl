@@ -153,6 +153,16 @@ in the kit, not in `platform/`: it is a publishing surface, and nothing in the a
   (https://claude.ai/artifact/LoMR66uZV3hwEHGDwGYbvE, private) is generated from the kit by
   `design-system/build.py` + `brand-book.md`. Edit the kit, rebuild, republish; never edit the
   library by hand.
+- **Hosted brand-kit page:** `media-kit/build.py` + `template.html` generate a public-facing kit
+  page (logo, colour, type, social system, voice, downloads incl. a kit zip with SVG/PNG marks,
+  lockup PNGs, `.ase` + JSON colours and both CSS files). Its intended home is Oction Publish's Media kit
+  destination as `dgtl-brand-kit` (https://kit.oction.dev/dgtl-brand-kit/). The first upload
+  (2026-12-11) went to Partnership pitch instead and is live at
+  https://pitch.oction.dev/dgtl-brand-kit-page/; the kit read-me still names the Media kit address. Upload
+  `media-kit/dist/dgtl-brand-kit-page.zip` with the oction-publish CLI or the portal at
+  deploy.oction.dev. Every path is relative so it works under any `/<slug>/`; the build also writes
+  a single-file copy (data URIs, each download embedded once, ~800K characters). No client logos, no `pages.json`/spec, no ClipVault material; the build fails if
+  an internal name or a `../` / root-absolute path reaches the page.
 - **Not built yet:** the template engine (`engine/dgtl-social-graphics/`: job file → PNGs +
   contact sheet, the 5alive renderer pattern on DGTL tokens) and the Studio preset in ClipVault.
 
