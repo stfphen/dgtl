@@ -7,6 +7,7 @@ import CultureWorkspace from "./CultureWorkspace.jsx";
 import "./dgtl-tokens.css";
 import "./core.css";
 import "./culture.css";
+import "./chat.css";
 import "./app.css";
 
 const CAPS = { write: true, approve: true };
