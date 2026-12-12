@@ -3,13 +3,42 @@ title: 51 · Project Timeline
 type: log
 tags: [audit]
 status: living
-updated: 2026-10-02
+updated: 2026-12-11
 ---
 
 # Project Timeline
 
 Chronological history, reconstructed from repo docs + git. **Append newest entries at the top.**
 Dates are from doc timestamps / commit themes; treat older "status" claims as point-in-time snapshots.
+
+## 2026-12
+- 2026-12-11 (later) — **DGTL Studios packaging script built: `tools/content-pack/dgtl_pack.py`.** It applies the strategy doc's packaging spec to clips and photos.
+  - **Formats and layout:** 9:16, 4:5 and 16:9 masters. A letterbox stack for wide cinematic footage, otherwise a focus-centred crop.
+  - **Brand layers:** the DGTL lockup in each page's corner (`pages.json`); the gold series tag on a dark chip and the hook for the first 2.5 s; SRT captions burned in white via libass, split into beats of up to 4 words and kept out of the bottom 20% and the right-edge button column; a 1 s gold-line end card on 16:9 only.
+  - **Footage handling:** HDR tone-mapped to bt709; rotation, variable frame rate, no-audio clips and HEIC photos handled.
+  - **Naming:** names like `S2_EP04_BUILD_lens_9x16_v1.mp4`, written to the vault's `exports/` folder.
+  - **Batch mode and the gate:** `batch` reads a vault-sheet CSV and renders only `Cleared` rows. Copyrighted music is muted unless a replacement track is named. Uncleared single exports land in `exports/drafts/` as `DRAFT_`.
+  - **Verified:** `python3 -m unittest discover -s tools/content-pack/tests` → 37 tests OK, including two real ffmpeg renders. Synthetic footage covered:
+    - 16:9 cinema to all three formats
+    - a 9:16 phone crop with focus and trim
+    - 10-bit HLG
+    - display-rotated video
+    - 2.39:1 scope
+    - a 4:3 photo
+    - a six-row batch with the clearance gate
+    - a HEIC photo (via `sips`)
+    - a licensed-track audio replacement, which fades over the last second
+    
+    The frames were inspected, and ffprobe confirmed size, fps, 48 kHz stereo and bt709 tags. The muted row measured −91 dB.
+  - **Tested on synthetic footage only;** none of the real archive has been run yet. Uncommitted.
+- 2026-12-11 — **DGTL Studios Season 2 content and distribution strategy drafted** as a Claude Doc, not a repo file: "DGTL Studios Season 2 — Content and distribution strategy" (https://claude.ai/artifact/NDQeUSUkeCGNHh8SASsGmm). It frames Studios as a show: S0 is the archive, S1 is 487 Adelaide St. W (King West, 2025), S2 is the 14k sq ft warehouse (2026).
+  - **Accounts:** one Studios hub and three niche pages (working names Lens, Nights, Build).
+  - **Pipeline:** a single archive pipeline (consolidate → A/B/C grade → tag → rights clearance gate → package → post → log results), with a tag schema and a DGTL packaging spec (9:16/4:5/16:9, letterbox stack for cinematic footage, gold only on the series tag and next step).
+  - **Content and conversion:** six recurring series; an IRL-to-online loop built on QR codes, a 24-hour recap and Collab posts; one next step per post (event pass, membership, booking, Book a Call); a 30/60/90 plan with gates.
+  - **No audience numbers on purpose.** None are recorded; baselines come in week 1.
+  - **Open inputs** are listed in the doc: what S2 sells, handles and counts, the warehouse name and date, editing capacity, where the drives are, which client BTS is cleared, whether Studios is the DGTL Pass pilot venue, and which music licence DGTL holds.
+  - **Found while orienting:** the Influence Journal "Season 1" creators (Dom Vallie, Burns Twins, Patrick Gillett) came out of the 487 Adelaide studio, so their packs serve as long-form hubs for S1 content. Only about 69 GB of photos (Jun–Sep 2025 folders) are on this Mac. The video archive is on drives that weren't mounted.
+  - No code, `journal/` or `pitches/` files changed.
 
 ## 2026-10
 - 2026-10-02 (evening) — **Production deploy prepared for `pass.dgtl.ltd` (not run); a hidden blocker found and fixed.** While writing the deploy steps: `platform/docker-compose.yml` passes the app container an explicit `environment:` list, and none of the DGTL Pass, WalletWallet, Apple certificate or Google sign-in variables were on it. As merged (#44–#46), production could never have turned passes on, whatever `.env` said. Fixed on `feat/pass-production-host`:

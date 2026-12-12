@@ -3,7 +3,7 @@ title: 52 · Decision Log
 type: log
 tags: [audit]
 status: living
-updated: 2026-10-02
+updated: 2026-12-11
 ---
 
 # Decision Log
@@ -12,6 +12,7 @@ The "why" behind how things are built. Append new decisions at the top with a da
 
 | Date | Decision | Rationale |
 |---|---|---|
+| 2026-12-11 | **The DGTL Studios packaging script lives in `tools/content-pack/` as a local Python CLI (Pillow + ffmpeg), not in `platform/`, `apps/` or `engine/`. It vendors Manrope (SIL OFL, with `OFL.txt`) and a PNG of the brand-kit logo, and reads colours from `engine/dgtl-brand-kit/assets/dgtl-tokens.css` on every run.** | It's a tool the team runs on footage on the Mac, so it has no deploy, no tenant and no web surface. That rules out `platform/` and `apps/`, and `engine/` holds skills. Manrope isn't on `main` outside `node_modules` builds, and ffmpeg can't read SVG, so the fonts and a rasterised logo ship with the tool. Reading the token sheet, not hardcoding hex, keeps it inside the brand rule. Exports go to the vault's `exports/` folder, never the repo. Rows not marked `Cleared` never become postable files, which enforces the strategy doc's rights gate in the tool rather than by memory. |
 | 2026-10-02 | **`pass.dgtl.ltd` serves holder pages only. Traefik routes `/p/*`, `/_next/static/*` and two icons; everything else 404s at the proxy. Staff use the app host.** | Every pass QR points at this host forever and holders get it by text or email, so it must never show a sign-in form (a phishing-shaped surface) or expose an API. Doing it in the Traefik rule needs no middleware and can't be bypassed by a code path. The session cookie stays on the staff hosts. |
 | 2026-10-02 | **Each env var the pass code reads is listed in `docker-compose.yml`, checked by a test that derives the list from the code.** | Compose's explicit `environment:` list had silently dropped every pass setting, and a hand-written list would drift the same way. Test-only overrides (`WALLETWALLET_API_URL`, `NODE_ENV`) are excluded on purpose. |
 | 2026-10-02 | **Apple Wallet passes are signed with `pkijs` (CMS on Node WebCrypto) and a small in-repo ZIP writer, not `passkit-generator`.** | `passkit-generator@3.6.1` pins `joi@17.13.4` and depends on `node-forge`: three high advisories (prototype pollution, ReDoS, RSA signature-verification flaw), and the release gate requires `npm audit --omit=dev` = 0. `pkijs` + `asn1js` (BSD-3) audit clean, and the signature is verified by OpenSSL in tests, so correctness doesn't rest on our own code reading itself. |
