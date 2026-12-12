@@ -1,0 +1,14 @@
+// Every desk the app can run. A new desk is a profile file here (an id, a brand
+// and a culture block), never a change under lib/: a test keeps lib/ free of
+// client names.
+
+import { dgtlGroupProfile } from "./dgtl-group.js";
+import { dmtvProfile } from "./dmtv.js";
+import { octionAgencyProfile } from "./oction-agency.js";
+import { octionLabsProfile } from "./oction-labs.js";
+
+export const PROFILES = Object.freeze([dgtlGroupProfile, dmtvProfile, octionAgencyProfile, octionLabsProfile]);
+
+export function profileById(id) {
+  return PROFILES.find((profile) => profile.id === id || profile.slug === id) || null;
+}

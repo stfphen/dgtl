@@ -3,7 +3,7 @@ title: 53 · Known Issues, Risks & Tech Debt
 type: log
 tags: [audit, security]
 status: living
-updated: 2026-10-02
+updated: 2026-12-11
 source: docs/SECURITY_REVIEW.md, docs/audits/2026-07-02-codebase-audit.md, status docs
 ---
 
@@ -11,6 +11,83 @@ source: docs/SECURITY_REVIEW.md, docs/audits/2026-07-02-codebase-audit.md, statu
 
 Open problems. Full security analysis in [[61-Security-Review]]. **Update status here as items are fixed.**
 Latest sweep: `docs/audits/2026-07-02-codebase-audit.md` (branch `audit/2026-07-02`).
+
+## Culture Engine (2026-12-11) — now `apps/culture-engine/`, a local Mac app
+
+- 🟡 **Databases that ran platform migration `017_culture_engine.sql` keep orphaned `culture_*`
+  tables** (sources, items, analyses, packages, assets, runs). The migration file is gone from
+  `platform/migrations`, so nothing creates or reads them any more; no drop migration was written.
+  Their rows are **not** migrated into the app. If PR #51 was deployed, decide whether to export
+  anything from them, then drop them. Stored tenant rows the old Settings switch wrote may carry an
+  inert `culture` key.
+- **The app runs its folder's code in place.** `native/build-app.sh` writes the folder and the
+  `node` path into the app bundle, so rebuild (`npm run build:app`) after moving the checkout or
+  removing that Node version. A copy built in a worktree points at the worktree.
+- **Hand-kept copies.** `lib/vendor/` (SSRF guard, zip, brand kit, brand assets) and `ui/core.css` /
+  `ui/dgtl-tokens.css` are copies of platform files. Tests pin the token values to
+  `engine/dgtl-brand-kit/assets/dgtl-tokens.css` and `platform/app/dgtl-tokens.css`; nothing pins
+  the rest, so a fix in one copy must be made in the other by hand.
+- **Scheduled pulls only run while the app is open** (`CULTURE_AUTO_PULL_HOURS`, default off).
+- **Some starter feeds are dead (checked 2026-12-11).** In the source library: BlogTO (no public RSS),
+  Toronto Life (403), CBC Toronto (timed out twice) and r/marketing (Reddit answers unauthenticated RSS
+  with 429) ship paused. DMTV: HipHopDX (410), Complex Music (404), Exclaim! (404), BlogTO and four
+  subreddits ship paused. The FADER works again at `thefader.com/feed`. Columbia, 300 and Quality
+  Control were left out (no recent uploads). Fix the URLs (or add the Reddit API) before relying on them.
+- **DMTV's brand is a copy of its site's, and does not follow it.** The Culture Engine's DMTV
+  profile, mark and fonts were taken from `stfphen/dmtv-site` at `ff5af00` on 2026-12-11 (the
+  original engine's gold and Helvetica/Poppins were never DMTV's). If the site's palette, type or mark
+  changes, re-read it and update `apps/culture-engine/profiles/dmtv.js`; nothing checks the two agree.
+- **DGTL Group's social handle conflicts between sources.** The platform tenant footer links
+  `instagram.com/dgtlgroup.io`, the brand kit records `instagram.com/dgtlgroup`. Graphics print the
+  domain `dgtlgroup.io` until the team confirms the handle (`apps/culture-engine/profiles/dgtl-group.js`).
+- **Stock photos (added 2026-12-11).** Openverse does not verify licenses: the rights note says to
+  check the source page. Its thumbnailer fails for Wikimedia photos ("Thumbnail unavailable from
+  provider"), so the server falls back to Wikimedia's 330px rendition. A full page still trips
+  Wikimedia's rate limit for a few tiles, which show "No preview" but can still be picked.
+  Anonymous Openverse allows 20 results a page and 12 pages (more returns a 401). **Unsplash is
+  untested against the live API** (no key on this Mac): demo keys allow 50 requests an hour, and
+  production approval depends on following its guidelines. Photos go on posts and carousel covers
+  only; quote cards stay typographic. resvg skips any image it cannot decode without an error, so
+  `fetchPhoto` test-draws each photo and refuses it if nothing draws (JPEG fill bytes are stripped
+  first: that was the one real failure seen).
+- 🟡 **Which Oction Labs palette is current is unconfirmed.** The Labs desk uses coral `#FF4B26` on ink,
+  from `ds/oction-labs/tokens/colors.css`, but the 22 Nov YOUTH DAY page draws Labs in Signal `#02CCB6`.
+  Confirm with the owner; the colours are seven lines in `apps/culture-engine/profiles/oction-labs.js`.
+- **Only Regular cuts of Inter and JetBrains Mono are vendored**, so the Oction desks' 500 weights draw
+  as 400 (the importer warns about it). Add `Inter-Medium.ttf` (OFL) to `assets/fonts/inter/` to fix.
+- **Removing an imported desk keeps its data**, and importing a desk with the same name brings its old
+  sources, stories and graphics back. There is no purge yet.
+- **Dates on graphics are UTC** (`shortDate` in `lib/templates/common.js`): a story published in the
+  evening in Toronto shows the next day's date.
+- **The MCP server needs a running app built from 0.2.0 or later**, which writes `~/.culture-engine/mcp.json`.
+  If the app crashes, the file stays behind and the MCP reports that the app has quit.
+- **Not ported from the original engine:** YouTube Data API search, automatic image selection / a media library,
+  event-listing adapters, and the social trackers (they stay reference-only sources). The pipeline
+  steps use an Anthropic API key or the heuristic; only the Chat tab runs on a Claude subscription
+  (Agent SDK, added 2026-12-11).
+- **The Chat tab only works where `claude` is signed in to a Claude plan** (or a `claude setup-token`
+  token sits in `~/.culture-engine/oauth-token.txt`). An expired login shows as "not signed in" until
+  `claude` → /login is run again. Its sessions accumulate in `~/.claude/projects` under the
+  `~/.culture-engine/chat` folder; deleting a chat in the app does not delete its Claude Code session.
+- **Two Culture Engine copies on one host share a session cookie in a browser.** Cookies ignore the
+  port, so a dev copy (`npm run dev`, 8792) and another copy opened in the same browser overwrite
+  each other's `ce_session` and the other answers 401 "The app restarted". Found 2026-12-11 with
+  several worktrees' dev copies in one browser pane. The Mac app's WKWebView has its own cookie store,
+  so the app itself is unaffected. A port-specific cookie name would fix it.
+- 🟡 **The hosted platform prefers the owner's Claude subscription for tenant-facing AI.**
+  `platform/lib/ai/claudeBackend.js` uses `CLAUDE_CODE_OAUTH_TOKEN` first (decision 2026-06), and
+  `platform/docker-compose.yml` passes it to production. Anthropic's Agent SDK docs say third-party
+  products may not offer claude.ai login or its rate limits without approval, so a sellable B2B
+  platform running customers' work on one person's plan is at risk. Review it (API key in production,
+  or Anthropic's approval) before selling. Noted while adding the Culture Engine chat, which stays
+  personal and local for this reason.
+- **`next/font` fetches Google Fonts at build time and flakes.** The first `npm run build` on
+  2026-12-11 failed in `app/layout.jsx` (loader crashed on a null match) and the retry passed; the
+  dev server logged the same fallback. When the engine left the platform the same day, the build
+  failed twice the same way and passed after `rm -rf .next`; a direct fetch of every font request
+  returned clean URLs, so the cause is intermittent. Same root cause as the 2026-10-02 CI failure:
+  self-host the fonts. (The vendored Manrope TTFs moved to `apps/culture-engine/assets/fonts/manrope` with the
+  engine; copy them back if the platform self-hosts.)
 
 ## Repository/platform integration audit (2026-08-13)
 
@@ -381,3 +458,4 @@ link checker intentionally does not scan templates under `engine/`.
 | P-7 | T-S1 / T-S2 checked by hand only | Identical 404s and no-store / no-referrer / noindex verified with curl, not in `npm test` | Add a route test (needs a Next request harness for pages) |
 | P-8 | Tenant normalisation fills legacy blue | A tenant without `brand.primaryColor` gets `#0071e3`, which then marks its passes | Set the colour when a tenant is created; consider defaulting new tenants to the DGTL token |
 | P-11 | `next build` can fail fetching Google Fonts | `next/font` crashes (`loader.js:122`, "reading '1'") when Google returns a font URL with no file extension. Hit CI on #45 and #47 (2026-10-02); the VPS Docker build does the same fetch | Re-run the build; lasting fix is to self-host the fonts with `next/font/local` (follow-up task raised) |
+| P-12 | The issue form's default start date ignores the tenant's business day | `todayLocal()` in `components/passes/PassesWorkspace.jsx` uses the browser's calendar date. With the default 4 am cutoff, a pass issued at 01:00 opens at 04:00 that day, so it scans "Not valid yet". A browser in another zone than the tenant picks the wrong day outright. Same root cause as the race-test failure fixed 2026-12-11 | Default the date from `businessDate(now, settings)` for the tenant: send it from the server, or fill it in the route when `startDate` is absent |

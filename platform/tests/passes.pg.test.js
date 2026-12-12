@@ -14,6 +14,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
+import { businessDate } from "../lib/passes/settings.js";
 import { migrationFiles } from "./support/migrated-pglite.js";
 
 const adminUrl = process.env.PASSES_PG_TEST_URL;
@@ -67,9 +68,12 @@ after(async () => {
 });
 
 const scanId = () => `scan_${crypto.randomUUID().replace(/-/g, "")}`;
+// Start the day pass on today's business date in the verifier's zone, not the
+// UTC date: from 00:00 UTC to midnight Toronto the UTC date is already
+// tomorrow there, and a pass starting tomorrow scans as not_yet_valid.
 const issue = (holder, issueRequestId) =>
   store.withUniqueRetry(() =>
-    store.withTransaction((tx) => store.issuePass(tx, { teamId: "team_race", tenantId: "tenant_race", passTypeId: typeId, holder, validFrom: undefined, startDate: new Date().toISOString().slice(0, 10), issueRequestId }, deps))
+    store.withTransaction((tx) => store.issuePass(tx, { teamId: "team_race", tenantId: "tenant_race", passTypeId: typeId, holder, validFrom: undefined, startDate: businessDate(new Date(), deps), issueRequestId }, deps))
   );
 const verify = (raw, id = scanId()) =>
   store.withUniqueRetry(() => store.withTransaction((tx) => store.verifyScan(tx, { scanId: id, raw, verifierId: "user_door", teamId: "team_race", inputKind: "qr" }, scanDeps)));
