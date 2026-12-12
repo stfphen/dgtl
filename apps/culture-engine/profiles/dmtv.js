@@ -119,7 +119,7 @@ export const dmtvCulture = {
   thresholds: { generate: 80, draft: 65, watchlist: 50 },
   franchises: [
     { key: "culture_radar", name: "Culture Radar", signal: "sends", cats: ["rap_news", "brand_drops", "entertainment", "music_videos"], blurb: "Fast, factual, DMTV-first on the update." },
-    { key: "dmtv_take", name: "DMTV Take", signal: "comments", cats: ["hip_hop", "rap_news", "streetwear", "entertainment"], blurb: "Original commentary on a move." },
+    { key: "dmtv_take", name: "DMTV Take", signal: "comments", original: true, cats: ["hip_hop", "rap_news", "streetwear", "entertainment"], blurb: "Original commentary on a move." },
     { key: "before_it_pops", name: "Before It Pops", signal: "saves", cats: ["underground_music", "creator_culture", "local_business"], blurb: "Emerging Toronto artist, brand or event discovery." },
     { key: "fit_check", name: "Rate This Fit", signal: "comments", cats: ["streetwear", "fashion", "sneakers"], blurb: "Streetwear and event styling spotlight." },
     { key: "who_ran_the_city", name: "Who Ran The City", signal: "saves", cats: ["nightlife", "events", "toronto"], blurb: "Weekend nightlife and event recap." },
@@ -128,6 +128,21 @@ export const dmtvCulture = {
     { key: "aesthetic", name: "Aesthetic Breakdown", signal: "saves", cats: ["aesthetic_reference", "streetwear", "art_design", "music_videos"], blurb: "The visual language behind a drop, video or campaign." }
   ],
   postFormats: ["Culture Radar", "DMTV Take", "Scene Watch", "Aesthetic Breakdown"],
+  // The scene's own sign-offs: without these the desk would inherit DGTL's
+  // B2B lines ("Bookmark it before your next campaign review").
+  ctaLines: {
+    sends: ["Send this to the group chat.", "Tag who needs to see this.", "Pass it to your day ones.", "Share it before it's everywhere."],
+    saves: ["Save this one.", "Keep this for the weekend.", "Save it before you forget.", "One for the archive."],
+    comments: ["Real or overrated? Tell us.", "Who's pulling up?", "Rate it out of 10.", "Where do you stand?"]
+  },
+  captionClosers: {
+    sends: ["Send it to the group chat.", "Tag someone who needs this.", "Pass it on."],
+    saves: ["Save it for later.", "Keep this one close.", "One for the archive."],
+    comments: ["Sound off in the comments.", "Where do you stand?", "Drop your take below."]
+  },
+  // The original engine's three assets. The flyer pack has no stat or brief
+  // layout, so the newer types stay off for this desk.
+  assetTypes: ["post", "quote_card", "carousel"],
   captionPlatforms: ["instagram", "tiktok", "youtube_shorts", "x", "story"],
   hashtags: {
     base: ["#DMTV", "#culture"],

@@ -14,7 +14,7 @@ import { PACKS, brandFamilies, fieldsFor, listTemplates, renderAsset, svgToPng, 
 import { cultureSettingsForTenant } from "../lib/settings.js";
 import { canonicalizeUrl, contentHash, leadSentences, stripHtml, trimBoilerplate } from "../lib/normalize.js";
 import { parseFeed, fetchFeed, fetchManual, stripSiteSuffix } from "../lib/sources.js";
-import { findQuote, heuristicPackage, withCompliance } from "../lib/package.js";
+import { findFigure, findQuote, heuristicPackage, isStockHeading, withCompliance } from "../lib/package.js";
 import { heuristicSummary } from "../lib/analyze.js";
 import { loadLogo } from "../lib/templates/common.js";
 import { dgtlGroupProfile as dgtlGroupTenant } from "../profiles/dgtl-group.js";
@@ -39,12 +39,26 @@ const FIELDS = {
   attribution: "via Social Media Today",
   coverHook: "What the Reels change means for brands",
   slides: [
-    { heading: "What happened", body: "Instagram changed how Reels reach non-followers." },
-    { heading: "The detail", body: "Original content is prioritised over reposts." },
-    { heading: "Who it affects", body: "Creators and brand teams." }
+    { kind: "beat", heading: "Reels now favour original posts", body: "Instagram changed how Reels reach non-followers." },
+    { kind: "stat", heading: "400", body: "The survey covered 400 brand marketers." },
+    { kind: "quote", heading: "We are prioritizing original content", body: "via Social Media Today" },
+    { kind: "beat", heading: "", body: "Accounts that mostly repost will see less reach from non-followers." }
   ],
+  stat: "400",
+  points: ["Reels now favour original posts.", "Reposts lose reach from non-followers.", "The survey covered 400 brand marketers."],
   cta: "Save this for your next campaign"
 };
+
+// Six stories with different shapes: a quote, a figure, a one-liner, a long
+// read with several figures, a story with no figure at all, a percentage.
+const STORIES = [
+  { title: "Instagram changes how Reels reach non-followers", raw_text: "Instagram is rolling out an algorithm update for Reels. Creators and brand marketers say it will reshape campaign planning across the creator economy. \"We are prioritizing original content,\" the head of Instagram said. Accounts that mostly repost will see less reach from non-followers.", source_name: "Social Media Today", category_tags: ["social_platforms"] },
+  { title: "Brand partnership budgets shift toward UGC", raw_text: "Marketing teams are moving budget from polished ads to creator-made UGC, an agency survey found. Influencer marketing spend keeps growing. The survey covered 400 brand marketers in North America.", source_name: "Marketing Dive", category_tags: ["marketing_industry"] },
+  { title: "YouTube expands creator monetization", raw_text: "YouTube launches tools that connect creators and brands for sponsorship campaigns, a big update for the creator economy.", source_name: "Tubefilter", category_tags: ["creator_economy"] },
+  { title: "Toronto startup raises $12 million for indie music tools", raw_text: "A Toronto music-tech startup has raised $12 million in a Series A round. The company makes AI tools that help independent artists plan releases. It says 3,000 artists used the beta in its first six months. The round was led by a Canadian venture fund.", source_name: "BetaKit", category_tags: ["toronto", "startups_growth"] },
+  { title: "Streetwear label swaps its logo for a typeface", raw_text: "The label unveiled a rebrand built around one custom typeface instead of a logo mark. Packaging, store signage and the website all moved to the new system at once. Early fan reaction on social has been split.", source_name: "Hypebeast", category_tags: ["streetwear_fashion", "brand_campaigns", "internet_culture"] },
+  { title: "Most brand deals now ask for usage rights", raw_text: "A creator survey found 73% of brand deals now include a request for paid usage rights. In 2024 that share was much lower, according to the report. Creators say the requests often arrive without extra pay.", source_name: "Digiday", category_tags: ["creator_economy", "influencer_marketing"] }
+];
 
 const pngSize = (png) => ({ width: png.readUInt32BE(16), height: png.readUInt32BE(20) });
 
@@ -121,7 +135,7 @@ test("characters the font cannot draw are dropped before layout, so no tofu boxe
   assert.equal(fields.headline, "Fire drop");
   assert.equal(fields.body, "Body");
   assert.equal(fields.source, "Feed");
-  assert.deepEqual(fields.slides[0], { heading: "Launch", body: "Go" });
+  assert.deepEqual(fields.slides[0], { kind: "beat", heading: "Launch", body: "Go" });
 });
 
 test("wrapping and fitting keep text inside its box, ending in an ellipsis when it must", () => {
@@ -136,7 +150,7 @@ test("wrapping and fitting keep text inside its box, ending in an ellipsis when 
 });
 
 test("every DGTL template renders to a valid 1080x1350 PNG", () => {
-  assert.deepEqual(listTemplates(dgtl).map((t) => t.key), ["dgtl_signal", "dgtl_take", "dgtl_quote", "dgtl_carousel"]);
+  assert.deepEqual(listTemplates(dgtl).map((t) => t.key), ["dgtl_signal", "dgtl_take", "dgtl_question", "dgtl_quote", "dgtl_stat", "dgtl_brief", "dgtl_carousel"]);
   for (const { key } of listTemplates(dgtl)) {
     const slides = PACKS.dgtl_editorial.render(key, dgtl.brand, FIELDS);
     assert.equal(slides.length, key === "dgtl_carousel" ? FIELDS.slides.length + 2 : 1);
@@ -158,7 +172,11 @@ test("gold is rationed: one accent moment per graphic at most, besides the 5% wa
     ["dgtl_quote", "direct", [1]],
     ["dgtl_quote", "paraphrase", [0]],
     ["dgtl_quote", "house_line", [1]],
-    ["dgtl_carousel", "direct", [1, 0, 0, 0, 1]]
+    ["dgtl_question", "direct", [1]],
+    ["dgtl_stat", "direct", [1]],
+    ["dgtl_brief", "direct", [1]],
+    // cover, beat, stat (the figure), quote (the mark), statement, CTA (the arrow)
+    ["dgtl_carousel", "direct", [1, 0, 1, 1, 0, 1]]
   ];
   for (const [key, quoteKind, expected] of cases) {
     const slides = PACKS.dgtl_editorial.render(key, dgtl.brand, { ...FIELDS, quoteKind });
@@ -211,7 +229,151 @@ test("the DMTV flyer pack renders its six layouts at 1080x1080 in DMTV's monoton
   assert.equal(templateKeyFor(dmtv, "post", "DMTV Take"), "core_take");
   assert.equal(templateKeyFor(dmtv, "post", "Scene Watch"), "core_scene");
   assert.equal(templateKeyFor(dgtl, "post", "Take"), "dgtl_take");
+  assert.equal(templateKeyFor(dgtl, "post", "Question"), "dgtl_question");
   assert.equal(templateKeyFor(dgtl, "carousel", "Signal"), "dgtl_carousel");
+  assert.equal(templateKeyFor(dgtl, "stat_card", "Signal"), "dgtl_stat");
+  assert.equal(templateKeyFor(dgtl, "brief", "Signal"), "dgtl_brief");
+  assert.deepEqual(dmtv.assetTypes, ["post", "quote_card", "carousel"], "the flyer desk keeps its original three assets");
+});
+
+test("carousel headings come from the story: no stock labels, no desk notes, no two carousels alike", () => {
+  const sequences = [];
+  for (const item of STORIES) {
+    const pkg = heuristicPackage(item, heuristicSummary(item, dgtl), dgtl);
+    const carousel = pkg.assets.find((a) => a.asset_type === "carousel");
+    if (!carousel) continue;
+    assert.ok(carousel.slides.length >= 2, item.title);
+    const headings = carousel.slides.map((s) => s.heading).filter(Boolean);
+    assert.equal(new Set(headings).size, headings.length, `headings are unique within ${item.title}`);
+    for (const slide of carousel.slides) {
+      assert.ok(!isStockHeading(slide.heading), `"${slide.heading}" is a stock label`);
+      assert.notEqual(slide.body.toLowerCase(), `${dgtl.audience}.`, "the desk's audience brief is not slide copy");
+      assert.doesNotMatch(slide.body, /Verify before you act|Full story via/, "editor notes stay off the graphic");
+      // Lifted, never written: every heading and body is in the source (a
+      // clause split off a sentence only gains a capital letter).
+      const source = item.raw_text.replace(/["“”]/g, "").toLowerCase();
+      for (const text of [slide.heading, slide.body.replace(/^via .*/, "")]) {
+        assert.ok(!text || source.includes(text.replace(/[.…]$/, "").toLowerCase()), `"${text}" is in the source`);
+      }
+    }
+    sequences.push(carousel.slides.map((s) => `${s.kind}:${s.heading}`).join("|"));
+  }
+  assert.ok(sequences.length >= 4, "most stories carry a carousel");
+  assert.equal(new Set(sequences).size, sequences.length, "no two carousels share a slide outline");
+  // The one-line story is too thin for a carousel, and gets none rather than a padded one.
+  const thin = heuristicPackage(STORIES[2], heuristicSummary(STORIES[2], dgtl), dgtl);
+  assert.ok(!thin.assets.some((a) => a.asset_type === "carousel"));
+});
+
+test("a stat is a figure lifted verbatim, never a year, a date or part of a name", () => {
+  assert.equal(findFigure("The survey covered 400 brand marketers."), "400");
+  assert.equal(findFigure("It raised $4.2 billion last year."), "$4.2 billion");
+  assert.equal(findFigure("A survey found 73% of deals ask for it."), "73%");
+  assert.equal(findFigure("Views grew 2.5x after the change."), "2.5x");
+  assert.equal(findFigure("It has 1,200 creators on the roster."), "1,200");
+  assert.equal(findFigure("In 2024 the share was lower."), "", "a year");
+  assert.equal(findFigure("The update lands Dec 10 for everyone."), "", "a date");
+  assert.equal(findFigure("It runs on H100 chips and ships at 10am."), "", "a name and a time");
+  assert.equal(findFigure("Its area code is 616, which fans will know."), "", "a bare number that counts nothing");
+  assert.equal(findFigure("More than 10,000 Canadian businesses use it."), "10,000");
+  // From a live pull (2026-12-11).
+  assert.equal(findFigure("Larger cards now retail for around $300, at a minimum."), "$300", "a comma after a number is punctuation");
+  assert.equal(findFigure("Edgecom has raised an $8-million Series A round."), "$8 million");
+  assert.equal(findFigure("Adult tees cost ¥1,990 JPY in Japan."), "¥1,990");
+  assert.equal(findFigure("Breguet unveiled the Classique 7155 Year of the Goat Edition."), "", "a model number");
+  assert.equal(findFigure("The case is 18K Breguet gold."), "", "a karat grade");
+  for (const item of STORIES) {
+    const stat = heuristicPackage(item, heuristicSummary(item, dgtl), dgtl).assets.find((a) => a.asset_type === "stat_card");
+    if (stat) {
+      assert.ok(item.raw_text.includes(stat.stat), `${stat.stat} is in the source`);
+      assert.ok(item.raw_text.includes(stat.hook), "its line is a sentence of the source");
+    }
+  }
+  const noFigure = heuristicPackage(STORIES[4], heuristicSummary(STORIES[4], dgtl), dgtl);
+  assert.ok(!noFigure.assets.some((a) => a.asset_type === "stat_card"), "no figure, no stat card");
+  // From a live pull: a sentence that names its own source stands alone.
+  const named = { title: "TikTok's 2027 forecast", raw_text: "TikTok released its yearly trend report this week. According to TikTok Next, 68% of the app’s users want brands to connect more deeply with consumers by diving into comment sections.", source_name: "Marketing Brew", category_tags: ["social_platforms"] };
+  assert.equal(heuristicPackage(named, heuristicSummary(named, dgtl), dgtl).assets.find((a) => a.asset_type === "stat_card")?.stat, "68%");
+});
+
+test("a heuristic package never wears the desk's opinion: no Take franchise, no Take or Question layout", () => {
+  // Brand-campaign and internet-culture categories are the DGTL Take's lane.
+  const item = STORIES[4];
+  const pkg = heuristicPackage(item, heuristicSummary(item, dgtl), dgtl);
+  assert.notEqual(pkg.franchise_key, "dgtl_take");
+  assert.equal(pkg.assets.find((a) => a.asset_type === "post").format, "Signal");
+});
+
+test("a paraphrase card carries whole sentences, never one cut mid-thought", () => {
+  for (const item of STORIES.filter((s) => !findQuote(s.raw_text))) {
+    const card = heuristicPackage(item, heuristicSummary(item, dgtl), dgtl).assets.find((a) => a.asset_type === "quote_card");
+    assert.equal(card.quote_kind, "paraphrase");
+    assert.match(card.quote, /[.!?]$/, card.quote);
+    assert.ok(item.raw_text.includes(card.quote), "lifted whole from the source");
+  }
+});
+
+test("captions and CTAs vary: no two assets of a package close the same way, and packages differ", () => {
+  const ctas = new Set();
+  for (const item of STORIES) {
+    const pkg = heuristicPackage(item, heuristicSummary(item, dgtl), dgtl);
+    const closers = pkg.assets.map((a) => a.captions.instagram.split("\n\n").slice(-2, -1)[0]);
+    assert.equal(new Set(closers).size, closers.length, `closers repeat in ${item.title}`);
+    const carousel = pkg.assets.find((a) => a.asset_type === "carousel");
+    if (carousel) ctas.add(carousel.cta);
+  }
+  assert.ok(ctas.size >= 2, "carousel CTAs are not one line on every package");
+
+  // Each desk signs off in its own voice: DMTV never inherits DGTL's B2B lines.
+  const dgtlLines = new Set([...Object.values(dgtl.ctaLines), ...Object.values(dgtl.captionClosers)].flat());
+  for (const item of STORIES) {
+    const pkg = heuristicPackage(item, heuristicSummary(item, dmtv), dmtv);
+    for (const asset of pkg.assets) {
+      assert.ok(!dgtlLines.has(asset.cta), `DMTV CTA "${asset.cta}"`);
+      assert.ok(!dgtlLines.has(asset.captions.instagram.split("\n\n").slice(-2, -1)[0]), "DMTV closer");
+    }
+  }
+
+  // A desk that sets none of these gets neutral lines and the three assets
+  // every pack can draw: nothing of DGTL's is assumed.
+  const bare = cultureSettingsForTenant({ id: "new-desk", slug: "new-desk", brand: { name: "New Desk" }, culture: { enabled: true } });
+  assert.deepEqual(bare.assetTypes, ["post", "quote_card", "carousel"]);
+  for (const line of [...Object.values(bare.ctaLines), ...Object.values(bare.captionClosers)].flat()) {
+    assert.ok(!dgtlLines.has(line), `default line "${line}" is DGTL's`);
+  }
+  assert.deepEqual(dgtl.assetTypes, ["post", "quote_card", "carousel", "stat_card", "brief"], "the DGTL desk opts in to all five");
+});
+
+test("every pack marks a quote slide as a quotation, with its source", () => {
+  const quoteSlide = FIELDS.slides.find((sl) => sl.kind === "quote");
+  const opening = quoteSlide.heading.split(" ")[0].toUpperCase();
+  for (const [pack, key, brand] of [["flyer_square", "core_carousel", dmtv.brand], ["atlas_editorial", "atlas_carousel", henley.brand], ["slash_bar", "slash_carousel", yang.brand], ["dgtl_editorial", "dgtl_carousel", dgtl.brand]]) {
+    const svgs = PACKS[pack].render(key, brand, FIELDS).join("\n").toUpperCase();
+    assert.ok(svgs.includes(`“${opening}`) || svgs.includes(`>“</TEXT>`), `${pack}: opening mark on the quote`);
+    assert.ok(svgs.includes(`— ${quoteSlide.body}`.toUpperCase()), `${pack}: source credited under it`);
+  }
+});
+
+test("an excerpt-only story with its figure in the headline still gets a stat card", () => {
+  const item = { title: "Creators drive $1B in sales on TikTok Shop during Black Friday campaign", raw_text: "Multiple new brands and retailers have flocked to the app this year.", source_name: "Marketing Dive", category_tags: ["creator_economy"] };
+  const stat = heuristicPackage(item, heuristicSummary(item, dgtl), dgtl).assets.find((a) => a.asset_type === "stat_card");
+  assert.equal(stat?.stat, "$1B");
+  assert.match(stat.hook, /^Creators drive \$1B in sales/);
+  const noFigure = { title: "SpaceX is building a 64-foot wall around its data center", raw_text: "The data centers have been the target of lawsuits.", source_name: "TechCrunch", category_tags: ["ai_tech"] };
+  assert.ok(!heuristicPackage(noFigure, heuristicSummary(noFigure, dgtl), dgtl).assets.some((a) => a.asset_type === "stat_card"), "a measurement is not a stat");
+});
+
+test("the Take keeps its read under a long hook, and the Brief prints every point whole", () => {
+  const long = "Usage rights are the new rate card, and most creators are still underpricing them badly";
+  const [take] = PACKS.dgtl_editorial.render("dgtl_take", dgtl.brand, { ...FIELDS, headline: long, body: "Price the licence separately from the post and put an end date on it." });
+  assert.match(take, />Price the licence/, "the read is drawn");
+  const [brief] = PACKS.dgtl_editorial.render("dgtl_brief", dgtl.brand, FIELDS);
+  for (const point of FIELDS.points) assert.ok(brief.includes(point.split(" ")[0]), point);
+  assert.doesNotMatch(brief, /…/, "no point is cut short");
+  // Ghost numbers count beats only: 01 and 02 here, around a stat and a quote.
+  const slides = PACKS.dgtl_editorial.render("dgtl_carousel", dgtl.brand, FIELDS);
+  const ghosts = slides.map((svg) => /stroke-width="2">(\d\d)</.exec(svg)?.[1] || "");
+  assert.deepEqual(ghosts, ["", "01", "", "", "02", ""]);
 });
 
 test("a desk's own families are measured and drawn: a serif stack is not Manrope", () => {
@@ -278,7 +440,7 @@ test("atlas spends one accent per graphic: the italic last word, or a verified q
   assert.match(paraphrase, /PARAPHRASING SOCIAL MEDIA TODAY/);
   assert.doesNotMatch(paraphrase, /“<\/text>/);
   const carousel = PACKS.atlas_editorial.render("atlas_carousel", henley.brand, FIELDS);
-  assert.deepEqual(carousel.map(accentItalics), [1, 0, 0, 0, 1], "cover and close carry the accent; value slides do not");
+  assert.deepEqual(carousel.map(accentItalics), [1, 0, 0, 0, 0, 1], "cover and close carry the accent; value slides do not");
   assert.match(carousel.at(-1), /Make an enquiry<\/text><path d="M/, "the close has the desk's button, its arrow drawn");
   assert.equal((statement.match(/<ellipse /g) || []).length, 7, "the globe device is drawn");
   const plain = PACKS.atlas_editorial.render("atlas_statement", { ...henley.brand, watermark: "none", tag: "" }, FIELDS)[0];
@@ -331,7 +493,7 @@ test("the slash-bar pack spends its accent once per graphic, with dark ink on it
     ["slash_quote", "direct", [1]],
     ["slash_quote", "paraphrase", [0]],
     ["slash_quote", "house_line", [1]],
-    ["slash_carousel", "direct", [1, 1, 1, 1, 1]]
+    ["slash_carousel", "direct", [1, 1, 1, 1, 1, 1]]
   ];
   for (const [key, quoteKind, expected] of cases) {
     const slides = PACKS.slash_bar.render(key, yang.brand, { ...FIELDS, quoteKind });
@@ -517,4 +679,82 @@ test("a page title loses its site-name suffix; an editor's own headline always w
 test("only a sentence someone said becomes a direct quote card, never a quoted fragment", () => {
   assert.equal(findQuote("TikTok will release a “new in-app year-end experience” this month."), "", "a quoted phrase is not a quote");
   assert.equal(findQuote('It is a "new in-app year-end experience", then "We are prioritizing original content," she said.'), "We are prioritizing original content");
+});
+
+test("what live feeds carry: newsletter housekeeping stays off, and a comma never splits a heading", () => {
+  // Shaped like a newsletter item from a real pull (2026-12-11).
+  const item = {
+    title: "The weekly briefing",
+    raw_text: "Team Desk is meeting in person today to plan out our coverage. What would you like to read more of in this newsletter? Any stories you think we should be covering? Jim Ruane, svp of marketing at the brand, thinks the appetite for live events never went away. The brand threw a party in Grand Rapids last night for 2,000 fans. What do you do? Even more so when in Miami. Watch the video below to find out what it is. Visit Desk Weekly for more great stories.",
+    source_name: "Desk Weekly",
+    category_tags: ["brand_campaigns"]
+  };
+  const pkg = heuristicPackage(item, heuristicSummary(item, dgtl), dgtl);
+  const printed = pkg.assets.flatMap((a) => [a.hook, a.quote, a.stat, ...a.points, ...a.slides.flatMap((sl) => [sl.heading, sl.body])]).filter(Boolean);
+  for (const text of printed) assert.doesNotMatch(text, /newsletter|our coverage|we should be covering|video below|more great stories/i, text);
+  const carousel = pkg.assets.find((a) => a.asset_type === "carousel");
+  assert.ok(carousel.slides.every((sl) => sl.heading !== "Jim Ruane, svp of marketing at the brand"), "no heading cut at an appositive comma");
+  const brief = pkg.assets.find((a) => a.asset_type === "brief");
+  if (brief) for (const point of brief.points) assert.doesNotMatch(point, /\?$|^Even\b/, "points are statements that stand alone");
+  assert.equal(pkg.assets.find((a) => a.asset_type === "stat_card").stat, "2,000");
+});
+
+test("what live feature articles carry: fragments, first person and link gaps never start a slide or a point", () => {
+  // Sentences seen on a live pull (2026-12-11), with the gaps stripped links leave.
+  const item = {
+    title: "Artists open their process to fans in Miami",
+    raw_text: "Doing something “for the gram” has come to be a kind of proverbial shorthand. Even more so when in Miami . The gallery invited a dozen artists to show their sketches next to the finished work. Imagine you’re a beauty creator in Toronto. Favourite (or least favourite) segments? I got the chance to experience the show firsthand. And from those sessions, I felt like I got an answer. The show runs through the end of the month at the brand’s studio space.",
+    source_name: "Hypebeast",
+    category_tags: ["design_creative"]
+  };
+  const pkg = heuristicPackage(item, heuristicSummary(item, dgtl), dgtl);
+  const carousel = pkg.assets.find((a) => a.asset_type === "carousel");
+  assert.ok(carousel, "the story still has a carousel");
+  for (const slide of carousel.slides) {
+    assert.doesNotMatch(slide.heading || slide.body, /^(Even|Imagine|And|Favourite|I )/, `"${slide.heading || slide.body}" leans on what came before`);
+    assert.doesNotMatch(`${slide.heading} ${slide.body}`, /\bI\b|\byou’re\b/, "no narrator's voice on a slide");
+  }
+  // A fragment joins the sentence it leans on instead of being dropped mid-thought.
+  assert.equal(carousel.slides[0].body, "Doing something “for the gram” has come to be a kind of proverbial shorthand. Even more so when in Miami.");
+  const printed = pkg.assets.flatMap((a) => [a.hook, a.quote, ...a.points, ...a.slides.flatMap((sl) => [sl.heading, sl.body])]).filter(Boolean);
+  for (const text of printed) assert.doesNotMatch(text, /\s[.,;:!?]/, `no gap before punctuation in "${text}"`);
+  const brief = pkg.assets.find((a) => a.asset_type === "brief");
+  if (brief) for (const point of brief.points) assert.doesNotMatch(point, /\bI\b|^(Even|Imagine|And)\b/, point);
+});
+
+test("what live news articles carry: section labels, asides, shop blocks and teasers never print", () => {
+  // Sentences seen on a live pull (2026-12-11).
+  const item = {
+    title: "Edgecom raises a Series A",
+    raw_text: [
+      "Summary Edgecom raises a Series A.Funding goes to its platform.Expands south of the border.",
+      "Energy platform Edgecom has raised a Series A round to build out its flagship product.",
+      "The news: Toronto-based Edgecom announced the raise Thursday, with a venture fund leading the round.",
+      "Investors, however, want to see the platform scale before the next round.",
+      "Sadly, like most hardware plays, they are now more expensive to run.",
+      "Number one, that hasn’t changed.",
+      "“A lot of the capacity the grid needs already sits inside factories, warehouses, and office towers.",
+      "That’s where we come in,” the CEO said.",
+      "The following interview has been edited for clarity and length.",
+      "Final thought: Data centres have proven to be a boon for the company.",
+      "Samsung microSD Express Card Where to Buy: $59.99 at Amazon.",
+      "Swipe above for a closer look at the key looks shown during the show."
+    ].join(" "),
+    source_name: "BetaKit",
+    category_tags: ["startups_growth"]
+  };
+  const pkg = heuristicPackage(item, heuristicSummary(item, dgtl), dgtl);
+  const printed = pkg.assets.flatMap((a) => [a.quote, ...a.points, ...a.slides.flatMap((sl) => [sl.heading, sl.body])]).filter(Boolean);
+  assert.ok(printed.length > 3, "the story still prints");
+  for (const text of printed) {
+    assert.doesNotMatch(text, /^(Summary|The news|Final thought)\b|SS27\.|Funding goes to|Where to Buy|Swipe|edited for clarity/, `"${text}" is a label or housekeeping`);
+    assert.doesNotMatch(text, /^(Investors, however|Sadly, like|Number one, that)/, `"${text}" leans on what came before`);
+    assert.doesNotMatch(text, /^“A lot of the capacity/, `"${text}" opens a quote it never closes`);
+  }
+  // The label is dropped; the sentence it introduced stays.
+  assert.ok(printed.some((text) => text.startsWith("Toronto-based Edgecom announced the raise Thursday")));
+
+  // A round-up's teaser is no line to send: no quote card at all.
+  const roundUp = { title: "The week's round-up", raw_text: "The biggest headlines from the past few days...", source_name: "Music Desk", category_tags: ["music_business"] };
+  assert.ok(!heuristicPackage(roundUp, heuristicSummary(roundUp, dgtl), dgtl).assets.some((a) => a.asset_type === "quote_card"));
 });

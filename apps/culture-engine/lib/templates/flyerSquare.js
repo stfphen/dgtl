@@ -33,6 +33,9 @@ export const TEMPLATES = [
 // and the carousel cover. The quote card stays typographic.
 export const PHOTO_TEMPLATES = ["core_radar", "core_take", "core_scene", "core_aesthetic", "core_carousel"];
 
+// This pack has no stat or brief layout: a desk using it keeps the original
+// three asset types (the engine default). Any other type lands on the news
+// layout rather than failing.
 export function templateKeyFor(assetType, format = "") {
   if (assetType === "quote_card") return "core_quote";
   if (assetType === "carousel") return "core_carousel";
@@ -263,18 +266,46 @@ function carousel(b, f) {
     )
   );
   (f.slides || []).slice(0, 6).forEach((s, i) => {
-    const heading = display(b, s.heading, { sizes: [84, 76, 68, 60, 54], maxLines: 3 });
-    const body = bodyBlock(b, s.body, { size: 36, maxLines: 7, width: CONTENT_W - 30, leading: 1.4 });
-    const headFirst = 360;
-    const bodyFirst = headFirst + (heading.lines.length - 1) * heading.lh + 84;
-    slides.push(
-      frame(
-        b,
-        ({ fg, muted, ghost }) => `
-  <text x="${PAD - 4}" y="230" fill="${ghost}" font-family="${esc(b.fontHeading)}" font-size="180" font-weight="700" letter-spacing="-3.6">${String(i + 1).padStart(2, "0")}</text>
+    const number = (ghost) => `<text x="${PAD - 4}" y="230" fill="${ghost}" font-family="${esc(b.fontHeading)}" font-size="180" font-weight="700" letter-spacing="-3.6">${String(i + 1).padStart(2, "0")}</text>`;
+    let inner;
+    if (s.kind === "quote") {
+      // A quote slide keeps its marks and its source, so it never reads as the
+      // desk's own line. Someone's words keep their own case.
+      const q = display(b, `“${s.heading}”`, { sizes: [76, 68, 60, 54, 48], maxLines: 6, leading: 1.1, caps: false, track: -0.01 });
+      const credit = s.body ? `— ${s.body}` : "";
+      const by = { lines: credit ? [clip(upper(credit), CONTENT_W, { size: 24, weight: 500, family: b.fontLabel, track: LABEL_TRACK * 24 })] : [], size: 24, lh: 24, track: LABEL_TRACK * 24, family: b.fontLabel, weight: 500 };
+      const [qy, ay] = stackUp([{ block: q, gap: 52 }, { block: by }]);
+      inner = ({ fg, dim, ghost }) => `
+  ${number(ghost)}
+  ${lines(q, PAD, qy, fg)}
+  ${ay ? lines(by, PAD, ay, dim) : ""}`;
+    } else if (s.kind === "stat") {
+      // The figure, set as large as one line allows, over the sentence it comes from.
+      const figure = display(b, s.heading, { sizes: [220, 190, 160, 140, 120, 100, 84], maxLines: 1, caps: false });
+      const body = bodyBlock(b, s.body, { size: 36, maxLines: 6, width: CONTENT_W - 30, leading: 1.4 });
+      const figFirst = 250 + figure.size;
+      inner = ({ fg, muted, ghost }) => `
+  ${number(ghost)}
+  ${lines(figure, PAD, figFirst, fg)}
+  ${lines(body, PAD, figFirst + 96, muted)}`;
+    } else if (!s.heading) {
+      // One sentence standing alone, set large in its own case.
+      const statement = display(b, s.body, { sizes: [72, 64, 58, 52, 48, 44], maxLines: 8, leading: 1.12, caps: false, track: -0.01 });
+      inner = ({ fg, ghost }) => `
+  ${number(ghost)}
+  ${lines(statement, PAD, 360, fg)}`;
+    } else {
+      const heading = display(b, s.heading, { sizes: [84, 76, 68, 60, 54], maxLines: 3 });
+      const body = bodyBlock(b, s.body, { size: 36, maxLines: 7, width: CONTENT_W - 30, leading: 1.4 });
+      const headFirst = 360;
+      const bodyFirst = headFirst + (heading.lines.length - 1) * heading.lh + 84;
+      inner = ({ fg, muted, ghost }) => `
+  ${number(ghost)}
   ${lines(heading, PAD, headFirst, fg)}
-  ${lines(body, PAD, bodyFirst, muted)}`
-      )
+  ${lines(body, PAD, bodyFirst, muted)}`;
+    }
+    slides.push(
+      frame(b, inner)
     );
   });
   const cta = display(b, f.cta || `More on ${b.name}`, { sizes: [112, 104, 96, 88, 80, 72], maxLines: 3 });

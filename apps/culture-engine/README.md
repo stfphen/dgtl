@@ -1,9 +1,8 @@
 # Culture Engine
 
 Research what moved in a desk's lane, score it for that desk's audience, and turn the best of it
-into on-brand graphics (post, quote card, carousel) with captions per platform. Every graphic waits
-in a review queue; approved ones export as a ZIP of PNGs, captions and a manifest. Nothing posts
-itself.
+into on-brand graphics with captions per platform. Every graphic waits in a review queue; approved
+ones export as a ZIP of PNGs, captions and a manifest. Nothing posts itself.
 
 A **local Mac app**: one person, one Mac, no sign-in, no server to host. It used to be the
 `/culture` module of the DGTL Growth Platform (PR #51); it was taken out of `platform/` on
@@ -168,6 +167,39 @@ route to), packages the best of each, and renders every stored asset to PNG with
 dev app is open. Copy comes from the same AI step as `npm run dev`: Claude when `ANTHROPIC_API_KEY` is
 in `.env` or a key file sits in `.culture-engine/` or this folder (each run then costs API calls), the
 free heuristic otherwise. Open the same samples in the app with `npm run dev` to review, approve and export.
+
+## What a story becomes
+
+One package per story, holding every asset the story can honestly carry, out of the types its desk
+allows (`assetTypes` in the culture block). The engine's default is post, quote card and carousel;
+the DGTL Group desk opts in to all five:
+
+| Asset | DGTL layout | Made when |
+|---|---|---|
+| Post | Signal (news), Take (opinion), Question (open question) | always; Take and Question only when a model writes them |
+| Quote card | Quote: a verified line with the gold mark, or a whole sentence labelled as a paraphrase | always |
+| Carousel | cover, 2-6 value slides, CTA | the story has at least two beats |
+| Stat card | Stat: one figure huge, the sentence that explains it | the source holds a real figure (not a year, date, time or label) |
+| Brief | Brief: a title and three numbered points | the source has three stand-alone statements |
+
+A carousel's value slides take their shape from what they carry: a **beat** (a heading and body, or
+a whole sentence set large as a statement), a **stat** or a verified **quote**. Headings come from
+the story itself. Stock section labels ("What happened", "The detail", "Who it affects", "Read the
+source" and the like) never print: the heuristic never writes them, and a model's are dropped,
+leaving its body as the slide. Carousel CTAs and caption closers rotate through per-signal pools
+(`ctaLines`, `captionClosers` in a desk's culture block), picked from a stable hash of the story.
+The engine's own pools name no brand and no audience; DGTL's B2B lines live in its profile, so a new
+desk never inherits them.
+
+Without a model every line is lifted from the source, so the heuristic also leaves out what it
+cannot read: newsletter housekeeping, lines addressed to the reader, a publisher's inline labels
+("The news:", a "Summary" box), shop and embed blocks, the writer's own "I" or "you", unclosed
+quotes and teasers that trail off never print, and a sentence that leans on the one before it
+("Gen Z, however, …") joins that sentence's slide or is left out. It cannot tell sponsor copy, a
+newsletter section label or a photo caption run into a sentence from the story; a model can.
+
+The DMTV desk keeps the original three assets (the flyer pack has no Stat or Brief layout) and its
+own sign-off lines.
 
 ## AI
 

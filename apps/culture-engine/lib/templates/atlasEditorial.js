@@ -19,7 +19,7 @@
 //   atlas_carousel   carousel        mid cover, paper value slides, dark close
 
 import { fitText, measureText, wrapText } from "../fonts.js";
-import { esc, loadLogo, upper } from "./common.js";
+import { esc, loadLogo, plainSlide, upper } from "./common.js";
 
 export const WIDTH = 1080;
 export const HEIGHT = 1350;
@@ -302,7 +302,7 @@ export function renderCarousel(brand, f) {
     frame(brand, coverG, { kicker: f.kicker, meta: `1 / ${total}`, footRight: "Swipe →", device: GLOBE_AT.high }, cover.place(Math.max(CONTENT_TOP, CONTENT_BOTTOM - cover.height)))
   );
 
-  slides.forEach((slide, i) => {
+  slides.map(plainSlide).forEach((slide, i) => {
     const g = ground(brand, "paper");
     const number = 34 + 28;
     const heading = headline(brand, g, slide.heading, { sizes: [84, 76, 68, 60, 54], maxLines: 3, leading: 1.08, tracking: -0.01, accent: false });

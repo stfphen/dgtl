@@ -98,3 +98,14 @@ export function loadLogo(logoPath) {
 export function __clearLogoCacheForTests() {
   logoCache.clear();
 }
+
+/**
+ * A carousel slide for a pack with no layout of its own for slide kinds: a
+ * quote slide still reads as a quotation, with its marks and its source, so a
+ * source's words never pass for the desk's. Stat and beat slides read as
+ * heading and body already.
+ */
+export function plainSlide(slide) {
+  if (slide?.kind !== "quote" || !slide.heading) return slide;
+  return { ...slide, heading: `“${slide.heading}”`, body: slide.body ? `— ${slide.body}` : "" };
+}

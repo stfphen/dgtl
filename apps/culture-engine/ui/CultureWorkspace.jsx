@@ -36,7 +36,7 @@ const RECOMMENDATION = {
   needs_human_review: ["Flagged", "error"]
 };
 const RUN_TONE = { running: "info", success: "success", partial: "warning", failed: "error" };
-const ASSET_LABEL = { post: "Post", quote_card: "Quote card", carousel: "Carousel" };
+const ASSET_LABEL = { post: "Post", quote_card: "Quote card", carousel: "Carousel", stat_card: "Stat card", brief: "Brief" };
 
 const when = (value) => (value ? new Date(value).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "Never");
 const human = (value) => String(value || "").replaceAll("_", " ");

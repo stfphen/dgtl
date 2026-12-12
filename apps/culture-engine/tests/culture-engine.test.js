@@ -12,7 +12,7 @@ import { cultureSettingsForTenant } from "../lib/settings.js";
 import { dgtlGroupProfile as dgtlGroupTenant } from "../profiles/dgtl-group.js";
 import { dmtvProfile as dmtvTenant } from "../profiles/dmtv.js";
 import { importLink, packageItem, runPull } from "../lib/pipeline.js";
-import { verifyQuote, findQuote } from "../lib/package.js";
+import { generatePackage, heuristicPackage, isStockHeading, verifyQuote, findQuote } from "../lib/package.js";
 import { scoreItem, summarizeItem } from "../lib/analyze.js";
 import { buildExportZip } from "../lib/export.js";
 import {
@@ -190,10 +190,12 @@ test("a pull fetches active feeds, dedupes across them, scores everything and pa
   assert.equal(again.packagesGenerated, 0);
 });
 
-test("a package is a post, a quote card and a carousel, captioned per platform, in the review queue", async () => {
+test("a package holds every asset its story supports, captioned per platform, in the review queue", async () => {
   const [item] = (await listItems(A)).filter((i) => i.assetCount > 0);
   const assets = await listAssets({ ...A, itemId: item.id });
-  assert.deepEqual(assets.map((a) => a.assetType).sort(), ["carousel", "post", "quote_card"]);
+  const expected = heuristicPackage(item, item.analysis.summary, settings).assets.map((a) => a.asset_type);
+  assert.deepEqual(assets.map((a) => a.assetType).sort(), [...expected].sort());
+  assert.ok(expected.includes("post") && expected.includes("quote_card"), "every story gets a post and a quote card");
   assert.equal(new Set(assets.map((a) => a.packageId)).size, 1);
   for (const asset of assets) {
     assert.equal(asset.status, "needs_review", "nothing publishes itself");
@@ -203,8 +205,15 @@ test("a package is a post, a quote card and a carousel, captioned per platform, 
     assert.match(asset.rightsNotes, /no third-party imagery/);
     assert.ok(asset.payload.franchise_name);
   }
-  const carousel = assets.find((a) => a.assetType === "carousel");
-  assert.ok(carousel.payload.slides.length >= 3);
+  // Across the pull, the richer stories got the formats a one-line story cannot fill.
+  const everything = await listAssets(A);
+  const carousels = everything.filter((a) => a.assetType === "carousel");
+  assert.ok(carousels.length >= 1);
+  for (const carousel of carousels) {
+    assert.ok(carousel.payload.slides.length >= 2);
+    assert.ok(carousel.payload.slides.every((s) => !isStockHeading(s.heading)), "no stock slide labels");
+  }
+  assert.ok(everything.some((a) => a.assetType === "brief" && a.templateKey === "dgtl_brief"));
   const quote = assets.find((a) => a.assetType === "quote_card");
   assert.ok(["direct", "paraphrase"].includes(quote.payload.quote_kind), "without a model the quote card never invents a line");
   const fresh = await getItem({ ...A, id: item.id });
@@ -279,7 +288,9 @@ test("manual import: one pasted link is fetched through the SSRF guard, scored a
   assert.equal(result.item.title, "TikTok tests a creator fund for Canadian brands in Toronto");
   assert.equal(result.item.source_name, "Article Site");
   assert.ok(result.packaged, `recommendation was ${result.recommendation}`);
-  assert.equal(result.packaged.assets.length, 3);
+  // The page gives one sentence: enough for a post and a quote card, too thin
+  // for a carousel, a stat card or a brief, so none is padded out.
+  assert.deepEqual(result.packaged.assets.map((a) => a.assetType), ["post", "quote_card"]);
 
   const dup = await importLink({ ...A, settings, input: { url: "https://article.example.com/tiktok-fund" }, deps });
   assert.equal(dup.duplicate, true);
@@ -339,7 +350,9 @@ test("a run past its AI budget scores the rest with the heuristic", async () => 
     assert.equal(items.filter((i) => i.analysis.model === "heuristic").length, 2, "the rest the heuristic");
     // The package step's model call failed: it fell back, and still produced a package.
     const assets = await listAssets(C);
-    assert.equal(assets.length, 3);
+    const packaged = await getItem({ ...C, id: assets[0].itemId });
+    assert.equal(assets.length, heuristicPackage(packaged, packaged.analysis.summary, settings).assets.length);
+    assert.ok(assets.length >= 3);
     assert.ok(assets.every((a) => a.model === "heuristic"));
     assert.ok(calls >= 5);
   } finally {
@@ -379,4 +392,57 @@ test("a model's score is clamped and gated by the host, and a made-up quote is d
   assert.equal(fake.quote_unverified, true);
   assert.equal(findQuote('He said "short".'), "", "too short to be a quote card");
   assert.equal(findQuote("“This is the line that matters here,” she said."), "This is the line that matters here");
+});
+
+test("a model's package is cleaned: stock headings go, a figure or quote it cannot show in the source is dropped", async () => {
+  const saved = { mode: process.env.CULTURE_AI, key: process.env.ANTHROPIC_API_KEY };
+  try {
+    delete process.env.CULTURE_AI;
+    process.env.ANTHROPIC_API_KEY = "test-not-a-real-key";
+    const item = {
+      title: "Creators report most brand deals now ask for usage rights",
+      raw_text: "A creator survey found 73% of brand deals now include a request for paid usage rights. Creators say the requests often arrive without extra pay. Agencies are starting to price usage as a separate line.",
+      source_name: "Creator Desk",
+      category_tags: ["creator_economy"]
+    };
+    const base = { format: "Signal", target_signal: "saves", title: "t", hook: "Usage rights are the new rate card", angle: "a", why_this_works: "w", quote: "", quote_kind: "house_line", attribution: "", cover_hook: "Usage rights, priced", slides: [], stat: "", points: [], cta: "Keep this one.", captions: {}, hashtags: ["#DGTL"] };
+    const generate = async () => ({
+      hero_angle: "h",
+      franchise_key: "creator_watch",
+      assets: [
+        { ...base, asset_type: "post" },
+        { ...base, asset_type: "carousel", slides: [
+          { kind: "beat", heading: "What happened", body: "Most brand deals now ask to run creator posts as paid ads." },
+          { kind: "stat", heading: "73%", body: "Share of deals that ask for usage rights." },
+          { kind: "quote", heading: "We will never pay for usage", body: "A brand lead said." },
+          { kind: "beat", heading: "Price the licence apart", body: "Charge for usage as its own line, with an end date." },
+          { kind: "beat", heading: "Price the licence apart", body: "Agencies are already doing it." }
+        ] },
+        { ...base, asset_type: "stat_card", stat: "81%", hook: "A figure the source never gave." },
+        { ...base, asset_type: "brief", hook: "Usage rights, in three lines", points: ["Most deals ask for usage.", "The ask rarely comes with pay.", "Agencies now price it apart."] }
+      ]
+    });
+    const pkg = await generatePackage(item, { short_summary: "s" }, settings, { generate });
+    const carousel = pkg.assets.find((a) => a.asset_type === "carousel");
+    assert.deepEqual(carousel.slides.map((s) => s.heading), ["", "73%", "We will never pay for usage", "Price the licence apart", ""], "stock and repeated headings dropped");
+    assert.equal(carousel.slides[0].body, "Most brand deals now ask to run creator posts as paid ads.", "the body stays");
+    assert.deepEqual(carousel.slides.map((s) => s.kind), ["beat", "stat", "beat", "beat", "beat"], "a quote not in the source is not shown as one");
+    const stat = pkg.assets.find((a) => a.asset_type === "stat_card");
+    assert.equal(stat.stat, "73%", "an invented figure is replaced by the source's own");
+    assert.match(stat.hook, /73% of brand deals/);
+    assert.deepEqual(pkg.assets.find((a) => a.asset_type === "brief").points.length, 3);
+
+    // A teaser the heuristic makes no quote card for, and a model quote it
+    // cannot show in the source: the package is built without one, not broken.
+    const roundUp = { title: "The week's round-up", raw_text: "The biggest headlines from the past few days...", source_name: "Music Desk", category_tags: ["music_business"] };
+    const invented = async () => ({ hero_angle: "h", franchise_key: "creator_watch", assets: [{ ...base, asset_type: "post" }, { ...base, asset_type: "quote_card", quote: "Nobody saw this coming", quote_kind: "direct", attribution: "a source" }] });
+    const thin = await generatePackage(roundUp, { short_summary: "s" }, settings, { generate: invented });
+    assert.ok(thin.assets.some((a) => a.asset_type === "post"));
+    for (const card of thin.assets.filter((a) => a.asset_type === "quote_card")) assert.notEqual(card.quote_kind, "direct", "an unverifiable quote is never shown as one");
+  } finally {
+    if (saved.mode === undefined) delete process.env.CULTURE_AI;
+    else process.env.CULTURE_AI = saved.mode;
+    if (saved.key === undefined) delete process.env.ANTHROPIC_API_KEY;
+    else process.env.ANTHROPIC_API_KEY = saved.key;
+  }
 });

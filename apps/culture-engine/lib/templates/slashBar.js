@@ -26,7 +26,7 @@
 
 import { capHeight, DEFAULT_FAMILY, hasFamily, measureText, wrapText } from "../fonts.js";
 import { DEFAULT_TYPE } from "../settings.js";
-import { esc, loadLogo, upper } from "./common.js";
+import { esc, loadLogo, plainSlide, upper } from "./common.js";
 
 export const WIDTH = 1080;
 export const HEIGHT = 1350;
@@ -375,7 +375,7 @@ export function renderCarousel(brand, f) {
 
   // Value slides: the number chip is the accent.
   const slideNote = notes(brand, legal);
-  slides.forEach((slide, i) => {
+  slides.map(plainSlide).forEach((slide, i) => {
     // Number chip, heading and body as one block, in the optical middle.
     const headingSizes = [96, 88, 80, 72, 64, 58, 52];
     const measuredHeading = display(brand, slide.heading, { y: 0, sizes: headingSizes, maxLines: 3 });

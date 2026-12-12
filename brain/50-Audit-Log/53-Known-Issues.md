@@ -28,7 +28,17 @@ Latest sweep: `docs/audits/2026-07-02-codebase-audit.md` (branch `audit/2026-07-
   `engine/dgtl-brand-kit/assets/dgtl-tokens.css` and `platform/app/dgtl-tokens.css`; nothing pins
   the rest, so a fix in one copy must be made in the other by hand.
 - **Scheduled pulls only run while the app is open** (`CULTURE_AUTO_PULL_HOURS`, default off).
-- 🟠 **Heuristic carousels print the desk's internal audience brief.** With no API key, slide 03, "Who it affects", is the desk's `audience` setting word for word, for example "Men roughly 18 to 30 who are competitive…". The last slide always reads "Save this for your next planning session." This holds for every desk, DGTL included (`heuristicPackage` in `lib/package.js`, same on `main`). The first is a targeting note shown to the public. The second is off-voice for any stream that is not a planning stream. Don't approve heuristic carousels as they are. Replace the slide with copy taken from the source, and make the close a per-desk setting.
+- **Heuristic packages can carry sponsor copy from newsletter items.** Seen on a live pull
+  (2026-12-11): a BetaKit newsletter item's body includes an advertiser block, and without a model
+  its lines became a stat card and brief points. Housekeeping lines (sign-up prompts, "watch the video
+  below") are filtered; sponsor prose reads like the story and is not. Review newsletter-sourced
+  packages, or run with an API key so the summary step separates them. The same goes for text a
+  feed runs into a sentence with no punctuation: a newsletter section label ("Creator commotion
+  Ninja is ending…") or a photo caption ("Grace Chen, UWaterloo student “What they’re…"), and a
+  game or product name that reads as a count ("one of the top 2K streamers" became a "2K" stat).
+- **A one-sentence source gets no carousel.** Since the template audit, a carousel needs two beats
+  from the source; a one-line item (often a pasted link's og:description) packages as a post and a
+  quote card only, rather than a carousel padded with stock slides.
 - **Yang desk (added 2026-12-11), open items.**
   - **Fonts.** Anton (display) and Archivo (body) are not vendored, so headlines and body render in Manrope, set heavy, upright and uppercase, with the slant drawn in. Put the OFL files in `~/.culture-engine/fonts` and press Refresh fonts, or vendor them into `assets/fonts/anton/` and `assets/fonts/archivo/`. JetBrains Mono is vendored in Regular only, so the data text draws Regular, not the kit's Bold.
   - **Heuristic copy.** Without an API key, cards lift source headlines word for word. For example, FXStreet's "Price Forecast: Sellers retain the upper hand" reads like a trade call, which the blueprint bans; reword or reject these in review. Paraphrase cards run long and get ellipsized. Hypebeast's feed text starts with a stray "Summary". AI mode, with the desk rules in the prompts, is the fix.
@@ -44,9 +54,9 @@ Latest sweep: `docs/audits/2026-07-02-codebase-audit.md` (branch `audit/2026-07-
   Control were left out (no recent uploads). Fix the URLs (or add the Reddit API) before relying on them.
 - **Henley & Partners concept desk: open refinements (2026-12-11 samples).**
   - Heuristic copy only (no API key): headlines are the source's own titles, the italic accent lands
-    on whatever the last word is ("NBA Seattle *Bid*"), and captions close in DGTL's voice ("What's
-    your read? Follow … for the moves that matter") because those lines are hardcoded in
-    `lib/package.js` `heuristicCaptions`. A key (or desk-configurable caption lines) fixes both.
+    on whatever the last word is ("NBA Seattle *Bid*"). Captions no longer close in DGTL's voice:
+    since the template audit the closing lines are per desk (`ctaLines`, `captionClosers`), and a
+    desk that sets none gets brand-free ones. Henley's own lines are not written yet.
   - Lane scoring is loose on the talent feeds: Tubefilter's TikTok holiday-shopping story and a Julius
     Baer appointment reached "draft". IMI Daily's `/sponsored-feature/` posts (often other migration
     firms') pass the gate: the URL is not part of the scored text.

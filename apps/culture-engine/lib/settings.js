@@ -15,7 +15,13 @@
 import { PACK_KEYS, sourcesForPacks } from "./sourcePacks.js";
 import { DGTL_TOKENS, ensureContrast, isHex, readableForeground } from "./vendor/brandKit.js";
 
-export const ASSET_TYPES = ["post", "quote_card", "carousel"];
+// What one story can become. stat_card and brief are made only when the source
+// supports them (a real figure; three self-contained points), so a package
+// holds three to five assets.
+export const ASSET_TYPES = ["post", "quote_card", "carousel", "stat_card", "brief"];
+// What a desk gets unless its culture block opts in to more: the stat card and
+// the brief need layouts a template pack may not have (the flyer pack does not).
+const DEFAULT_ASSET_TYPES = ["post", "quote_card", "carousel"];
 export const CAPTION_PLATFORMS = ["instagram", "linkedin", "tiktok", "youtube_shorts", "x", "story"];
 export const TEMPLATE_PACKS = ["dgtl_editorial", "flyer_square", "atlas_editorial", "slash_bar"];
 export const SIGNALS = ["sends", "saves", "comments"];
@@ -156,9 +162,11 @@ const DGTL_RISK_KEYWORDS = [
 
 // The recurring series a package is routed into. `signal` is the engagement
 // job the series is built for: sends (shareable), saves (reference), comments.
+// `original: true` marks a series that is the desk's own read: only a model
+// writes into it, so a heuristic package (lifted source text) never wears it.
 const DGTL_FRANCHISES = [
   { key: "the_signal", name: "The Signal", signal: "sends", cats: ["social_platforms", "ai_tech", "marketing_industry", "entertainment"], blurb: "Fast, factual: what just moved and why it matters." },
-  { key: "dgtl_take", name: "DGTL Take", signal: "comments", cats: ["brand_campaigns", "marketing_industry", "internet_culture"], blurb: "An original read on what a move means for brands." },
+  { key: "dgtl_take", name: "DGTL Take", signal: "comments", original: true, cats: ["brand_campaigns", "marketing_industry", "internet_culture"], blurb: "An original read on what a move means for brands." },
   { key: "creator_watch", name: "Creator Watch", signal: "saves", cats: ["creator_economy", "influencer_marketing"], blurb: "Creator-economy moves worth studying." },
   { key: "campaign_breakdown", name: "Campaign Breakdown", signal: "saves", cats: ["brand_campaigns", "design_creative", "streetwear_fashion"], blurb: "How a campaign or drop was built, piece by piece." },
   { key: "platform_shift", name: "Platform Shift", signal: "saves", cats: ["social_platforms", "ai_tech"], blurb: "A platform change and what to do about it." },
@@ -166,9 +174,28 @@ const DGTL_FRANCHISES = [
 ];
 
 // Post layouts the package step may pick. Each maps onto a template in the
-// pack (lib/culture/templates): "Take" is the opinion layout, anything else
-// the news layout.
-const DGTL_POST_FORMATS = ["Signal", "Take"];
+// pack (lib/templates): "Take" is the opinion layout, "Question" the open
+// question, anything else the news layout. The first is the one a heuristic
+// package uses: Take and Question need writing, which only a model does.
+const DGTL_POST_FORMATS = ["Signal", "Take", "Question"];
+
+// The last line of a carousel and the closing line of a caption, by the
+// engagement job the asset is built for. A package picks one per asset from a
+// stable hash of the story, so neighbouring posts never all end the same way.
+// Invitations, never commands (see ctaStyle). These defaults name no audience
+// and no brand: a desk sets its own (`ctaLines`, `captionClosers`) in its
+// culture block, as the DGTL Group and DMTV profiles do.
+const DEFAULT_CTA_LINES = {
+  sends: ["Send this to someone who should see it.", "Pass this along.", "Share it with someone who'd care.", "One to forward."],
+  saves: ["Save this for later.", "Keep this one handy.", "Worth a save.", "Bookmark this one."],
+  comments: ["What's your take?", "Where do you stand on this?", "Tell us what you think.", "Agree or not?"]
+};
+
+const DEFAULT_CAPTION_CLOSERS = {
+  sends: ["Pass it on.", "Know someone who should see this?", "Worth a share."],
+  saves: ["Save it for later.", "One to keep.", "Worth coming back to."],
+  comments: ["What do you think?", "Where are you on this?", "Tell us below."]
+};
 
 const DGTL_HASHTAGS = {
   base: ["#DGTL"],
@@ -198,7 +225,7 @@ export const DEFAULT_CULTURE_SETTINGS = Object.freeze({
   lane: DGTL_LANE,
   audience: "founders, marketers, brand teams and creators who want to know what moved in culture and what it means for growth",
   voice:
-    "Confident, concise and insight-first. Lead with what happened, then what it means for brands and creators. Plain language, no hype, no fake slang, no invented numbers, never present a rumour as fact.",
+    "Confident, concise and insight-first. Open on the move itself, then what it means for brands and creators. Plain language, no hype, no fake slang, no invented numbers, never present a rumour as fact.",
   ctaStyle: "An invitation, never a command (\"What would you do with this?\", \"Save this for your next campaign\"). Never \"tag a friend\" or \"like if you agree\".",
   categories: DGTL_CATEGORIES,
   dimensions: DGTL_DIMENSIONS,
@@ -206,7 +233,9 @@ export const DEFAULT_CULTURE_SETTINGS = Object.freeze({
   thresholds: { generate: 80, draft: 65, watchlist: 50 },
   franchises: DGTL_FRANCHISES,
   postFormats: DGTL_POST_FORMATS,
-  assetTypes: ASSET_TYPES,
+  assetTypes: DEFAULT_ASSET_TYPES,
+  ctaLines: DEFAULT_CTA_LINES,
+  captionClosers: DEFAULT_CAPTION_CLOSERS,
   // DGTL sells to brands, so LinkedIn is a first-class surface.
   captionPlatforms: ["instagram", "linkedin", "tiktok", "x", "story"],
   hashtags: DGTL_HASHTAGS,
@@ -492,9 +521,16 @@ function cleanFranchise(raw) {
     key: raw.key,
     name: String(raw.name || raw.key),
     signal: SIGNALS.includes(raw.signal) ? raw.signal : "sends",
+    original: raw.original === true,
     cats: Array.isArray(raw.cats) ? raw.cats.map(String) : [],
     blurb: String(raw.blurb || "")
   };
+}
+
+// { sends: [...], saves: [...], comments: [...] }: a tenant may override one
+// signal's lines and inherit the rest.
+function linesBySignal(value, fallback) {
+  return Object.fromEntries(SIGNALS.map((signal) => [signal, list(value?.[signal], fallback[signal], { max: 12 })]));
 }
 
 function cleanThresholds(raw = {}, fallback) {
@@ -575,6 +611,8 @@ export function cultureSettingsForTenant(tenant = {}) {
     franchises,
     postFormats: list(block.postFormats, d.postFormats, { max: 12 }),
     assetTypes: assetTypes.length ? assetTypes : [...d.assetTypes],
+    ctaLines: linesBySignal(block.ctaLines, d.ctaLines),
+    captionClosers: linesBySignal(block.captionClosers, d.captionClosers),
     captionPlatforms: (() => {
       const platforms = list(block.captionPlatforms, d.captionPlatforms).filter((p) => CAPTION_PLATFORMS.includes(p));
       return platforms.length ? platforms : [...d.captionPlatforms];
