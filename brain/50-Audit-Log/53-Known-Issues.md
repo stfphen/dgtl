@@ -477,7 +477,7 @@ link checker intentionally does not scan templates under `engine/`.
   `social/` keeps story text out of the top and bottom 250px. The kit uses 250px top and 340px bottom
   for stories, and 220px top, 460px bottom and 160px right for reels. `social/` also has LinkedIn and X
   sizes, which the kit doesn't. Agree on one set of sizes and safe zones, then make `social/social.css`
-  read the kit's `--sc-*` tokens or retire one of the two layers. The decision log has both rows, "the social layer lives in the brand kit" and "DGTL's own social graphics live in a new top-level `social/`", dated 2026-12-11. The owner should pick one.
+  read the kit's `--sc-*` tokens or retire one of the two layers. The decision log has both rows, "the social layer lives in the brand kit" and "DGTL's own social graphics live in a new top-level `social/`", dated 2026-12-11. The owner should pick one. A third registry has since arrived from `main`: `tools/content-pack/pages.json` holds the DGTL Studios pages (hub, lens, nights, build), each with its own corner and end card for the packaging script. The kit's `assets/social/pages.json` does not know about them.
 - **Brand-kit page is live on the wrong Oction destination.** The first upload, on 2026-12-11, went to
   Partnership pitch: https://pitch.oction.dev/dgtl-brand-kit-page/. The read-me inside the downloadable
   kit names https://kit.oction.dev/dgtl-brand-kit/, which returns 404 until the same zip is uploaded
