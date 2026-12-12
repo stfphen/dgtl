@@ -49,6 +49,9 @@ Latest sweep: `docs/audits/2026-07-02-codebase-audit.md` (branch `audit/2026-07-
   - One size (1080×1350). The concept's story (1080×1920), LinkedIn (1200×628), square and landscape
     formats need multi-size packs, which the engine does not have.
   - The wordmark is typeset; the official logo has to come from Henley & Partners' own files.
+  - Platform tenant (`henley-partners`): the display stack names EB Garamond but the platform does not load it, so the page sets in Georgia. Loading it means a new `next/font` family in `app/layout.jsx` (preload off), shared by every tenant.
+  - The authority template's form asks for a "Business name" (required) and its success line promises a reply "within one business day" in the brand's voice. Both are template-wide; a private-client concept would want neither.
+  - A seeded draft is public at `/t/henley-partners`: `/t/[slug]` does not check status. Never seed it into production.
 - **DGTL Group's social handle conflicts between sources.** The platform tenant footer links
   `instagram.com/dgtlgroup.io`, the brand kit records `instagram.com/dgtlgroup`. Graphics print the
   domain `dgtlgroup.io` until the team confirms the handle (`apps/culture-engine/profiles/dgtl-group.js`).
