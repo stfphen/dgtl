@@ -54,3 +54,6 @@ apps/dgtl-worklog-demo/
 *.cer
 passkit*.key
 passkit*.pem
+
+# Files the Claude desktop app drops when it sends a file in chat. Never commit them.
+Claude outputs/
