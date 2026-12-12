@@ -19,8 +19,9 @@ Dates are from doc timestamps / commit themes; treat older "status" claims as po
   `social/` had LinkedIn and X). The owner chose the kit as the one source.
   - **Kit:** `dgtl-social.css` gained `--sc-linkedin-*` and `--sc-x-*` and three `data-format` rules.
     `specimens.html` gained square, linkedin, linkedin-square and x canvases. The §2 table in
-    `social-system.md`, the brand book, `design-system/build.py` (a usage line per token, all eight
-    canvases in SafeZones) and the hosted page's format table all list eight formats.
+    `social-system.md`, the brand book, `design-system/build.py` (a usage line per token; SafeZones keeps
+    the four phone canvases and a new CrossPostCanvases card holds square, LinkedIn and X, so neither
+    card overflows its fixed height) and the hosted page's format table all list eight formats.
   - **`social/`:** `social.css` sizes and pads every artboard from those tokens and now has `reel`
     and `cover` classes. Its format classes and the batch-01 manifest use the kit's names. The
     background vignette is now white, not gold. Feed padding moved from 80px to the kit's 72px.
