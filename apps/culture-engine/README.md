@@ -38,6 +38,7 @@ series, sources, template pack). Built-in desks are profiles in `profiles/`, reg
 | DMTV (`profiles/dmtv.js`) | off | `flyer_square`, 1080×1080, DMTV's own brand from `stfphen/dmtv-site` |
 | Oction Agency (`profiles/oction-agency.js`) | off | `dgtl_editorial` in the Signal kit v2.0: white, ink, Signal Deep, Technor Light, Inter, JetBrains Mono caps, nothing over 500 |
 | Oction Labs (`profiles/oction-labs.js`) | off | `dgtl_editorial`, ink ground, coral accent, the same type |
+| Yang (`profiles/yang.js`) | on | `slash_bar`, 1080×1350, the YANG RAZOR kit: black, volt `#D4FF1F`, slash bar, skewed chips, Anton / Archivo / JetBrains Mono |
 
 DMTV's brand is taken from its site, not invented: the DM mark (`dm-logo-white.png`), the monotone
 ink `#0A0A0B` and paper `#F4F4F2` with no other hue, Bricolage Grotesque for headlines, Space Grotesk
@@ -47,6 +48,22 @@ commit it came from. To refresh it, re-read the site; do not restyle the profile
 
 The on/off switch in Settings is stored in the database and wins over the file's default. `lib/`
 names no client (a test checks).
+
+### Rules, sign-off and disclaimer
+
+Three optional `culture` keys carry a desk's compliance. A desk without them is unchanged:
+
+- `rules`: hard lines (no coins, no invented numbers…). They are added to the summary, scoring and
+  packaging prompts, and scoring marks `brand_safety` 4 or under for an item that breaks one, which
+  sends it to human review.
+- `signoff`: one line the engine adds to every caption itself (the model is told not to write it).
+- `disclaimer`: `{ text, franchises }`. Printed on every slide of those franchises' graphics and
+  added to their captions.
+
+Yang uses all three: the free Telegram as the sign-off, and "Not financial advice. Trading
+involves risk of loss." on Market Take, Setup Sunday and The Desk. Its type roles name Anton,
+Archivo and JetBrains Mono; Anton and Archivo are not vendored, so its headlines and body draw in
+Manrope until their files are added (see below), and the mono is Regular only.
 
 ### Importing a design system
 
@@ -169,6 +186,23 @@ result.
   that follow its [API guidelines](https://help.unsplash.com/api-guidelines/unsplash-api-guidelines).
   The app does: thumbnails load from Unsplash, picking a photo reports the download, and the
   photographer and Unsplash are credited. Paid Unsplash+ photos are filtered out.
+
+**Auto photo** picks one for you in one click, with no key. The app searches from the post's own words: its
+title's nouns (3, then 2, then 1), then its category. It ranks what comes back by how well each
+photo matches the post, how much of it survives the crop to the template's frame, and whether it
+is sharp at that size. Openverse's Flickr files are 1024px, which goes soft at 1080x1350, so the
+search keeps broadening until it has a few sharp candidates. The best one goes on the graphic, the
+graphic renders, and the file downloads: a post's PNG, or a carousel's slides plus captions as a
+ZIP. Nothing is marked exported, so the graphic stays editable. Each stage shows on the card as it
+happens (search, rank, fetch, render, download). If a file can't be fetched or drawn, the next best
+is tried. A rate limit stops the run. **Try another** passes over the current photo and earlier
+auto picks. In the Review toolbar, **Auto photos** fills every selected graphic that has no photo
+yet, one at a time, and never replaces a photo already chosen. Anonymous Openverse allows 100
+requests a minute and 1,000 a day. One auto pick usually makes 3 to 5 requests, and at most 9 (5
+searches and 4 photo lookups). Unsplash joins the search when a key is set. Its demo limit of 50
+requests an hour runs out quickly with bulk runs. When it does, the run sets Unsplash aside and
+finishes on Openverse. Auto photo never picks from a desk's own library: those frames show
+named people, so choosing one stays a person's call.
 
 The credit is drawn up the graphic's right edge, written into the rights note and the caption
 `.txt`, and listed in the export's `manifest.json`. Changing the photo on an approved graphic sends

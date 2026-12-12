@@ -28,6 +28,15 @@ Latest sweep: `docs/audits/2026-07-02-codebase-audit.md` (branch `audit/2026-07-
   `engine/dgtl-brand-kit/assets/dgtl-tokens.css` and `platform/app/dgtl-tokens.css`; nothing pins
   the rest, so a fix in one copy must be made in the other by hand.
 - **Scheduled pulls only run while the app is open** (`CULTURE_AUTO_PULL_HOURS`, default off).
+- 🟠 **Heuristic carousels print the desk's internal audience brief.** With no API key, slide 03, "Who it affects", is the desk's `audience` setting word for word, for example "Men roughly 18 to 30 who are competitive…". The last slide always reads "Save this for your next planning session." This holds for every desk, DGTL included (`heuristicPackage` in `lib/package.js`, same on `main`). The first is a targeting note shown to the public. The second is off-voice for any stream that is not a planning stream. Don't approve heuristic carousels as they are. Replace the slide with copy taken from the source, and make the close a per-desk setting.
+- **Yang desk (added 2026-12-11), open items.**
+  - **Fonts.** Anton (display) and Archivo (body) are not vendored, so headlines and body render in Manrope, set heavy, upright and uppercase, with the slant drawn in. Put the OFL files in `~/.culture-engine/fonts` and press Refresh fonts, or vendor them into `assets/fonts/anton/` and `assets/fonts/archivo/`. JetBrains Mono is vendored in Regular only, so the data text draws Regular, not the kit's Bold.
+  - **Heuristic copy.** Without an API key, cards lift source headlines word for word. For example, FXStreet's "Price Forecast: Sellers retain the upper hand" reads like a trade call, which the blueprint bans; reword or reject these in review. Paraphrase cards run long and get ellipsized. Hypebeast's feed text starts with a stray "Summary". AI mode, with the desk rules in the prompts, is the fix.
+  - **Gaps in the risk words.** They miss obituaries that do not say "dies", such as Nice Kicks' "Chi McBride Was One of Us".
+  - **FXStreet dominates Market Take.** It publishes far more than the other Desk feeds.
+  - **Placeholder hashtags.** The base hashtag `#daytrader` stands in until Yang's real tags are set.
+  - **Paused sources.** CoinDesk (429), SLAM (403), HoopsHype (402), GQ Style (404) and the social tracker are paused. Yahoo Finance (404) and Inquirer (403) were left out.
+  - **Proposed franchises.** The Desk, The Court and Fit and Road are proposals until Yang's team confirms the stream names.
 - **Some starter feeds are dead (checked 2026-12-11).** In the source library: BlogTO (no public RSS),
   Toronto Life (403), CBC Toronto (timed out twice) and r/marketing (Reddit answers unauthenticated RSS
   with 429) ship paused. DMTV: HipHopDX (410), Complex Music (404), Exclaim! (404), BlogTO and four
@@ -50,6 +59,12 @@ Latest sweep: `docs/audits/2026-07-02-codebase-audit.md` (branch `audit/2026-07-
   only; quote cards stay typographic. resvg skips any image it cannot decode without an error, so
   `fetchPhoto` test-draws each photo and refuses it if nothing draws (JPEG fill bytes are stripped
   first: that was the one real failure seen).
+- **Auto photo ranks on words and sizes, not pixels (added 2026-12-11).** It cannot see a photo: it scores the
+  title, tags, size and source Openverse or Unsplash return. Brand and team names often have no openly licensed
+  coverage ("Toronto Raptors" on Openverse is birds of prey in Toronto), so the ladder falls back to the category
+  and the pick can be generic. Openverse's Flickr files are 1024px and soft on a full-bleed 1080x1350 graphic;
+  sharp ones mostly come from StockSnap and rawpixel. A card's **Try another** steps through the next best.
+  The Unsplash path is covered by tests only, as for the manual picker.
 - 🟡 **Which Oction Labs palette is current is unconfirmed.** The Labs desk uses coral `#FF4B26` on ink,
   from `ds/oction-labs/tokens/colors.css`, but the 22 Nov YOUTH DAY page draws Labs in Signal `#02CCB6`.
   Confirm with the owner; the colours are seven lines in `apps/culture-engine/profiles/oction-labs.js`.
@@ -61,7 +76,8 @@ Latest sweep: `docs/audits/2026-07-02-codebase-audit.md` (branch `audit/2026-07-
   evening in Toronto shows the next day's date.
 - **The MCP server needs a running app built from 0.2.0 or later**, which writes `~/.culture-engine/mcp.json`.
   If the app crashes, the file stays behind and the MCP reports that the app has quit.
-- **Not ported from the original engine:** YouTube Data API search, automatic image selection / a media library,
+- **Not ported from the original engine:** YouTube Data API search, a media library (automatic image selection
+  now exists as Auto photo, licensed stock only),
   event-listing adapters, and the social trackers (they stay reference-only sources). The pipeline
   steps use an Anthropic API key or the heuristic; only the Chat tab runs on a Claude subscription
   (Agent SDK, added 2026-12-11).
@@ -69,18 +85,24 @@ Latest sweep: `docs/audits/2026-07-02-codebase-audit.md` (branch `audit/2026-07-
   token sits in `~/.culture-engine/oauth-token.txt`). An expired login shows as "not signed in" until
   `claude` → /login is run again. Its sessions accumulate in `~/.claude/projects` under the
   `~/.culture-engine/chat` folder; deleting a chat in the app does not delete its Claude Code session.
-- **Two Culture Engine copies on one host share a session cookie in a browser.** Cookies ignore the
+- ✅ **Fixed in 0.2.0 (#57): the cookie is now `ce_session_<port>`.** Was: **two Culture Engine copies on one host share a session cookie in a browser.** Cookies ignore the
   port, so a dev copy (`npm run dev`, 8792) and another copy opened in the same browser overwrite
   each other's `ce_session` and the other answers 401 "The app restarted". Found 2026-12-11 with
   several worktrees' dev copies in one browser pane. The Mac app's WKWebView has its own cookie store,
   so the app itself is unaffected. A port-specific cookie name would fix it.
-- 🟡 **The hosted platform prefers the owner's Claude subscription for tenant-facing AI.**
-  `platform/lib/ai/claudeBackend.js` uses `CLAUDE_CODE_OAUTH_TOKEN` first (decision 2026-06), and
-  `platform/docker-compose.yml` passes it to production. Anthropic's Agent SDK docs say third-party
-  products may not offer claude.ai login or its rate limits without approval, so a sellable B2B
-  platform running customers' work on one person's plan is at risk. Review it (API key in production,
-  or Anthropic's approval) before selling. Noted while adding the Culture Engine chat, which stays
-  personal and local for this reason.
+- ✅ **RESOLVED (2026-12-11): the hosted platform no longer runs tenant-facing AI on the owner's Claude
+  subscription.** `platform/lib/ai/claudeBackend.js` used `CLAUDE_CODE_OAUTH_TOKEN` first (decision
+  2026-06) and `platform/docker-compose.yml` passed it to production, against Anthropic's rule that
+  third-party products may not offer claude.ai login or its usage limits without approval. The
+  Messages API on `ANTHROPIC_API_KEY` is now the only path, locally and hosted:
+  `@anthropic-ai/claude-agent-sdk` is out of `platform/`, compose and the VPS env template no longer
+  carry the token, the client pins `authToken: null`, and `tests/ai-backend-api-key-only.test.js`
+  holds it there. This closes the 🟡 item PR #56 logged for it. [[2B-AI-Backend]]
+- 🟡 **Production AI is off until the VPS gets an API key (ops, owner).** The VPS `.env` was given a
+  `CLAUDE_CODE_OAUTH_TOKEN` on 2026-07-02 and, as far as the notes say, no `ANTHROPIC_API_KEY`. Once
+  the fix above is deployed, Tenant Builder, Deep Research, Fill Missing, account research and call
+  summaries return "not configured" there. Set `ANTHROPIC_API_KEY` *before* deploying the fix, then
+  delete the token line, recreate the container, and revoke the token.
 - **Fixed 2026-12-12 (self-hosted with `next/font/local`, see P-11).** ~~**`next/font` fetches Google Fonts at build time and flakes.**~~ The first `npm run build` on
   2026-12-11 failed in `app/layout.jsx` (loader crashed on a null match) and the retry passed; the
   dev server logged the same fallback. When the engine left the platform the same day, the build

@@ -8,7 +8,7 @@
 
 import { runCultureStep } from "./ai.js";
 import { leadSentences, stripHtml, trimBoilerplate } from "./normalize.js";
-import { SIGNALS } from "./settings.js";
+import { SIGNALS, deskRulesBlock, disclaimerFor } from "./settings.js";
 
 const QUOTE_KINDS = ["direct", "paraphrase", "house_line"];
 
@@ -89,7 +89,57 @@ Per asset (every field is required; use "" or [] where a field does not apply to
 target_signal: "sends" for shareable lines, "saves" for reference value, "comments" for good-faith debate (never outrage bait).
 Captions for: ${settings.captionPlatforms.join(", ")}. Attribute the source in captions. "story" is 1-2 short lines.
 hashtags: 3-6, starting with ${settings.hashtags.base.join(" ")}.
-Never state rumours as fact. Never invent numbers, quotes or details missing from the summary.`;
+Never state rumours as fact. Never invent numbers, quotes or details missing from the summary.${deskRulesBlock(settings)}${complianceNote(settings)}`;
+}
+
+function complianceNote(settings) {
+  const parts = [];
+  if (settings.signoff) parts.push(`the sign-off "${settings.signoff}"`);
+  if (settings.disclaimer?.text) {
+    const where = settings.disclaimer.franchises.length ? ` (on ${settings.disclaimer.franchises.join(", ")} packages)` : "";
+    parts.push(`the line "${settings.disclaimer.text}"${where}`);
+  }
+  return parts.length ? `\nThe host adds ${parts.join(" and ")} to every caption itself: do not write them, and add no other call to action.` : "";
+}
+
+/**
+ * Captions with the desk's sign-off and disclaimer added, whatever wrote them.
+ * Added in code, not asked of the model, so no caption ships without them.
+ * The sign-off goes before a closing hashtag line; X stays within 280.
+ */
+export function withCompliance(captions, settings, franchiseKey) {
+  const disclaimer = disclaimerFor(settings, franchiseKey);
+  const signoff = settings.signoff || "";
+  if (!disclaimer && !signoff) return captions;
+  const tail = [signoff, disclaimer].filter(Boolean).join("\n");
+  const out = {};
+  for (const [platform, text] of Object.entries(captions)) {
+    let value = String(text || "").trim();
+    if (platform === "story") {
+      // One or two short lines: the graphic carries the rest.
+      out[platform] = disclaimer && !value.includes(disclaimer) ? `${value}\n${disclaimer}`.trim() : value;
+      continue;
+    }
+    if (signoff && value.includes(signoff)) value = value.replace(signoff, "").replace(/\n{3,}/g, "\n\n").trim();
+    if (disclaimer && value.includes(disclaimer)) value = value.replace(disclaimer, "").replace(/\n{3,}/g, "\n\n").trim();
+    if (platform === "x") {
+      out[platform] = `${clip(value.replace(/\n+/g, " "), 280 - tail.length - 2)}\n\n${tail}`;
+      continue;
+    }
+    // Hashtags stay last: a trailing run of them, in its own paragraph or at
+    // the end of the last one (a TikTok caption), moves below the tail.
+    const paragraphs = value.split(/\n{2,}/);
+    let tags = "";
+    const run = (paragraphs[paragraphs.length - 1] || "").match(/(?:^|\s)((?:#[\p{L}\p{N}_]+\s*)+)$/u);
+    if (run) {
+      tags = run[1].trim();
+      const rest = paragraphs[paragraphs.length - 1].slice(0, run.index).trim();
+      if (rest) paragraphs[paragraphs.length - 1] = rest;
+      else paragraphs.pop();
+    }
+    out[platform] = [...paragraphs, tail, tags].filter(Boolean).join("\n\n");
+  }
+  return out;
 }
 
 function hashtagsFor(item, settings) {
@@ -139,10 +189,15 @@ function clip(text, max) {
 
 // The first quotation in the source text that reads as a line someone said:
 // five words or more, starting like a sentence. A quoted fragment
-// ("new in-app year-end experience") is a phrase, not a quote card.
+// ("new in-app year-end experience") is a phrase, not a quote card, and a
+// span with a link or an @handle in it is an embedded post's markup (the text
+// between two quote marks that happens to wrap "pic.twitter.com/…"), not speech.
+const EMBED_MARKUP = /https?:|www\.|pic\.twitter\.com|\.com\/|(^|\s|\()@\w/i;
+
 export function findQuote(text) {
   for (const match of String(text || "").matchAll(/[“"]([^“”"]{24,180})[”"]/g)) {
     const quote = match[1].trim().replace(/[,.]$/, "");
+    if (EMBED_MARKUP.test(quote)) continue;
     if (/^[\p{Lu}\d]/u.test(quote) && quote.split(/\s+/).length >= 5) return quote;
   }
   return "";
@@ -220,7 +275,7 @@ export function heuristicPackage(item, summary, settings) {
   const assets = settings.assetTypes.map((type) => {
     const asset = make[type]();
     // A carousel's cover is clipped for the graphic; its caption gets the fuller title.
-    asset.captions = heuristicCaptions({ hook: asset.hook || clip(title, 120), angle: asset.angle || context, item, settings, tags });
+    asset.captions = withCompliance(heuristicCaptions({ hook: asset.hook || clip(title, 120), angle: asset.angle || context, item, settings, tags }), settings, franchise.key);
     return asset;
   });
   return { hero_angle: why, franchise_key: franchise.key, assets };
@@ -287,7 +342,8 @@ Exact lines from the source: ${(summary?.quote_candidates || []).join(" | ") || 
   // Exactly one asset per configured type, in order, whatever the model returned.
   const assets = settings.assetTypes.map((type, i) => {
     const fromModel = Array.isArray(raw.assets) ? raw.assets.find((a) => a?.asset_type === type) : null;
-    return verifyQuote(cleanAsset(fromModel, fallback.assets[i], settings), item);
+    const asset = verifyQuote(cleanAsset(fromModel, fallback.assets[i], settings), item);
+    return { ...asset, captions: withCompliance(asset.captions, settings, chosen.key) };
   });
   return {
     hero_angle: String(raw.hero_angle || fallback.hero_angle),

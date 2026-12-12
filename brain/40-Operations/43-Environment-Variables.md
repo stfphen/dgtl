@@ -3,7 +3,7 @@ title: 43 · Environment Variables
 type: reference
 tags: [ops]
 status: stable
-updated: 2026-10-02
+updated: 2026-12-11
 source: .env.example, API_KEYS.md, GO_LIVE_PLAN.md
 ---
 
@@ -24,11 +24,10 @@ source: .env.example, API_KEYS.md, GO_LIVE_PLAN.md
 | `SESSION_SECRET` | Session signing | ⚠️ Referenced in docs but **not actually read by code yet** (security L2). |
 | `PUBLIC_APP_URL` / `NEXT_PUBLIC_APP_URL` | App origin for OUTBOUND links | `https://dgtlmag.com`, moving to `https://os.dgtl.ltd`. See the App host section below — never use these for in-app redirects. |
 
-## AI (pick one path)
+## AI (API key only)
 | Var | Powers | Notes |
 |---|---|---|
-| `CLAUDE_CODE_OAUTH_TOKEN` | Claude subscription path (preferred) | No per-token billing; needs CLI in container. [[2B-AI-Backend]] |
-| `ANTHROPIC_API_KEY` | Claude pay-as-you-go / fallback | |
+| `ANTHROPIC_API_KEY` | Every Claude feature | The only Claude credential. `CLAUDE_CODE_OAUTH_TOKEN` is no longer read or forwarded (removed 2026-12-11). [[2B-AI-Backend]] |
 | `LEAD_RESEARCH_MODEL` | Research model | default `claude-opus-4-8`. |
 | `LEAD_RESEARCH_MAX_WEB_SEARCHES` | Cost cap | default `8`. |
 | `OPENAI_API_KEY` (+ `OPENAI_MODEL`) | Optional LLM sales brief only | default model `gpt-4o-mini`; graceful fallback. [[24-Enrichment]] |
