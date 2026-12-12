@@ -3,8 +3,11 @@
 // on the DGTL pack, logo embedding, and RSS / Atom / RDF parsing.
 
 import assert from "node:assert/strict";
+import { readdirSync } from "node:fs";
+import path from "node:path";
 import test from "node:test";
 import { Resvg } from "@resvg/resvg-js";
+import { APP_ROOT } from "../lib/paths.js";
 import { cultureFontFiles, fitText, measureText, renderableText, wrapText } from "../lib/fonts.js";
 import { PACKS, fieldsFor, listTemplates, renderAsset, svgToPng, templateKeyFor } from "../lib/render.js";
 import { cultureSettingsForTenant } from "../lib/settings.js";
@@ -41,10 +44,26 @@ const FIELDS = {
 
 const pngSize = (png) => ({ width: png.readUInt32BE(16), height: png.readUInt32BE(20) });
 
-test("only the vendored Manrope is loaded, and weights measure differently", () => {
-  const files = cultureFontFiles();
-  assert.equal(files.length, 5);
-  assert.ok(files.every((f) => /Manrope_\d00\w+\.ttf$/.test(f)));
+test("only vendored fonts are loaded, each family with its licence beside it, and weights measure differently", () => {
+  const vendored = cultureFontFiles().filter((f) => f.startsWith(path.join(APP_ROOT, "assets", "fonts")));
+  assert.deepEqual(
+    vendored.map((f) => path.relative(path.join(APP_ROOT, "assets", "fonts"), f)).sort(),
+    [
+      "inter/Inter-Regular.ttf",
+      "jetbrains-mono/JetBrainsMono-Regular.ttf",
+      "manrope/Manrope_400Regular.ttf",
+      "manrope/Manrope_500Medium.ttf",
+      "manrope/Manrope_600SemiBold.ttf",
+      "manrope/Manrope_700Bold.ttf",
+      "manrope/Manrope_800ExtraBold.ttf",
+      "technor/Technor-Extralight.otf",
+      "technor/Technor-Light.otf"
+    ]
+  );
+  for (const dir of new Set(vendored.map((f) => path.dirname(f)))) {
+    assert.ok(readdirSync(dir).some((name) => /^(OFL\.txt|LICENSE\.md)$/.test(name)), `${path.basename(dir)} has its licence`);
+  }
+  const files = vendored.filter((f) => /Manrope_\d00\w+\.ttf$/.test(f));
   const bold = measureText("DGTL Culture", { size: 96, weight: 800 });
   const regular = measureText("DGTL Culture", { size: 96, weight: 400 });
   assert.ok(bold > regular, "800 is wider than 400");
