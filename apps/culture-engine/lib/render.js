@@ -5,12 +5,13 @@
 // image (item.thumbnail_url) is reference only and is never drawn.
 
 import { Resvg } from "@resvg/resvg-js";
-import { cultureFontFiles, renderableText } from "./fonts.js";
+import { cultureFontFiles, fontFilesFor, renderableText } from "./fonts.js";
 import { shortDate } from "./templates/common.js";
 import * as dgtlEditorial from "./templates/dgtlEditorial.js";
 import * as flyerSquare from "./templates/flyerSquare.js";
+import * as atlasEditorial from "./templates/atlasEditorial.js";
 
-export const PACKS = { dgtl_editorial: dgtlEditorial, flyer_square: flyerSquare };
+export const PACKS = { dgtl_editorial: dgtlEditorial, flyer_square: flyerSquare, atlas_editorial: atlasEditorial };
 
 export function packFor(settings) {
   return PACKS[settings.templatePack] || dgtlEditorial;
@@ -25,10 +26,18 @@ export function listTemplates(settings) {
   return pack.TEMPLATES.map((t) => ({ ...t, width: pack.WIDTH, height: pack.HEIGHT }));
 }
 
-/** The fields every template reads, built from a stored asset (or a package asset). */
-export function fieldsFor(asset, { item = {}, franchiseName = "" } = {}) {
+/** The families a desk's graphics are set in (CSS-style stacks). */
+export function brandFamilies(brand = {}) {
+  return [brand.fontHeading, brand.fontBody].filter(Boolean);
+}
+
+/**
+ * The fields every template reads, built from a stored asset (or a package
+ * asset), cleaned to what the desk's families can all draw.
+ */
+export function fieldsFor(asset, { item = {}, franchiseName = "", families } = {}) {
   const p = asset.payload || asset;
-  const t = renderableText;
+  const t = (text) => renderableText(text, families);
   return {
     kicker: t(franchiseName || p.franchise_name || ""),
     date: shortDate(item.published_at || asset.createdAt),
@@ -51,7 +60,7 @@ export function renderAsset(asset, { settings, item = {}, franchiseName } = {}) 
   const templateKey = asset.templateKey && pack.TEMPLATES.some((t) => t.key === asset.templateKey)
     ? asset.templateKey
     : pack.templateKeyFor(asset.assetType || asset.asset_type, (asset.payload || asset).format);
-  const fields = fieldsFor(asset, { item, franchiseName: franchiseName || asset.payload?.franchise_name });
+  const fields = fieldsFor(asset, { item, franchiseName: franchiseName || asset.payload?.franchise_name, families: brandFamilies(settings.brand) });
   return { templateKey, width: pack.WIDTH, height: pack.HEIGHT, slides: pack.render(templateKey, settings.brand, fields) };
 }
 
@@ -67,13 +76,14 @@ export class RenderError extends Error {
 }
 
 /**
- * SVG -> PNG with only the vendored Manrope loaded (never system fonts). With
- * no font files the text would silently vanish, so that is an error, not a
- * fallback.
+ * SVG -> PNG with only vendored fonts loaded (never system fonts): the desk's
+ * own families when `families` is given (brandFamilies(settings.brand)),
+ * every vendored family otherwise. With no font files the text would
+ * silently vanish, so that is an error, not a fallback.
  */
-export function svgToPng(svg, { width } = {}) {
-  const fontFiles = cultureFontFiles();
-  if (!fontFiles.length) throw new RenderError("Culture fonts are missing (assets/fonts/manrope). Graphics cannot render text without them.");
+export function svgToPng(svg, { width, families } = {}) {
+  const fontFiles = Array.isArray(families) ? fontFilesFor(families) : cultureFontFiles();
+  if (!fontFiles.length) throw new RenderError("Culture fonts are missing (assets/fonts/). Graphics cannot render text without them.");
   const resvg = new Resvg(svg, {
     ...(width ? { fitTo: { mode: "width", value: width } } : {}),
     font: { fontFiles, loadSystemFonts: false, defaultFontFamily: "Manrope", sansSerifFamily: "Manrope", serifFamily: "Manrope" }

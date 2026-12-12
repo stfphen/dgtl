@@ -16,7 +16,7 @@ import { DGTL_TOKENS, ensureContrast, isHex, readableForeground } from "./vendor
 
 export const ASSET_TYPES = ["post", "quote_card", "carousel"];
 export const CAPTION_PLATFORMS = ["instagram", "linkedin", "tiktok", "youtube_shorts", "x", "story"];
-export const TEMPLATE_PACKS = ["dgtl_editorial", "flyer_square"];
+export const TEMPLATE_PACKS = ["dgtl_editorial", "flyer_square", "atlas_editorial"];
 export const SIGNALS = ["sends", "saves", "comments"];
 
 // Scoring dimension kinds. "keywords" is the general case; the rest are fixed
@@ -255,6 +255,20 @@ const DGTL_GRAPHIC_COLORS = Object.freeze({
   accent: DGTL_TOKENS["--gold"]
 });
 
+// Packs that alternate dark, mid and light grounds (atlas_editorial) also draw
+// on a light "paper" ground. Its colours default to the same tokens inverted,
+// so a desk that never sets them still gets legible text.
+const PAPER_COLORS = Object.freeze({
+  paper: DGTL_TOKENS["--text"],
+  ink: DGTL_TOKENS["--bg"],
+  inkMuted: DGTL_TOKENS["--border"],
+  inkAccent: DGTL_TOKENS["--bg"]
+});
+
+// Ghost devices a pack may draw behind the copy. "spark" is DGTL's own mark,
+// so it is never a default; "globe" is a fine-line globe cropped off the edge.
+export const BRAND_DEVICES = ["none", "spark", "globe"];
+
 export const CULTURE_FONT_STACK = "Manrope";
 
 function safeHex(value, fallback) {
@@ -284,6 +298,11 @@ export function resolveCultureBrand(tenant = {}, block = tenant?.culture || {}) 
   colors.onAccent = readableForeground(colors.accent);
   colors.kicker = ensureContrast(colors.kicker, colors.background, 4.5);
   colors.textDim = ensureContrast(colors.textDim, colors.background, 4.5);
+  // The light ground is checked against itself, not against the dark one.
+  for (const [key, fallback] of Object.entries(PAPER_COLORS)) colors[key] = safeHex(own.colors?.[key], fallback);
+  colors.ink = ensureContrast(colors.ink, colors.paper, 7);
+  colors.inkMuted = ensureContrast(colors.inkMuted, colors.paper, 4.5);
+  colors.inkAccent = ensureContrast(colors.inkAccent, colors.paper, 4.5);
 
   const name = String(own.name || brand.name || "DGTL");
   return {
@@ -291,9 +310,14 @@ export function resolveCultureBrand(tenant = {}, block = tenant?.culture || {}) 
     logoText: String(own.logoText || brand.logoText || name),
     logo: localLogo(own.logo ?? brand.logo),
     handle: String(block?.handle || own.handle || ""),
-    // The DGTL spark as a 5% ghost watermark. Off unless the tenant's block
-    // asks for it, so another tenant never inherits DGTL's mark.
-    watermark: own.watermark === "spark" ? "spark" : "none",
+    // A ghost device behind the copy: the DGTL spark (dgtl_editorial) or a
+    // fine-line globe (atlas_editorial). Off unless the desk's block asks for
+    // it, so another desk never inherits DGTL's mark.
+    watermark: BRAND_DEVICES.includes(own.watermark) ? own.watermark : "none",
+    // A small fixed label on every graphic, e.g. who made a concept. Empty = none.
+    tag: String(own.tag || "").slice(0, 60),
+    // The button on a closing slide, for packs that draw one. Empty = no button.
+    actionLabel: String(own.actionLabel || "").slice(0, 40),
     colors,
     fontHeading: String(own.fontHeading || CULTURE_FONT_STACK),
     fontBody: String(own.fontBody || CULTURE_FONT_STACK)

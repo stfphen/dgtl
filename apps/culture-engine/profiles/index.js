@@ -4,8 +4,9 @@
 
 import { dgtlGroupProfile } from "./dgtl-group.js";
 import { dmtvProfile } from "./dmtv.js";
+import { henleyPartnersProfile } from "./henley-partners.js";
 
-export const PROFILES = Object.freeze([dgtlGroupProfile, dmtvProfile]);
+export const PROFILES = Object.freeze([dgtlGroupProfile, dmtvProfile, henleyPartnersProfile]);
 
 export function profileById(id) {
   return PROFILES.find((profile) => profile.id === id || profile.slug === id) || null;

@@ -35,9 +35,56 @@ scoring, franchises, sources, template pack). Both carried over from the platfor
 |---|---|---|
 | DGTL Group (`profiles/dgtl-group.js`) | on | `dgtl_editorial`, 1080×1350, DGTL tokens |
 | DMTV (`profiles/dmtv.js`) | off | `flyer_square`, 1080×1080, DMTV's original engine |
+| Henley & Partners (`profiles/henley-partners.js`) | on | `atlas_editorial`, 1080×1350, slate/silver/paper, EB Garamond over Roboto, globe device |
 
 The on/off switch in Settings is stored in the database and wins over the file's default. To add a
 desk, add a profile and register it in `profiles/index.js`. `lib/` names no client (a test checks).
+
+**Henley & Partners is a pitch concept, not a client desk.** Its look is Oction's social asset concept
+for the Sports and Entertainment Advisory Group (pitch.oction.dev/henley-partners-social), its lane is
+residence, citizenship and global mobility for internationally mobile talent, and every graphic
+carries a "Concept by Oction" tag (`brand.tag`) until Henley & Partners approves the system. Nothing
+from it is published.
+
+### Template packs
+
+| Pack | Size | Look |
+|---|---|---|
+| `dgtl_editorial` | 1080×1350 | black ground, one gold moment, the DGTL spark as a 5% watermark |
+| `flyer_square` | 1080×1080 | DMTV's original flyer layouts |
+| `atlas_editorial` | 1080×1350 | dark, mid and paper grounds by layout; serif headline whose last word turns italic in the accent; optional fine-line globe (`brand.watermark: "globe"`), concept tag (`brand.tag`) and closing button (`brand.actionLabel`) |
+
+A pack reads colours, families and devices from the desk's resolved brand (`lib/settings.js`
+`resolveCultureBrand`); paper-ground colours (`paper`, `ink`, `inkMuted`, `inkAccent`) are
+contrast-checked against the paper itself.
+
+### Fonts
+
+Every family the renderer can use is vendored under `assets/fonts/<family>/` as static TTFs with its
+licence: Manrope (the default), EB Garamond and Roboto (all SIL OFL, from the `@expo-google-fonts`
+npm packages). A desk names families in `fontHeading` / `fontBody` as a CSS-style stack; the first
+vendored one is used for both layout and drawing, and a stack with none falls back to Manrope. To give
+a desk its own type, drop its static TTFs (named `<Family>_<weight><Style>[_Italic].ttf`) into a new
+folder there. resvg sets a whole text run in a fallback family when the chosen one lacks a glyph, so
+copy is cleaned to the characters every one of the desk's families can draw (`renderableText`), PNGs
+load only the desk's families plus Manrope, and templates draw symbols such as arrows as vectors.
+
+## Samples
+
+```bash
+npm run samples -- henley-partners                 # pull, package and render
+npm run samples -- henley-partners --packages 5    # up to 5 packages per lane
+npm run samples -- henley-partners --no-pull       # re-render what is stored, e.g. after a pack change
+npm run samples -- henley-partners --force         # port 8792 is another checkout's dev app, not this one's
+```
+
+Runs one pull per franchise lane (the desk's active RSS sources grouped by the franchise their tags
+route to), packages the best of each, and renders every stored asset to PNG with a contact sheet and
+`summary.md` in `.culture-engine/samples/<desk>/<timestamp>/`. It works in the **dev** database only
+(the one `npm run dev` opens on port 8792), never `~/.culture-engine`, and refuses to run while the
+dev app is open. Copy comes from the same AI step as `npm run dev`: Claude when `ANTHROPIC_API_KEY` is
+in `.env` or a key file sits in `.culture-engine/` or this folder (each run then costs API calls), the
+free heuristic otherwise. Open the same samples in the app with `npm run dev` to review, approve and export.
 
 ## AI
 
@@ -59,7 +106,8 @@ server-side refusal fallbacks; any failed step falls back to the heuristic for t
 | `lib/vendor/` | copies of platform helpers (SSRF guard, zip, brand kit, brand assets): keep in step by hand |
 | `migrations/` | the schema, applied on every start (idempotent) |
 | `ui/` | the React workspace, bundled by esbuild into `ui/dist` on start when stale |
-| `assets/` | vendored Manrope (OFL) and desk logos |
+| `scripts/samples.mjs` | sample pulls and renders for one desk, in the dev database |
+| `assets/` | vendored fonts (`fonts/<family>/`, OFL) and desk logos |
 
 ## Security
 

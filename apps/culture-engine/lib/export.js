@@ -8,7 +8,7 @@
 // Posting stays manual: the engine never pushes to a social account.
 
 import { zip } from "./vendor/zip.js";
-import { renderAsset, svgToPng } from "./render.js";
+import { brandFamilies, renderAsset, svgToPng } from "./render.js";
 
 const slug = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "asset";
 
@@ -40,7 +40,7 @@ export function buildExportZip(assets, { settings, items = new Map(), tenantSlug
     const names = [];
     rendered.slides.forEach((svg, k) => {
       const name = rendered.slides.length > 1 ? `${base}-${k + 1}.png` : `${base}.png`;
-      files[name] = svgToPng(svg, { width: rendered.width });
+      files[name] = svgToPng(svg, { width: rendered.width, families: brandFamilies(settings.brand) });
       names.push(name);
     });
     files[`${base}.txt`] = captionText(asset, { platforms: settings.captionPlatforms });

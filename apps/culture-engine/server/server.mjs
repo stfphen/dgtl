@@ -20,7 +20,7 @@ import { closeCultureDb, openCultureDb } from "../lib/db.js";
 import { buildExportZip } from "../lib/export.js";
 import { APP_ROOT, dataDir } from "../lib/paths.js";
 import { importLink, packageItem, runPull } from "../lib/pipeline.js";
-import { cachedPng, renderAsset, svgToPng } from "../lib/render.js";
+import { brandFamilies, cachedPng, renderAsset, svgToPng } from "../lib/render.js";
 import { CultureConfigError, cultureSettingsForTenant } from "../lib/settings.js";
 import * as store from "../lib/store.js";
 import { PROFILES, profileById } from "../profiles/index.js";
@@ -362,7 +362,7 @@ async function renderPng(res, url, id) {
   const index = Math.min(Math.max(Number.parseInt(url.searchParams.get("slide") || "1", 10) || 1, 1), rendered.slides.length) - 1;
   const width = Math.min(Math.max(Number.parseInt(url.searchParams.get("width") || String(rendered.width), 10) || rendered.width, 200), rendered.width);
   const brandKey = crypto.createHash("sha1").update(JSON.stringify([ctx.settings.templatePack, ctx.settings.brand, rendered.templateKey])).digest("hex").slice(0, 12);
-  const png = cachedPng(`${asset.id}:${asset.updatedAt}:${brandKey}:${index}:${width}`, () => svgToPng(rendered.slides[index], { width }));
+  const png = cachedPng(`${asset.id}:${asset.updatedAt}:${brandKey}:${index}:${width}`, () => svgToPng(rendered.slides[index], { width, families: brandFamilies(ctx.settings.brand) }));
   const headers = { "content-type": "image/png", "cache-control": "private, max-age=60", "x-content-type-options": "nosniff", "x-slide-count": String(rendered.slides.length) };
   if (url.searchParams.get("download") === "1") {
     const suffix = rendered.slides.length > 1 ? `-${index + 1}` : "";

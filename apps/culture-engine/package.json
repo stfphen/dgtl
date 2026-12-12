@@ -12,7 +12,8 @@
     "dev": "CULTURE_DATA_DIR=.culture-engine CULTURE_PORT=8792 node --env-file-if-exists=.env server/server.mjs",
     "build:ui": "node server/build-ui.mjs",
     "build:app": "bash native/build-app.sh",
-    "test": "node --test \"tests/*.test.js\""
+    "test": "node --test \"tests/*.test.js\"",
+    "samples": "node --env-file-if-exists=.env scripts/samples.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.105.0",

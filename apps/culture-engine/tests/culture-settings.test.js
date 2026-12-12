@@ -17,6 +17,9 @@ import {
 } from "../lib/settings.js";
 import { dgtlGroupProfile as dgtlGroupTenant } from "../profiles/dgtl-group.js";
 import { dmtvProfile as dmtvTenant } from "../profiles/dmtv.js";
+import { henleyPartnersProfile as henleyTenant } from "../profiles/henley-partners.js";
+import { PROFILES } from "../profiles/index.js";
+import { contrastRatio } from "../lib/vendor/brandKit.js";
 import { heuristicSubscores, computeFinal, heuristicSummary } from "../lib/analyze.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -71,6 +74,40 @@ test("the original DMTV test item still scores as a strong fit under DMTV's conf
   assert.notEqual(recommendation, "needs_human_review");
 });
 
+test("the Henley & Partners desk: its own lane, pack, palette and type, every graphic tagged as a concept", () => {
+  assert.ok(PROFILES.includes(henleyTenant), "registered");
+  const s = cultureSettingsForTenant(henleyTenant);
+  assert.equal(s.enabled, true);
+  assert.equal(s.templatePack, "atlas_editorial");
+  assert.equal(s.brand.name, "Henley & Partners");
+  assert.equal(s.brand.handle, "henleyglobal.com");
+  assert.equal(s.brand.watermark, "globe");
+  assert.equal(s.brand.tag, "Concept by Oction");
+  assert.equal(s.brand.logo, "", "typeset wordmark until the official logo arrives");
+  assert.match(s.brand.fontHeading, /^EB Garamond/);
+  assert.match(s.brand.fontBody, /^Roboto/);
+  assert.deepEqual(
+    Object.fromEntries(["background", "surface", "accent", "paper", "ink", "inkMuted", "inkAccent"].map((k) => [k, s.brand.colors[k]])),
+    { background: "#16202A", surface: "#405363", accent: "#C1C5C8", paper: "#F7F7F7", ink: "#212529", inkMuted: "#565B61", inkAccent: "#405363" }
+  );
+  assert.equal(s.dimensions.reduce((sum, d) => sum + d.weight, 0), 100);
+  assert.ok(s.riskKeywords.includes("sanction") && s.riskKeywords.includes("golden passport"), "lane-specific risks gate the queue");
+  for (const source of s.starterSources) {
+    assert.match(source.url, /^https:\/\//, source.name);
+    if (source.is_active === false) assert.match(source.notes || "", /2026-12-11/, `${source.name} says why it is off, and when that was checked`);
+  }
+});
+
+test("the paper ground is checked against itself, so a desk's light colours stay legible", () => {
+  const brand = resolveCultureBrand({ culture: { brand: { colors: { paper: "#F7F7F7", ink: "#DDDDDD", inkMuted: "#E5E5E5", inkAccent: "not-a-colour" } } } });
+  assert.ok(contrastRatio(brand.colors.ink, brand.colors.paper) >= 7);
+  assert.ok(contrastRatio(brand.colors.inkMuted, brand.colors.paper) >= 4.5);
+  assert.ok(contrastRatio(brand.colors.inkAccent, brand.colors.paper) >= 4.5);
+  const dgtl = cultureSettingsForTenant(dgtlGroupTenant).brand;
+  assert.equal(dgtl.tag, "", "no tag unless a desk asks for one");
+  assert.equal(resolveCultureBrand({ culture: { brand: { watermark: "comet" } } }).watermark, "none");
+});
+
 test("a tenant with an empty block inherits the defaults in its own brand", () => {
   const s = cultureSettingsForTenant({ brand: { name: "Acme", primaryColor: "#3366FF", logo: "https://cdn.example.com/logo.png" }, culture: { enabled: true } });
   assert.equal(s.enabled, true);
@@ -108,7 +145,7 @@ test("lib/ names no client: every desk-specific value lives in profiles/", async
     }
   };
   await walk(path.join(root, "lib"));
-  const banned = /\b(dmtv|polish ?stone|elixr|on-?home|funded-growth|dgtl-group)\b/i;
+  const banned = /\b(dmtv|polish ?stone|elixr|on-?home|funded-growth|dgtl-group|henley)\b/i;
   for (const file of files) {
     const code = (await readFile(file, "utf8")).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
     assert.doesNotMatch(code, banned, `${path.relative(root, file)} hardcodes a client`);

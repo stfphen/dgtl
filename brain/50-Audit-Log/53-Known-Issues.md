@@ -33,8 +33,22 @@ Latest sweep: `docs/audits/2026-07-02-codebase-audit.md` (branch `audit/2026-07-
   (410), Complex Music, Exclaim!, BlogTO and four subreddits ship paused. Fix the URLs (or add the
   Reddit API) before relying on them.
 - **DMTV's flyer pack renders in Manrope, not its original fonts.** The DMTV profile keeps its
-  Helvetica/Poppins stacks as config, but only Manrope is vendored, and resvg loads no system fonts.
-  Vendor DMTV's licensed fonts before switching DMTV on for real.
+  Helvetica/Poppins stacks as config, but neither is vendored, and resvg loads no system fonts.
+  Drop DMTV's licensed static TTFs into `apps/culture-engine/assets/fonts/<family>/` before switching
+  DMTV on for real (the renderer picks them up by family name since 2026-12-11).
+- **Henley & Partners concept desk: open refinements (2026-12-11 samples).**
+  - Heuristic copy only (no API key): headlines are the source's own titles, the italic accent lands
+    on whatever the last word is ("NBA Seattle *Bid*"), and captions close in DGTL's voice ("What's
+    your read? Follow … for the moves that matter") because those lines are hardcoded in
+    `lib/package.js` `heuristicCaptions`. A key (or desk-configurable caption lines) fixes both.
+  - Lane scoring is loose on the talent feeds: Tubefilter's TikTok holiday-shopping story and a Julius
+    Baer appointment reached "draft". IMI Daily's `/sponsored-feature/` posts (often other migration
+    firms') pass the gate: the URL is not part of the scored text.
+  - Every post routes to the dark Statement layout. The paper Brief layout only appears for the
+    Advisory Note franchise, which no pulled item routed to.
+  - One size (1080×1350). The concept's story (1080×1920), LinkedIn (1200×628), square and landscape
+    formats need multi-size packs, which the engine does not have.
+  - The wordmark is typeset; the official logo has to come from Henley & Partners' own files.
 - **DGTL Group's social handle conflicts between sources.** The platform tenant footer links
   `instagram.com/dgtlgroup.io`, the brand kit records `instagram.com/dgtlgroup`. Graphics print the
   domain `dgtlgroup.io` until the team confirms the handle (`apps/culture-engine/profiles/dgtl-group.js`).
