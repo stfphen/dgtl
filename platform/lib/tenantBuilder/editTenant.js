@@ -177,7 +177,7 @@ export function applyManualPatch(baseDraft, patch = {}) {
 export async function editTenantConfig({ baseDraft, instruction } = {}) {
   if (aiMode() === "off") {
     const error = new Error(
-      "AI tenant editing is not configured. Set CLAUDE_CODE_OAUTH_TOKEN (Claude subscription) or ANTHROPIC_API_KEY."
+      "AI tenant editing is not configured. Set ANTHROPIC_API_KEY."
     );
     error.name = "TenantBuilderNotConfigured";
     throw error;

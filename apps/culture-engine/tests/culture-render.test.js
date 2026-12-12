@@ -1,23 +1,31 @@
 // Culture Engine: graphics and ingestion without a database.
-// Fonts (vendored Manrope only), every template to SVG and PNG, gold rationing
-// on the DGTL pack, logo embedding, and RSS / Atom / RDF parsing.
+// Fonts (vendored families only, Manrope the fallback), every template to SVG
+// and PNG, accent rationing on the DGTL and slash-bar packs, DMTV's monotone
+// brand, logo embedding, and RSS / Atom / RDF parsing.
 
 import assert from "node:assert/strict";
+import { readdirSync } from "node:fs";
+import path from "node:path";
 import test from "node:test";
 import { Resvg } from "@resvg/resvg-js";
-import { cultureFontFiles, fitText, measureText, renderableText, wrapText } from "../lib/fonts.js";
-import { PACKS, fieldsFor, listTemplates, renderAsset, svgToPng, templateKeyFor } from "../lib/render.js";
+import { APP_ROOT } from "../lib/paths.js";
+import { capHeight, cultureFontFiles, fitText, fontFilesFor, hasFamily, measureText, renderableText, resolveFamily, vendoredFamily, wrapText } from "../lib/fonts.js";
+import { PACKS, brandFamilies, fieldsFor, listTemplates, renderAsset, svgToPng, templateKeyFor } from "../lib/render.js";
 import { cultureSettingsForTenant } from "../lib/settings.js";
 import { canonicalizeUrl, contentHash, leadSentences, stripHtml, trimBoilerplate } from "../lib/normalize.js";
 import { parseFeed, fetchFeed, fetchManual, stripSiteSuffix } from "../lib/sources.js";
-import { findFigure, findQuote, heuristicPackage, isStockHeading } from "../lib/package.js";
+import { findFigure, findQuote, heuristicPackage, isStockHeading, withCompliance } from "../lib/package.js";
 import { heuristicSummary } from "../lib/analyze.js";
 import { loadLogo } from "../lib/templates/common.js";
 import { dgtlGroupProfile as dgtlGroupTenant } from "../profiles/dgtl-group.js";
 import { dmtvProfile as dmtvTenant } from "../profiles/dmtv.js";
+import { henleyPartnersProfile as henleyTenant } from "../profiles/henley-partners.js";
+import { yangProfile } from "../profiles/yang.js";
 
 const dgtl = cultureSettingsForTenant(dgtlGroupTenant);
 const dmtv = cultureSettingsForTenant(dmtvTenant);
+const henley = cultureSettingsForTenant(henleyTenant);
+const yang = cultureSettingsForTenant(yangProfile);
 
 const FIELDS = {
   kicker: "The Signal",
@@ -54,10 +62,41 @@ const STORIES = [
 
 const pngSize = (png) => ({ width: png.readUInt32BE(16), height: png.readUInt32BE(20) });
 
-test("only the vendored Manrope is loaded, and weights measure differently", () => {
-  const files = cultureFontFiles();
-  assert.equal(files.length, 5);
-  assert.ok(files.every((f) => /Manrope_\d00\w+\.ttf$/.test(f)));
+// Every colour in an SVG, as [r, g, b].
+const hexColours = (svg) => [...svg.matchAll(/#([0-9a-f]{6})\b/gi)].map(([, h]) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)));
+
+test("only vendored fonts are loaded, each family with its licence beside it, and weights measure differently", () => {
+  const vendored = cultureFontFiles().filter((f) => f.startsWith(path.join(APP_ROOT, "assets", "fonts")));
+  assert.deepEqual(
+    vendored.map((f) => path.relative(path.join(APP_ROOT, "assets", "fonts"), f)).sort(),
+    [
+      "bricolage-grotesque/BricolageGrotesque-400.ttf",
+      "bricolage-grotesque/BricolageGrotesque-700.ttf",
+      "eb-garamond/EBGaramond_400Regular.ttf",
+      "eb-garamond/EBGaramond_400Regular_Italic.ttf",
+      "eb-garamond/EBGaramond_500Medium.ttf",
+      "geist/Geist-400.ttf",
+      "geist/Geist-500.ttf",
+      "geist/Geist-600.ttf",
+      "inter/Inter-Regular.ttf",
+      "jetbrains-mono/JetBrainsMono-Regular.ttf",
+      "manrope/Manrope_400Regular.ttf",
+      "manrope/Manrope_500Medium.ttf",
+      "manrope/Manrope_600SemiBold.ttf",
+      "manrope/Manrope_700Bold.ttf",
+      "manrope/Manrope_800ExtraBold.ttf",
+      "roboto/Roboto_400Regular.ttf",
+      "roboto/Roboto_500Medium.ttf",
+      "space-grotesk/SpaceGrotesk-500.ttf",
+      "space-grotesk/SpaceGrotesk-700.ttf",
+      "technor/Technor-Extralight.otf",
+      "technor/Technor-Light.otf"
+    ]
+  );
+  for (const dir of new Set(vendored.map((f) => path.dirname(f)))) {
+    assert.ok(readdirSync(dir).some((name) => /^(OFL\.txt|LICENSE\.md)$/.test(name)), `${path.basename(dir)} has its licence`);
+  }
+  const files = vendored.filter((f) => /Manrope_\d00\w+\.ttf$/.test(f));
   const bold = measureText("DGTL Culture", { size: 96, weight: 800 });
   const regular = measureText("DGTL Culture", { size: 96, weight: 400 });
   assert.ok(bold > regular, "800 is wider than 400");
@@ -69,6 +108,22 @@ test("only the vendored Manrope is loaded, and weights measure differently", () 
   // With no fonts there is no text at all: the reason svgToPng refuses to run without them.
   const empty = new Resvg(svg, { font: { fontFiles: [], loadSystemFonts: false } }).getBBox();
   assert.equal(empty, undefined);
+});
+
+test("a family stack resolves to its first loaded face, else Manrope, and the mono measures as drawn", () => {
+  assert.equal(resolveFamily("JetBrains Mono, monospace"), "JetBrains Mono");
+  assert.equal(resolveFamily("Not A Vendored Face, Impact"), "Manrope", "never a system font");
+  assert.equal(hasFamily("Not A Vendored Face"), false);
+  assert.ok(capHeight("JetBrains Mono", 700) > 0.6 && capHeight("JetBrains Mono", 700) < 0.8, "cap height read from the face");
+  assert.equal(capHeight("Not A Vendored Face", 800), capHeight("Manrope", 800), "a missing face measures as Manrope");
+  const mono = measureText("09:30 ET", { size: 40, weight: 700, family: "JetBrains Mono" });
+  const sans = measureText("09:30 ET", { size: 40, weight: 700 });
+  assert.ok(Math.abs(mono - sans) > 5, "the mono is measured with its own advances");
+  // The mono draws in its own face: its measured width matches what resvg lays out.
+  const files = cultureFontFiles();
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="100"><text x="0" y="60" font-family="JetBrains Mono, Manrope" font-size="40" font-weight="700">09:30 ET</text></svg>`;
+  const box = new Resvg(svg, { font: { fontFiles: files, loadSystemFonts: false, defaultFontFamily: "Manrope" } }).getBBox();
+  assert.ok(Math.abs(box.width - mono) < 30, `measured ${mono.toFixed(0)} vs drawn ${box.width.toFixed(0)}`);
 });
 
 test("characters the font cannot draw are dropped before layout, so no tofu boxes", () => {
@@ -150,6 +205,7 @@ test("the desk logo is embedded from the app's assets/, never fetched", () => {
   assert.ok(svgLogo.aspect > 1.5 && svgLogo.aspect < 3.5, `trimmed to the wordmark (aspect ${svgLogo.aspect.toFixed(2)})`);
   const pngLogo = loadLogo("/assets/brand/dmtv-culture-logo.png");
   assert.match(pngLogo.href, /^data:image\/png;base64,/);
+  assert.ok(pngLogo.aspect > 1.8 && pngLogo.aspect < 2, `the DM mark from dmtv-site, not a square placeholder (aspect ${pngLogo.aspect.toFixed(2)})`);
   assert.equal(loadLogo("/../package.json"), null, "no escaping the app root");
   assert.equal(loadLogo("/assets/brand/missing.svg"), null);
   const [svg] = PACKS.dgtl_editorial.render("dgtl_signal", dgtl.brand, FIELDS);
@@ -157,12 +213,17 @@ test("the desk logo is embedded from the app's assets/, never fetched", () => {
   assert.doesNotMatch(svg, /href="https?:/);
 });
 
-test("the DMTV flyer pack still renders its six layouts at 1080x1080", () => {
+test("the DMTV flyer pack renders its six layouts at 1080x1080 in DMTV's monotone brand", () => {
   for (const { key } of listTemplates(dmtv)) {
     for (const svg of PACKS.flyer_square.render(key, dmtv.brand, FIELDS)) {
       assert.deepEqual(pngSize(svgToPng(svg, { width: 1080 })), { width: 1080, height: 1080 }, key);
-      assert.match(svg, /#E8C24A/i, "DMTV gold, from its tenant block");
-      assert.doesNotMatch(svg, /#F0CF50/i, "never DGTL's gold");
+      // Ink and paper only: every colour is a neutral (r, g and b within 2).
+      const colours = hexColours(svg);
+      assert.ok(colours.length > 3, key);
+      for (const [r, g, b] of colours) assert.ok(Math.max(r, g, b) - Math.min(r, g, b) <= 2, `${key}: a hue crept in (${r}, ${g}, ${b})`);
+      assert.match(svg, /font-family="Bricolage Grotesque"/, `${key}: display face`);
+      assert.match(svg, /font-family="Space Grotesk"/, `${key}: label face`);
+      assert.match(svg, /<image href="data:image\/png;base64,[^"]+" x="54" y="\d+" width="173"/, `${key}: the DM mark, 16% wide, 5% in`);
     }
   }
   assert.equal(templateKeyFor(dmtv, "post", "DMTV Take"), "core_take");
@@ -283,11 +344,14 @@ test("captions and CTAs vary: no two assets of a package close the same way, and
   assert.deepEqual(dgtl.assetTypes, ["post", "quote_card", "carousel", "stat_card", "brief"], "the DGTL desk opts in to all five");
 });
 
-test("the flyer pack marks a quote slide as a quotation, with its source", () => {
+test("every pack marks a quote slide as a quotation, with its source", () => {
   const quoteSlide = FIELDS.slides.find((sl) => sl.kind === "quote");
-  const svgs = PACKS.flyer_square.render("core_carousel", dmtv.brand, FIELDS).join("\n");
-  assert.ok(svgs.includes(`“${quoteSlide.heading.split(" ").slice(0, 3).join(" ")}`), "opening mark on the quote");
-  assert.ok(svgs.includes(`— ${quoteSlide.body}`), "source credited under it");
+  const opening = quoteSlide.heading.split(" ")[0].toUpperCase();
+  for (const [pack, key, brand] of [["flyer_square", "core_carousel", dmtv.brand], ["atlas_editorial", "atlas_carousel", henley.brand], ["slash_bar", "slash_carousel", yang.brand], ["dgtl_editorial", "dgtl_carousel", dgtl.brand]]) {
+    const svgs = PACKS[pack].render(key, brand, FIELDS).join("\n").toUpperCase();
+    assert.ok(svgs.includes(`“${opening}`) || svgs.includes(`>“</TEXT>`), `${pack}: opening mark on the quote`);
+    assert.ok(svgs.includes(`— ${quoteSlide.body}`.toUpperCase()), `${pack}: source credited under it`);
+  }
 });
 
 test("an excerpt-only story with its figure in the headline still gets a stat card", () => {
@@ -310,6 +374,205 @@ test("the Take keeps its read under a long hook, and the Brief prints every poin
   const slides = PACKS.dgtl_editorial.render("dgtl_carousel", dgtl.brand, FIELDS);
   const ghosts = slides.map((svg) => /stroke-width="2">(\d\d)</.exec(svg)?.[1] || "");
   assert.deepEqual(ghosts, ["", "01", "", "", "02", ""]);
+});
+
+test("a desk's own families are measured and drawn: a serif stack is not Manrope", () => {
+  assert.equal(vendoredFamily("EB Garamond, Garamond, Georgia, serif"), "EB Garamond");
+  assert.equal(vendoredFamily("'Roboto', Arial"), "Roboto");
+  assert.equal(vendoredFamily("Helvetica Neue, Helvetica, Arial"), "Manrope", "a stack with nothing vendored falls back to the default");
+  const serif = measureText("Global access for global careers.", { size: 132, weight: 500, family: "EB Garamond" });
+  const sans = measureText("Global access for global careers.", { size: 132, weight: 500 });
+  assert.ok(serif < sans * 0.92, `Garamond (${serif.toFixed(0)}) sets narrower than Manrope (${sans.toFixed(0)})`);
+  const italic = measureText("careers.", { size: 132, weight: 400, family: "EB Garamond", italic: true });
+  const upright = measureText("careers.", { size: 132, weight: 500, family: "EB Garamond" });
+  assert.ok(italic < upright, "the italic accent never needs more room than the upright it was measured as");
+  const romanSameWeight = measureText("careers.", { size: 132, weight: 400, family: "EB Garamond" });
+  assert.notEqual(italic, romanSameWeight, "the italic cut is found by its own OS/2 flags and measured, not the roman");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="5000" height="200"><text x="0" y="150" font-family="EB Garamond" font-size="132" font-weight="500">Global access for global careers.</text></svg>`;
+  const box = new Resvg(svg, { font: { fontFiles: cultureFontFiles(), loadSystemFonts: false, defaultFontFamily: "Manrope" } }).getBBox();
+  assert.ok(serif >= box.width - 2 && serif < box.width * 1.1, `measured ${serif.toFixed(0)} vs drawn ${box.width.toFixed(0)}: Garamond metrics, not Manrope's`);
+});
+
+test("text is cleaned against the desk's own families, so one glyph never pulls a run into another font", () => {
+  assert.equal(renderableText("Naira ₦ falls", brandFamilies(dgtl.brand)), "Naira falls", "Manrope has no ₦, so a DGTL headline drops it");
+  assert.equal(renderableText("Naira ₦ falls", brandFamilies(henley.brand)), "Naira ₦ falls", "EB Garamond and Roboto both draw it");
+  assert.equal(renderableText("A ⅓ share", brandFamilies(henley.brand)), "A share", "Roboto lacks ⅓: kept, it would turn a Roboto line into Garamond");
+  assert.equal(fieldsFor({ payload: { hook: "Naira ₦ falls" } }, { families: brandFamilies(dgtl.brand) }).headline, "Naira falls");
+  const dgtlAsset = { assetType: "post", payload: { hook: "Naira ₦ falls", format: "Signal" } };
+  assert.doesNotMatch(renderAsset(dgtlAsset, { settings: dgtl }).slides[0], /₦/, "renderAsset cleans with the desk's families");
+  assert.ok(fontFilesFor(brandFamilies(dgtl.brand)).every((f) => f.includes("/manrope/")), "a DGTL render loads only Manrope");
+  assert.equal(fontFilesFor(brandFamilies(henley.brand)).length, 10, "Henley loads its two families plus the default");
+  assert.equal(fontFilesFor(brandFamilies(dmtv.brand)).length, 12, "DMTV loads its three families plus the default");
+  assert.ok(!fontFilesFor(brandFamilies(dmtv.brand)).some((f) => /garamond|roboto/i.test(f)), "no other desk's faces");
+});
+
+test("every atlas template renders to 1080x1350 in the desk's own colours and families", () => {
+  assert.equal(henley.templatePack, "atlas_editorial");
+  assert.deepEqual(listTemplates(henley).map((t) => t.key), ["atlas_statement", "atlas_brief", "atlas_question", "atlas_carousel"]);
+  for (const { key } of listTemplates(henley)) {
+    const slides = PACKS.atlas_editorial.render(key, henley.brand, FIELDS);
+    assert.equal(slides.length, key === "atlas_carousel" ? FIELDS.slides.length + 2 : 1);
+    for (const svg of slides) {
+      assert.deepEqual(pngSize(svgToPng(svg, { width: 1080 })), { width: 1080, height: 1350 }, key);
+      assert.match(svg, /CONCEPT BY OCTION/, "the concept tag is on every slide");
+      assert.doesNotMatch(svg, /#F0CF50|#E8C24A/i, "never another desk's accent");
+      assert.doesNotMatch(svg, /font-family="Manrope/, "the desk's families, not the default");
+      assert.doesNotMatch(svg, /→/, "arrows are drawn, never typeset in a font that may lack them");
+    }
+  }
+  assert.equal(templateKeyFor(henley, "post", "Statement"), "atlas_statement");
+  assert.equal(templateKeyFor(henley, "post", "Advisory Note"), "atlas_brief");
+  assert.equal(templateKeyFor(henley, "quote_card", "Statement"), "atlas_question");
+});
+
+test("atlas spends one accent per graphic: the italic last word, or a verified quote's mark", () => {
+  const accentItalics = (svg) => (svg.match(/font-style="italic"/g) || []).length;
+  const [statement] = PACKS.atlas_editorial.render("atlas_statement", henley.brand, FIELDS);
+  assert.equal(accentItalics(statement), 1);
+  assert.match(statement, new RegExp(`font-style="italic" font-weight="400" fill="${henley.brand.colors.accent}">non-followers</tspan>`));
+  const [brief] = PACKS.atlas_editorial.render("atlas_brief", henley.brand, FIELDS);
+  assert.match(brief, new RegExp(`fill="${henley.brand.colors.paper}"`), "the brief sits on paper");
+  assert.match(brief, new RegExp(`font-style="italic" font-weight="400" fill="${henley.brand.colors.inkAccent}"`), "on paper the accent is the ink accent");
+  const [direct] = PACKS.atlas_editorial.render("atlas_question", henley.brand, FIELDS);
+  assert.equal(accentItalics(direct), 0, "a direct quote spends its accent on the mark");
+  assert.match(direct, new RegExp(`fill="${henley.brand.colors.accent}">“`));
+  const [paraphrase] = PACKS.atlas_editorial.render("atlas_question", henley.brand, { ...FIELDS, quoteKind: "paraphrase", attribution: "Social Media Today" });
+  assert.match(paraphrase, /PARAPHRASING SOCIAL MEDIA TODAY/);
+  assert.doesNotMatch(paraphrase, /“<\/text>/);
+  const carousel = PACKS.atlas_editorial.render("atlas_carousel", henley.brand, FIELDS);
+  assert.deepEqual(carousel.map(accentItalics), [1, 0, 0, 0, 0, 1], "cover and close carry the accent; value slides do not");
+  assert.match(carousel.at(-1), /Make an enquiry<\/text><path d="M/, "the close has the desk's button, its arrow drawn");
+  assert.equal((statement.match(/<ellipse /g) || []).length, 7, "the globe device is drawn");
+  const plain = PACKS.atlas_editorial.render("atlas_statement", { ...henley.brand, watermark: "none", tag: "" }, FIELDS)[0];
+  assert.doesNotMatch(plain, /<ellipse |CONCEPT BY/, "device and tag are the desk's choice, not the pack's");
+});
+
+test("a long line shrinks to fit: nothing in an atlas graphic runs into the footer", () => {
+  const long = "TikTok has become a go-to destination for women's sports, where athletes are growing communities, connecting with fans and inspiring the next generation of players everywhere";
+  const cases = [
+    ["atlas_question", { ...FIELDS, quote: long, quoteKind: "direct", attribution: "via Tubefilter", source: "Tubefilter" }],
+    ["atlas_statement", { ...FIELDS, headline: long }],
+    ["atlas_brief", { ...FIELDS, headline: long, body: long }],
+    ["atlas_carousel", { ...FIELDS, coverHook: long, cta: long }]
+  ];
+  for (const [key, fields] of cases) {
+    for (const svg of PACKS.atlas_editorial.render(key, henley.brand, fields)) {
+      const footRule = Number(/<rect x="96" y="(\d+)" width="888" height="2"/.exec(svg)[1]);
+      const body = svg.slice(0, svg.indexOf(`<rect x="96" y="${footRule}"`));
+      const baselines = [...body.matchAll(/<(?:tspan|text) x="\d+" y="([\d.]+)"/g)].map((m) => Number(m[1]));
+      assert.ok(Math.max(...baselines) < footRule - 30, `${key}: lowest baseline ${Math.max(...baselines)} clears the footer rule at ${footRule}`);
+    }
+  }
+});
+
+test("every slash-bar template renders to a valid 1080x1350 PNG in the desk's palette", () => {
+  assert.deepEqual(listTemplates(yang).map((t) => t.key), ["slash_news", "slash_take", "slash_quote", "slash_carousel"]);
+  const fields = { ...FIELDS, disclaimer: "Not financial advice. Trading involves risk of loss." };
+  for (const { key } of listTemplates(yang)) {
+    const slides = PACKS.slash_bar.render(key, yang.brand, fields);
+    assert.equal(slides.length, key === "slash_carousel" ? FIELDS.slides.length + 2 : 1);
+    for (const svg of slides) {
+      assert.match(svg, /^<svg[^>]+width="1080" height="1350"/);
+      assert.deepEqual(pngSize(svgToPng(svg, { width: 1080 })), { width: 1080, height: 1350 }, key);
+      assert.doesNotMatch(svg, /Gradient|filter=|rx=|stdDeviation/, `${key}: no gradients, glows or rounded corners`);
+      assert.doesNotMatch(svg, /#F0CF50|#E8C24A/i, `${key}: no other desk's accent`);
+      assert.match(svg, /font-size="22"[^>]*>Not financial advice\. Trading involves risk of loss\.</, `${key}: the disclaimer on every slide, 22px`);
+    }
+  }
+  assert.equal(templateKeyFor(yang, "post", "Market Take"), "slash_take");
+  assert.equal(templateKeyFor(yang, "post", "News"), "slash_news");
+  assert.equal(templateKeyFor(yang, "quote_card", "News"), "slash_quote");
+});
+
+test("the slash-bar pack spends its accent once per graphic, with dark ink on it", () => {
+  const { accent, onAccent } = yang.brand.colors;
+  const moments = (svg) => (svg.match(new RegExp(`fill="${accent}"`, "g")) || []).length;
+  const cases = [
+    ["slash_news", "direct", [1]],
+    ["slash_take", "direct", [1]],
+    ["slash_quote", "direct", [1]],
+    ["slash_quote", "paraphrase", [0]],
+    ["slash_quote", "house_line", [1]],
+    ["slash_carousel", "direct", [1, 1, 1, 1, 1, 1]]
+  ];
+  for (const [key, quoteKind, expected] of cases) {
+    const slides = PACKS.slash_bar.render(key, yang.brand, { ...FIELDS, quoteKind });
+    assert.deepEqual(slides.map(moments), expected, `${key} (${quoteKind})`);
+  }
+  // Highlight, band, number chip and CTA chip all carry the ink, never white.
+  const [news] = PACKS.slash_bar.render("slash_news", yang.brand, FIELDS);
+  assert.match(news, new RegExp(`fill="${onAccent}">[A-Z]+</tspan>`));
+  assert.equal(onAccent, "#0A0A0A", "the kit's black on volt");
+  const slides = PACKS.slash_bar.render("slash_carousel", yang.brand, FIELDS);
+  assert.match(slides.at(-1), /→ t\.me\/yangtrades/, "the handle keeps its case in the CTA chip");
+  // Without the desk's display face vendored, headlines fall back to Manrope by name.
+  assert.match(news, /font-family="Anton, Manrope"/);
+});
+
+test("the desk's wordmark is drawn at a usable size from its own file", () => {
+  const logo = loadLogo(yang.brand.logo);
+  assert.match(logo.href, /^data:image\/svg\+xml;base64,/);
+  const [svg] = PACKS.slash_bar.render("slash_news", yang.brand, FIELDS);
+  const width = Number(/<image[^>]+width="([\d.]+)"/.exec(svg)[1]);
+  assert.ok(width >= 120, `wordmark ${width}px wide, the kit's minimum is 120`);
+  assert.ok(loadLogo(yang.brand.mark), "the Y mark is a local file too");
+});
+
+test("captions carry the desk's sign-off and, on trading streams only, the disclaimer", () => {
+  const item = { title: "Stocks slip at the open as traders wait on the Fed", raw_text: "The S&P 500 opened lower on Thursday. Traders are waiting on next week's rate decision.", source_name: "MarketWatch", category_tags: ["stocks"], published_at: "2026-12-10T14:00:00Z" };
+  const pkg = heuristicPackage(item, heuristicSummary(item, yang), yang);
+  assert.equal(pkg.franchise_key, "market_take");
+  for (const asset of pkg.assets) {
+    for (const [platform, caption] of Object.entries(asset.captions)) {
+      assert.match(caption, /Not financial advice\. Trading involves risk of loss\./, `${asset.asset_type} ${platform}`);
+      if (platform !== "story") assert.match(caption, /Every trade goes in the free Telegram/, `${asset.asset_type} ${platform}`);
+    }
+    assert.ok(asset.captions.x.length <= 280, `X caption is ${asset.captions.x.length} characters`);
+    assert.match(asset.captions.instagram, /risk of loss\.\n\n#daytrader/, "hashtags stay last");
+    assert.match(asset.captions.tiktok, /risk of loss\.\n\n#daytrader[^\n]*$/, "inline hashtags move below the tail");
+  }
+  const court = withCompliance({ instagram: "Rookie goes off.", story: "Rookie goes off." }, yang, "the_court");
+  assert.doesNotMatch(court.instagram, /financial advice/, "the disclaimer is for trading streams");
+  assert.match(court.instagram, /free Telegram/);
+  assert.equal(court.story, "Rookie goes off.");
+  // A model that writes the lines itself does not get them twice.
+  const twice = withCompliance({ instagram: `Hook.\n\n${yang.signoff}` }, yang, "market_take");
+  assert.equal(twice.instagram.split(yang.signoff).length, 2);
+  // A desk with neither line is left alone.
+  assert.deepEqual(withCompliance({ instagram: "Hook." }, dgtl, "the_signal"), { instagram: "Hook." });
+});
+
+test("an embedded post's markup is never lifted as a quote", () => {
+  const text = `The shot fell at the buzzer. "Keyonte George game-winner pic.twitter.com/Jav50VLPjd — SportsCenter (@SportsCenter) December 11, 2026" Later, the coach said "We would come back here every single year if we could."`;
+  assert.equal(findQuote(text), "We would come back here every single year if we could");
+  assert.equal(findQuote(`"Read the full thread at https://example.com/a/b for more"`), "");
+});
+
+test("DMTV's own faces are what gets drawn, and long copy stays inside the frame", () => {
+  const fontFiles = cultureFontFiles();
+  const raster = (svg) => new Resvg(svg, { font: { fontFiles, loadSystemFonts: false, defaultFontFamily: "Manrope" } }).render();
+  const draw = (family, weight = 700) =>
+    Buffer.from(raster(`<svg xmlns="http://www.w3.org/2000/svg" width="700" height="100"><text x="10" y="80" font-family="${family}" font-weight="${weight}" font-size="64">CULTURE RADAR</text></svg>`).pixels);
+  const manrope = draw("Manrope");
+  for (const family of [dmtv.brand.fontHeading, dmtv.brand.fontLabel, dmtv.brand.fontBody]) {
+    assert.equal(vendoredFamily(family), family, `${family} is vendored`);
+    assert.ok(!draw(family).equals(manrope), `${family} is drawn, not Manrope standing in for it`);
+  }
+  assert.ok(!draw(dmtv.brand.fontHeading, 400).equals(draw(dmtv.brand.fontHeading, 700)), "static cuts: the weight is honoured");
+
+  const long = "Toronto rapper drops a surprise mixtape with a six-city tour attached and a Scarborough listening party nobody saw coming";
+  const fields = { ...FIELDS, headline: long, body: `${long}. ${long}.`, coverHook: long, cta: long, quote: `${long}, and that is the whole story.`, source: `exclaim.ca/${"x".repeat(120)}`, slides: [{ heading: long, body: `${long}. ${long}. ${long}.` }] };
+  for (const { key } of listTemplates(dmtv)) {
+    for (const svg of PACKS.flyer_square.render(key, dmtv.brand, fields)) {
+      const { pixels, width, height } = raster(svg);
+      for (let y = 0; y < height; y += 1) {
+        for (let x = 1032; x < width; x += 1) {
+          const i = (y * width + x) * 4;
+          assert.ok(Math.max(pixels[i], pixels[i + 1], pixels[i + 2]) < 60, `${key}: something is drawn at x=${x}, y=${y}, past the right margin`);
+        }
+      }
+    }
+  }
 });
 
 test("a heuristic package renders end to end from a stored-asset shape", () => {
@@ -377,6 +640,16 @@ test("URLs are canonicalized so the same story is caught twice", () => {
   );
   assert.equal(contentHash({ title: "A", canonical_url: "u", raw_excerpt: "e" }), contentHash({ title: "A", canonical_url: "u", raw_excerpt: "e" }));
   assert.equal(stripHtml("<p>One&nbsp;<b>two</b></p>"), "One two");
+  // A removed tag must not leave a space before the punctuation after it
+  // (seen live in Hypebeast and Tubefilter captions: "in Miami .").
+  assert.equal(stripHtml("Even more so when in <a href=\"#\">Miami</a>. If you’ve been"), "Even more so when in Miami. If you’ve been");
+  assert.equal(stripHtml("the top <em>trends of 2026</em>, as it did"), "the top trends of 2026, as it did");
+  assert.equal(stripHtml("<p>It works (<i>mostly</i>)!</p>"), "It works (mostly)!");
+  assert.equal(stripHtml("“<em>Quoted</em>” he said, and ‘<b>this</b>’."), "“Quoted” he said, and ‘this’.");
+  assert.equal(stripHtml("back to the <b>‘90s</b> and the ’90s, rock ’n’ roll"), "back to the ‘90s and the ’90s, rock ’n’ roll", "an apostrophe that starts a word keeps its space");
+  assert.equal(stripHtml("<a href=\"#\">Nike</a>’s new drop and <b>Adidas</b>'s reply"), "Nike’s new drop and Adidas's reply");
+  assert.equal(stripHtml("<a href=\"#\">Canon</a> ‘s second First Cut contest"), "Canon’s second First Cut contest", "a left quote typed as an apostrophe is closed up and corrected");
+  assert.equal(stripHtml("built on <b>the</b> .NET stack, see example .com and a .5 gain"), "built on the .NET stack, see example .com and a .5 gain", "a leading dot that starts a word keeps its space");
   assert.equal(leadSentences("First sentence here. Second one is longer and goes on. Third.", 40), "First sentence here.");
 });
 

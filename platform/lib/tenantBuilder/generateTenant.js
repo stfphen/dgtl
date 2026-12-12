@@ -232,8 +232,7 @@ export const TENANT_OUTPUT_SCHEMA = {
 
 // Shared copy discipline — also appended to the edit-route prompt so generated
 // and edited copy obey the same budgets. Prose restates the schema limits
-// because subscription mode has no structured-output guarantee and models
-// follow prose budgets more reliably than schema maxLength either way.
+// because models follow prose budgets more reliably than schema maxLength.
 export const COPY_RULES = [
   "Copy discipline — whitespace is part of the design:",
   "- Benefit-led and specific. One idea per block. No filler openers, no hype clichés (\"elevate\", \"seamless\", \"unleash\", \"next-gen\", \"game-changer\").",
@@ -259,8 +258,8 @@ const SYSTEM_PROMPT = [
   COPY_RULES
 ].join("\n");
 
-// Generation schema = the authoring schema + copy budgets (hard-enforced in
-// API-key structured-output mode; advisory warnings cover subscription mode).
+// Generation schema = the authoring schema + copy budgets (hard-enforced by
+// structured output; enforceCopyLimits adds advisory warnings on top).
 const GENERATION_SCHEMA = applyCopyLimits(TENANT_OUTPUT_SCHEMA);
 
 function slugify(value) {
@@ -368,7 +367,7 @@ export function buildTenantConfigFromModelOutput({ modelOutput, brandName, slug,
 
 // Build the text prompt: the brief plus any inlined text/HTML/JSON references.
 // PDFs are NOT inlined here — they're passed to the backend as attachments
-// (document blocks in API-key mode, temp-file Read in subscription mode).
+// (as Messages API document blocks).
 function buildPromptText({ prompt, brandName, slug, direction, verticalPreset, documents }) {
   const directionSpec = getDesignDirection(direction);
   const presetSpec = getVerticalPreset(verticalPreset);
@@ -429,7 +428,7 @@ export async function generateTenantConfig({
 } = {}) {
   if (aiMode() === "off") {
     const error = new Error(
-      "AI Tenant Builder is not configured. Set CLAUDE_CODE_OAUTH_TOKEN (Claude subscription) or ANTHROPIC_API_KEY."
+      "AI Tenant Builder is not configured. Set ANTHROPIC_API_KEY."
     );
     error.name = "TenantBuilderNotConfigured";
     throw error;

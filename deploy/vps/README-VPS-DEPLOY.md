@@ -174,6 +174,6 @@ docker compose exec dgtl-os node knowledge/ingest.mjs
 
 ## Build note (M2)
 
-`npm run build` needs outbound network for Google Fonts — it runs during `docker compose up
---build` on the VPS. If it fails there, the fonts fetch is the first suspect; everything else
-compiled clean in dev during the 07-28 audit.
+`npm run build` runs during `docker compose up --build` on the VPS. It no longer needs outbound
+network for fonts: since 2026-12-12 they are served from `platform/assets/fonts/` with
+`next/font/local` (known issue P-11, fixed).

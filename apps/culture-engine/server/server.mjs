@@ -8,19 +8,28 @@
 //   - Host must be 127.0.0.1:<port> or localhost:<port> (blocks DNS rebinding)
 //   - a foreign Origin is refused
 //   - /api needs the per-launch session cookie (HttpOnly, SameSite=Strict) that
-//     only loading the app itself sets
+//     only loading the app itself sets, or the per-launch bearer token the
+//     local MCP server reads from ~/.culture-engine/mcp.json (0600, removed on quit)
 // Feed and link fetches still go through the SSRF guard (lib/vendor/ssrfGuard.js).
 
 import crypto from "node:crypto";
+import { chmodSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import http from "node:http";
 import path from "node:path";
 import { cultureAiMode, cultureModel } from "../lib/ai.js";
+import { CHAT_MAX_PROMPT, chatStatus, runChatTurn } from "../lib/chat.js";
 import { closeCultureDb, openCultureDb } from "../lib/db.js";
-import { buildExportZip } from "../lib/export.js";
+import { autoPickPhoto, photoQueries } from "../lib/autoPhoto.js";
+import { buildExportZip, draftDownload } from "../lib/export.js";
 import { APP_ROOT, dataDir } from "../lib/paths.js";
-import { importLink, packageItem, runPull } from "../lib/pipeline.js";
-import { cachedPng, renderAsset, svgToPng } from "../lib/render.js";
+import { importLink, packageItem, rightsNotesFor, runPull } from "../lib/pipeline.js";
+import { DESK_ID_PREFIX, buildDeskProfile, deskWarnings, parseTokens, saveLogo, suggestDraft, validateDesk } from "../lib/designSystems.js";
+import { fontFamilies, refreshFonts } from "../lib/fonts.js";
+import { PACKS, brandFamilies, cachedPng, clearRenderCache, packFor, renderAsset, supportsPhoto, svgToPng } from "../lib/render.js";
+import { SOURCE_PACKS, sourcesForPacks, suggestPacks } from "../lib/sourcePacks.js";
+import { shortDate } from "../lib/templates/common.js";
+import { ensurePhotoFile, fetchPhoto, libraryThumb, mediaProviders, openverseThumb, searchPhotos } from "../lib/media.js";
 import { CultureConfigError, cultureSettingsForTenant } from "../lib/settings.js";
 import * as store from "../lib/store.js";
 import { PROFILES, profileById } from "../profiles/index.js";
@@ -31,17 +40,27 @@ const { CultureError, LOCAL_TEAM } = store;
 export const PORT = Number(process.env.CULTURE_PORT || 8791);
 const HOST = "127.0.0.1";
 const SESSION = crypto.randomBytes(24).toString("hex");
-const COOKIE = "ce_session";
+// For the local MCP server (mcp/server.mjs): a CLI cannot hold the cookie.
+const MCP_TOKEN = crypto.randomBytes(32).toString("hex");
+const MCP_FILE = () => path.join(dataDir(), "mcp.json");
+// Named per port: browsers share cookies across ports on one host, so two
+// copies open side by side (the app and `npm run dev`) would sign each other out.
+export const cookieName = (port) => `ce_session_${port}`;
 const MAX_BODY = 1_000_000;
+const MAX_IMPORT_BODY = 3_000_000;
 
 // ---------------------------------------------------------------------------
 // Desks (profiles)
 // ---------------------------------------------------------------------------
 
-/** A profile with its switch applied: the stored state wins over the file's default. */
+/**
+ * Every desk: the code profiles, then the design systems imported into the
+ * database, each with its switch applied (the stored state wins over the
+ * profile's default).
+ */
 async function liveProfiles() {
-  const states = await store.profileStates();
-  return PROFILES.map((profile) => {
+  const [states, imported] = await Promise.all([store.profileStates(), store.listDesks()]);
+  return [...PROFILES, ...imported.filter((desk) => !profileById(desk.id))].map((profile) => {
     const enabled = states.has(profile.id) ? states.get(profile.id) : profile.culture?.enabled === true;
     return { ...profile, culture: { ...profile.culture, enabled } };
   });
@@ -66,7 +85,7 @@ async function deskList() {
     } catch (e) {
       error = e.message;
     }
-    return { id: profile.id, slug: profile.slug, name: profile.brand?.name || profile.slug, configured: true, enabled, stored: true, error };
+    return { id: profile.id, slug: profile.slug, name: profile.brand?.name || profile.slug, configured: true, enabled, stored: true, imported: profile.imported === true, error };
   });
 }
 
@@ -87,11 +106,19 @@ export function settingsView(settings) {
     captionPlatforms: settings.captionPlatforms,
     hashtags: settings.hashtags,
     templatePack: settings.templatePack,
+    sourcePacks: settings.sourcePacks,
     starterSourceCount: settings.starterSources.length,
     maxItemsPerSource: settings.maxItemsPerSource,
     maxAnalysedPerRun: settings.maxAnalysedPerRun,
     maxPackagesPerRun: settings.maxPackagesPerRun,
-    brand: { name: settings.brand.name, handle: settings.brand.handle, logo: settings.brand.logo, accent: settings.brand.colors.accent }
+    brand: {
+      name: settings.brand.name,
+      handle: settings.brand.handle,
+      logo: settings.brand.logo,
+      accent: settings.brand.colors.accent,
+      scheme: settings.brand.scheme,
+      type: { display: settings.brand.type.display.family, body: settings.brand.type.body.family, label: settings.brand.type.label.family }
+    }
   };
 }
 
@@ -109,18 +136,30 @@ const json = (res, status, body, headers = {}) => {
   res.end(JSON.stringify(body));
 };
 
-function errorResponse(res, error) {
-  if (error instanceof CultureError) return json(res, error.status, { error: error.message, code: error.code, ...(error.field ? { field: error.field } : {}) });
-  if (error instanceof CultureConfigError) return json(res, 500, { error: error.message, code: "culture_config_invalid" });
-  if (error?.name === "SsrfBlockedError") return json(res, 400, { error: "That URL is not reachable from here.", code: "url_blocked" });
+/** [status, body] for an error: the message is shown to the person, so unknown errors stay generic. */
+function errorBody(error) {
+  if (error instanceof CultureError) return [error.status, { error: error.message, code: error.code, ...(error.field ? { field: error.field } : {}) }];
+  if (error instanceof CultureConfigError) return [500, { error: error.message, code: "culture_config_invalid" }];
+  if (error?.name === "SsrfBlockedError") return [400, { error: "That URL is not reachable from here.", code: "url_blocked" }];
   console.error("[culture]", error);
-  return json(res, 500, { error: "Something went wrong. The server log has the details.", code: "server_error" });
+  return [500, { error: "Something went wrong. The server log has the details.", code: "server_error" }];
+}
+
+function errorResponse(res, error) {
+  const [status, body] = errorBody(error);
+  return json(res, status, body);
 }
 
 const allowedHosts = (port) => new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
 
-/** Host, Origin and (for /api) the session cookie. Returns a refusal reason, or null. */
-export function refuse(req, port = PORT, session = SESSION) {
+const sameSecret = (given, secret) => {
+  const a = Buffer.from(String(given || ""));
+  const b = Buffer.from(String(secret || ""));
+  return a.length === b.length && b.length > 0 && crypto.timingSafeEqual(a, b);
+};
+
+/** Host, Origin and (for /api) the session cookie or the MCP token. Returns a refusal reason, or null. */
+export function refuse(req, port = PORT, session = SESSION, token = MCP_TOKEN) {
   const hosts = allowedHosts(port);
   if (!hosts.has(String(req.headers.host || "").toLowerCase())) return [421, "Unknown host."];
   const origin = req.headers.origin;
@@ -131,15 +170,21 @@ export function refuse(req, port = PORT, session = SESSION) {
     const cookie = String(req.headers.cookie || "")
       .split(";")
       .map((part) => part.trim().split("="))
-      .find(([name]) => name === COOKIE)?.[1];
-    const a = Buffer.from(String(cookie || ""));
-    const b = Buffer.from(session);
-    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return [401, "The app restarted. Reload the window (⌘R)."];
+      .find(([name]) => name === cookieName(port))?.[1];
+    const bearer = /^Bearer\s+(\S+)$/i.exec(String(req.headers.authorization || ""))?.[1];
+    if (sameSecret(cookie, session)) return null;
+    if (sameSecret(bearer, token)) {
+      // The MCP token drives the desk, not the Chat tab: chat runs on the owner's
+      // Claude subscription and stays with the window.
+      const chat = url === "/api/chat" || url.startsWith("/api/chat/") || url.startsWith("/api/chat?");
+      return chat ? [403, "The chat is for the app window only."] : null;
+    }
+    return [401, bearer ? "The MCP token is stale: the app restarted. Call the tool again." : "The app restarted. Reload the window (⌘R)."];
   }
   return null;
 }
 
-async function readJson(req) {
+async function readJson(req, limit = MAX_BODY) {
   if (req.method === "GET" || req.method === "HEAD" || req.method === "DELETE") return {};
   const type = String(req.headers["content-type"] || "");
   if (!/^application\/json\b/i.test(type)) throw new CultureError("json_required", "Send JSON.", 415);
@@ -147,7 +192,7 @@ async function readJson(req) {
   const chunks = [];
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > MAX_BODY) throw new CultureError("body_too_large", "Request too large.", 413);
+    if (size > limit) throw new CultureError("body_too_large", "Request too large.", 413);
     chunks.push(chunk);
   }
   if (!size) return {};
@@ -161,6 +206,98 @@ async function readJson(req) {
 
 const slug = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "asset";
 
+/**
+ * Tells the page which graphics have a photo slot under the desk's template
+ * pack, and what the manual picker searches first (the auto-pick's first rung).
+ */
+const withPhotoFlag = (assets, settings) =>
+  assets.map((asset) => {
+    const photoCapable = supportsPhoto(asset, settings);
+    return { ...asset, photoCapable, ...(photoCapable ? { photoQuery: photoQueries(asset)[0] || "" } : {}) };
+  });
+
+/** One slide as PNG, cached per (asset version, brand, template, slide, width). */
+function slidePng(asset, settings, rendered, index, width) {
+  const brandKey = crypto.createHash("sha1").update(JSON.stringify([settings.templatePack, settings.brand, rendered.templateKey])).digest("hex").slice(0, 12);
+  return cachedPng(`${asset.id}:${asset.updatedAt}:${brandKey}:${index}:${width}`, () => svgToPng(rendered.slides[index], { width, families: brandFamilies(settings.brand) }));
+}
+
+const PREVIEW_WIDTH = 432; // the Review card's thumbnail (ui: <Graphic width>)
+
+// Tests swap in a canned fetcher for the photo providers (no DNS, no network).
+// The app never sets this.
+let mediaDeps = {};
+export function __setMediaDepsForTests(deps) {
+  mediaDeps = deps || {};
+}
+const nextTick = () => new Promise((resolve) => setImmediate(resolve));
+
+// ---------------------------------------------------------------------------
+// Design systems: import a brand as a desk
+// ---------------------------------------------------------------------------
+
+// The copy on a preview: about the type, so it claims nothing about the world.
+const SAMPLE = {
+  category: "sample",
+  source: "Culture Engine",
+  headline: "How the next story will look on this desk",
+  body: "Body copy sits in the body face. Sources and labels use the label face, in the case and tracking the system sets.",
+  quote: "Every graphic waits for a person before it posts",
+  quoteKind: "direct",
+  attribution: "Sample copy",
+  coverHook: "A carousel opens on a hook like this",
+  slides: [{ heading: "What happened", body: "Each slide carries one point." }],
+  cta: "Save this for later"
+};
+
+/** A desk's look and lane as the import form edits it. A code profile gives a draft to start a copy from. */
+function draftFromProfile(profile) {
+  const settings = cultureSettingsForTenant(profile);
+  const { brand } = settings;
+  const own = profile.culture || {};
+  return {
+    id: profile.imported ? profile.id : undefined,
+    name: profile.imported ? brand.name : `${brand.name} (copy)`,
+    handle: brand.handle,
+    logoText: brand.logoText,
+    logoPath: brand.logo || "",
+    scheme: brand.scheme,
+    vignette: brand.vignette,
+    colors: { background: brand.colors.background, surfaceRaised: brand.colors.surfaceRaised, line: brand.colors.line, text: brand.colors.text, textMuted: brand.colors.textMuted, accent: brand.colors.accent, kicker: brand.colors.kicker, rule: brand.colors.rule },
+    type: brand.type,
+    lane: own.lane || [],
+    audience: own.audience || "",
+    voice: own.voice || "",
+    sourcePacks: settings.sourcePacks
+  };
+}
+
+/** The draft as a profile and its settings. A draft that is not a valid desk is a 400, not a server error. */
+function draftDesk(body) {
+  const draft = body.draft && typeof body.draft === "object" ? body.draft : {};
+  try {
+    let logo = "";
+    if (body.logo?.data) logo = saveLogo(body.logo);
+    else if (/^(data:\/brands\/[a-f0-9]{16}\.(svg|png)|\/assets\/brand\/[A-Za-z0-9_.-]+\.(svg|png))$/.test(String(draft.logoPath || ""))) logo = draft.logoPath;
+    const profile = buildDeskProfile(draft, { logo });
+    return { draft, profile, settings: validateDesk(profile) };
+  } catch (error) {
+    if (error instanceof CultureConfigError) throw new CultureError("invalid_design_system", error.message, 400);
+    throw error;
+  }
+}
+
+function previewImages(settings) {
+  const pack = PACKS.dgtl_editorial;
+  SAMPLE.date = shortDate(new Date());
+  const signal = pack.render("dgtl_signal", settings.brand, { ...SAMPLE, kicker: settings.franchises[0]?.name || "Sample" })[0];
+  const quote = pack.render("dgtl_quote", settings.brand, { ...SAMPLE, kicker: settings.franchises[1]?.name || "Sample" })[0];
+  const cover = pack.render("dgtl_carousel", settings.brand, { ...SAMPLE, kicker: settings.franchises[2]?.name || "Sample" })[0];
+  return [signal, quote, cover].map((svg) => `data:image/png;base64,${svgToPng(svg, { width: 360, families: brandFamilies(settings.brand) }).toString("base64")}`);
+}
+
+const packList = () => SOURCE_PACKS.filter((p) => !p.always).map((p) => ({ key: p.key, name: p.name, description: p.description, size: p.sources.length }));
+
 // ---------------------------------------------------------------------------
 // API
 // ---------------------------------------------------------------------------
@@ -172,9 +309,12 @@ const SETTABLE = ["needs_review", "approved", "rejected"];
 async function api(req, res, url) {
   const method = req.method;
   const parts = url.pathname.split("/").filter(Boolean).slice(1).map(decodeURIComponent); // drop "api"
-  const body = await readJson(req);
+  // An import carries token files and a logo, so it may be larger than other requests.
+  const body = await readJson(req, parts[0] === "design-systems" ? MAX_IMPORT_BODY : MAX_BODY);
   const tenantId = url.searchParams.get("tenantId") || body.tenantId || "";
-  const [resource, id, sub] = parts;
+  const [resource, id, sub, action] = parts;
+
+  if (resource === "chat") return chatApi(req, res, url, body, tenantId, parts.slice(1));
 
   if (resource === "desks" && method === "GET") {
     return json(res, 200, { desks: await deskList(), database: store.cultureDatabaseAvailable(), aiMode: aiLabel() });
@@ -200,6 +340,86 @@ async function api(req, res, url) {
       await store.setProfileState(ctx.tenantId, body.enabled);
       return json(res, 200, { tenantId: ctx.tenantId, enabled: body.enabled });
     }
+  }
+
+  if (resource === "design-systems") {
+    if (!id && method === "GET") {
+      const imported = await store.listDesks();
+      return json(res, 200, {
+        desks: imported.map((d) => ({ id: d.id, name: d.brand?.name || d.id, origin: d.origin, updatedAt: d.updatedAt })),
+        packs: packList(),
+        fonts: fontFamilies(),
+        fontsDir: path.join(dataDir(), "fonts")
+      });
+    }
+    if (id === "parse" && method === "POST") {
+      const files = Array.isArray(body.files) ? body.files.slice(0, 12).map((f) => ({ name: String(f?.name || "").slice(0, 120), text: String(f?.text || "") })) : [];
+      if (!files.length) throw new CultureError("no_files", "Add at least one token file (CSS or JSON).", 400, "files");
+      let parsed;
+      try {
+        parsed = parseTokens(files);
+      } catch (error) {
+        if (error instanceof CultureConfigError) throw new CultureError("invalid_tokens", error.message, 400, "files");
+        throw error;
+      }
+      if (!parsed.colors.length) throw new CultureError("no_colors", "No colours found in those files. Tokens look like --brand-accent: #02CCB6 (CSS) or {\"accent\": {\"$value\": \"#02CCB6\"}} (JSON).", 400, "files");
+      const draft = suggestDraft(parsed, { scheme: body.scheme });
+      return json(res, 200, {
+        draft,
+        found: { formats: parsed.formats, colors: parsed.colors.length, fonts: [...new Set(parsed.fonts.flatMap((f) => f.families.slice(0, 1)))], weights: [...new Set(parsed.weights.map((w) => w.value))].sort() }
+      });
+    }
+    if (id === "preview" && method === "POST") {
+      // A preview needs no name yet: the form may be half filled.
+      const { settings, profile } = draftDesk({ ...body, draft: { ...(body.draft || {}), name: String(body.draft?.name || "").trim() || "Preview", id: undefined } });
+      return json(res, 200, {
+        id: profile.id,
+        warnings: deskWarnings(settings),
+        previews: previewImages(settings),
+        logoPath: settings.brand.logo,
+        // From what the form says the desk covers; an empty lane recommends nothing.
+        packs: suggestPacks({ lane: profile.culture.lane || [], audience: profile.culture.audience || "" })
+      });
+    }
+    if (!id && method === "POST") {
+      const { profile, settings } = draftDesk(body);
+      if (profileById(profile.id)) throw new CultureError("desk_exists", "That name belongs to a built-in desk. Pick another.", 409, "name");
+      const replace = body.replace === true && Boolean(body.draft?.id);
+      if (replace && !(await store.getDesk(profile.id))) throw new CultureError("desk_not_found", "That desk is gone. Import it again.", 404);
+      const desk = await store.saveDesk({ profile, origin: { files: Array.isArray(body.origin?.files) ? body.origin.files.map((f) => String(f).slice(0, 120)).slice(0, 12) : [], importedAt: new Date().toISOString() }, replace });
+      return json(res, replace ? 200 : 201, { desk: { id: desk.id, name: desk.brand.name }, warnings: deskWarnings(settings), desks: await deskList() });
+    }
+    if (id && method === "GET") {
+      const profile = (await liveProfiles()).find((p) => p.id === id);
+      if (!profile) throw new CultureError("tenant_not_found", "Desk not found.", 404);
+      return json(res, 200, { draft: draftFromProfile(profile), imported: profile.imported === true });
+    }
+    if (id && method === "DELETE") {
+      if (!id.startsWith(DESK_ID_PREFIX) || !(await store.deleteDesk(id))) throw new CultureError("desk_not_found", "Only an imported desk can be removed, and that one is not here.", 404);
+      return json(res, 200, { deleted: true, desks: await deskList() });
+    }
+  }
+
+  // Fonts dropped into ~/.culture-engine/fonts are read on the next refresh.
+  if (resource === "fonts" && id === "refresh" && method === "POST") {
+    refreshFonts();
+    clearRenderCache();
+    return json(res, 200, { fonts: fontFamilies() });
+  }
+
+  // The packs, recommended for a desk's lane (or a lane the import form sends).
+  if (resource === "source-packs" && method === "GET") {
+    let lane = url.searchParams.getAll("lane").filter(Boolean);
+    let audience = url.searchParams.get("audience") || "";
+    let chosen = [];
+    if (tenantId) {
+      const ctx = await deskFor(tenantId, { allowDisabled: true });
+      if (!lane.length) lane = ctx.tenant.culture?.lane || ctx.settings.lane;
+      if (!audience) audience = ctx.tenant.culture?.audience || ctx.settings.audience;
+      chosen = ctx.settings.sourcePacks;
+    }
+    const suggested = suggestPacks({ lane, audience });
+    return json(res, 200, { packs: packList().map((p) => ({ ...p, ...suggested.find((s) => s.key === p.key), chosen: chosen.includes(p.key) })) });
   }
 
   if (resource === "runs" && !id) {
@@ -253,7 +473,7 @@ async function api(req, res, url) {
       const scope = { teamId: ctx.teamId, tenantId: ctx.tenantId };
       const item = await store.getItem({ ...scope, id });
       if (!item) throw new CultureError("item_not_found", "Item not found.", 404);
-      if (method === "GET") return json(res, 200, { item, assets: await store.listAssets({ ...scope, itemId: item.id }) });
+      if (method === "GET") return json(res, 200, { item, assets: withPhotoFlag(await store.listAssets({ ...scope, itemId: item.id }), ctx.settings) });
       if (method === "POST") return json(res, 201, await packageItem(scope, id, ctx.settings));
       if (method === "PATCH") {
         if (!["archived", "scored"].includes(body.status)) throw new CultureError("invalid_status", "Status must be archived or scored.", 400, "status");
@@ -265,12 +485,37 @@ async function api(req, res, url) {
     }
   }
 
+  // Stock photos: the picker searches; choosing one goes through /assets/:id/photo.
+  // Unsplash thumbnails load from Unsplash itself (its rules ask for that);
+  // Openverse blocks browsers, so its thumbnails come through /api/media/thumb.
+  // A desk with its own library (its profile's mediaLibrary) gets it as a source.
+  if (resource === "media" && method === "GET") {
+    const library = tenantId ? (await deskFor(tenantId, { allowDisabled: true })).settings.mediaLibrary : null;
+    if (id === "providers") return json(res, 200, { providers: mediaProviders(library) });
+    if (id === "library") {
+      const thumb = libraryThumb(url.searchParams.get("id"), { library });
+      res.writeHead(200, { "content-type": thumb.mime, "cache-control": "private, max-age=86400", "x-content-type-options": "nosniff" });
+      return res.end(thumb.buffer);
+    }
+    if (id === "thumb") {
+      const thumb = await openverseThumb(url.searchParams.get("id"));
+      res.writeHead(200, { "content-type": thumb.mime, "cache-control": "private, max-age=86400", "x-content-type-options": "nosniff" });
+      return res.end(thumb.buffer);
+    }
+    if (id === "search") {
+      const found = await searchPhotos({ provider: url.searchParams.get("provider") || "openverse", query: url.searchParams.get("q"), page: url.searchParams.get("page") }, { library });
+      // A library thumbnail is served per desk, so its link names the desk.
+      if (found.provider === "library") found.results = found.results.map((p) => ({ ...p, thumb: `${p.thumb}&tenantId=${encodeURIComponent(tenantId)}` }));
+      return json(res, 200, found);
+    }
+  }
+
   if (resource === "assets") {
     if (!id && method === "GET") {
       const ctx = await deskFor(tenantId, { allowDisabled: true });
       const status = url.searchParams.get("status") || undefined;
       if (status && !store.ASSET_STATUSES.includes(status)) throw new CultureError("invalid_status", `Status must be one of ${store.ASSET_STATUSES.join(", ")}.`, 400, "status");
-      return json(res, 200, { assets: await store.listAssets({ teamId: ctx.teamId, tenantId: ctx.tenantId, status }) });
+      return json(res, 200, { assets: withPhotoFlag(await store.listAssets({ teamId: ctx.teamId, tenantId: ctx.tenantId, status }), ctx.settings) });
     }
     if (!id && method === "POST") {
       const status = BULK[body.action];
@@ -293,6 +538,23 @@ async function api(req, res, url) {
       return json(res, 200, { asset });
     }
     if (id && sub === "render" && method === "GET") return renderPng(res, url, id);
+    if (id && sub === "download" && method === "GET") return downloadAsset(res, id);
+    if (id && sub === "photo" && action === "auto" && method === "POST") return autoPhoto(res, tenantId, id);
+    // POST {provider, photoId} sets the photo; DELETE takes it off. The server
+    // looks the photo up by id itself: the page never supplies a URL.
+    if (id && sub === "photo" && !action && (method === "POST" || method === "DELETE")) {
+      const ctx = await deskFor(tenantId, { allowDisabled: true });
+      const scope = { teamId: ctx.teamId, tenantId: ctx.tenantId };
+      const asset = await store.getAsset({ ...scope, id });
+      if (!asset) throw new CultureError("asset_not_found", "Asset not found.", 404);
+      if (asset.status === "exported") throw new CultureError("asset_exported", "This graphic was already exported, so its photo stays as it is.", 409);
+      if (method === "POST" && !supportsPhoto(asset, ctx.settings)) throw new CultureError("photo_not_supported", "This template has no photo slot.", 409);
+      const photo = method === "POST" ? await fetchPhoto({ provider: String(body.provider || ""), id: body.photoId }, { library: ctx.settings.mediaLibrary }) : null;
+      const item = (await store.getItem({ ...scope, id: asset.itemId })) || {};
+      const updated = await store.setAssetPhoto({ ...scope, id, photo, rightsNotes: rightsNotesFor(item, asset.payload, photo) });
+      if (!updated) throw new CultureError("asset_exported", "This graphic was already exported, so its photo stays as it is.", 409);
+      return json(res, 200, { asset: withPhotoFlag([updated], ctx.settings)[0] });
+    }
   }
 
   if (resource === "export" && method === "POST") {
@@ -303,6 +565,7 @@ async function api(req, res, url) {
       ? (await store.listAssets({ ...scope, ids })).filter((a) => a.status === "approved" || a.status === "exported")
       : await store.listAssets({ ...scope, status: "approved" });
     if (!assets.length) throw new CultureError("nothing_to_export", "Nothing approved to export yet.", 400);
+    for (const asset of assets) await ensurePhotoFile(asset.payload?.photo, { library: ctx.settings.mediaLibrary });
     assets.reverse(); // oldest first, so the numbering follows the order they were made
     const items = new Map();
     for (const itemId of new Set(assets.map((a) => a.itemId))) items.set(itemId, await store.getItem({ ...scope, id: itemId }));
@@ -331,6 +594,12 @@ async function api(req, res, url) {
         const result = await store.loadStarterSources({ ...scope, starters: ctx.settings.starterSources });
         return json(res, 200, { ...result, sources: await store.listSources(scope) });
       }
+      // Add whole packs from the library (names the desk already has are skipped).
+      if (Array.isArray(body.packs)) {
+        const keys = body.packs.map(String);
+        const result = await store.loadStarterSources({ ...scope, starters: sourcesForPacks(keys) });
+        return json(res, 200, { ...result, sources: await store.listSources(scope) });
+      }
       return json(res, 201, { source: await store.createSource({ ...scope, input: body }) });
     }
     if (id && method === "PATCH") {
@@ -349,6 +618,124 @@ async function api(req, res, url) {
   throw new CultureError("not_found", "No such endpoint.", 404);
 }
 
+// ---------------------------------------------------------------------------
+// Chat: Claude on this Mac's Claude sign-in (lib/chat.js). One turn at a time.
+//
+//   GET    /api/chat/status[?refresh=1]       who Claude Code is signed in as
+//   GET    /api/chat/threads?tenantId=        the desk's chats
+//   GET    /api/chat/threads/:id?tenantId=    one chat and its messages
+//   DELETE /api/chat/threads/:id?tenantId=
+//   POST   /api/chat/messages                 { tenantId, threadId?, text, model? }
+//          streams NDJSON: thread, user, session, text, tool, limit, done
+//   POST   /api/chat/stop                     stops the turn that is running
+// ---------------------------------------------------------------------------
+
+let activeChat = null; // { controller, threadId }
+
+/** Stop the turn in progress, if any. Quitting the app calls this too. */
+export function stopActiveChat() {
+  if (!activeChat) return false;
+  activeChat.controller.abort();
+  return true;
+}
+
+const CHAT_MODEL = /^[A-Za-z0-9._\-[\]]{1,64}$/;
+
+async function chatApi(req, res, url, body, tenantId, [resource, id]) {
+  const method = req.method;
+  if (resource === "status" && method === "GET") {
+    const status = await chatStatus({ refresh: url.searchParams.get("refresh") === "1" });
+    return json(res, 200, { ...status, busy: Boolean(activeChat) });
+  }
+  if (resource === "stop" && method === "POST") return json(res, 200, { stopped: stopActiveChat() });
+  if (resource === "messages" && method === "POST") return chatTurn(res, body, tenantId);
+
+  const ctx = await deskFor(tenantId, { allowDisabled: true });
+  const scope = { teamId: ctx.teamId, tenantId: ctx.tenantId };
+  if (resource === "threads" && !id && method === "GET") return json(res, 200, { threads: await store.listChatThreads(scope) });
+  if (resource === "threads" && id) {
+    if (method === "GET") {
+      const thread = await store.getChatThread({ ...scope, id });
+      if (!thread) throw new CultureError("chat_not_found", "Chat not found.", 404);
+      return json(res, 200, { thread, messages: await store.listChatMessages({ ...scope, threadId: id }) });
+    }
+    if (method === "DELETE") {
+      if (activeChat?.threadId === id) throw new CultureError("chat_busy", "Claude is still answering in this chat. Stop it first.", 409);
+      if (!(await store.deleteChatThread({ ...scope, id }))) throw new CultureError("chat_not_found", "Chat not found.", 404);
+      return json(res, 200, { deleted: true });
+    }
+  }
+  throw new CultureError("not_found", "No such endpoint.", 404);
+}
+
+async function chatTurn(res, body, tenantId) {
+  const ctx = await deskFor(tenantId, { allowDisabled: true });
+  const scope = { teamId: ctx.teamId, tenantId: ctx.tenantId };
+  const text = String(body.text || "").trim();
+  if (!text) throw new CultureError("empty_message", "Type a message first.", 400, "text");
+  if (text.length > CHAT_MAX_PROMPT) throw new CultureError("message_too_long", `Keep a message under ${CHAT_MAX_PROMPT.toLocaleString()} characters.`, 400, "text");
+  if (body.model !== undefined && body.model !== null && !CHAT_MODEL.test(String(body.model))) throw new CultureError("invalid_model", "Pick a model from the list.", 400, "model");
+  const model = body.model ? String(body.model) : null;
+  if (activeChat) throw new CultureError("chat_busy", "Claude is still answering. Stop it first.", 409);
+
+  const controller = new AbortController();
+  activeChat = { controller, threadId: null };
+  try {
+    let thread = null;
+    if (body.threadId) {
+      thread = await store.getChatThread({ ...scope, id: String(body.threadId) });
+      if (!thread) throw new CultureError("chat_not_found", "Chat not found.", 404);
+    } else {
+      thread = await store.createChatThread({ ...scope, title: text, model });
+    }
+    activeChat.threadId = thread.id;
+    const userMessage = await store.addChatMessage({ ...scope, threadId: thread.id, role: "user", text });
+
+    res.writeHead(200, { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" });
+    const send = (event) => {
+      if (!res.writableEnded && !res.destroyed) res.write(`${JSON.stringify(event)}\n`);
+    };
+    // Closing the window (or the page's Stop) ends the turn and the Claude Code process with it.
+    res.on("close", () => {
+      if (!res.writableFinished) controller.abort();
+    });
+    send({ type: "thread", thread });
+    send({ type: "user", message: userMessage });
+
+    try {
+      let final = null;
+      for await (const event of runChatTurn({ prompt: text, sessionId: thread.sessionId, model: model || thread.model, settings: ctx.settings, signal: controller.signal })) {
+        if (event.type === "done") {
+          final = event;
+          break;
+        }
+        if (event.type === "session") thread = await store.setChatThreadSession({ ...scope, id: thread.id, sessionId: event.sessionId, model });
+        send(event);
+      }
+      thread = await store.setChatThreadSession({ ...scope, id: thread.id, sessionId: final.resumeLost ? null : final.sessionId || thread.sessionId, model });
+      const message = await store.addChatMessage({
+        ...scope,
+        threadId: thread.id,
+        role: "assistant",
+        text: final.text,
+        status: final.ok ? "done" : final.stopped ? "stopped" : "error",
+        error: final.error || null,
+        tools: final.tools,
+        model: final.model || null,
+        costUsd: final.costUsd,
+        durationMs: final.durationMs
+      });
+      send({ type: "done", message, thread });
+    } catch (error) {
+      console.error("[culture] chat turn failed:", error);
+      send({ type: "error", error: "The chat stopped unexpectedly. The server log has the details." });
+    }
+    res.end();
+  } finally {
+    activeChat = null;
+  }
+}
+
 // GET /api/assets/:id/render?slide=1&width=1080&download=1 · one slide as PNG.
 // Graphics are never stored: they render from the asset's copy and the desk's
 // current brand, so a brand change shows on every graphic at once.
@@ -358,11 +745,11 @@ async function renderPng(res, url, id) {
   const ctx = await deskFor(found.tenantId, { allowDisabled: true });
   const asset = await store.getAsset({ teamId: LOCAL_TEAM, tenantId: ctx.tenantId, id });
   const item = (await store.getItem({ teamId: LOCAL_TEAM, tenantId: ctx.tenantId, id: asset.itemId })) || {};
+  await ensurePhotoFile(asset.payload?.photo, { library: ctx.settings.mediaLibrary });
   const rendered = renderAsset(asset, { settings: ctx.settings, item });
   const index = Math.min(Math.max(Number.parseInt(url.searchParams.get("slide") || "1", 10) || 1, 1), rendered.slides.length) - 1;
   const width = Math.min(Math.max(Number.parseInt(url.searchParams.get("width") || String(rendered.width), 10) || rendered.width, 200), rendered.width);
-  const brandKey = crypto.createHash("sha1").update(JSON.stringify([ctx.settings.templatePack, ctx.settings.brand, rendered.templateKey])).digest("hex").slice(0, 12);
-  const png = cachedPng(`${asset.id}:${asset.updatedAt}:${brandKey}:${index}:${width}`, () => svgToPng(rendered.slides[index], { width }));
+  const png = slidePng(asset, ctx.settings, rendered, index, width);
   const headers = { "content-type": "image/png", "cache-control": "private, max-age=60", "x-content-type-options": "nosniff", "x-slide-count": String(rendered.slides.length) };
   if (url.searchParams.get("download") === "1") {
     const suffix = rendered.slides.length > 1 ? `-${index + 1}` : "";
@@ -370,6 +757,77 @@ async function renderPng(res, url, id) {
   }
   res.writeHead(200, headers);
   res.end(png);
+}
+
+// GET /api/assets/:id/download · the graphic as a file to save now: a PNG, or
+// for a carousel a ZIP of every slide plus captions. Unlike /api/export it
+// needs no approval and marks nothing exported, so the graphic stays editable.
+async function downloadAsset(res, id) {
+  const found = await store.getAssetForTeam({ teamId: LOCAL_TEAM, id });
+  if (!found) throw new CultureError("asset_not_found", "Asset not found.", 404);
+  const ctx = await deskFor(found.tenantId, { allowDisabled: true });
+  const asset = await store.getAsset({ teamId: LOCAL_TEAM, tenantId: ctx.tenantId, id });
+  const item = (await store.getItem({ teamId: LOCAL_TEAM, tenantId: ctx.tenantId, id: asset.itemId })) || {};
+  await ensurePhotoFile(asset.payload?.photo, { ...mediaDeps, library: ctx.settings.mediaLibrary });
+  const file = draftDownload(asset, { settings: ctx.settings, item, pngFor: (rendered, k) => slidePng(asset, ctx.settings, rendered, k, rendered.width) });
+  res.writeHead(200, {
+    "content-type": file.type,
+    "content-length": String(file.buffer.length),
+    "content-disposition": `attachment; filename="${file.name}"`,
+    "cache-control": "no-store",
+    "x-content-type-options": "nosniff",
+    "x-slide-count": String(file.slides)
+  });
+  res.end(file.buffer);
+}
+
+// POST /api/assets/:id/photo/auto · find, rank and set the best licensed photo,
+// then render the graphic so its download is ready. Streams NDJSON, one event
+// a line: {type:"progress", stage, label, pct} ... then {type:"done", ...} or
+// {type:"error", error, code}. Checks that can fail fast answer as plain JSON
+// before the stream starts; after that every failure is an error event.
+async function autoPhoto(res, tenantId, id) {
+  const ctx = await deskFor(tenantId, { allowDisabled: true });
+  const scope = { teamId: ctx.teamId, tenantId: ctx.tenantId };
+  const asset = await store.getAsset({ ...scope, id });
+  if (!asset) throw new CultureError("asset_not_found", "Asset not found.", 404);
+  if (asset.status === "exported") throw new CultureError("asset_exported", "This graphic was already exported, so its photo stays as it is.", 409);
+  if (!supportsPhoto(asset, ctx.settings)) throw new CultureError("photo_not_supported", "This template has no photo slot.", 409);
+  const item = (await store.getItem({ ...scope, id: asset.itemId })) || {};
+  const pack = packFor(ctx.settings);
+
+  res.writeHead(200, { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" });
+  const send = (event) => {
+    if (!res.writableEnded && !res.destroyed) res.write(`${JSON.stringify(event)}\n`);
+  };
+  try {
+    const result = await autoPickPhoto({ asset, item, width: pack.WIDTH, height: pack.HEIGHT }, { ...mediaDeps, onProgress: (p) => send({ type: "progress", ...p }) });
+    send({ type: "progress", stage: "save", label: "Putting the photo on the graphic", pct: 88 });
+    const updated = await store.setAssetPhoto({ ...scope, id, photo: result.photo, rightsNotes: rightsNotesFor(item, asset.payload, result.photo) });
+    if (!updated) throw new CultureError("asset_exported", "This graphic was exported meanwhile, so its photo stays as it is.", 409);
+    const rendered = renderAsset(updated, { settings: ctx.settings, item });
+    const total = rendered.slides.length;
+    for (let k = 0; k < total; k += 1) {
+      send({ type: "progress", stage: "render", label: total > 1 ? `Rendering slide ${k + 1} of ${total}` : "Rendering the graphic", pct: Math.round(90 + (9 * k) / total) });
+      await nextTick(); // rendering is synchronous: let the event above go out first
+      slidePng(updated, ctx.settings, rendered, k, rendered.width);
+    }
+    slidePng(updated, ctx.settings, rendered, 0, PREVIEW_WIDTH);
+    send({
+      type: "done",
+      pct: 100,
+      asset: withPhotoFlag([updated], ctx.settings)[0],
+      pick: result.pick,
+      considered: result.considered,
+      queries: result.queries,
+      reopened: asset.status === "approved" && updated.status === "needs_review",
+      slides: total,
+      download: `/api/assets/${encodeURIComponent(id)}/download`
+    });
+  } catch (error) {
+    send({ type: "error", ...errorBody(error)[1] });
+  }
+  res.end();
 }
 
 // ---------------------------------------------------------------------------
@@ -394,8 +852,8 @@ async function serveStatic(req, res, url) {
       "content-type": "text/html; charset=utf-8",
       "cache-control": "no-store",
       "x-frame-options": "DENY",
-      "content-security-policy": "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'",
-      "set-cookie": `${COOKIE}=${SESSION}; HttpOnly; SameSite=Strict; Path=/`
+      "content-security-policy": "default-src 'self'; img-src 'self' data: https://images.unsplash.com; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'",
+      "set-cookie": `${cookieName(PORT)}=${SESSION}; HttpOnly; SameSite=Strict; Path=/`
     });
     return res.end(html);
   }
@@ -462,7 +920,14 @@ async function main() {
   const shutdown = async () => {
     if (closing) return;
     closing = true;
+    stopActiveChat();
     server.close();
+    // Only our own file: another copy may have written it since.
+    try {
+      if (JSON.parse(readFileSync(MCP_FILE(), "utf8")).token === MCP_TOKEN) unlinkSync(MCP_FILE());
+    } catch {
+      // already gone
+    }
     await closeCultureDb(db).catch(() => {});
     process.exit(0);
   };
@@ -480,6 +945,13 @@ async function main() {
   if (hours > 0) setInterval(() => autoPull().catch(() => {}), hours * 3_600_000).unref();
 
   server.listen(PORT, HOST, () => {
+    // Where the MCP server finds this copy: its port and this launch's token, readable by this user only.
+    try {
+      writeFileSync(MCP_FILE(), `${JSON.stringify({ port: PORT, token: MCP_TOKEN, pid: process.pid, startedAt: new Date().toISOString() })}\n`, { mode: 0o600 });
+      chmodSync(MCP_FILE(), 0o600);
+    } catch (error) {
+      console.error(`[culture] could not write ${MCP_FILE()} (the MCP server will not connect): ${error.message}`);
+    }
     console.log(`Culture Engine ready on http://${HOST}:${PORT}  (data: ${dataDir()}, AI: ${aiLabel()}${hours > 0 ? `, pulls every ${hours}h` : ""})`);
   });
 }

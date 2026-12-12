@@ -88,7 +88,7 @@ S = secret.
 | `CORE_WORKER_TEAM_ID`, `CORE_WORKER_ID`, `CORE_PROVIDER_TEAM_ID` | O | set to the real team if the outbox worker cron is enabled; health shows "disabled intentionally" otherwise |
 | `RESEND_API_KEY`, `RESEND_FROM` | O,S | may exist; cannot activate sending while the release gates above are closed (verified by Stage 2 tests) |
 | `GOOGLE_PLACES_API_KEY`, `HUNTER_API_KEY`, `APOLLO_API_KEY`, `OPENAI_API_KEY`, `DEEPGRAM_API_KEY` | O,S | existing enrichment/telephony keys, unchanged |
-| `CLAUDE_CODE_OAUTH_TOKEN` / `ANTHROPIC_API_KEY` | O,S | existing AI backend credentials; chat uses **only** `ANTHROPIC_API_KEY` (API-key path) |
+| `ANTHROPIC_API_KEY` | O,S | the AI backend's only credential (chat and every other AI feature). Do not set `CLAUDE_CODE_OAUTH_TOKEN`: the platform no longer reads it (2026-12-11) |
 | `TELEPHONY_*`, `TWILIO_*`, `STRIPE_*` | O,S | unchanged |
 | `CORE_WORKLOG_BASE_URL` | O | `https://office.dgtl.at` **only** when §4's integration account exists; unset = bridge off (truthful "unconfigured" health) |
 | `CORE_WORKLOG_EMAIL` / `CORE_WORKLOG_PASSWORD` | O,S | the dedicated integration account (§4) — never a personal login |

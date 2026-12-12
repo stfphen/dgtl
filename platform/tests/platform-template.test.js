@@ -11,6 +11,7 @@ import { dmtvStudioTenant } from "../lib/tenants/dmtvStudio.js";
 import { elixrTenant } from "../lib/tenants/elixr.js";
 import { onHomeDecorTenant } from "../lib/tenants/onHomeDecor.js";
 import { fundedGrowthTenant } from "../lib/funding/tenant.js";
+import { henleyPartnersTenant } from "../lib/tenants/henleyPartners.js";
 
 // The platform template relies on the same passthrough contract as the agency
 // template: top-level `template` (renderer selection) and `platform` (section
@@ -74,7 +75,8 @@ test("no tenant claims the canonical app host — its root is the admin door", (
     dmtvTenant,
     dmtvStudioTenant,
     elixrTenant,
-    onHomeDecorTenant
+    onHomeDecorTenant,
+    henleyPartnersTenant
   ];
   for (const tenant of all) {
     assert.ok(
@@ -92,7 +94,8 @@ test("dgtl-platform does not collide with any existing tenant", () => {
     dmtvTenant,
     dmtvStudioTenant,
     elixrTenant,
-    onHomeDecorTenant
+    onHomeDecorTenant,
+    henleyPartnersTenant
   ];
   for (const other of others) {
     assert.notEqual(dgtlPlatformTenant.id, other.id);

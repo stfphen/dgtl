@@ -1,6 +1,6 @@
 ---
 name: dgtl-brand-kit
-description: The full DGTL Group brand kit and UI guide — black + gold (#F0CF50) Manrope design system, token stylesheet, component library (marketing sections AND app UI - dashboards, tables, sidebars, modals, forms, charts), 21 pre-processed white client/brand logos, and rules for applying the DGTL visual identity to ANY software or digital surface. Use this skill whenever the user wants anything built, styled, or restyled "in the DGTL style / DGTL branding / like dgtlgroup.io" — web apps, dashboards, admin panels, internal tools, SaaS UIs, prototypes, portals, client demos, email templates, widgets, docs sites, or full websites — or asks to "apply the DGTL brand kit", "make it match our branding", "DGTL-ify this", or to reskin an existing UI to DGTL. For dedicated pitch/offer LANDING pages specifically, prefer the dgtl-pitch-pages skill; use THIS skill for everything else DGTL-branded.
+description: The full DGTL Group brand kit and UI guide — black + gold (#F0CF50) Manrope design system, token stylesheet, component library (marketing sections AND app UI - dashboards, tables, sidebars, modals, forms, charts), a social layer for DGTL's Instagram pages (posts, carousels, stories, reels), 21 pre-processed white client/brand logos, and rules for applying the DGTL visual identity to ANY software or digital surface. Use this skill whenever the user wants anything built, styled, or restyled "in the DGTL style / DGTL branding / like dgtlgroup.io" — web apps, dashboards, admin panels, internal tools, SaaS UIs, prototypes, portals, client demos, email templates, widgets, docs sites, or full websites — or asks to "apply the DGTL brand kit", "make it match our branding", "DGTL-ify this", or to reskin an existing UI to DGTL. For dedicated pitch/offer LANDING pages specifically, prefer the dgtl-pitch-pages skill; use THIS skill for everything else DGTL-branded.
 ---
 
 # DGTL Brand Kit & UI Guide
@@ -18,6 +18,29 @@ This skill is deliberately unopinionated about page structure. It gives you the 
 5. `assets/dgtl-tokens.css` — drop-in stylesheet with every token as a CSS custom property plus base component classes. Inline it (or copy the variables) into any build as the starting point **outside** the repo; inside it, see `repo-surfaces.md` for which token file is canonical for that surface.
 6. `assets/logos/` — DGTL logo, gold spark bolt, and 18 white client marks, pre-processed for dark backgrounds. Embed via `scripts/logo-data-urls.py` as data URLs; never hotlink client logos.
 7. `scripts/verify-screenshots.mjs` — Playwright desktop+mobile screenshot capture for verification.
+8. `references/social-system.md` — **read this first for anything posted to a DGTL social page**
+   (feed posts, carousels, stories, reels, reel covers, captions, lower thirds, end cards): canvases
+   and safe zones, the type scale on a 1080 canvas, the page lockup, the gold budget, Studio's
+   caption preset, motion, post copy, rights, and the template catalogue.
+9. `assets/dgtl-social.css` — the social layer (`--sc-*` tokens and `.sc-*` classes). Load it after
+   `assets/dgtl-tokens.css`. Its eight formats and safe zones are the only ones: the repo's
+   `social/social.css` (DGTL's own post batches) reads them rather than declaring sizes.
+10. `assets/social/pages.json` — the page registry: one entry per Instagram page (handle,
+    descriptor, link, pillars, template mix). A new page is a new entry, never a new style.
+11. `assets/social/specimens.html` — every canvas and one worked example per template family.
+12. `design-system/` — `build.py` and `brand-book.md`, which generate the claude.ai "DGTL" design
+    system library from this kit. Change the kit, then rebuild and republish the library; never
+    edit the library by hand.
+13. `media-kit/` — the hosted brand-kit page (logo, colour, type, social system, downloads).
+    `python3 media-kit/build.py --url <where it will live>` writes the project zip
+    `media-kit/dist/dgtl-brand-kit-page.zip` and a single-file copy `dgtl-brand-kit.single.html`.
+    Its home is Oction Publish's Media kit destination (`kit`) as `dgtl-brand-kit`
+    (kit.oction.dev/dgtl-brand-kit/, the build's default `--url`); upload the zip with the
+    oction-publish CLI or the portal at deploy.oction.dev. Check `53-Known-Issues.md` for where it is
+    actually live. The zip also works on DGTL's
+    deploy.dgtl.ltd (`pitch-ltd`).
+    Copy and layout live in `template.html`; PNG exports in `png/` come from `render-pngs.cjs`.
+    It ships no client logos and no internal planning files.
 
 ## Workflow
 

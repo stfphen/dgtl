@@ -3,7 +3,7 @@ title: 53 · Known Issues, Risks & Tech Debt
 type: log
 tags: [audit, security]
 status: living
-updated: 2026-12-11
+updated: 2026-12-12
 source: docs/SECURITY_REVIEW.md, docs/audits/2026-07-02-codebase-audit.md, status docs
 ---
 
@@ -39,21 +39,98 @@ Latest sweep: `docs/audits/2026-07-02-codebase-audit.md` (branch `audit/2026-07-
 - **A one-sentence source gets no carousel.** Since the template audit, a carousel needs two beats
   from the source; a one-line item (often a pasted link's og:description) packages as a post and a
   quote card only, rather than a carousel padded with stock slides.
-- **Some starter feeds are dead (checked 2026-12-11).** DGTL Group: BlogTO (no public RSS) and
-  r/marketing (Reddit answers unauthenticated RSS with 429) ship paused. DMTV: The FADER, HipHopDX
-  (410), Complex Music, Exclaim!, BlogTO and four subreddits ship paused. Fix the URLs (or add the
-  Reddit API) before relying on them.
-- **DMTV's flyer pack renders in Manrope, not its original fonts.** The DMTV profile keeps its
-  Helvetica/Poppins stacks as config, but only Manrope is vendored, and resvg loads no system fonts.
-  Vendor DMTV's licensed fonts before switching DMTV on for real.
+- **Yang desk (added 2026-12-11), open items.**
+  - **Fonts.** Anton (display) and Archivo (body) are not vendored, so headlines and body render in Manrope, set heavy, upright and uppercase, with the slant drawn in. Put the OFL files in `~/.culture-engine/fonts` and press Refresh fonts, or vendor them into `assets/fonts/anton/` and `assets/fonts/archivo/`. JetBrains Mono is vendored in Regular only, so the data text draws Regular, not the kit's Bold.
+  - **Heuristic copy.** Without an API key, cards lift source headlines word for word. For example, FXStreet's "Price Forecast: Sellers retain the upper hand" reads like a trade call, which the blueprint bans; reword or reject these in review. Paraphrase cards run long and get ellipsized. Hypebeast's feed text starts with a stray "Summary". AI mode, with the desk rules in the prompts, is the fix.
+  - **Gaps in the risk words.** They miss obituaries that do not say "dies", such as Nice Kicks' "Chi McBride Was One of Us".
+  - **FXStreet dominates Market Take.** It publishes far more than the other Desk feeds.
+  - **Placeholder hashtags.** The base hashtag `#daytrader` stands in until Yang's real tags are set.
+  - **Paused sources.** CoinDesk (429), SLAM (403), HoopsHype (402), GQ Style (404) and the social tracker are paused. Yahoo Finance (404) and Inquirer (403) were left out.
+  - **Proposed franchises.** The Desk, The Court and Fit and Road are proposals until Yang's team confirms the stream names.
+- **Some starter feeds are dead (checked 2026-12-11).** In the source library: BlogTO (no public RSS),
+  Toronto Life (403), CBC Toronto (timed out twice) and r/marketing (Reddit answers unauthenticated RSS
+  with 429) ship paused. DMTV: HipHopDX (410), Complex Music (404), Exclaim! (404), BlogTO and four
+  subreddits ship paused. The FADER works again at `thefader.com/feed`. Columbia, 300 and Quality
+  Control were left out (no recent uploads). Fix the URLs (or add the Reddit API) before relying on them.
+- **Henley & Partners concept desk: open refinements (2026-12-11 samples).**
+  - Heuristic copy only (no API key): headlines are the source's own titles, the italic accent lands
+    on whatever the last word is ("NBA Seattle *Bid*"). Captions no longer close in DGTL's voice:
+    since the template audit the closing lines are per desk (`ctaLines`, `captionClosers`), and a
+    desk that sets none gets brand-free ones. Henley's own lines are not written yet.
+  - Lane scoring is loose on the talent feeds: Tubefilter's TikTok holiday-shopping story and a Julius
+    Baer appointment reached "draft". IMI Daily's `/sponsored-feature/` posts (often other migration
+    firms') pass the gate: the URL is not part of the scored text.
+  - Every post routes to the dark Statement layout. The paper Brief layout only appears for the
+    Advisory Note franchise, which no pulled item routed to.
+  - One size (1080×1350). The concept's story (1080×1920), LinkedIn (1200×628), square and landscape
+    formats need multi-size packs, which the engine does not have.
+  - The wordmark is typeset; the official logo has to come from Henley & Partners' own files.
+  - No photo layouts in `atlas_editorial` (`PHOTO_TEMPLATES` is empty), so **Add photo** is not offered on Henley graphics. Deliberate for now: the concept uses the globe in place of photography.
+  - Platform tenant (`henley-partners`): the display stack names EB Garamond but the platform does not load it, so the page sets in Georgia. Loading it means vendoring its woff2 files under `platform/assets/fonts/` and adding a `next/font/local` family in `platform/lib/fonts.js` (the self-hosted setup from #70, P-11), shared by every tenant.
+  - The authority template's form asks for a "Business name" (required) and its success line promises a reply "within one business day" in the brand's voice. Both are template-wide; a private-client concept would want neither.
+  - A seeded draft is public at `/t/henley-partners`: `/t/[slug]` does not check status. Never seed it into production.
+- **DMTV's brand is a copy of its site's, and does not follow it.** The Culture Engine's DMTV
+  profile, mark and fonts were taken from `stfphen/dmtv-site` at `ff5af00` on 2026-12-11 (the
+  original engine's gold and Helvetica/Poppins were never DMTV's). If the site's palette, type or mark
+  changes, re-read it and update `apps/culture-engine/profiles/dmtv.js`; nothing checks the two agree.
 - **DGTL Group's social handle conflicts between sources.** The platform tenant footer links
   `instagram.com/dgtlgroup.io`, the brand kit records `instagram.com/dgtlgroup`. Graphics print the
   domain `dgtlgroup.io` until the team confirms the handle (`apps/culture-engine/profiles/dgtl-group.js`).
-- **Not ported from the original engine:** YouTube Data API search, image providers / a media library,
-  event-listing adapters, and the social trackers (they stay reference-only sources). The platform's
-  Claude subscription (Agent SDK) path did not come along: the app uses an Anthropic API key or the
-  heuristic.
-- **`next/font` fetches Google Fonts at build time and flakes.** The first `npm run build` on
+- **Stock photos (added 2026-12-11).** Openverse does not verify licenses: the rights note says to
+  check the source page. Its thumbnailer fails for Wikimedia photos ("Thumbnail unavailable from
+  provider"), so the server falls back to Wikimedia's 330px rendition. A full page still trips
+  Wikimedia's rate limit for a few tiles, which show "No preview" but can still be picked.
+  Anonymous Openverse allows 20 results a page and 12 pages (more returns a 401). **Unsplash is
+  untested against the live API** (no key on this Mac): demo keys allow 50 requests an hour, and
+  production approval depends on following its guidelines. Photos go on posts and carousel covers
+  only; quote cards stay typographic. resvg skips any image it cannot decode without an error, so
+  `fetchPhoto` test-draws each photo and refuses it if nothing draws (JPEG fill bytes are stripped
+  first: that was the one real failure seen).
+- **Auto photo ranks on words and sizes, not pixels (added 2026-12-11).** It cannot see a photo: it scores the
+  title, tags, size and source Openverse or Unsplash return. Brand and team names often have no openly licensed
+  coverage ("Toronto Raptors" on Openverse is birds of prey in Toronto), so the ladder falls back to the category
+  and the pick can be generic. Openverse's Flickr files are 1024px and soft on a full-bleed 1080x1350 graphic;
+  sharp ones mostly come from StockSnap and rawpixel. A card's **Try another** steps through the next best.
+  The Unsplash path is covered by tests only, as for the manual picker.
+- 🟡 **Which Oction Labs palette is current is unconfirmed.** The Labs desk uses coral `#FF4B26` on ink,
+  from `ds/oction-labs/tokens/colors.css`, but the 22 Nov YOUTH DAY page draws Labs in Signal `#02CCB6`.
+  Confirm with the owner; the colours are seven lines in `apps/culture-engine/profiles/oction-labs.js`.
+- **Only Regular cuts of Inter and JetBrains Mono are vendored**, so the Oction desks' 500 weights draw
+  as 400 (the importer warns about it). Add `Inter-Medium.ttf` (OFL) to `assets/fonts/inter/` to fix.
+- **Removing an imported desk keeps its data**, and importing a desk with the same name brings its old
+  sources, stories and graphics back. There is no purge yet.
+- **Dates on graphics are UTC** (`shortDate` in `lib/templates/common.js`): a story published in the
+  evening in Toronto shows the next day's date.
+- **The MCP server needs a running app built from 0.2.0 or later**, which writes `~/.culture-engine/mcp.json`.
+  If the app crashes, the file stays behind and the MCP reports that the app has quit.
+- **Not ported from the original engine:** YouTube Data API search, a media library (automatic image selection
+  now exists as Auto photo, licensed stock only),
+  event-listing adapters, and the social trackers (they stay reference-only sources). The pipeline
+  steps use an Anthropic API key or the heuristic; only the Chat tab runs on a Claude subscription
+  (Agent SDK, added 2026-12-11).
+- **The Chat tab only works where `claude` is signed in to a Claude plan** (or a `claude setup-token`
+  token sits in `~/.culture-engine/oauth-token.txt`). An expired login shows as "not signed in" until
+  `claude` → /login is run again. Its sessions accumulate in `~/.claude/projects` under the
+  `~/.culture-engine/chat` folder; deleting a chat in the app does not delete its Claude Code session.
+- ✅ **Fixed in 0.2.0 (#57): the cookie is now `ce_session_<port>`.** Was: **two Culture Engine copies on one host share a session cookie in a browser.** Cookies ignore the
+  port, so a dev copy (`npm run dev`, 8792) and another copy opened in the same browser overwrite
+  each other's `ce_session` and the other answers 401 "The app restarted". Found 2026-12-11 with
+  several worktrees' dev copies in one browser pane. The Mac app's WKWebView has its own cookie store,
+  so the app itself is unaffected. A port-specific cookie name would fix it.
+- ✅ **RESOLVED (2026-12-11): the hosted platform no longer runs tenant-facing AI on the owner's Claude
+  subscription.** `platform/lib/ai/claudeBackend.js` used `CLAUDE_CODE_OAUTH_TOKEN` first (decision
+  2026-06) and `platform/docker-compose.yml` passed it to production, against Anthropic's rule that
+  third-party products may not offer claude.ai login or its usage limits without approval. The
+  Messages API on `ANTHROPIC_API_KEY` is now the only path, locally and hosted:
+  `@anthropic-ai/claude-agent-sdk` is out of `platform/`, compose and the VPS env template no longer
+  carry the token, the client pins `authToken: null`, and `tests/ai-backend-api-key-only.test.js`
+  holds it there. This closes the 🟡 item PR #56 logged for it. [[2B-AI-Backend]]
+- 🟡 **Production AI is off until the VPS gets an API key (ops, owner).** The VPS `.env` was given a
+  `CLAUDE_CODE_OAUTH_TOKEN` on 2026-07-02 and, as far as the notes say, no `ANTHROPIC_API_KEY`. Once
+  the fix above is deployed, Tenant Builder, Deep Research, Fill Missing, account research and call
+  summaries return "not configured" there. Set `ANTHROPIC_API_KEY` *before* deploying the fix, then
+  delete the token line, recreate the container, and revoke the token.
+- **Fixed 2026-12-12 (self-hosted with `next/font/local`, see P-11).** ~~**`next/font` fetches Google Fonts at build time and flakes.**~~ The first `npm run build` on
   2026-12-11 failed in `app/layout.jsx` (loader crashed on a null match) and the retry passed; the
   dev server logged the same fallback. When the engine left the platform the same day, the build
   failed twice the same way and passed after `rm -rf .next`; a direct fetch of every font request
@@ -429,4 +506,62 @@ link checker intentionally does not scan templates under `engine/`.
 | P-6 | No PWA manifest for `/scan` | Home-screen install uses Apple meta only | `app/scan` manifest + icons (P3.2) |
 | P-7 | T-S1 / T-S2 checked by hand only | Identical 404s and no-store / no-referrer / noindex verified with curl, not in `npm test` | Add a route test (needs a Next request harness for pages) |
 | P-8 | Tenant normalisation fills legacy blue | A tenant without `brand.primaryColor` gets `#0071e3`, which then marks its passes | Set the colour when a tenant is created; consider defaulting new tenants to the DGTL token |
-| P-11 | `next build` can fail fetching Google Fonts | `next/font` crashes (`loader.js:122`, "reading '1'") when Google returns a font URL with no file extension. Hit CI on #45 and #47 (2026-10-02); the VPS Docker build does the same fetch | Re-run the build; lasting fix is to self-host the fonts with `next/font/local` (follow-up task raised) |
+| P-11 | **Fixed 2026-12-12.** `next build` could fail fetching Google Fonts | `next/font` crashes (`loader.js:122`, "reading '1'") when Google returns a font URL with no file extension. Hit CI on #45 and #47 (2026-10-02), then failed every `main` release-gate run from the #53 merge (2026-12-12 03:36Z) on; the VPS Docker build did the same fetch | All seven families are now served from `platform/assets/fonts/` with `next/font/local` (full-character-set woff2 per weight, OFL alongside); `tests/fonts-self-hosted.test.js` rejects any `next/font/google` import. The build makes no font request |
+| ✅ P-12 | The issue form's default start date ignored the tenant's business day | `todayLocal()` in `components/passes/PassesWorkspace.jsx` used the browser's calendar date. With the default 4 am cutoff, a pass issued at 01:00 opened at 04:00 that day, so it scanned "Not valid yet". A browser in another zone than the tenant picked the wrong day outright. Same root cause as the race-test failure fixed 2026-12-11 | **Fixed 2026-12-11** (`claude/clever-kare-024a3f`). The form no longer prefills a date: a blank "Starts" field is sent as no date, and `POST /api/admin/passes` fills it with `defaultStartDate()` (`lib/passes/settings.js`), the tenant's `businessDate` at issue time from its own zone and cutoff. A date staff pick is kept. Pinned in `tests/passes-settings.test.js`: at 01:00 Toronto under a 4 am cutoff the default admits and the browser's date does not; Toronto and Vancouver default to different dates at the same instant |
+
+## Social content engine — open items (2026-12-11)
+- **Full handle and domain list not recorded.** `assets/social/pages.json` holds only the handles named so far. `@dgtlto` has no descriptor (what TO stands for is unconfirmed), and `@dgtlreels` and `@dgtltravel` have no link domain yet.
+- **`dgtlmedia.io` ownership contradiction.** `deploy/DGTL-Domain-and-Deploy-Blueprint.md` says the domain is not ours, but CLAUDE.md still gives `pitch.dgtlmedia.io/<slug>/` as the pitch deploy scheme. One of them is wrong.
+- **Rights in the ClipVault library.** The index mixes DGTL's own work with client deliverables, performer footage and at least some saved screenshots of other accounts' posts. Nothing may be scheduled without a rights status (`owned`, `cleared`, `credit`); there is no field for it in ClipVault yet.
+- **Studio `dgtl` caption preset not built.** It needs the values in `social-system.md` §6 and a Manrope ExtraBold `.ttf` in Studio's `assets/fonts/` (libass will not read the web app's `.woff2`).
+- **No video grade.** DGTL Grade covers RAW stills only; reels use footage as delivered.
+- **Safe zones are house rules.** Re-check them against a live profile and reel once a quarter; a change is an edit to the `--sc-*` safe-zone tokens.
+- **Post template engine not built** (`engine/dgtl-social-graphics/`: job file → PNGs + contact sheet).
+  `social/render.py` (from `main`, 2026-12-11) renders a hand-built HTML batch to PNGs and a contact
+  sheet, but it has no job file, no page registry and no template families. It is the nearest thing
+  to start from.
+- ✅ **Two social layers built the same day on separate branches — reconciled 2026-12-11** (branch
+  `claude/xenodochial-jackson-fbf5af`, stacked on PR #64). The kit had `assets/dgtl-social.css`,
+  `pages.json` and `references/social-system.md`. `main` had `social/social.css`, `render.py` and
+  `batch-01/`, with its own sizes and story safe zones. The owner chose the kit as the one source. It
+  now holds all eight formats as `--sc-*` tokens: feed, square, story, reel, cover, and LinkedIn
+  (1200×627), LinkedIn square and X (1600×900), which moved in from `social/`. `social/social.css`
+  reads those tokens and declares no sizes. Its classes and the batch manifest use the kit's format
+  names. Stories follow the kit (250px top, 340px bottom), and `social/` gained the reel and cover
+  formats. The decision log's two rows now point at the row that records the split.
+- **Batch-01 breaks two more kit rules (open, the owner's call).**
+  (1) The kit's type floor is 26px. All 20 artboards set kickers and footers at 22px, and the
+  LinkedIn and X artboards go down to 19–21px. Raising them changes every layout, and the kit has no
+  type scale for the 1200- and 1600-wide canvases yet.
+  (2) The kit's quote template draws no decorative quote marks. Artboards 06 and 07 do, and on 06 the
+  gold quote mark is that asset's one gold moment.
+- **`render.py` does not check safe zones.** It warns only when an element leaves the artboard, so
+  text inside a story's reply-bar zone renders with no WARN. Before the 2026-12-11 reconciliation,
+  artboard 14's footer already sat 13px into `social/`'s own 250px zone. A check of each artboard's
+  readable content against its padding box (the safe zone) would catch this. Decorative bleed
+  (`.wm .bg .q .vf`) is excluded already. Optical overhangs such as artboard 05's
+  `margin-left:-14px` on "12M+" need an allowance; that glyph's ink starts at x 111.
+- **The published copies predate the eight formats.** The claude.ai "DGTL" library and the hosted
+  brand-kit page were built before the LinkedIn, LinkedIn square and X canvases were added. Rebuild
+  both with `design-system/build.py` and `media-kit/build.py` (both pass locally), then republish.
+  Republishing is the owner's step.
+- **A third registry and a third set of safe zones: `tools/content-pack/` (DGTL Studios, PR #60;
+  open, the owner's call).** `tools/content-pack/pages.json` holds the Studios pages (hub, lens,
+  nights, build), each with its own lockup corner and end card. The kit's `assets/social/pages.json`
+  does not list them. `dgtl_pack.py` also hardcodes its own formats and safe zones (`FORMATS`, `SAFE`):
+  - 9:16 1080×1920 keeps text out of the top 150px, bottom 384px and right 140px, with 64px sides.
+  - 4:5 keeps 48px at the top and sides and 96px at the bottom.
+  - It adds a 16:9 1920×1080 master, which the kit does not have.
+
+  The kit's reel zone is 220px top, 460px bottom, 160px right and 72px sides. The tool reads colours
+  from `dgtl-tokens.css` but nothing from `dgtl-social.css`. Under the "one social system" decision
+  it should read the `--sc-*` tokens, parsing the CSS as the kit's build scripts already do. The
+  Studios pages would then become entries in the kit's registry. Changing its zones moves the
+  captions and lockup in every packaged video, so re-run its 37 tests
+  (`python3 -m unittest discover -s tools/content-pack/tests`) and look at real frames before
+  switching.
+- **Brand-kit page is live on the wrong Oction destination.** The first upload, on 2026-12-11, went to
+  Partnership pitch: https://pitch.oction.dev/dgtl-brand-kit-page/. The read-me inside the downloadable
+  kit names https://kit.oction.dev/dgtl-brand-kit/, which returns 404 until the same zip is uploaded
+  to Media kit as `dgtl-brand-kit`. Remove the pitch copy afterwards with `oction-publish rm
+  dgtl-brand-kit-page --to pitch --yes`. Only the owner's token can do either step.

@@ -15,6 +15,11 @@ const rootDir = path.join(__dirname, "..");
  *
  * Idempotent: upsertTenantConfig writes by deterministic tenant id, so re-running
  * refreshes the config in place rather than creating duplicates.
+ *
+ * Opt-in entries (concept tenants for brands that are not clients, such as
+ * Henley & Partners) are seeded only when named in --only, and keep their own
+ * status (draft) instead of being forced active. A draft still renders at
+ * /t/<slug>, so seed them into a local store, never production.
  */
 
 async function loadDotEnv() {
@@ -55,6 +60,7 @@ async function main() {
   const { polishStoneTenant } = await import("../lib/tenants/polishStone.js");
   const { fundedGrowthTenant } = await import("../lib/funding/tenant.js");
   const { dgtlGroupTenant } = await import("../lib/tenants/dgtlGroup.js");
+  const { henleyPartnersTenant } = await import("../lib/tenants/henleyPartners.js");
 
   // DGTL Content Day is the built-in default tenant; persist it so it shows up as
   // an explicit, editable tenant row alongside the other brands. Funded Growth is
@@ -67,14 +73,15 @@ async function main() {
     { label: "ON Home Decor", config: onHomeDecorTenant },
     { label: "Polish Stone", config: polishStoneTenant },
     { label: "DGTL Funded Growth Studio", config: fundedGrowthTenant },
-    { label: "DGTL Group Agency", config: dgtlGroupTenant }
+    { label: "DGTL Group Agency", config: dgtlGroupTenant },
+    { label: "Henley & Partners (concept)", config: henleyPartnersTenant, optIn: true }
   ];
 
   // --only slug[,slug…] seeds a subset. Production rows are edited through the
   // Tenant Editor, so a full re-seed would overwrite those edits; use --only to
   // add new tenants without touching existing ones.
   const onlyIndex = process.argv.indexOf("--only");
-  let selected = tenants;
+  let selected = tenants.filter(({ optIn }) => !optIn);
   if (onlyIndex !== -1) {
     const slugs = new Set((process.argv[onlyIndex + 1] || "").split(",").map((s) => s.trim()).filter(Boolean));
     selected = tenants.filter(({ config }) => slugs.has(config.slug));
@@ -84,12 +91,13 @@ async function main() {
     }
   }
 
-  for (const { label, config } of selected) {
-    const saved = await upsertTenantConfig({ ...config, teamId: TEAM_ID, status: "active" }, { teamId: TEAM_ID });
-    console.log(`[seed-tenants] upserted: ${saved.slug} (${saved.id}) — ${label} -> /t/${saved.slug}`);
+  for (const { label, config, optIn } of selected) {
+    const status = optIn ? config.status : "active";
+    const saved = await upsertTenantConfig({ ...config, teamId: TEAM_ID, status }, { teamId: TEAM_ID });
+    console.log(`[seed-tenants] upserted: ${saved.slug} (${saved.id}, ${saved.status}) — ${label} -> /t/${saved.slug}`);
   }
 
-  console.log(`[seed-tenants] Done. ${selected.length} tenants active on team ${TEAM_ID}.`);
+  console.log(`[seed-tenants] Done. ${selected.length} tenants upserted on team ${TEAM_ID}.`);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || "").href) {

@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DGTL social specimens</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../dgtl-tokens.css">
+<link rel="stylesheet" href="../dgtl-social.css">
+<style>
+/* Specimen sheet only. Canvases render at 1080px and are zoomed down for the
+   sheet; add ?full to the URL (or class "full" on <html>) for 1:1 renders. */
+body{padding:48px max(5vw,16px) 96px}
+.sheet-head{max-width:1120px;margin-bottom:48px}
+.sheet-head h1{font-size:40px;font-weight:700;letter-spacing:-.02em}
+.sheet-head p{color:var(--text-dim);margin-top:8px;max-width:70ch}
+.sheet h2{margin:56px 0 20px}
+.grid{display:flex;flex-wrap:wrap;gap:32px 28px;align-items:flex-start}
+.cell figcaption{margin-top:10px;font-size:13px;color:var(--text-dim);font-variant-numeric:tabular-nums}
+.cell figcaption b{color:var(--text);font-weight:600}
+.cell .sc{zoom:.3;border:1px solid var(--border)}
+.cell .sc[data-format="square"]{zoom:.3}
+.strip{height:240px}
+html.full body{padding:0}
+html.full .cell .sc{zoom:1;border:0}
+</style>
+<script>if(location.search.includes('full'))document.documentElement.classList.add('full')</script>
+</head>
+<body>
+<header class="sheet-head">
+  <p class="eyebrow">DGTL brand kit · social layer</p>
+  <h1>Social specimens</h1>
+  <p>Every canvas, the page lockup and one worked example of each template family in
+  <code>references/social-system.md</code>. Sample copy: the figures on the growth posts come from
+  <code>engine/dgtl-pitch-pages/references/brand-facts.md</code>; the rest is placeholder. Photo slots are empty on purpose.</p>
+</header>
+
+<main class="sheet">
+
+<h2 class="eyebrow">Page lockups</h2>
+<div class="grid">
+  <figure class="cell"><div class="sc strip" id="lockup-reels"><div class="sc-frame sc-frame--center">
+    <div class="sc-lockup"><img class="sc-lockup__mark" src="../logos/logo-white-gold.svg" alt="DGTL"><span class="sc-lockup__rule"></span><span class="sc-lockup__name">Reels</span></div>
+  </div></div><figcaption><b>@dgtlreels</b> · lockup</figcaption></figure>
+  <figure class="cell"><div class="sc strip" id="lockup-travel"><div class="sc-frame sc-frame--center">
+    <div class="sc-lockup"><img class="sc-lockup__mark" src="../logos/logo-white-gold.svg" alt="DGTL"><span class="sc-lockup__rule"></span><span class="sc-lockup__name">Travel</span></div>
+  </div></div><figcaption><b>@dgtltravel</b> · lockup</figcaption></figure>
+  <figure class="cell"><div class="sc strip" id="lockup-growth"><div class="sc-frame sc-frame--center">
+    <div class="sc-lockup"><img class="sc-lockup__mark" src="../logos/logo-white-gold.svg" alt="DGTL"><span class="sc-lockup__rule"></span><span class="sc-lockup__name">Growth</span></div>
+  </div></div><figcaption><b>@dgtlgrowth</b> · lockup</figcaption></figure>
+</div>
+
+<h2 class="eyebrow">Canvases and safe zones</h2>
+<div class="grid">
+  <figure class="cell"><div class="sc" data-format="feed" data-guides id="guide-feed"><div class="sc-frame sc-frame--center"><p class="sc-title">feed</p><p class="sc-meta">1080 × 1350 · 72px margin</p></div></div><figcaption><b>feed</b> · posts and carousel slides</figcaption></figure>
+  <figure class="cell"><div class="sc" data-format="story" data-guides id="guide-story"><div class="sc-frame sc-frame--center"><p class="sc-title">story</p><p class="sc-meta">1080 × 1920 · top 250 · bottom 340</p></div></div><figcaption><b>story</b></figcaption></figure>
+  <figure class="cell"><div class="sc" data-format="reel" data-guides id="guide-reel"><div class="sc-frame sc-frame--center"><p class="sc-title">reel</p><p class="sc-meta">top 220 · bottom 460 · right 160</p></div></div><figcaption><b>reel</b> · text over video</figcaption></figure>
+  <figure class="cell"><div class="sc" data-format="cover" data-guides id="guide-cover"><div class="sc-frame sc-frame--center"><p class="sc-title">cover</p><p class="sc-meta">y 312–1608 · dotted: 3:4 grid crop</p></div></div><figcaption><b>cover</b> · reel covers</figcaption></figure>
+  <figure class="cell"><div class="sc" data-format="square" data-guides id="guide-square"><div class="sc-frame sc-frame--center"><p class="sc-title">square</p><p class="sc-meta">1080 × 1080 · 72px margin</p></div></div><figcaption><b>square</b> · when a square is required</figcaption></figure>
+  <figure class="cell"><div class="sc" data-format="linkedin" data-guides id="guide-linkedin"><div class="sc-frame sc-frame--center"><p class="sc-title">linkedin</p><p class="sc-meta">1200 × 627 · 60px margin</p></div></div><figcaption><b>linkedin</b> · LinkedIn posts and link images</figcaption></figure>
+  <figure class="cell"><div class="sc" data-format="linkedin-square" data-guides id="guide-linkedin-square"><div class="sc-frame sc-frame--center"><p class="sc-title">linkedin-square</p><p class="sc-meta">1200 × 1200 · 72px margin</p></div></div><figcaption><b>linkedin-square</b> · LinkedIn feed</figcaption></figure>
+  <figure class="cell"><div class="sc" data-format="x" data-guides id="guide-x"><div class="sc-frame sc-frame--center"><p class="sc-title">x</p><p class="sc-meta">1600 × 900 · 88px margin</p></div></div><figcaption><b>x</b> · X and landscape</figcaption></figure>
+</div>
+
+<h2 class="eyebrow">@dgtlgrowth</h2>
+<div class="grid">
+  <figure class="cell"><div class="sc" data-format="feed" id="growth-carousel-cover">
+    <div class="sc-vignette"></div><img class="sc-watermark" src="../logos/spark.svg" alt="">
+    <div class="sc-frame">
+      <div class="sc-lockup"><img class="sc-lockup__mark" src="../logos/logo-white-gold.svg" alt="DGTL"><span class="sc-lockup__rule"></span><span class="sc-lockup__name">Growth</span></div>
+      <div class="sc-push"><p class="sc-label">Playbook</p><p class="sc-display">One shoot. <span class="sc-accent">A month of posts.</span></p></div>
+      <div class="sc-row" style="margin-top:var(--sc-space-5)"><span class="sc-meta">@dgtlgrowth</span><span class="sc-meta sc-swipe">Swipe →</span></div>
+    </div></div><figcaption><b>carousel-cover</b> · feed</figcaption></figure>
+
+  <figure class="cell"><div class="sc" data-format="feed" id="growth-carousel-slide">
+    <div class="sc-frame">
+      <p class="sc-step">02</p>
+      <div class="sc-push"><p class="sc-headline">Plan the vertical frames before the shoot</p>
+      <p class="sc-body">Every setup gets three captures: a hero still, a 9:16 clip and a detail. That is how one shoot turns into weeks of posts.</p></div>
+      <div class="sc-row" style="margin-top:var(--sc-space-5)"><span class="sc-meta">@dgtlgrowth</span><span class="sc-meta sc-counter">2/7</span></div>
+    </div></div><figcaption><b>carousel-slide</b> · feed</figcaption></figure>
+
+  <figure class="cell"><div class="sc" data-format="feed" id="growth-big-number">
+    <div class="sc-vignette"></div>
+    <div class="sc-frame">
+      <div class="sc-lockup"><img class="sc-lockup__mark" src="../logos/logo-white-gold.svg" alt="DGTL"><span class="sc-lockup__rule"></span><span class="sc-lockup__name">Growth</span></div>
+      <div class="sc-push"><p class="sc-label">By the numbers</p><p class="sc-number" style="margin-top:var(--sc-space-3)">12M+</p>
+      <p class="sc-title" style="margin-top:var(--sc-space-4)">organic and paid views for Epidemic Sound's TikTok relaunch</p></div>
+      <p class="sc-meta sc-source" style="margin-top:var(--sc-space-5)">DGTL case study, Epidemic Sound, 2023</p>
+    </div></div><figcaption><b>big-number</b> · feed</figcaption></figure>
+
+  <figure class="cell"><div class="sc" data-format="feed" id="growth-myth-fact">
+    <div class="sc-frame">
+      <div class="sc-lockup"><img class="sc-lockup__mark" src="../logos/logo-white-gold.svg" alt="DGTL"><span class="sc-lockup__rule"></span><span class="sc-lockup__name">Growth</span></div>
+      <div class="sc-push"><p class="sc-label">Myth</p><p class="sc-myth" style="margin-top:var(--sc-space-3)">You need new footage for every post.</p>
+      <div class="sc-divider"></div>
+      <p class="sc-label">Fact</p><p class="sc-fact" style="margin-top:var(--sc-space-3)">One planned shoot can feed <span class="sc-accent">four content streams.</span></p></div>
+      <p class="sc-meta sc-source" style="margin-top:var(--sc-space-5)">DGTL, Six Senses Ibiza production, 2024</p>
+    </div></div><figcaption><b>myth-fact</b> · feed</figcaption></figure>
+
+  <figure class="cell"><div class="sc" data-format="feed" id="growth-quote">
+    <div class="sc-vignette"></div>
+    <div class="sc-frame">
+      <div class="sc-lockup"><img class="sc-lockup__mark" src="../logos/logo-white-gold.svg" alt="DGTL"><span class="sc-lockup__rule"></span><span class="sc-lockup__name">Growth</span></div>
+      <div class="sc-push"><p class="sc-headline">Plan the frame before you plan the post.</p>
+      <p class="sc-title" style="margin-top:var(--sc-space-5)">DGTL</p><p class="sc-label" style="margin-top:var(--sc-space-1)">House rule</p></div>
+    </div></div><figcaption><b>quote</b> · feed</figcaption></figure>
+
+  <figure class="cell"><div class="sc" data-format="feed" id="growth-carousel-end">
+    <div class="sc-vignette"></div><img class="sc-watermark" src="../logos/spark.svg" alt="">
+    <div class="sc-frame">
+      <div class="sc-lockup"><img class="sc-lockup__mark" src="../logos/logo-white-gold.svg" alt="DGTL"><span class="sc-lockup__rule"></span><span class="sc-lockup__name">Growth</span></div>
+      <div class="sc-push"><p class="sc-display">Save this for your next shoot.</p>
+      <span class="sc-cta" style="margin-top:var(--sc-space-5)">Follow @dgtlgrowth →</span></div>
+      <div class="sc-row" style="margin-top:var(--sc-space-5)"><span class="sc-meta">dgtlgroup.io</span><span class="sc-meta sc-counter">7/7</span></div>
+    </div></div><figcaption><b>carousel-end</b> · feed</figcaption></figure>
+
+  <figure class="cell"><div class="sc" data-format="story" id="growth-statement">
+    <div class="sc-vignette"></div><img class="sc-watermark" src="../logos/spark.svg" alt="">
+    <div class="sc-frame">
+      <div class="sc-lockup"><img class="sc-lockup__mark" src="../logos/logo-white-gold.svg" alt="DGTL"><span class="sc-lockup__rule"></span><span class="sc-lockup__name">Growth</span></div>
+      <div class="sc-push"><p class="sc-label">Take</p><p class="sc-display">Receipts, <span class="sc-accent">not promises.</span></p>
+      <p class="sc-body">Every number we post carries its source.</p></div>
+    </div></div><figcaption><b>statement</b> · story</figcaption></figure>
+</div>
+
+<h2 class="eyebrow">@dgtltravel</h2>
+<div class="grid">
+  <figure class="cell"><div class="sc" data-format="feed" id="travel-destination-cover">
+    <div class="sc-photo sc-photo--empty" data-slot="photo"></div><div class="sc-scrim-top"></div><div class="sc-scrim-bottom"></div>
+    <div class="sc-frame">
+      <div class="sc-lockup"><img class="sc-lockup__mark" src="../logos/logo-white-gold.svg" alt="DGTL"><span class="sc-lockup__rule"></span><span class="sc-lockup__name">Travel</span></div>
+      <div class="sc-push"><p class="sc-label">Madeira · Portugal</p><p class="sc-display">Madeira, <span class="sc-accent">in ten frames</span></p></div>
+      <div class="sc-row" style="margin-top:var(--sc-space-4)"><span class="sc-meta">10 frames</span><span class="sc-meta sc-swipe">Swipe →</span></div>
+    </div></div><figcaption><b>destination-cover</b> · feed</figcaption></figure>
+
+  <figure class="cell"><div class="sc" data-format="feed" id="travel-photo">
+    <div class="sc-photo sc-photo--empty" data-slot="photo"></div><div class="sc-scrim-top"></div><div class="sc-scrim-bottom"></div>
+    <div class="sc-frame">
+      <div class="sc-lockup"><img class="sc-lockup__mark" src="../logos/logo-white-gold.svg" alt="DGTL"><span class="sc-lockup__rule"></span><span class="sc-lockup__name">Travel</span></div>
+      <div class="sc-push"><p class="sc-label">Places</p><p class="sc-headline">Funchal at <span class="sc-accent">golden hour</span></p></div>
+    </div></div><figcaption><b>photo</b> · feed</figcaption></figure>
+
+  <figure class="cell"><div class="sc" data-format="story" id="travel-location">
+    <div class="sc-photo sc-photo--empty" data-slot="photo"></div><div class="sc-scrim-top"></div><div class="sc-scrim-bottom"></div>
+    <div class="sc-frame">
+      <div class="sc-lockup"><img class="sc-lockup__mark" src="../logos/logo-white-gold.svg" alt="DGTL"><span class="sc-lockup__rule"></span><span class="sc-lockup__name">Travel</span></div>
+      <div class="sc-push"><p class="sc-label">Madeira · Portugal</p><p class="sc-title">Pico do Arieiro</p>
+      <p class="sc-meta" style="margin-top:var(--sc-space-2)">32.736° N · 16.929° W</p></div>
+    </div></div><figcaption><b>location</b> · story</figcaption></figure>
+</div>
+
+<h2 class="eyebrow">@dgtlreels</h2>
+<div class="grid">
+  <figure class="cell"><div class="sc" data-format="cover" id="reels-reel-cover">
+    <div class="sc-photo sc-photo--empty" data-slot="photo"></div><div class="sc-scrim-bottom"></div>
+    <div class="sc-frame">
+      <div class="sc-lockup"><img class="sc-lockup__mark" src="../logos/logo-white-gold.svg" alt="DGTL"><span class="sc-lockup__rule"></span><span class="sc-lockup__name">Reels</span></div>
+      <div class="sc-push"><p class="sc-label">Cuts</p><p class="sc-display">Golden hour, <span class="sc-accent">one take</span></p></div>
+    </div></div><figcaption><b>reel-cover</b> · cover</figcaption></figure>
+
+  <figure class="cell"><div class="sc" data-format="reel" id="reels-frame">
+    <div class="sc-photo sc-photo--empty" data-slot="photo"></div>
+    <p class="sc-caption">the <span class="sc-caption__active">last</span> light</p>
+    <div class="sc-frame">
+      <div class="sc-lower-third sc-push"><span class="sc-lower-third__rule"></span><div><p class="sc-lower-third__name">Sample Name</p><p class="sc-label sc-lower-third__role">Director of photography</p></div></div>
+    </div></div><figcaption><b>lower-third</b> + Studio caption · reel</figcaption></figure>
+
+  <figure class="cell"><div class="sc" data-format="feed" id="reels-shot-on">
+    <div class="sc-photo sc-photo--empty" data-slot="photo"></div><div class="sc-scrim-top"></div><div class="sc-scrim-bottom"></div>
+    <div class="sc-frame">
+      <div class="sc-lockup"><img class="sc-lockup__mark" src="../logos/logo-white-gold.svg" alt="DGTL"><span class="sc-lockup__rule"></span><span class="sc-lockup__name">Reels</span></div>
+      <div class="sc-push"><p class="sc-label">Shot on</p>
+      <dl class="sc-rows" style="margin-top:var(--sc-space-3)"><dt>Camera</dt><dd>Sony A7R III</dd><dt>Lens</dt><dd>24–70mm f/2.8</dd><dt>Settings</dt><dd>1/250 · f/5.6 · ISO 100</dd></dl></div>
+    </div></div><figcaption><b>shot-on</b> · feed</figcaption></figure>
+
+  <figure class="cell"><div class="sc" data-format="reel" id="reels-end-card">
+    <div class="sc-vignette"></div><img class="sc-watermark" src="../logos/spark.svg" alt="">
+    <div class="sc-frame sc-frame--center" style="align-items:center;text-align:center">
+      <div class="sc-lockup sc-lockup--xl"><img class="sc-lockup__mark" src="../logos/logo-white-gold.svg" alt="DGTL"><span class="sc-lockup__rule"></span><span class="sc-lockup__name">Reels</span></div>
+      <p class="sc-title" style="margin-top:var(--sc-space-5)">@dgtlreels</p>
+      <span class="sc-cta" style="margin-top:var(--sc-space-4);align-self:center">Follow for more cuts →</span>
+    </div></div><figcaption><b>end-card</b> · reel</figcaption></figure>
+</div>
+
+</main>
+</body>
+</html>

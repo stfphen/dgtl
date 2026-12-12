@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { Resvg } from "@resvg/resvg-js";
-import { APP_ROOT } from "../paths.js";
+import { APP_ROOT, dataDir } from "../paths.js";
 
 export const esc = (value) =>
   String(value ?? "")
@@ -38,7 +38,8 @@ export function textLines(lines, { x, y, lineHeight, size, weight, fill, letterS
 }
 
 // ---------------------------------------------------------------------------
-// Logos: a file under the app root (assets/brand/...), embedded as a data URI. SVG logos are trimmed
+// Logos: a file under the app root (assets/brand/...) or an imported one under
+// the data dir (data:/brands/...), embedded as a data URI. SVG logos are trimmed
 // to their drawn bounds so a padded artboard does not shrink the mark.
 // ---------------------------------------------------------------------------
 
@@ -48,13 +49,27 @@ function publicRoot() {
   return process.env.CULTURE_PUBLIC_DIR || APP_ROOT;
 }
 
+/**
+ * The file a logo path names, or null if it would leave its root.
+ * "/assets/..." is under the app; "data:/brands/..." (an imported design
+ * system's logo) is under the data dir's brands folder.
+ */
+export function logoFile(logoPath) {
+  const imported = String(logoPath).startsWith("data:/");
+  const root = path.resolve(imported ? path.join(dataDir(), "brands") : publicRoot());
+  const relative = String(logoPath).replace(imported ? /^data:\/brands\// : /^\//, "");
+  if (imported && !String(logoPath).startsWith("data:/brands/")) return null;
+  const file = path.resolve(root, relative);
+  return file.startsWith(root + path.sep) ? file : null;
+}
+
 export function loadLogo(logoPath) {
   if (!logoPath) return null;
   if (logoCache.has(logoPath)) return logoCache.get(logoPath);
   let result = null;
   try {
-    const file = path.join(publicRoot(), logoPath.replace(/^\//, ""));
-    if (!file.startsWith(publicRoot())) throw new Error("Logo path escapes the app root.");
+    const file = logoFile(logoPath);
+    if (!file) throw new Error("Logo path escapes its root.");
     const buffer = readFileSync(file);
     if (logoPath.toLowerCase().endsWith(".svg")) {
       let svg = buffer.toString("utf8");
@@ -82,4 +97,15 @@ export function loadLogo(logoPath) {
 
 export function __clearLogoCacheForTests() {
   logoCache.clear();
+}
+
+/**
+ * A carousel slide for a pack with no layout of its own for slide kinds: a
+ * quote slide still reads as a quotation, with its marks and its source, so a
+ * source's words never pass for the desk's. Stat and beat slides read as
+ * heading and body already.
+ */
+export function plainSlide(slide) {
+  if (slide?.kind !== "quote" || !slide.heading) return slide;
+  return { ...slide, heading: `“${slide.heading}”`, body: slide.body ? `— ${slide.body}` : "" };
 }

@@ -3,14 +3,14 @@ title: 16 · Design System & Mobile-First
 type: reference
 tags: [architecture, design]
 status: stable
-updated: 2026-07-04
+updated: 2026-12-12
 source: DESIGN.md, docs/prompts/ui-ux-overhaul.md, docs/specs/ui-overhaul-audit.md, docs/specs/ui-overhaul-build-plan.md, docs/specs/mobile-audit.md
 ---
 
 # Design System & Mobile-First
 
 ## Stack additions
-- **Fonts** (`next/font/google`, wired in `app/layout.jsx`): **Geist** (`--font-sans`, body **and** headings) + **Geist Mono** (`--font-mono`, data/numbers/code). One calm technical-premium family for everything; `--font-display` simply **aliases** `--font-sans`. *Never redefine these vars in CSS or they clobber the webfonts.* (Swapped from the earlier Inter/Sora pairing in the Direction C overhaul — see below.)
+- **Fonts** (`next/font/local` from `platform/assets/fonts/<family>/` since 2026-12-12, was `next/font/google`; wired in `app/layout.jsx`, the shared Manrope in `lib/fonts.js`): **Geist** (`--font-sans`, body **and** headings) + **Geist Mono** (`--font-mono`, data/numbers/code). One calm technical-premium family for everything; `--font-display` simply **aliases** `--font-sans`. *Never redefine these vars in CSS or they clobber the webfonts.* (Swapped from the earlier Inter/Sora pairing in the Direction C overhaul — see below.)
 - **Design-direction display fonts** (2026-07-02): Fraunces (`--font-fraunces`), Space Grotesk (`--font-grotesk`), Bricolage Grotesque (`--font-bricolage`), Instrument Serif (`--font-instrument`) — all `preload: false`, so a family only downloads on funnels whose direction references it.
 
 ## Funnel design directions (`--fp-*` token layer, 2026-07-02)
@@ -134,6 +134,45 @@ Phase status (all phases run 2026-06-30; build + 202 tests green; final numbers 
 - ✅ **Phase 4** — funnel + funding-widget cohesion (accent eyebrows on light sections; funding CTA `--on-blue`/`--danger`). *Light-touch — funnel was already editorial; deep per-surface reskin not exhaustive.*
 - ✅ **Phase 5** — hero `next/image` → funnel Lighthouse **desktop 86→100, mobile 75→92** (LCP 15.7s→3.1s), CLS 0. *Admin code-split + CSS consolidation deferred (see build-plan "follow-ups").*
 - ⚠️ **Before merge (deferred-items pass, 07-01/02 — complete):** ✅ funding review-banner reposition (sticky/dismissible/tokenized, `f3f7eef`); ✅ dark-mode derived-token bug fixed (same commit); ✅ table/panel reskin resolved QA-first (`78970d9`) — dark-mode luminance audit of all 8 tabs found only `.research-pill--*` hardcoded hex + `-webkit-autofill` to fix, no blanket rework. ✅ CSS consolidation done (`cdd529d`) — PostCSS dead-rule prune (66 rules removed + 9 grouped rules trimmed), **styles.css 94.8 kB → 86.1 kB (net −2.5 kB vs the 88.7 kB Phase-0 baseline)**. ✅ Admin code-split done (`c3425aa`) — six off-default-tab panels lazy-loaded via `next/dynamic({ssr:false})` from a new client module `components/admin/lazyPanels.jsx`; **/admin first-load JS 169 kB → 151 kB (−18 kB)**, verified nav + deferred-chunk render in-browser. ✅ Narrow-breakpoint pass over *populated* Pipeline/Calls tables done (07-02, iframe harness at 360/375/414 with 12 seeded qa-team leads + 10 calls): no horizontal overflow, lead cards stack 1-col with ellipsis truncation, calls table stacks into `data-label` cards, Outcome select usable and saves. No CSS changes needed. **Checklist complete — branch merge-ready.**
+
+## Social layer (2026-12-11, brand kit)
+The brand kit (`engine/dgtl-brand-kit/`) gained a social layer for DGTL's Instagram pages. It lives
+in the kit, not in `platform/`: it is a publishing surface, and nothing in the app reads it.
+- **Spec:** `references/social-system.md`, covering canvases and safe zones (feed 1080×1350, square
+  1080×1080, story, reel and cover 1080×1920, LinkedIn 1200×627 and 1200×1200, X 1600×900), the
+  type scale on a 1080 canvas (26px floor),
+  the page lockup, the gold budget (one gold moment a frame), photo grading via ClipVault's DGTL
+  Grade, Studio's `dgtl` caption preset, motion, post copy, rights statuses and the 14-template
+  catalogue.
+- **CSS:** `assets/dgtl-social.css`, `--sc-*` tokens and `.sc-*` classes, loaded after
+  `assets/dgtl-tokens.css`. Safe zones are named tokens, so an Instagram UI change is a token edit.
+  These are the only social formats in the repo: `social/social.css` reads them too (see below).
+- **Pages are config:** `assets/social/pages.json` has one entry per page (handle, descriptor, link,
+  pillars, template mix). Launch pages are `@dgtlreels`, `@dgtltravel` and `@dgtlgrowth`; the rest
+  are parked.
+- **Specimens:** `assets/social/specimens.html` shows every canvas and one worked example a template.
+- **claude.ai library:** the "DGTL" Design System artifact
+  (https://claude.ai/artifact/LoMR66uZV3hwEHGDwGYbvE, private) is generated from the kit by
+  `design-system/build.py` + `brand-book.md`. Edit the kit, rebuild, republish; never edit the
+  library by hand.
+- **Hosted brand-kit page:** `media-kit/build.py` + `template.html` generate a public-facing kit
+  page (logo, colour, type, social system, voice, downloads incl. a kit zip with SVG/PNG marks,
+  lockup PNGs, `.ase` + JSON colours and both CSS files). Its intended home is Oction Publish's Media kit
+  destination as `dgtl-brand-kit` (https://kit.oction.dev/dgtl-brand-kit/). The first upload
+  (2026-12-11) went to Partnership pitch instead and is live at
+  https://pitch.oction.dev/dgtl-brand-kit-page/; the kit read-me still names the Media kit address. Upload
+  `media-kit/dist/dgtl-brand-kit-page.zip` with the oction-publish CLI or the portal at
+  deploy.oction.dev. Every path is relative so it works under any `/<slug>/`; the build also writes
+  a single-file copy (data URIs, each download embedded once, ~800K characters). No client logos, no `pages.json`/spec, no ClipVault material; the build fails if
+  an internal name or a `../` / root-absolute path reaches the page.
+- **`social/` (DGTL's own batches) consumes the kit.** `batch-NN/index.html` links
+  `dgtl-tokens.css`, `dgtl-social.css` and `social/social.css`. Each `section.ab` carries one of
+  the kit's eight format names, and `social.css` sizes and pads it from the `--sc-*` tokens, so the
+  padding box is the safe zone. Reconciled 2026-12-11; before that `social/` had its own sizes and a
+  250px story bottom. `render.py` still checks only artboard edges, not safe zones (see
+  `53-Known-Issues.md`).
+- **Not built yet:** the template engine (`engine/dgtl-social-graphics/`: job file → PNGs +
+  contact sheet, the 5alive renderer pattern on DGTL tokens) and the Studio preset in ClipVault.
 
 See [[51-Timeline]] · [[52-Decision-Log]].
 

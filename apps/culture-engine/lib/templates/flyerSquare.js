@@ -1,15 +1,20 @@
-// Culture Engine — the "flyer_square" template pack (1080 x 1080), ported from the
-// standalone DMTV Culture Engine (lib/culture-engine/renderTemplate.js).
+// Culture Engine — the "flyer_square" template pack (1080 x 1080).
 //
-// Kept faithful to the original look so a tenant that used it (DMTV) gets the
-// same graphics when its engine is switched back on: solid ground, a fine
-// grain, a 12px accent bar down the left edge, heavy caps and the logo
-// bottom-left. Labels that were hardcoded "DMTV" now come from the tenant's
-// brand and franchise names. Fonts: the original Helvetica/Poppins stack is
-// kept in the tenant config; the rasterizer only loads the vendored Manrope,
-// so PNGs set in Manrope until the tenant's own font files are vendored.
+// The layouts came from the original standalone culture engine (radar, take,
+// scene, aesthetic, quote, carousel); the look follows the desk's own brand
+// system, read entirely from its profile:
+//   - a solid ground with faint static scanlines,
+//   - display headlines in the heading face, upper case, tracked -0.02em,
+//     wrapped and shrunk to fit against the real glyph widths (lib/fonts.js),
+//   - labels and eyebrows in the label face, upper case, tracked 0.16em,
+//   - body copy in the body face,
+//   - the desk's mark at 16% of the frame width, 5% in from the bottom-left
+//     corner, over a bottom-up scrim when a photo is behind it,
+//   - photos graded to grayscale when the brand asks for "mono".
+// Hierarchy is carried by value, weight, case and scale. Nothing here names a
+// desk: colours, faces, mark and handle all come from the brand.
 
-import { Resvg } from "@resvg/resvg-js";
+import { fitText, measureText, wrapText } from "../fonts.js";
 import { esc, loadLogo, shortDate, upper } from "./common.js";
 
 export const WIDTH = 1080;
@@ -24,9 +29,13 @@ export const TEMPLATES = [
   { key: "core_carousel", name: "Carousel", assetType: "carousel", description: "Cover, value slides, CTA." }
 ];
 
+// Templates that can carry a licensed stock photo (lib/media.js): the posts
+// and the carousel cover. The quote card stays typographic.
+export const PHOTO_TEMPLATES = ["core_radar", "core_take", "core_scene", "core_aesthetic", "core_carousel"];
+
 // This pack has no stat or brief layout: a desk using it keeps the original
-// three asset types (its profile pins them). Any other type lands on the
-// news layout rather than failing.
+// three asset types (the engine default). Any other type lands on the news
+// layout rather than failing.
 export function templateKeyFor(assetType, format = "") {
   if (assetType === "quote_card") return "core_quote";
   if (assetType === "carousel") return "core_carousel";
@@ -37,146 +46,277 @@ export function templateKeyFor(assetType, format = "") {
   return "core_radar";
 }
 
-// The original character-count wrap, kept for layout fidelity. Text that does
-// not fit ends in an ellipsis instead of stopping mid-sentence.
-function wrap(text, maxChars, maxLines) {
-  const words = String(text || "").split(/\s+/).filter(Boolean);
-  const lines = [];
-  let cur = "";
-  let used = 0;
-  for (const w of words) {
-    if (`${cur} ${w}`.trim().length > maxChars && cur) {
-      lines.push(cur);
-      if (lines.length >= maxLines) break;
-      cur = w;
-    } else cur = `${cur} ${w}`.trim();
-    used += 1;
-  }
-  if (cur && lines.length < maxLines) lines.push(cur);
-  if (used < words.length && lines.length) {
-    const last = lines[lines.length - 1];
-    lines[lines.length - 1] = `${last.length > maxChars - 1 ? last.slice(0, maxChars - 1) : last}…`;
-  }
-  return lines.slice(0, maxLines);
+// ---------------------------------------------------------------------------
+// Grid and type
+// ---------------------------------------------------------------------------
+
+const PAD = 54; // 5% of the frame
+const RIGHT = WIDTH - PAD;
+const CONTENT_W = RIGHT - PAD;
+const MARK_W = Math.round(WIDTH * 0.16);
+const FOOT = HEIGHT - PAD; // the mark's bottom edge, and the footer baseline
+const TEXT_BOTTOM = 862; // the lowest baseline of a layout's text block
+const TOP = 100; // the eyebrow's baseline
+
+const LABEL_TRACK = 0.16;
+const DISPLAY_TRACK = -0.02;
+
+/** A display block: upper case, tight, shrunk to fit `maxLines`. */
+function display(b, text, { sizes, maxLines, width = CONTENT_W, leading = 1.0, caps = true, track = DISPLAY_TRACK }) {
+  const str = caps ? upper(text || "") : String(text || "");
+  const fit = fitText(str, { width, sizes, weight: 700, maxLines, letterSpacingEm: track, family: b.fontHeading });
+  return { lines: fit.lines, size: fit.size, lh: Math.round(fit.size * leading), track: track * fit.size, family: b.fontHeading, weight: 700 };
 }
 
-// The original's film grain. A full-frame feTurbulence costs about a second
-// per render in resvg, so it is rendered once as a seamless tile and repeated.
-const GRAIN = 216;
-let grainHref = "";
-function grainTile() {
-  if (grainHref) return grainHref;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${GRAIN}" height="${GRAIN}"><filter id="g" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.04 0"/></filter><rect width="${GRAIN}" height="${GRAIN}" filter="url(#g)"/></svg>`;
-  const png = new Resvg(svg, { font: { loadSystemFonts: false } }).render().asPng();
-  grainHref = `data:image/png;base64,${Buffer.from(png).toString("base64")}`;
-  return grainHref;
+function bodyBlock(b, text, { size = 32, maxLines = 3, width = CONTENT_W - 60, leading = 1.38 } = {}) {
+  const { lines } = wrapText(String(text || ""), { width, size, weight: 400, maxLines, family: b.fontBody });
+  return { lines: String(text || "").trim() ? lines : [], size, lh: Math.round(size * leading), track: 0, family: b.fontBody, weight: 400 };
 }
 
-const tspans = (lines, x, y, lh) => lines.map((l, i) => `<tspan x="${x}" y="${y + i * lh}">${esc(l)}</tspan>`).join("");
+/** Text that must stay on one line: ellipsized at `width`. */
+function clip(text, width, { size, weight = 500, family, track = 0 }) {
+  let str = String(text || "");
+  const fits = (s) => measureText(s, { size, weight, family, letterSpacing: track }) <= width;
+  if (fits(str)) return str;
+  while (str.length > 1 && !fits(`${str}…`)) str = str.slice(0, -1).trimEnd();
+  return `${str}…`;
+}
 
-function frame(brand, inner) {
-  const c = brand.colors;
-  const head = brand.fontHeading;
-  const logo = loadLogo(brand.logo);
-  const footer = brand.handle || brand.name;
+function lines(block, x, firstBaseline, fill) {
+  if (!block.lines.length) return "";
+  const tspans = block.lines.map((l, i) => `<tspan x="${x}" y="${firstBaseline + i * block.lh}">${esc(l)}</tspan>`).join("");
+  const track = block.track ? ` letter-spacing="${block.track.toFixed(2)}"` : "";
+  return `<text fill="${fill}" font-family="${esc(block.family)}" font-size="${block.size}" font-weight="${block.weight}"${track}>${tspans}</text>`;
+}
+
+/**
+ * Stack blocks upward so the last baseline sits at `bottom`. `gap` is the
+ * clear space below a block, down to the cap height of the next one. Returns
+ * each block's first baseline (null for an empty block).
+ */
+function stackUp(blocks, bottom = TEXT_BOTTOM) {
+  const out = [];
+  let y = bottom; // the last baseline of the block being placed
+  let below = null; // the block placed under it, and the gap above that block
+  for (let i = blocks.length - 1; i >= 0; i -= 1) {
+    const { block, gap = 0 } = blocks[i];
+    if (!block.lines.length) {
+      out[i] = null;
+      continue;
+    }
+    if (below) y = below.first - Math.round(below.size * 0.74) - gap;
+    const first = y - (block.lines.length - 1) * block.lh;
+    out[i] = first;
+    below = { first, size: block.size };
+  }
+  return out;
+}
+
+function label(b, text, { x = PAD, y, size = 26, weight = 500, fill, anchor = "", track = LABEL_TRACK, width = CONTENT_W }) {
+  const t = track * size;
+  const str = clip(upper(text || ""), width, { size, weight, family: b.fontLabel, track: t });
+  return `<text x="${x}" y="${y}" fill="${fill}" font-family="${esc(b.fontLabel)}" font-size="${size}" font-weight="${weight}" letter-spacing="${t.toFixed(2)}"${anchor ? ` text-anchor="${anchor}"` : ""}>${esc(str)}</text>`;
+}
+
+// ---------------------------------------------------------------------------
+// The frame
+// ---------------------------------------------------------------------------
+
+// The share-card scrim: transparent above 45% of the height, then rising to
+// 0.88 at the foot along a 1.6 power curve.
+const SCRIM_STOPS = [0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1].map((t) => [0.45 + 0.55 * t, 0.88 * Math.pow(t, 1.6)]);
+
+function frame(b, inner, { photo = null, source = "" } = {}) {
+  const c = b.colors;
+  const logo = loadLogo(b.logo);
+  const markH = logo ? Math.round(MARK_W / logo.aspect) : 0;
   const mark = logo
-    ? `<image href="${logo.href}" x="60" y="${1056 - Math.min(120, 120 / logo.aspect)}" width="${Math.min(120, 120 * logo.aspect).toFixed(0)}" height="${Math.min(120, 120 / logo.aspect).toFixed(0)}"/>`
-    : `<text x="64" y="1016" fill="${c.text}" font-size="34" font-weight="800" letter-spacing="3" font-family="${esc(head)}">${esc(brand.logoText)}</text>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080" font-family="${esc(head)}">
+    ? `<image href="${logo.href}" x="${PAD}" y="${FOOT - markH}" width="${MARK_W}" height="${markH}"/>`
+    : `<text x="${PAD}" y="${FOOT}" fill="${c.text}" font-family="${esc(b.fontHeading)}" font-size="56" font-weight="700" letter-spacing="-1.1">${esc(upper(b.logoText))}</text>`;
+  const handle = b.handle || b.name;
+  const handleSize = 24;
+  const handleW = measureText(handle, { size: handleSize, weight: 500, family: b.fontLabel, letterSpacing: 0.04 * handleSize });
+  const sourceX = PAD + MARK_W + 28;
+  const sourceLine = source
+    ? `<text x="${sourceX}" y="${FOOT - 2}" fill="${c.textDim}" font-family="${esc(b.fontBody)}" font-size="22">${esc(clip(source, RIGHT - handleW - 40 - sourceX, { size: 22, weight: 400, family: b.fontBody }))}</text>`
+    : "";
+  const mono = b.photoFinish === "mono";
+  const photoLayer = photo?.href
+    ? `<image href="${photo.href}" x="0" y="0" width="${WIDTH}" height="${HEIGHT}" preserveAspectRatio="xMidYMid slice"${mono ? ` filter="url(#mono)"` : ""}/>
+  <rect width="${WIDTH}" height="${HEIGHT}" fill="${c.background}" fill-opacity="0.6"/>
+  <rect width="${WIDTH}" height="${HEIGHT}" fill="url(#scrim)"/>
+  ${photo.credit ? `<g transform="translate(${WIDTH - 30} ${TEXT_BOTTOM}) rotate(-90)">${label(b, photo.credit, { x: 0, y: 0, size: 15, fill: c.textDim, track: 0.12, width: 560 })}</g>` : ""}`
+    : "";
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" font-family="${esc(b.fontBody)}">
   <defs>
-    <pattern id="grain" width="${GRAIN}" height="${GRAIN}" patternUnits="userSpaceOnUse"><image href="${grainTile()}" width="${GRAIN}" height="${GRAIN}"/></pattern>
+    <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1" fill="${c.text}" fill-opacity="0.024"/></pattern>
+    <linearGradient id="scrim" x1="0" y1="0" x2="0" y2="1">${SCRIM_STOPS.map(([o, a]) => `<stop offset="${o.toFixed(3)}" stop-color="${c.background}" stop-opacity="${a.toFixed(3)}"/>`).join("")}</linearGradient>
+    <linearGradient id="top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.background}" stop-opacity="0.55"/><stop offset="0.22" stop-color="${c.background}" stop-opacity="0"/></linearGradient>
+    <filter id="mono" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope="1.12" intercept="-0.075"/><feFuncG type="linear" slope="1.12" intercept="-0.075"/><feFuncB type="linear" slope="1.12" intercept="-0.075"/></feComponentTransfer></filter>
   </defs>
-  <rect width="1080" height="1080" fill="${c.background}"/>
-  <rect width="1080" height="1080" fill="url(#grain)"/>
-  <rect x="0" y="0" width="12" height="1080" fill="${c.accent}"/>
-  ${inner({ fg: c.text, acc: c.accent, bg: c.background, head })}
+  <rect width="${WIDTH}" height="${HEIGHT}" fill="${c.background}"/>
+  ${photoLayer}${photo?.href ? `\n  <rect width="${WIDTH}" height="${HEIGHT}" fill="url(#top)"/>` : ""}
+  <rect width="${WIDTH}" height="${HEIGHT}" fill="url(#scan)"/>
+  ${inner({ fg: c.text, muted: c.textMuted, dim: c.textDim, ghost: c.textGhost, acc: c.accent, kicker: c.kicker, bg: c.background })}
   ${mark}
-  <text x="1020" y="1014" fill="${c.text}" font-size="26" text-anchor="end" opacity="0.75" font-family="${esc(head)}">${esc(footer)}</text>
+  ${sourceLine}
+  <text x="${RIGHT}" y="${FOOT - 2}" fill="${c.textDim}" font-family="${esc(b.fontLabel)}" font-size="${handleSize}" font-weight="500" letter-spacing="${(0.04 * handleSize).toFixed(2)}" text-anchor="end">${esc(handle)}</text>
 </svg>`;
 }
 
-const attributionLine = (fg, text) => `<text x="210" y="1004" fill="${fg}" font-size="24" opacity="0.6">${esc(text || "")}</text>`;
+const sourceOf = (f) => (f.source ? `Source: ${f.source}` : "");
+
+// ---------------------------------------------------------------------------
+// Layouts
+// ---------------------------------------------------------------------------
 
 function radar(b, f) {
-  return frame(b, ({ fg, acc }) => `
-    <text x="64" y="150" fill="${acc}" font-size="30" font-weight="800" letter-spacing="6">${esc(upper(f.kicker || "Culture Radar"))}</text>
-    <text x="64" y="196" fill="${fg}" font-size="24" opacity="0.75">${esc([upper(f.category || ""), f.date || ""].filter(Boolean).join("  ·  "))}</text>
-    <text x="64" fill="${fg}" font-size="86" font-weight="800">${tspans(wrap(f.headline, 21, 4), 64, 470, 96)}</text>
-    <text x="64" fill="${fg}" font-size="33" opacity="0.9" font-family="${esc(b.fontBody)}">${tspans(wrap(f.body, 48, 3), 64, 820, 46)}</text>
-    ${attributionLine(fg, f.source ? `Source: ${f.source}` : "")}`);
+  const head = display(b, f.headline, { sizes: [112, 104, 96, 88, 80, 72, 64, 56], maxLines: 4 });
+  const body = bodyBlock(b, f.body, { maxLines: 3 });
+  const [hy, by] = stackUp([{ block: head, gap: 50 }, { block: body }]);
+  const meta = [f.category, f.date].filter(Boolean).join("  ·  ");
+  return frame(
+    b,
+    ({ fg, muted, dim, kicker }) => `
+  ${label(b, f.kicker || "Culture Radar", { y: TOP, fill: kicker })}
+  ${meta ? label(b, meta, { y: TOP + 40, size: 22, fill: dim }) : ""}
+  ${lines(head, PAD, hy, fg)}
+  ${by ? lines(body, PAD, by, muted) : ""}`,
+    { photo: f.photo, source: sourceOf(f) }
+  );
 }
 
 function take(b, f) {
-  const label = upper(f.kicker || `${b.logoText} Take`);
-  const w = Math.max(232, 40 + label.length * 22);
-  return frame(b, ({ fg, acc, bg }) => `
-    <rect x="64" y="108" width="${w}" height="58" fill="${acc}"/>
-    <text x="84" y="149" fill="${bg}" font-size="32" font-weight="800" letter-spacing="4">${esc(label)}</text>
-    <text x="64" fill="${fg}" font-size="94" font-weight="800">${tspans(wrap(f.headline, 19, 4), 64, 380, 104)}</text>
-    <text x="64" fill="${fg}" font-size="37" opacity="0.9" font-family="${esc(b.fontBody)}">${tspans(wrap(f.body, 44, 3), 64, 800, 52)}</text>
-    ${attributionLine(fg, f.source ? `Source: ${f.source}` : "")}`);
+  const tag = upper(f.kicker || `${b.logoText} Take`);
+  const tagSize = 26;
+  const tagTrack = LABEL_TRACK * tagSize;
+  const tagText = clip(tag, CONTENT_W - 44, { size: tagSize, weight: 700, family: b.fontLabel, track: tagTrack });
+  const tagW = Math.ceil(measureText(tagText, { size: tagSize, weight: 700, family: b.fontLabel, letterSpacing: tagTrack })) + 44;
+  const head = display(b, f.headline, { sizes: [124, 112, 104, 96, 88, 80, 72, 64, 56], maxLines: 4 });
+  const body = bodyBlock(b, f.body, { size: 34, maxLines: 3 });
+  const [hy, by] = stackUp([{ block: head, gap: 54 }, { block: body }]);
+  return frame(
+    b,
+    ({ fg, muted, acc, bg }) => `
+  <rect x="${PAD}" y="${TOP - 38}" width="${tagW}" height="54" fill="${acc}"/>
+  <text x="${PAD + 22}" y="${TOP}" fill="${bg}" font-family="${esc(b.fontLabel)}" font-size="${tagSize}" font-weight="700" letter-spacing="${tagTrack.toFixed(2)}">${esc(tagText)}</text>
+  ${lines(head, PAD, hy, fg)}
+  ${by ? lines(body, PAD, by, muted) : ""}`,
+    { photo: f.photo, source: sourceOf(f) }
+  );
 }
 
 function scene(b, f) {
-  return frame(b, ({ fg, acc }) => `
-    <text x="64" y="150" fill="${acc}" font-size="30" font-weight="800" letter-spacing="6">${esc(upper(f.kicker || "Scene Watch"))}</text>
-    <text x="64" fill="${fg}" font-size="82" font-weight="800">${tspans(wrap(f.headline, 21, 3), 64, 330, 92)}</text>
-    <text x="64" fill="${fg}" font-size="33" opacity="0.9" font-family="${esc(b.fontBody)}">${tspans(wrap(f.body, 48, 4), 64, 640, 46)}</text>
-    <text x="64" y="892" fill="${fg}" font-size="34" font-weight="800">${esc(f.cta || "Would you go?")}</text>`);
+  const head = display(b, f.headline, { sizes: [104, 96, 88, 80, 72, 64, 56], maxLines: 4 });
+  const body = bodyBlock(b, f.body, { maxLines: 4 });
+  const cta = { lines: [clip(upper(f.cta || "Would you go?"), CONTENT_W, { size: 28, weight: 700, family: b.fontLabel, track: LABEL_TRACK * 28 })], size: 28, lh: 28, track: LABEL_TRACK * 28, family: b.fontLabel, weight: 700 };
+  const [hy, by, cy] = stackUp([{ block: head, gap: 50 }, { block: body, gap: 48 }, { block: cta }]);
+  return frame(
+    b,
+    ({ fg, muted, kicker }) => `
+  ${label(b, f.kicker || "Scene Watch", { y: TOP, fill: kicker })}
+  ${lines(head, PAD, hy, fg)}
+  ${by ? lines(body, PAD, by, muted) : ""}
+  ${lines(cta, PAD, cy, fg)}`,
+    { photo: f.photo }
+  );
 }
 
 function aesthetic(b, f) {
-  return frame(b, ({ fg, acc }) => `
-    <text x="64" y="150" fill="${acc}" font-size="30" font-weight="800" letter-spacing="6">${esc(upper(f.kicker || "Aesthetic Breakdown"))}</text>
-    <text x="64" fill="${fg}" font-size="78" font-weight="800">${tspans(wrap(f.headline, 22, 4), 64, 770, 86)}</text>
-    ${attributionLine(fg, f.source ? `Source: ${f.source}` : "")}`);
+  const head = display(b, f.headline, { sizes: [140, 128, 116, 104, 96, 88, 80, 72], maxLines: 5, leading: 0.96 });
+  const [hy] = stackUp([{ block: head }]);
+  return frame(
+    b,
+    ({ fg, kicker }) => `
+  ${label(b, f.kicker || "Aesthetic Breakdown", { y: TOP, fill: kicker })}
+  ${lines(head, PAD, hy, fg)}`,
+    { photo: f.photo, source: sourceOf(f) }
+  );
 }
 
 function quote(b, f) {
-  const label = f.quoteKind === "paraphrase" ? `Paraphrasing ${f.attribution}` : f.attribution;
-  return frame(b, ({ fg, acc }) => `
-    <text x="64" y="150" fill="${acc}" font-size="30" font-weight="800" letter-spacing="6">${esc(upper(f.kicker || b.logoText))}</text>
-    ${f.quoteKind === "house_line" ? "" : `<text x="60" y="430" fill="${acc}" font-size="220" font-weight="800" opacity="0.9">“</text>`}
-    <text x="64" fill="${fg}" font-size="72" font-weight="800">${tspans(wrap(f.quote, 24, 6), 64, 480, 84)}</text>
-    <text x="64" y="900" fill="${acc}" font-size="30" font-weight="700">${esc(label || "")}</text>`);
+  const who = f.quoteKind === "paraphrase" ? `Paraphrasing ${f.attribution}` : f.attribution;
+  // A quote keeps its own case: it is someone's words, set large.
+  const q = display(b, f.quote, { sizes: [84, 76, 68, 60, 54, 48], maxLines: 6, leading: 1.1, caps: false, track: -0.01 });
+  const by = { lines: who ? [clip(upper(who), CONTENT_W, { size: 24, weight: 500, family: b.fontLabel, track: LABEL_TRACK * 24 })] : [], size: 24, lh: 24, track: LABEL_TRACK * 24, family: b.fontLabel, weight: 500 };
+  const [qy, ay] = stackUp([{ block: q, gap: 52 }, { block: by }]);
+  return frame(
+    b,
+    ({ fg, dim, ghost, kicker }) => `
+  ${label(b, f.kicker || b.logoText, { y: TOP, fill: kicker })}
+  ${f.quoteKind === "house_line" ? "" : `<text x="${PAD - 6}" y="${Math.max(TOP + 210, qy - q.size - 8)}" fill="${ghost}" font-family="${esc(b.fontHeading)}" font-size="240" font-weight="700">“</text>`}
+  ${lines(q, PAD, qy, fg)}
+  ${ay ? lines(by, PAD, ay, dim) : ""}`
+  );
 }
 
 function carousel(b, f) {
   const slides = [];
+  const hook = display(b, f.coverHook, { sizes: [128, 116, 104, 96, 88, 80, 72], maxLines: 5 });
+  const swipe = { lines: ["SWIPE →"], size: 26, lh: 26, track: LABEL_TRACK * 26, family: b.fontLabel, weight: 700 };
+  const [hy, sy] = stackUp([{ block: hook, gap: 60 }, { block: swipe }]);
   slides.push(
-    frame(b, ({ fg, acc }) => `
-    <text x="64" y="150" fill="${acc}" font-size="28" font-weight="800" letter-spacing="6">${esc(upper(f.kicker || b.logoText))}</text>
-    <text x="64" fill="${fg}" font-size="96" font-weight="800">${tspans(wrap(f.coverHook, 18, 5), 64, 430, 106)}</text>
-    <text x="64" y="900" fill="${acc}" font-size="30" font-weight="700">Swipe →</text>`)
+    frame(
+      b,
+      ({ fg, kicker }) => `
+  ${label(b, f.kicker || b.logoText, { y: TOP, fill: kicker })}
+  ${lines(hook, PAD, hy, fg)}
+  ${lines(swipe, PAD, sy, fg)}`,
+      { photo: f.photo }
+    )
   );
   (f.slides || []).slice(0, 6).forEach((s, i) => {
-    // A quote slide prints its marks and its source, so it never reads as the
-    // desk's own line; a stat slide sets its figure big; a slide with no
-    // heading is one sentence standing alone, set large.
-    const statSize = String(s.heading || "").length <= 6 ? 170 : String(s.heading || "").length <= 11 ? 120 : 84;
-    const inner = s.kind === "quote"
-      ? ({ fg }) => `
-      <text x="64" fill="${fg}" font-size="60" font-weight="800">${tspans(wrap(`“${s.heading}”`, 24, 6), 64, 330, 72)}</text>
-      <text x="64" y="860" fill="${fg}" font-size="34" opacity="0.9" font-family="${esc(b.fontBody)}">${esc(`— ${s.body}`)}</text>`
-      : s.kind === "stat"
-      ? ({ fg }) => `
-      <text x="64" y="${230 + statSize}" fill="${fg}" font-size="${statSize}" font-weight="800">${esc(s.heading)}</text>
-      <text x="64" fill="${fg}" font-size="40" opacity="0.9" font-family="${esc(b.fontBody)}">${tspans(wrap(s.body, 38, 6), 64, 330 + statSize, 56)}</text>`
-      : s.heading
-      ? ({ fg }) => `
-      <text x="64" fill="${fg}" font-size="64" font-weight="800">${tspans(wrap(s.heading, 22, 3), 64, 330, 76)}</text>
-      <text x="64" fill="${fg}" font-size="40" opacity="0.9" font-family="${esc(b.fontBody)}">${tspans(wrap(s.body, 38, 7), 64, 580, 56)}</text>`
-      : ({ fg }) => `
-      <text x="64" fill="${fg}" font-size="56" font-weight="800">${tspans(wrap(s.body, 26, 9), 64, 330, 70)}</text>`;
+    const number = (ghost) => `<text x="${PAD - 4}" y="230" fill="${ghost}" font-family="${esc(b.fontHeading)}" font-size="180" font-weight="700" letter-spacing="-3.6">${String(i + 1).padStart(2, "0")}</text>`;
+    let inner;
+    if (s.kind === "quote") {
+      // A quote slide keeps its marks and its source, so it never reads as the
+      // desk's own line. Someone's words keep their own case.
+      const q = display(b, `“${s.heading}”`, { sizes: [76, 68, 60, 54, 48], maxLines: 6, leading: 1.1, caps: false, track: -0.01 });
+      const credit = s.body ? `— ${s.body}` : "";
+      const by = { lines: credit ? [clip(upper(credit), CONTENT_W, { size: 24, weight: 500, family: b.fontLabel, track: LABEL_TRACK * 24 })] : [], size: 24, lh: 24, track: LABEL_TRACK * 24, family: b.fontLabel, weight: 500 };
+      const [qy, ay] = stackUp([{ block: q, gap: 52 }, { block: by }]);
+      inner = ({ fg, dim, ghost }) => `
+  ${number(ghost)}
+  ${lines(q, PAD, qy, fg)}
+  ${ay ? lines(by, PAD, ay, dim) : ""}`;
+    } else if (s.kind === "stat") {
+      // The figure, set as large as one line allows, over the sentence it comes from.
+      const figure = display(b, s.heading, { sizes: [220, 190, 160, 140, 120, 100, 84], maxLines: 1, caps: false });
+      const body = bodyBlock(b, s.body, { size: 36, maxLines: 6, width: CONTENT_W - 30, leading: 1.4 });
+      const figFirst = 250 + figure.size;
+      inner = ({ fg, muted, ghost }) => `
+  ${number(ghost)}
+  ${lines(figure, PAD, figFirst, fg)}
+  ${lines(body, PAD, figFirst + 96, muted)}`;
+    } else if (!s.heading) {
+      // One sentence standing alone, set large in its own case.
+      const statement = display(b, s.body, { sizes: [72, 64, 58, 52, 48, 44], maxLines: 8, leading: 1.12, caps: false, track: -0.01 });
+      inner = ({ fg, ghost }) => `
+  ${number(ghost)}
+  ${lines(statement, PAD, 360, fg)}`;
+    } else {
+      const heading = display(b, s.heading, { sizes: [84, 76, 68, 60, 54], maxLines: 3 });
+      const body = bodyBlock(b, s.body, { size: 36, maxLines: 7, width: CONTENT_W - 30, leading: 1.4 });
+      const headFirst = 360;
+      const bodyFirst = headFirst + (heading.lines.length - 1) * heading.lh + 84;
+      inner = ({ fg, muted, ghost }) => `
+  ${number(ghost)}
+  ${lines(heading, PAD, headFirst, fg)}
+  ${lines(body, PAD, bodyFirst, muted)}`;
+    }
     slides.push(
-      frame(b, (colors) => `
-      <text x="64" y="150" fill="${colors.acc}" font-size="40" font-weight="800">${String(i + 1).padStart(2, "0")}</text>${inner(colors)}`)
+      frame(b, inner)
     );
   });
+  const cta = display(b, f.cta || `More on ${b.name}`, { sizes: [112, 104, 96, 88, 80, 72], maxLines: 3 });
+  const ctaFirst = 470 - Math.round(((cta.lines.length - 1) * cta.lh) / 2);
   slides.push(
-    frame(b, ({ fg, acc }) => `
-    <text x="64" fill="${fg}" font-size="80" font-weight="800">${tspans(wrap(f.cta || `More on ${b.name}`, 18, 3), 64, 460, 92)}</text>
-    <text x="64" y="700" fill="${acc}" font-size="34" font-weight="700">${esc(b.handle || b.name)}</text>`)
+    frame(
+      b,
+      ({ fg }) => `
+  ${lines(cta, PAD, ctaFirst, fg)}
+  ${label(b, b.handle || b.name, { y: ctaFirst + (cta.lines.length - 1) * cta.lh + 96, size: 30, weight: 700, fill: fg, track: 0.04 })}`
+    )
   );
   return slides;
 }
