@@ -103,7 +103,7 @@ Latest sweep: `docs/audits/2026-07-02-codebase-audit.md` (branch `audit/2026-07-
   the fix above is deployed, Tenant Builder, Deep Research, Fill Missing, account research and call
   summaries return "not configured" there. Set `ANTHROPIC_API_KEY` *before* deploying the fix, then
   delete the token line, recreate the container, and revoke the token.
-- **`next/font` fetches Google Fonts at build time and flakes.** The first `npm run build` on
+- **Fixed 2026-12-12 (self-hosted with `next/font/local`, see P-11).** ~~**`next/font` fetches Google Fonts at build time and flakes.**~~ The first `npm run build` on
   2026-12-11 failed in `app/layout.jsx` (loader crashed on a null match) and the retry passed; the
   dev server logged the same fallback. When the engine left the platform the same day, the build
   failed twice the same way and passed after `rm -rf .next`; a direct fetch of every font request
@@ -479,7 +479,7 @@ link checker intentionally does not scan templates under `engine/`.
 | P-6 | No PWA manifest for `/scan` | Home-screen install uses Apple meta only | `app/scan` manifest + icons (P3.2) |
 | P-7 | T-S1 / T-S2 checked by hand only | Identical 404s and no-store / no-referrer / noindex verified with curl, not in `npm test` | Add a route test (needs a Next request harness for pages) |
 | P-8 | Tenant normalisation fills legacy blue | A tenant without `brand.primaryColor` gets `#0071e3`, which then marks its passes | Set the colour when a tenant is created; consider defaulting new tenants to the DGTL token |
-| P-11 | `next build` can fail fetching Google Fonts | `next/font` crashes (`loader.js:122`, "reading '1'") when Google returns a font URL with no file extension. Hit CI on #45 and #47 (2026-10-02); the VPS Docker build does the same fetch | Re-run the build; lasting fix is to self-host the fonts with `next/font/local` (follow-up task raised) |
+| P-11 | **Fixed 2026-12-12.** `next build` could fail fetching Google Fonts | `next/font` crashes (`loader.js:122`, "reading '1'") when Google returns a font URL with no file extension. Hit CI on #45 and #47 (2026-10-02), then failed every `main` release-gate run from the #53 merge (2026-12-12 03:36Z) on; the VPS Docker build did the same fetch | All seven families are now served from `platform/assets/fonts/` with `next/font/local` (full-character-set woff2 per weight, OFL alongside); `tests/fonts-self-hosted.test.js` rejects any `next/font/google` import. The build makes no font request |
 | ✅ P-12 | The issue form's default start date ignored the tenant's business day | `todayLocal()` in `components/passes/PassesWorkspace.jsx` used the browser's calendar date. With the default 4 am cutoff, a pass issued at 01:00 opened at 04:00 that day, so it scanned "Not valid yet". A browser in another zone than the tenant picked the wrong day outright. Same root cause as the race-test failure fixed 2026-12-11 | **Fixed 2026-12-11** (`claude/clever-kare-024a3f`). The form no longer prefills a date: a blank "Starts" field is sent as no date, and `POST /api/admin/passes` fills it with `defaultStartDate()` (`lib/passes/settings.js`), the tenant's `businessDate` at issue time from its own zone and cutoff. A date staff pick is kept. Pinned in `tests/passes-settings.test.js`: at 01:00 Toronto under a 4 am cutoff the default admits and the browser's date does not; Toronto and Vancouver default to different dates at the same instant |
 
 ## Social content engine — open items (2026-12-11)
