@@ -1,0 +1,17 @@
+/* Culture Engine — the standalone shell around the platform's Core styles
+   (core.css and dgtl-tokens.css are vendored copies; culture.css moved here).
+   Tokens only: no hex literals (tests/culture-settings.test.js). */
+
+@font-face { font-family: "Manrope"; font-weight: 400; font-display: swap; src: url("/fonts/Manrope_400Regular.ttf") format("truetype"); }
+@font-face { font-family: "Manrope"; font-weight: 500; font-display: swap; src: url("/fonts/Manrope_500Medium.ttf") format("truetype"); }
+@font-face { font-family: "Manrope"; font-weight: 600; font-display: swap; src: url("/fonts/Manrope_600SemiBold.ttf") format("truetype"); }
+@font-face { font-family: "Manrope"; font-weight: 700; font-display: swap; src: url("/fonts/Manrope_700Bold.ttf") format("truetype"); }
+@font-face { font-family: "Manrope"; font-weight: 800; font-display: swap; src: url("/fonts/Manrope_800ExtraBold.ttf") format("truetype"); }
+
+/* On the platform next/font sets --font-manrope; here the @font-face above does the job. */
+:root { --font-manrope: "Manrope"; }
+html, body { margin: 0; background: var(--core-bg, black); }
+/* No sidebar: the app is the one page. */
+html .core-shell.ce-shell { display: block; }
+/* The native window's title bar is transparent; keep the header clear of the traffic lights. */
+html .core-shell.ce-shell .core-main { padding-top: 56px; }

@@ -1,0 +1,113 @@
+// Culture Engine — render an asset to SVG slides and rasterize them to PNG.
+//
+// Graphics are drawn on demand from the asset's stored copy and the tenant's
+// CURRENT brand, so a brand change re-skins every draft. The source's own
+// image (item.thumbnail_url) is reference only and is never drawn. A graphic
+// may carry a licensed stock photo the reviewer picked (lib/media.js); its
+// bytes are embedded, so a render never fetches anything.
+
+import { Resvg } from "@resvg/resvg-js";
+import { cultureFontFiles, renderableText } from "./fonts.js";
+import { photoCredit, photoHref } from "./media.js";
+import { shortDate } from "./templates/common.js";
+import * as dgtlEditorial from "./templates/dgtlEditorial.js";
+import * as flyerSquare from "./templates/flyerSquare.js";
+
+export const PACKS = { dgtl_editorial: dgtlEditorial, flyer_square: flyerSquare };
+
+export function packFor(settings) {
+  return PACKS[settings.templatePack] || dgtlEditorial;
+}
+
+export function templateKeyFor(settings, assetType, format) {
+  return packFor(settings).templateKeyFor(assetType, format);
+}
+
+export function listTemplates(settings) {
+  const pack = packFor(settings);
+  return pack.TEMPLATES.map((t) => ({ ...t, width: pack.WIDTH, height: pack.HEIGHT, photo: pack.PHOTO_TEMPLATES.includes(t.key) }));
+}
+
+/** The template an asset renders with under the desk's current pack. */
+export function resolvedTemplateKey(asset, settings) {
+  const pack = packFor(settings);
+  return asset.templateKey && pack.TEMPLATES.some((t) => t.key === asset.templateKey)
+    ? asset.templateKey
+    : pack.templateKeyFor(asset.assetType || asset.asset_type, (asset.payload || asset).format);
+}
+
+export function supportsPhoto(asset, settings) {
+  return packFor(settings).PHOTO_TEMPLATES.includes(resolvedTemplateKey(asset, settings));
+}
+
+/** The fields every template reads, built from a stored asset (or a package asset). */
+export function fieldsFor(asset, { item = {}, franchiseName = "" } = {}) {
+  const p = asset.payload || asset;
+  const t = renderableText;
+  return {
+    kicker: t(franchiseName || p.franchise_name || ""),
+    date: shortDate(item.published_at || asset.createdAt),
+    category: t((item.category_tags || [])[0]?.replace(/_/g, " ") || ""),
+    source: t(item.source_name || ""),
+    headline: t(p.hook || p.title || item.title || ""),
+    body: t(p.angle || ""),
+    quote: t(p.quote || p.hook || ""),
+    quoteKind: p.quote_kind || "house_line",
+    attribution: t(p.attribution || ""),
+    coverHook: t(p.cover_hook || p.title || ""),
+    slides: (p.slides || []).map((slide) => ({ ...slide, heading: t(slide?.heading || ""), body: t(slide?.body || "") })),
+    cta: t(p.cta || ""),
+    photo: p.photo ? { href: photoHref(p.photo), credit: t(photoCredit(p.photo)) } : null
+  };
+}
+
+/** Returns { templateKey, width, height, slides: [svg, ...] }. */
+export function renderAsset(asset, { settings, item = {}, franchiseName } = {}) {
+  const pack = packFor(settings);
+  const templateKey = resolvedTemplateKey(asset, settings);
+  const fields = fieldsFor(asset, { item, franchiseName: franchiseName || asset.payload?.franchise_name });
+  return { templateKey, width: pack.WIDTH, height: pack.HEIGHT, slides: pack.render(templateKey, settings.brand, fields) };
+}
+
+// ---------------------------------------------------------------------------
+// Rasterize
+// ---------------------------------------------------------------------------
+
+export class RenderError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "RenderError";
+  }
+}
+
+/**
+ * SVG -> PNG with only the vendored Manrope loaded (never system fonts). With
+ * no font files the text would silently vanish, so that is an error, not a
+ * fallback.
+ */
+export function svgToPng(svg, { width } = {}) {
+  const fontFiles = cultureFontFiles();
+  if (!fontFiles.length) throw new RenderError("Culture fonts are missing (assets/fonts). Graphics cannot render text without them.");
+  const resvg = new Resvg(svg, {
+    ...(width ? { fitTo: { mode: "width", value: width } } : {}),
+    font: { fontFiles, loadSystemFonts: false, defaultFontFamily: "Manrope", sansSerifFamily: "Manrope", serifFamily: "Manrope" }
+  });
+  return resvg.render().asPng();
+}
+
+// Rendered PNGs are deterministic per (asset version, brand, slide, width).
+const CACHE_LIMIT = 300;
+const pngCache = new Map();
+
+export function cachedPng(key, make) {
+  if (pngCache.has(key)) {
+    const value = pngCache.get(key);
+    pngCache.delete(key);
+    pngCache.set(key, value);
+    return value;
+  }
+  const value = make();
+  if (pngCache.size >= CACHE_LIMIT) pngCache.delete(pngCache.keys().next().value);
+  pngCache.set(key, value);
+  return value;
+}
