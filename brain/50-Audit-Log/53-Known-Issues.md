@@ -50,6 +50,12 @@ Latest sweep: `docs/audits/2026-07-02-codebase-audit.md` (branch `audit/2026-07-
   only; quote cards stay typographic. resvg skips any image it cannot decode without an error, so
   `fetchPhoto` test-draws each photo and refuses it if nothing draws (JPEG fill bytes are stripped
   first: that was the one real failure seen).
+- **Auto photo ranks on words and sizes, not pixels (added 2026-12-11).** It cannot see a photo: it scores the
+  title, tags, size and source Openverse or Unsplash return. Brand and team names often have no openly licensed
+  coverage ("Toronto Raptors" on Openverse is birds of prey in Toronto), so the ladder falls back to the category
+  and the pick can be generic. Openverse's Flickr files are 1024px and soft on a full-bleed 1080x1350 graphic;
+  sharp ones mostly come from StockSnap and rawpixel. A card's **Try another** steps through the next best.
+  The Unsplash path is covered by tests only, as for the manual picker.
 - 🟡 **Which Oction Labs palette is current is unconfirmed.** The Labs desk uses coral `#FF4B26` on ink,
   from `ds/oction-labs/tokens/colors.css`, but the 22 Nov YOUTH DAY page draws Labs in Signal `#02CCB6`.
   Confirm with the owner; the colours are seven lines in `apps/culture-engine/profiles/oction-labs.js`.
@@ -61,7 +67,8 @@ Latest sweep: `docs/audits/2026-07-02-codebase-audit.md` (branch `audit/2026-07-
   evening in Toronto shows the next day's date.
 - **The MCP server needs a running app built from 0.2.0 or later**, which writes `~/.culture-engine/mcp.json`.
   If the app crashes, the file stays behind and the MCP reports that the app has quit.
-- **Not ported from the original engine:** YouTube Data API search, automatic image selection / a media library,
+- **Not ported from the original engine:** YouTube Data API search, a media library (automatic image selection
+  now exists as Auto photo, licensed stock only),
   event-listing adapters, and the social trackers (they stay reference-only sources). The pipeline
   steps use an Anthropic API key or the heuristic; only the Chat tab runs on a Claude subscription
   (Agent SDK, added 2026-12-11).
@@ -69,7 +76,7 @@ Latest sweep: `docs/audits/2026-07-02-codebase-audit.md` (branch `audit/2026-07-
   token sits in `~/.culture-engine/oauth-token.txt`). An expired login shows as "not signed in" until
   `claude` → /login is run again. Its sessions accumulate in `~/.claude/projects` under the
   `~/.culture-engine/chat` folder; deleting a chat in the app does not delete its Claude Code session.
-- **Two Culture Engine copies on one host share a session cookie in a browser.** Cookies ignore the
+- ✅ **Fixed in 0.2.0 (#57): the cookie is now `ce_session_<port>`.** Was: **two Culture Engine copies on one host share a session cookie in a browser.** Cookies ignore the
   port, so a dev copy (`npm run dev`, 8792) and another copy opened in the same browser overwrite
   each other's `ce_session` and the other answers 401 "The app restarted". Found 2026-12-11 with
   several worktrees' dev copies in one browser pane. The Mac app's WKWebView has its own cookie store,

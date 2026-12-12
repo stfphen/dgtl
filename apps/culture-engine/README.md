@@ -170,6 +170,23 @@ result.
   The app does: thumbnails load from Unsplash, picking a photo reports the download, and the
   photographer and Unsplash are credited. Paid Unsplash+ photos are filtered out.
 
+**Auto photo** picks one for you in one click, with no key. The app searches from the post's own words: its
+title's nouns (3, then 2, then 1), then its category. It ranks what comes back by how well each
+photo matches the post, how much of it survives the crop to the template's frame, and whether it
+is sharp at that size. Openverse's Flickr files are 1024px, which goes soft at 1080x1350, so the
+search keeps broadening until it has a few sharp candidates. The best one goes on the graphic, the
+graphic renders, and the file downloads: a post's PNG, or a carousel's slides plus captions as a
+ZIP. Nothing is marked exported, so the graphic stays editable. Each stage shows on the card as it
+happens (search, rank, fetch, render, download). If a file can't be fetched or drawn, the next best
+is tried. A rate limit stops the run. **Try another** passes over the current photo and earlier
+auto picks. In the Review toolbar, **Auto photos** fills every selected graphic that has no photo
+yet, one at a time, and never replaces a photo already chosen. Anonymous Openverse allows 100
+requests a minute and 1,000 a day. One auto pick usually makes 3 to 5 requests, and at most 9 (5
+searches and 4 photo lookups). Unsplash joins the search when a key is set. Its demo limit of 50
+requests an hour runs out quickly with bulk runs. When it does, the run sets Unsplash aside and
+finishes on Openverse. Auto photo never picks from a desk's own library: those frames show
+named people, so choosing one stays a person's call.
+
 The credit is drawn up the graphic's right edge, written into the rights note and the caption
 `.txt`, and listed in the export's `manifest.json`. Changing the photo on an approved graphic sends
 it back to Review. An exported graphic's photo is locked. Photos are kept in `~/.culture-engine/media`
