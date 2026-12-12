@@ -305,7 +305,8 @@ export function resolveBrandType(own = {}) {
     label: {
       family: familyStack(t.label?.family, displayFamily === d.display.family ? d.label.family : displayFamily),
       weight: cap(weightOf(t.label?.weight, d.label.weight)),
-      quiet: cap(weightOf(t.label?.quiet, d.label.quiet)),
+      // Quiet labels (meta, credits) are a step lighter: by default the label weight less 100, never under 400.
+      quiet: cap(weightOf(t.label?.quiet, t.label?.weight === undefined ? d.label.quiet : Math.max(400, weightOf(t.label.weight, d.label.weight) - 100))),
       tracking: numberBetween(t.label?.tracking, d.label.tracking, 0, 0.4),
       case: LABEL_CASES.includes(t.label?.case) ? t.label.case : d.label.case
     },

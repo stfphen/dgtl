@@ -9,7 +9,7 @@ import { dgtlGroupProfile } from "../profiles/dgtl-group.js";
 const PORT = 8791;
 const SESSION = "s".repeat(48);
 const req = (url, headers = {}) => ({ url, headers: { host: `127.0.0.1:${PORT}`, ...headers } });
-const cookie = { cookie: `other=1; ce_session=${SESSION}` };
+const cookie = { cookie: `other=1; ce_session_${PORT}=${SESSION}` };
 
 test("a page served under another host name is refused (DNS rebinding)", () => {
   assert.equal(refuse(req("/", { host: "evil.example:8791" }), PORT, SESSION)?.[0], 421);
@@ -25,7 +25,9 @@ test("a request from another origin is refused, even with the cookie", () => {
 
 test("the API needs this launch's session cookie; the page itself does not", () => {
   assert.equal(refuse(req("/api/desks"), PORT, SESSION)?.[0], 401);
-  assert.equal(refuse(req("/api?tenantId=dgtl-group", { cookie: "ce_session=wrong" }), PORT, SESSION)?.[0], 401);
+  assert.equal(refuse(req("/api?tenantId=dgtl-group", { cookie: `ce_session_${PORT}=wrong` }), PORT, SESSION)?.[0], 401);
+  // Another copy's cookie (another port, same host: browsers share it) is not this one's.
+  assert.equal(refuse(req("/api/desks", { cookie: `ce_session_8792=${SESSION}` }), PORT, SESSION)?.[0], 401);
   assert.equal(refuse(req("/api/desks", cookie), PORT, SESSION), null);
   assert.equal(refuse(req("/"), PORT, SESSION), null);
   assert.equal(refuse(req("/app.js"), PORT, SESSION), null);

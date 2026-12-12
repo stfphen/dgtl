@@ -20,7 +20,11 @@ import { closeCultureDb, openCultureDb } from "../lib/db.js";
 import { buildExportZip } from "../lib/export.js";
 import { APP_ROOT, dataDir } from "../lib/paths.js";
 import { importLink, packageItem, rightsNotesFor, runPull } from "../lib/pipeline.js";
-import { cachedPng, renderAsset, supportsPhoto, svgToPng } from "../lib/render.js";
+import { DESK_ID_PREFIX, buildDeskProfile, deskWarnings, parseTokens, saveLogo, suggestDraft, validateDesk } from "../lib/designSystems.js";
+import { fontFamilies, refreshFonts } from "../lib/fonts.js";
+import { PACKS, cachedPng, clearRenderCache, renderAsset, supportsPhoto, svgToPng } from "../lib/render.js";
+import { SOURCE_PACKS, sourcesForPacks, suggestPacks } from "../lib/sourcePacks.js";
+import { shortDate } from "../lib/templates/common.js";
 import { ensurePhotoFile, fetchPhoto, mediaProviders, openverseThumb, searchPhotos } from "../lib/media.js";
 import { CultureConfigError, cultureSettingsForTenant } from "../lib/settings.js";
 import * as store from "../lib/store.js";
@@ -32,17 +36,24 @@ const { CultureError, LOCAL_TEAM } = store;
 export const PORT = Number(process.env.CULTURE_PORT || 8791);
 const HOST = "127.0.0.1";
 const SESSION = crypto.randomBytes(24).toString("hex");
-const COOKIE = "ce_session";
+// Named per port: browsers share cookies across ports on one host, so two
+// copies open side by side (the app and `npm run dev`) would sign each other out.
+export const cookieName = (port) => `ce_session_${port}`;
 const MAX_BODY = 1_000_000;
+const MAX_IMPORT_BODY = 3_000_000;
 
 // ---------------------------------------------------------------------------
 // Desks (profiles)
 // ---------------------------------------------------------------------------
 
-/** A profile with its switch applied: the stored state wins over the file's default. */
+/**
+ * Every desk: the code profiles, then the design systems imported into the
+ * database, each with its switch applied (the stored state wins over the
+ * profile's default).
+ */
 async function liveProfiles() {
-  const states = await store.profileStates();
-  return PROFILES.map((profile) => {
+  const [states, imported] = await Promise.all([store.profileStates(), store.listDesks()]);
+  return [...PROFILES, ...imported.filter((desk) => !profileById(desk.id))].map((profile) => {
     const enabled = states.has(profile.id) ? states.get(profile.id) : profile.culture?.enabled === true;
     return { ...profile, culture: { ...profile.culture, enabled } };
   });
@@ -67,7 +78,7 @@ async function deskList() {
     } catch (e) {
       error = e.message;
     }
-    return { id: profile.id, slug: profile.slug, name: profile.brand?.name || profile.slug, configured: true, enabled, stored: true, error };
+    return { id: profile.id, slug: profile.slug, name: profile.brand?.name || profile.slug, configured: true, enabled, stored: true, imported: profile.imported === true, error };
   });
 }
 
@@ -88,11 +99,19 @@ export function settingsView(settings) {
     captionPlatforms: settings.captionPlatforms,
     hashtags: settings.hashtags,
     templatePack: settings.templatePack,
+    sourcePacks: settings.sourcePacks,
     starterSourceCount: settings.starterSources.length,
     maxItemsPerSource: settings.maxItemsPerSource,
     maxAnalysedPerRun: settings.maxAnalysedPerRun,
     maxPackagesPerRun: settings.maxPackagesPerRun,
-    brand: { name: settings.brand.name, handle: settings.brand.handle, logo: settings.brand.logo, accent: settings.brand.colors.accent }
+    brand: {
+      name: settings.brand.name,
+      handle: settings.brand.handle,
+      logo: settings.brand.logo,
+      accent: settings.brand.colors.accent,
+      scheme: settings.brand.scheme,
+      type: { display: settings.brand.type.display.family, body: settings.brand.type.body.family, label: settings.brand.type.label.family }
+    }
   };
 }
 
@@ -132,7 +151,7 @@ export function refuse(req, port = PORT, session = SESSION) {
     const cookie = String(req.headers.cookie || "")
       .split(";")
       .map((part) => part.trim().split("="))
-      .find(([name]) => name === COOKIE)?.[1];
+      .find(([name]) => name === cookieName(port))?.[1];
     const a = Buffer.from(String(cookie || ""));
     const b = Buffer.from(session);
     if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return [401, "The app restarted. Reload the window (⌘R)."];
@@ -140,7 +159,7 @@ export function refuse(req, port = PORT, session = SESSION) {
   return null;
 }
 
-async function readJson(req) {
+async function readJson(req, limit = MAX_BODY) {
   if (req.method === "GET" || req.method === "HEAD" || req.method === "DELETE") return {};
   const type = String(req.headers["content-type"] || "");
   if (!/^application\/json\b/i.test(type)) throw new CultureError("json_required", "Send JSON.", 415);
@@ -148,7 +167,7 @@ async function readJson(req) {
   const chunks = [];
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > MAX_BODY) throw new CultureError("body_too_large", "Request too large.", 413);
+    if (size > limit) throw new CultureError("body_too_large", "Request too large.", 413);
     chunks.push(chunk);
   }
   if (!size) return {};
@@ -166,6 +185,72 @@ const slug = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g,
 const withPhotoFlag = (assets, settings) => assets.map((asset) => ({ ...asset, photoCapable: supportsPhoto(asset, settings) }));
 
 // ---------------------------------------------------------------------------
+// Design systems: import a brand as a desk
+// ---------------------------------------------------------------------------
+
+// The copy on a preview: about the type, so it claims nothing about the world.
+const SAMPLE = {
+  category: "sample",
+  source: "Culture Engine",
+  headline: "How the next story will look on this desk",
+  body: "Body copy sits in the body face. Sources and labels use the label face, in the case and tracking the system sets.",
+  quote: "Every graphic waits for a person before it posts",
+  quoteKind: "direct",
+  attribution: "Sample copy",
+  coverHook: "A carousel opens on a hook like this",
+  slides: [{ heading: "What happened", body: "Each slide carries one point." }],
+  cta: "Save this for later"
+};
+
+/** A desk's look and lane as the import form edits it. A code profile gives a draft to start a copy from. */
+function draftFromProfile(profile) {
+  const settings = cultureSettingsForTenant(profile);
+  const { brand } = settings;
+  const own = profile.culture || {};
+  return {
+    id: profile.imported ? profile.id : undefined,
+    name: profile.imported ? brand.name : `${brand.name} (copy)`,
+    handle: brand.handle,
+    logoText: brand.logoText,
+    logoPath: brand.logo || "",
+    scheme: brand.scheme,
+    vignette: brand.vignette,
+    colors: { background: brand.colors.background, surfaceRaised: brand.colors.surfaceRaised, line: brand.colors.line, text: brand.colors.text, textMuted: brand.colors.textMuted, accent: brand.colors.accent, kicker: brand.colors.kicker, rule: brand.colors.rule },
+    type: brand.type,
+    lane: own.lane || [],
+    audience: own.audience || "",
+    voice: own.voice || "",
+    sourcePacks: settings.sourcePacks
+  };
+}
+
+/** The draft as a profile and its settings. A draft that is not a valid desk is a 400, not a server error. */
+function draftDesk(body) {
+  const draft = body.draft && typeof body.draft === "object" ? body.draft : {};
+  try {
+    let logo = "";
+    if (body.logo?.data) logo = saveLogo(body.logo);
+    else if (/^(data:\/brands\/[a-f0-9]{16}\.(svg|png)|\/assets\/brand\/[A-Za-z0-9_.-]+\.(svg|png))$/.test(String(draft.logoPath || ""))) logo = draft.logoPath;
+    const profile = buildDeskProfile(draft, { logo });
+    return { draft, profile, settings: validateDesk(profile) };
+  } catch (error) {
+    if (error instanceof CultureConfigError) throw new CultureError("invalid_design_system", error.message, 400);
+    throw error;
+  }
+}
+
+function previewImages(settings) {
+  const pack = PACKS.dgtl_editorial;
+  SAMPLE.date = shortDate(new Date());
+  const signal = pack.render("dgtl_signal", settings.brand, { ...SAMPLE, kicker: settings.franchises[0]?.name || "Sample" })[0];
+  const quote = pack.render("dgtl_quote", settings.brand, { ...SAMPLE, kicker: settings.franchises[1]?.name || "Sample" })[0];
+  const cover = pack.render("dgtl_carousel", settings.brand, { ...SAMPLE, kicker: settings.franchises[2]?.name || "Sample" })[0];
+  return [signal, quote, cover].map((svg) => `data:image/png;base64,${svgToPng(svg, { width: 360 }).toString("base64")}`);
+}
+
+const packList = () => SOURCE_PACKS.filter((p) => !p.always).map((p) => ({ key: p.key, name: p.name, description: p.description, size: p.sources.length }));
+
+// ---------------------------------------------------------------------------
 // API
 // ---------------------------------------------------------------------------
 
@@ -176,7 +261,8 @@ const SETTABLE = ["needs_review", "approved", "rejected"];
 async function api(req, res, url) {
   const method = req.method;
   const parts = url.pathname.split("/").filter(Boolean).slice(1).map(decodeURIComponent); // drop "api"
-  const body = await readJson(req);
+  // An import carries token files and a logo, so it may be larger than other requests.
+  const body = await readJson(req, parts[0] === "design-systems" ? MAX_IMPORT_BODY : MAX_BODY);
   const tenantId = url.searchParams.get("tenantId") || body.tenantId || "";
   const [resource, id, sub] = parts;
 
@@ -204,6 +290,86 @@ async function api(req, res, url) {
       await store.setProfileState(ctx.tenantId, body.enabled);
       return json(res, 200, { tenantId: ctx.tenantId, enabled: body.enabled });
     }
+  }
+
+  if (resource === "design-systems") {
+    if (!id && method === "GET") {
+      const imported = await store.listDesks();
+      return json(res, 200, {
+        desks: imported.map((d) => ({ id: d.id, name: d.brand?.name || d.id, origin: d.origin, updatedAt: d.updatedAt })),
+        packs: packList(),
+        fonts: fontFamilies(),
+        fontsDir: path.join(dataDir(), "fonts")
+      });
+    }
+    if (id === "parse" && method === "POST") {
+      const files = Array.isArray(body.files) ? body.files.slice(0, 12).map((f) => ({ name: String(f?.name || "").slice(0, 120), text: String(f?.text || "") })) : [];
+      if (!files.length) throw new CultureError("no_files", "Add at least one token file (CSS or JSON).", 400, "files");
+      let parsed;
+      try {
+        parsed = parseTokens(files);
+      } catch (error) {
+        if (error instanceof CultureConfigError) throw new CultureError("invalid_tokens", error.message, 400, "files");
+        throw error;
+      }
+      if (!parsed.colors.length) throw new CultureError("no_colors", "No colours found in those files. Tokens look like --brand-accent: #02CCB6 (CSS) or {\"accent\": {\"$value\": \"#02CCB6\"}} (JSON).", 400, "files");
+      const draft = suggestDraft(parsed, { scheme: body.scheme });
+      return json(res, 200, {
+        draft,
+        found: { formats: parsed.formats, colors: parsed.colors.length, fonts: [...new Set(parsed.fonts.flatMap((f) => f.families.slice(0, 1)))], weights: [...new Set(parsed.weights.map((w) => w.value))].sort() }
+      });
+    }
+    if (id === "preview" && method === "POST") {
+      // A preview needs no name yet: the form may be half filled.
+      const { settings, profile } = draftDesk({ ...body, draft: { ...(body.draft || {}), name: String(body.draft?.name || "").trim() || "Preview", id: undefined } });
+      return json(res, 200, {
+        id: profile.id,
+        warnings: deskWarnings(settings),
+        previews: previewImages(settings),
+        logoPath: settings.brand.logo,
+        // From what the form says the desk covers; an empty lane recommends nothing.
+        packs: suggestPacks({ lane: profile.culture.lane || [], audience: profile.culture.audience || "" })
+      });
+    }
+    if (!id && method === "POST") {
+      const { profile, settings } = draftDesk(body);
+      if (profileById(profile.id)) throw new CultureError("desk_exists", "That name belongs to a built-in desk. Pick another.", 409, "name");
+      const replace = body.replace === true && Boolean(body.draft?.id);
+      if (replace && !(await store.getDesk(profile.id))) throw new CultureError("desk_not_found", "That desk is gone. Import it again.", 404);
+      const desk = await store.saveDesk({ profile, origin: { files: Array.isArray(body.origin?.files) ? body.origin.files.map((f) => String(f).slice(0, 120)).slice(0, 12) : [], importedAt: new Date().toISOString() }, replace });
+      return json(res, replace ? 200 : 201, { desk: { id: desk.id, name: desk.brand.name }, warnings: deskWarnings(settings), desks: await deskList() });
+    }
+    if (id && method === "GET") {
+      const profile = (await liveProfiles()).find((p) => p.id === id);
+      if (!profile) throw new CultureError("tenant_not_found", "Desk not found.", 404);
+      return json(res, 200, { draft: draftFromProfile(profile), imported: profile.imported === true });
+    }
+    if (id && method === "DELETE") {
+      if (!id.startsWith(DESK_ID_PREFIX) || !(await store.deleteDesk(id))) throw new CultureError("desk_not_found", "Only an imported desk can be removed, and that one is not here.", 404);
+      return json(res, 200, { deleted: true, desks: await deskList() });
+    }
+  }
+
+  // Fonts dropped into ~/.culture-engine/fonts are read on the next refresh.
+  if (resource === "fonts" && id === "refresh" && method === "POST") {
+    refreshFonts();
+    clearRenderCache();
+    return json(res, 200, { fonts: fontFamilies() });
+  }
+
+  // The packs, recommended for a desk's lane (or a lane the import form sends).
+  if (resource === "source-packs" && method === "GET") {
+    let lane = url.searchParams.getAll("lane").filter(Boolean);
+    let audience = url.searchParams.get("audience") || "";
+    let chosen = [];
+    if (tenantId) {
+      const ctx = await deskFor(tenantId, { allowDisabled: true });
+      if (!lane.length) lane = ctx.tenant.culture?.lane || ctx.settings.lane;
+      if (!audience) audience = ctx.tenant.culture?.audience || ctx.settings.audience;
+      chosen = ctx.settings.sourcePacks;
+    }
+    const suggested = suggestPacks({ lane, audience });
+    return json(res, 200, { packs: packList().map((p) => ({ ...p, ...suggested.find((s) => s.key === p.key), chosen: chosen.includes(p.key) })) });
   }
 
   if (resource === "runs" && !id) {
@@ -366,6 +532,12 @@ async function api(req, res, url) {
         const result = await store.loadStarterSources({ ...scope, starters: ctx.settings.starterSources });
         return json(res, 200, { ...result, sources: await store.listSources(scope) });
       }
+      // Add whole packs from the library (names the desk already has are skipped).
+      if (Array.isArray(body.packs)) {
+        const keys = body.packs.map(String);
+        const result = await store.loadStarterSources({ ...scope, starters: sourcesForPacks(keys) });
+        return json(res, 200, { ...result, sources: await store.listSources(scope) });
+      }
       return json(res, 201, { source: await store.createSource({ ...scope, input: body }) });
     }
     if (id && method === "PATCH") {
@@ -431,7 +603,7 @@ async function serveStatic(req, res, url) {
       "cache-control": "no-store",
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; img-src 'self' data: https://images.unsplash.com; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'",
-      "set-cookie": `${COOKIE}=${SESSION}; HttpOnly; SameSite=Strict; Path=/`
+      "set-cookie": `${cookieName(PORT)}=${SESSION}; HttpOnly; SameSite=Strict; Path=/`
     });
     return res.end(html);
   }

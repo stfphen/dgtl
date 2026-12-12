@@ -565,6 +565,41 @@ export async function setProfileState(profileId, enabled) {
   );
 }
 
+// ---------------------------------------------------------------------------
+// Imported desks (design systems)
+// ---------------------------------------------------------------------------
+
+const mapDesk = (row) => (row ? { ...row.profile, id: row.id, slug: row.id, imported: true, origin: row.origin || {}, createdAt: row.created_at, updatedAt: row.updated_at } : null);
+
+export async function listDesks() {
+  const { rows } = await query(`select * from culture_desks order by created_at`);
+  return rows.map(mapDesk);
+}
+
+export async function getDesk(id) {
+  const { rows } = await query(`select * from culture_desks where id = $1`, [String(id)]);
+  return mapDesk(rows[0]);
+}
+
+/** Insert or replace an imported desk. replace: false refuses an id already taken. */
+export async function saveDesk({ profile, origin = {}, replace = false }) {
+  const { id, imported, origin: _o, createdAt, updatedAt, ...rest } = profile;
+  const sql = replace
+    ? `insert into culture_desks (id, name, profile, origin) values ($1, $2, $3::jsonb, $4::jsonb)
+       on conflict (id) do update set name = excluded.name, profile = excluded.profile, origin = excluded.origin, updated_at = now() returning *`
+    : `insert into culture_desks (id, name, profile, origin) values ($1, $2, $3::jsonb, $4::jsonb) on conflict (id) do nothing returning *`;
+  const { rows } = await query(sql, [id, String(rest.brand?.name || id), json(rest), json(origin)]);
+  if (!rows[0]) throw new CultureError("desk_exists", "A desk with that name already exists. Edit it, or pick another name.", 409, "name");
+  return mapDesk(rows[0]);
+}
+
+/** Removes the desk and its switch. Its sources, stories and graphics stay in the database. */
+export async function deleteDesk(id) {
+  const { rowCount } = await query(`delete from culture_desks where id = $1`, [String(id)]);
+  await query(`delete from culture_profile_state where profile_id = $1`, [String(id)]);
+  return rowCount > 0;
+}
+
 /**
  * A desktop app is quit mid-pull. A run still "running" when the app starts
  * belonged to a process that is gone: close it so Pull now is not blocked for
