@@ -17,7 +17,9 @@ Dates are from doc timestamps / commit themes; treat older "status" claims as po
   `stfphen/dmtv-site@ff5af00`: the DM mark, the monotone ink/paper palette, Bricolage Grotesque
   (display), Space Grotesk (labels) and Geist (body), vendored as OFL TTFs, and the share-card photo
   treatment (grayscale, ink scrim, mark at 16% width). The `flyer_square` pack was rewritten to wrap and
-  shrink headlines against the real glyph widths. `npm test` 54/54; DGTL's graphics are byte-identical.
+  shrink headlines against the real glyph widths. The photo picker gets a per-desk **library** of the
+  desk's own footage; DMTV's holds the three hero frames its site marks as clean plates (no baked-in
+  mark), with a rights note naming who is pictured. `npm test` 55/55; DGTL's graphics are byte-identical.
 - 2026-12-11 — **Culture Engine: licensed stock photos on graphics** (same branch, PR #53). Review gets **Add
   photo**: search Openverse (no key; CC0, Public Domain Mark and CC BY only) or Unsplash (free key in
   `~/.culture-engine/unsplash-key.txt`), and click a photo to place it behind a post or carousel cover. A scrim keeps

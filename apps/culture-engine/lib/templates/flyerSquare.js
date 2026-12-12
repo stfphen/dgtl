@@ -142,7 +142,7 @@ function frame(b, inner, { photo = null, source = "" } = {}) {
     ? `<image href="${photo.href}" x="0" y="0" width="${WIDTH}" height="${HEIGHT}" preserveAspectRatio="xMidYMid slice"${mono ? ` filter="url(#mono)"` : ""}/>
   <rect width="${WIDTH}" height="${HEIGHT}" fill="${c.background}" fill-opacity="0.6"/>
   <rect width="${WIDTH}" height="${HEIGHT}" fill="url(#scrim)"/>
-  <g transform="translate(${WIDTH - 30} ${TEXT_BOTTOM}) rotate(-90)">${label(b, photo.credit || "", { x: 0, y: 0, size: 15, fill: c.textDim, track: 0.12, width: 560 })}</g>`
+  ${photo.credit ? `<g transform="translate(${WIDTH - 30} ${TEXT_BOTTOM}) rotate(-90)">${label(b, photo.credit, { x: 0, y: 0, size: 15, fill: c.textDim, track: 0.12, width: 560 })}</g>` : ""}`
     : "";
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" font-family="${esc(b.fontBody)}">
   <defs>

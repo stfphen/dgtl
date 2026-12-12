@@ -28,6 +28,9 @@
 //   - the photo treatment (scripts/build-share-cards.mjs): a grayscale grade, a
 //     bottom-up ink scrim, the mark at 16% of the frame width, 5% in from the
 //     bottom-left corner.
+//   - a library of its own footage for the photo picker: the three hero frames
+//     the site's share-card script marks as clean plates (assets/media/dmtv/,
+//     provenance in SOURCE.md there).
 //
 // Not finished, and why this stays off: YouTube search and event adapters were
 // never ported, and the source list needs re-verifying.
@@ -65,6 +68,17 @@ export const dmtvCulture = {
     fontBody: "Geist",
     // Photos are graded to grayscale so a graphic stays inside the two colours.
     photoFinish: "mono"
+  },
+  // DMTV's own footage, offered in the photo picker before stock sources. Each
+  // frame shows an artist DMTV filmed: the rights note says who, and to keep
+  // them behind DMTV's own stories.
+  mediaLibrary: {
+    owner: "DMTV",
+    items: [
+      { id: "stage", file: "assets/media/dmtv/stage.jpg", title: "Stage", pictured: "an artist from DMTV's hero reel, mid-verse", tags: ["stage", "live", "performance", "show", "concert", "rap", "verse"] },
+      { id: "artist", file: "assets/media/dmtv/artist.jpg", title: "Artist", pictured: "an artist from DMTV's hero reel, against a shutter", tags: ["artist", "portrait", "street", "streetwear", "fashion", "fit"] },
+      { id: "city", file: "assets/media/dmtv/city.jpg", title: "City", pictured: "an artist from DMTV's hero reel, under an overpass", tags: ["city", "toronto", "street", "urban", "scene", "night"] }
+    ]
   },
   lane: [
     "Toronto hip-hop and rap",

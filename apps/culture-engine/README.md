@@ -60,6 +60,11 @@ A post, or a carousel's cover, can carry a licensed stock photo behind the copy.
 **Add photo** on a graphic, search, and click a photo. The license and credit show under each
 result.
 
+- **The desk's library** comes first when its profile lists one (`mediaLibrary`): the desk's own
+  footage, read from `assets/media/<desk>/`, never fetched, and drawn with no credit. DMTV's holds the
+  three clean hero frames from its site (provenance in `assets/media/dmtv/SOURCE.md`). Each frame
+  shows an artist, so the rights note names who is pictured and says to keep them behind the desk's
+  own stories.
 - **Openverse** works with no key. It searches openly licensed images (Flickr, Wikimedia Commons
   and more) and only offers licenses that allow commercial use and edits: CC0, the Public Domain
   Mark and CC BY. CC BY needs credit. Openverse does not verify licenses, so check the photo's
