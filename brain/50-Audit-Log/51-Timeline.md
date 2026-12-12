@@ -28,7 +28,7 @@ Dates are from doc timestamps / commit themes; treat older "status" claims as po
     - a six-row batch with the clearance gate
     - a HEIC photo (via `sips`)
     - a licensed-track audio replacement, which fades over the last second
-    
+
     The frames were inspected, and ffprobe confirmed size, fps, 48 kHz stereo and bt709 tags. The muted row measured −91 dB.
   - **Tested on synthetic footage only;** none of the real archive has been run yet. Branch `claude/dgtl-studios-content-strategy-e51c75`.
 - 2026-12-11 — **DGTL Studios Season 2 content and distribution strategy drafted** as a Claude Doc, not a repo file: "DGTL Studios Season 2 — Content and distribution strategy" (https://claude.ai/artifact/NDQeUSUkeCGNHh8SASsGmm). It frames Studios as a show: S0 is the archive, S1 is 487 Adelaide St. W (King West, 2025), S2 is the 14k sq ft warehouse (2026).
