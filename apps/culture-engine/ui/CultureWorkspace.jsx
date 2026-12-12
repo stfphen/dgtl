@@ -15,6 +15,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ChatPanel from "./ChatPanel.jsx";
 import { Check, ChevronLeft, ChevronRight, Download, ExternalLink, Image as ImageIcon, Newspaper, RefreshCw, Search, Sparkles, X } from "lucide-react";
+import { api, q } from "./api.js";
+import { DesignSystems, SourcePacks } from "./DesignSystems.jsx";
 
 const TABS = [
   ["desk", "Desk"],
@@ -36,22 +38,6 @@ const RECOMMENDATION = {
 const RUN_TONE = { running: "info", success: "success", partial: "warning", failed: "error" };
 const ASSET_LABEL = { post: "Post", quote_card: "Quote card", carousel: "Carousel" };
 
-async function api(path, options = {}) {
-  const response = await fetch(path, {
-    ...options,
-    headers: { Accept: "application/json", ...(options.body ? { "Content-Type": "application/json" } : {}) }
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const error = new Error(data.error || `Request failed (${response.status}).`);
-    error.code = data.code;
-    error.status = response.status;
-    throw error;
-  }
-  return data;
-}
-
-const q = (params) => new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== "")).toString();
 const when = (value) => (value ? new Date(value).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "Never");
 const human = (value) => String(value || "").replaceAll("_", " ");
 const slideCount = (asset) => (asset.assetType === "carousel" ? Math.min((asset.payload?.slides || []).length, 6) + 2 : 1);
@@ -1106,6 +1092,7 @@ function Sources({ tenantId, settings, caps, enabled, setNotice, onChanged }) {
           </table>
         </div>
       )}
+      {caps.write ? <SourcePacks tenantId={tenantId} enabled={enabled} setNotice={setNotice} onAdded={() => Promise.all([load(), onChanged()])} /> : null}
       {caps.write ? (
         <section className="core-card">
           <header className="core-card__header"><div><h2>Add a source</h2><p>An RSS or Atom feed URL, or a manual lane for links you import by hand.</p></div></header>
@@ -1144,7 +1131,7 @@ function Sources({ tenantId, settings, caps, enabled, setNotice, onChanged }) {
   );
 }
 
-function Settings({ tenant, tenants, settings, caps, aiMode, setNotice, onToggled }) {
+function Settings({ tenant, tenants, settings, caps, aiMode, setNotice, onToggled, onDesksChanged }) {
   const [busy, setBusy] = useState("");
   async function toggle(target, enabled) {
     setBusy(target.id);
@@ -1178,7 +1165,9 @@ function Settings({ tenant, tenants, settings, caps, aiMode, setNotice, onToggle
             <div className="is-wide"><dt>Lane</dt><dd>{settings.lane.join(" · ")}</dd></div>
             <div className="is-wide"><dt>Audience</dt><dd>{settings.audience}</dd></div>
             <div className="is-wide"><dt>Voice</dt><dd>{settings.voice}</dd></div>
-            <div><dt>Look</dt><dd>{human(settings.templatePack)} · {settings.brand.name}{settings.brand.handle ? ` · ${settings.brand.handle}` : ""}</dd></div>
+            <div><dt>Look</dt><dd>{human(settings.templatePack)} · {settings.brand.name}{settings.brand.handle ? ` · ${settings.brand.handle}` : ""} · {settings.brand.scheme} ground</dd></div>
+            <div><dt>Type</dt><dd>{[...new Set([settings.brand.type.display, settings.brand.type.body, settings.brand.type.label].map((f) => f.split(",")[0].trim()))].join(" / ")}</dd></div>
+            <div className="is-wide"><dt>Starter packs</dt><dd>{settings.sourcePacks.length ? settings.sourcePacks.map(human).join(", ") : "Its own list"} · {settings.starterSourceCount} sources</dd></div>
             <div><dt>Copy</dt><dd>{aiMode === "mock" ? "Heuristic (no AI configured): lifted from the source, never written" : `Claude (${aiMode})`}</dd></div>
             <div><dt>Thresholds</dt><dd>Package at {settings.thresholds.draft}+ (priority {settings.thresholds.generate}+) · watch at {settings.thresholds.watchlist}+</dd></div>
             <div><dt>Per run</dt><dd>{settings.maxItemsPerSource} per source · {settings.maxAnalysedPerRun} AI-scored · {settings.maxPackagesPerRun} packaged</dd></div>
@@ -1213,6 +1202,8 @@ function Settings({ tenant, tenants, settings, caps, aiMode, setNotice, onToggle
           </div>
         </section>
       </div>
+
+      {caps.approve ? <DesignSystems tenants={tenants} setNotice={setNotice} onDesksChanged={onDesksChanged} /> : null}
 
       {caps.approve && others.length ? (
         <section className="core-card">
@@ -1306,6 +1297,14 @@ export default function CultureWorkspace({ tenants: initialTenants, caps, status
     else await loadDesk();
   }, [tenantId, loadDesk]);
 
+  // An import or a removal changes the desk list; select the new desk, or
+  // move off a removed one.
+  const onDesksChanged = useCallback((desks, selectId) => {
+    setTenants(desks);
+    if (selectId) setTenantId(selectId);
+    else if (!desks.some((t) => t.id === tenantId)) setTenantId(desks.find((t) => t.enabled)?.id || desks[0]?.id || "");
+  }, [tenantId]);
+
   if (!status.database) {
     return <p className="core-notice is-warning">The Culture Engine database did not open. Quit and reopen the app; the server log says why.</p>;
   }
@@ -1374,7 +1373,7 @@ export default function CultureWorkspace({ tenants: initialTenants, caps, status
       ) : tab === "chat" ? (
         <ChatPanel key={tenantId} tenantId={tenantId} deskName={tenant?.name || settings.brand?.name || "this"} />
       ) : (
-        <Settings tenant={tenant} tenants={tenants} settings={settings} caps={caps} aiMode={desk.aiMode} setNotice={setNotice} onToggled={onToggled} />
+        <Settings tenant={tenant} tenants={tenants} settings={settings} caps={caps} aiMode={desk.aiMode} setNotice={setNotice} onToggled={onToggled} onDesksChanged={onDesksChanged} />
       )}
 
       <Lightbox view={view} onClose={() => setView(null)} />
