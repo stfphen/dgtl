@@ -71,6 +71,12 @@ Every DGTL Instagram page shares this identity. Pages differ by **name, template
 | story | 1080 × 1920 | top `sc-story-top`, bottom `sc-story-bottom` |
 | reel | 1080 × 1920 | top `sc-reel-top`, bottom `sc-reel-bottom`, right `sc-reel-right` (the action rail) |
 | cover | 1080 × 1920 | y `sc-cover-top` to 1920 − `sc-cover-bottom`, which survives both the 3:4 and 4:5 crops |
+| square | 1080 × 1080 | `sc-margin` all round |
+| linkedin | 1200 × 627 | `sc-linkedin-margin` all round |
+| linkedin-square | 1200 × 1200 | `sc-margin` all round |
+| x | 1600 × 900 | `sc-x-margin` all round |
+
+These eight formats are the only ones. DGTL's own post batches (`social/` in the repo) use the same tokens.
 
 **Type on a 1080 canvas** (1 canvas px ≈ 0.36pt on a phone):
 
