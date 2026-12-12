@@ -1,0 +1,14 @@
+{
+  "slug": "artist-sites",
+  "name": "DGTL Artist Sites — $1,000 artist website offer",
+  "type": "concept",
+  "client": "DGTL Group (with Oction Agency)",
+  "status": "draft",
+  "hub": "index.html",
+  "teaser": null,
+  "canonicalUrl": "",
+  "media": "media/",
+  "notes": "Self-serve priced offer. index.html = sales page, start.html = onboarding brief (Stripe redirects here). Both are BUILT from src/*.tpl + offer.config.json by build.py; edit the source, not the output. Composed via dgtl-pitch-composer; see block-plan.md. Go-live steps, email sequences, distribution plan and social graphics index are in LAUNCH-KIT.md. Stripe links and intake endpoint are empty until configured; add-on, hosting, build-time and revision figures are placeholders pending confirmation.",
+  "updated": "2026-12-05",
+  "pendingAssets": []
+}
