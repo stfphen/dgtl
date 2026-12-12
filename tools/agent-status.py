@@ -192,6 +192,9 @@ def main() -> None:
         unpushed = int(git("rev-list", "--count", f"{rem}..{b}") or 0) if rem else n
         if rem and unpushed == 0:
             continue
+        # Backed up under another name (e.g. backup/<branch>): some remote ref holds the tip.
+        if git("branch", "-r", "--contains", b):
+            continue
         where = "checked out" if b in checked_out else "no worktree"
         risky.append((b, n, "not on origin" if not rem else f"{unpushed} ahead of {rem}", age(when), where, subj[:70]))
     if risky:
