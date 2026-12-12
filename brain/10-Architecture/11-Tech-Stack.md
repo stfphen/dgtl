@@ -3,7 +3,7 @@ title: 11 · Tech Stack
 type: reference
 tags: [architecture]
 status: stable
-updated: 2026-06-27
+updated: 2026-12-11
 source: package.json, README.md
 ---
 
@@ -17,8 +17,7 @@ source: package.json, README.md
 ## Key dependencies
 | Package | Version | Used for |
 |---|---|---|
-| `@anthropic-ai/sdk` | `^0.105.0` | Claude Messages API (apiKey path) — AI features |
-| `@anthropic-ai/claude-agent-sdk` | `^0.3.183` | Claude subscription path (OAuth token, no per-token billing) |
+| `@anthropic-ai/sdk` | `^0.105.0` | Claude Messages API on `ANTHROPIC_API_KEY`, the only AI path. The Agent SDK (subscription path) was removed 2026-12-11; see [[2B-AI-Backend]] |
 | `pg` | `^8.13.1` | Postgres client (`lib/store.js`) |
 | `stripe` | `^22.2.2` | Checkout sessions + webhooks ([[27-Checkout-Payments]]) |
 | `twilio` | `^6.0.2` | Telephony provider ([[28-Telephony]]) |
@@ -44,7 +43,7 @@ External (no SDK, via `fetch` in `lib/integrations/`): **Resend**, **Google Plac
 > ⚠️ There is **no `lint` script** despite the mobile-first prompt referencing `npm run lint`. Use `npm run build` as the lint gate, or add a lint script if needed.
 
 ## Infra
-- **Docker**: `Dockerfile` (non-root node user so the Claude Agent SDK CLI works) + `docker-compose.yml` (app `content-funnel` + private `content-funnel-postgres`).
+- **Docker**: `Dockerfile` (non-root node user, full `node_modules` for the unbundled scripts/worker) + `docker-compose.yml` (app `content-funnel` + private `content-funnel-postgres`).
 - **Traefik** reverse proxy on the VPS (`traefik-public` network, LetsEncrypt resolver). See [[41-Deployment-Runbook]].
 
 Up: [[10-Architecture-MOC]]

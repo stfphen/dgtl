@@ -1,0 +1,20 @@
+{
+  "_readme": "Single source of truth for the Artist Sites offer. Edit, then run: python3 build.py",
+  "stripe": {
+    "site": "",
+    "siteFunnel": ""
+  },
+  "intakeEndpoint": "",
+  "intakeEmail": "stephen@dgtlgroup.io",
+  "bookCall": "https://dgtlgroup.io/book-a-call",
+  "price": {
+    "site": "$1,000",
+    "funnelSetup": "$350",
+    "funnelMonthly": "$49",
+    "hostingMonthly": "$19"
+  },
+  "terms": {
+    "buildDays": "7",
+    "revisionRounds": "2"
+  }
+}
