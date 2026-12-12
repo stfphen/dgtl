@@ -12,6 +12,12 @@
 // reads them, so the family a brand names is the family resvg draws, and the
 // layout engine measures the same glyphs: headlines wrap and shrink-to-fit
 // against the advance widths that will actually be drawn.
+//
+// A desk's graphics load only its own families plus Manrope (fontFilesFor),
+// and its copy is cleaned to the glyphs every one of those families can draw
+// (renderableText with the desk's stacks): resvg sets a WHOLE text run in a
+// fallback family when the named one lacks a single glyph, so one stray
+// character must not pull a line into another face.
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
@@ -235,17 +241,23 @@ export function resolveFamily(stack) {
 /** The same as resolveFamily: the first loaded family of a stack, else Manrope. */
 export const vendoredFamily = resolveFamily;
 
-/** The face resvg draws for (family, weight): the closest upright weight in the family. */
-function faceFor(weight, family) {
+/**
+ * The face resvg draws for (family, weight, style): the closest weight in the
+ * family, italic when asked and the family has one (resvg synthesises nothing),
+ * else upright.
+ */
+function faceFor(weight, family, italic = false) {
   const resolved = resolveFamily(family || DEFAULT_FAMILY).toLowerCase();
-  let pool = faces().filter((face) => face.family.toLowerCase() === resolved && !face.italic);
+  const inFamily = faces().filter((face) => face.family.toLowerCase() === resolved);
+  let pool = italic ? inFamily.filter((face) => face.italic) : [];
+  if (!pool.length) pool = inFamily.filter((face) => !face.italic);
   if (!pool.length) pool = faces().filter((face) => face.family.toLowerCase() === DEFAULT_FAMILY.toLowerCase() && !face.italic);
   if (!pool.length) return null;
   return pool.reduce((best, face) => (Math.abs(face.weight - weight) < Math.abs(best.weight - weight) ? face : best), pool[0]);
 }
 
-function metricsFor(weight, family) {
-  const face = faceFor(weight, family);
+function metricsFor(weight, family, italic = false) {
+  const face = faceFor(weight, family, italic);
   if (!face) return null;
   if (face.metrics === null) {
     try {
@@ -262,31 +274,54 @@ export function capHeight(family = DEFAULT_FAMILY, weight = 400) {
   return metricsFor(weight, family)?.capHeight || 0.7;
 }
 
+// ZWJ, the word joiner and the text/emoji variation selectors.
+const INVISIBLE_JOINERS = new Set([0x200d, 0x2060, 0xfe0e, 0xfe0f]);
+
 /**
- * The text as the brand's font can draw it. resvg loads no system fonts, so a
- * character the font has no glyph for (emoji, most symbols, CJK) would render as
- * a tofu box: drop it, with the joiners and variation selectors around it.
- * The font's own cmap decides, not a list. Without the font, text is unchanged.
+ * The text as the brand's fonts can draw it. resvg loads no system fonts, and
+ * when the family a run names lacks one glyph it sets the WHOLE run in a
+ * fallback family: one "₦" would pull a Manrope headline into Roboto. So a
+ * character stays only if every family given has a glyph for it. `families`
+ * is one CSS-style stack or a list of them (a desk's roles: render.js
+ * brandFamilies). Anything else (emoji, symbols one face lacks, CJK) is
+ * dropped, with the joiners and variation selectors around it. The fonts' own
+ * cmaps decide, not a list. Without the fonts, text is unchanged.
  */
-export function renderableText(text, family = DEFAULT_FAMILY) {
+export function renderableText(text, families = DEFAULT_FAMILY) {
   const str = String(text ?? "");
-  const metrics = metricsFor(400, family);
-  if (!metrics) return str;
+  const stacks = (Array.isArray(families) ? families : [families]).filter(Boolean);
+  const resolved = [...new Set((stacks.length ? stacks : [DEFAULT_FAMILY]).map((stack) => resolveFamily(stack)))];
+  const fonts = resolved.map((family) => metricsFor(400, family)).filter(Boolean);
+  if (!fonts.length) return str;
   let out = "";
   let dropped = false;
   for (const char of str) {
     const code = char.codePointAt(0);
-    if (/\s/.test(char) || (code <= 0xffff && metrics.glyphId(code) !== 0)) out += char;
+    // Joiners and emoji variation selectors draw nothing on their own. Some
+    // fonts map them (Roboto has a ZWJ glyph), which would strand them
+    // between the emoji they joined, so they always go.
+    if (INVISIBLE_JOINERS.has(code)) dropped = true;
+    else if (/\s/.test(char) || (code <= 0xffff && fonts.every((metrics) => metrics.glyphId(code) !== 0))) out += char;
     else dropped = true;
   }
   if (!dropped) return str;
   return out.replace(/[ \t\u00a0]{2,}/g, " ").replace(/ ([,.!?;:)])/g, "$1").trim();
 }
 
-/** Width in px of `text` at `size`px in `family` at `weight`, plus letter-spacing per glyph. */
-export function measureText(text, { size, weight = 400, letterSpacing = 0, family = DEFAULT_FAMILY } = {}) {
+/**
+ * The font files a desk's graphics may load: its own families plus the
+ * default (the rasterizer's last resort). Fewer files to parse per render,
+ * and no family the desk did not choose can stand in for a missing glyph.
+ */
+export function fontFilesFor(families = []) {
+  const wanted = new Set([DEFAULT_FAMILY, ...families.map((stack) => resolveFamily(stack))].map((name) => name.toLowerCase()));
+  return faces().filter((face) => wanted.has(face.family.toLowerCase())).map((face) => face.file);
+}
+
+/** Width in px of `text` at `size`px in `family` at `weight` (italic if asked), plus letter-spacing per glyph. */
+export function measureText(text, { size, weight = 400, letterSpacing = 0, family = DEFAULT_FAMILY, italic = false } = {}) {
   const str = String(text || "");
-  const metrics = metricsFor(weight, family);
+  const metrics = metricsFor(weight, family, italic);
   let em = 0;
   for (const char of str) {
     const code = char.codePointAt(0);
@@ -301,9 +336,9 @@ export function measureText(text, { size, weight = 400, letterSpacing = 0, famil
  * overflow is true when the text needed more than maxLines (the last line is
  * then ellipsized).
  */
-export function wrapText(text, { width, size, weight = 400, letterSpacing = 0, maxLines = 99, family = DEFAULT_FAMILY }) {
+export function wrapText(text, { width, size, weight = 400, letterSpacing = 0, maxLines = 99, family = DEFAULT_FAMILY, italic = false }) {
   const words = String(text || "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
-  const fits = (candidate) => measureText(candidate, { size, weight, letterSpacing, family }) <= width;
+  const fits = (candidate) => measureText(candidate, { size, weight, letterSpacing, family, italic }) <= width;
   const lines = [];
   let current = "";
   let overflow = false;
@@ -343,11 +378,11 @@ export function wrapText(text, { width, size, weight = 400, letterSpacing = 0, m
  * The largest size from `sizes` (descending) at which the text fits in
  * maxLines without ellipsis; the smallest size (ellipsized) otherwise.
  */
-export function fitText(text, { width, sizes, weight = 800, maxLines, letterSpacingEm = 0, family = DEFAULT_FAMILY }) {
+export function fitText(text, { width, sizes, weight = 800, maxLines, letterSpacingEm = 0, family = DEFAULT_FAMILY, italic = false }) {
   for (const size of sizes) {
-    const result = wrapText(text, { width, size, weight, letterSpacing: letterSpacingEm * size, maxLines, family });
+    const result = wrapText(text, { width, size, weight, letterSpacing: letterSpacingEm * size, maxLines, family, italic });
     if (!result.overflow) return { ...result, size };
   }
   const size = sizes[sizes.length - 1];
-  return { ...wrapText(text, { width, size, weight, letterSpacing: letterSpacingEm * size, maxLines, family }), size };
+  return { ...wrapText(text, { width, size, weight, letterSpacing: letterSpacingEm * size, maxLines, family, italic }), size };
 }

@@ -13,6 +13,7 @@
     "build:ui": "node server/build-ui.mjs",
     "build:app": "bash native/build-app.sh",
     "test": "node --test \"tests/*.test.js\"",
+    "samples": "node --env-file-if-exists=.env scripts/samples.mjs",
     "mcp": "node mcp/server.mjs",
     "mcp:check": "node mcp/server.mjs --selftest"
   },

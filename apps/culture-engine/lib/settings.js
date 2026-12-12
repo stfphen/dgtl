@@ -17,7 +17,7 @@ import { DGTL_TOKENS, ensureContrast, isHex, readableForeground } from "./vendor
 
 export const ASSET_TYPES = ["post", "quote_card", "carousel"];
 export const CAPTION_PLATFORMS = ["instagram", "linkedin", "tiktok", "youtube_shorts", "x", "story"];
-export const TEMPLATE_PACKS = ["dgtl_editorial", "flyer_square", "slash_bar"];
+export const TEMPLATE_PACKS = ["dgtl_editorial", "flyer_square", "atlas_editorial", "slash_bar"];
 export const SIGNALS = ["sends", "saves", "comments"];
 
 // Scoring dimension kinds. "keywords" is the general case; the rest are fixed
@@ -250,6 +250,16 @@ const DGTL_GRAPHIC_COLORS = Object.freeze({
   accent: DGTL_TOKENS["--gold"]
 });
 
+// Packs that alternate dark, mid and light grounds (atlas_editorial) also draw
+// on a light "paper" ground. Each paper colour defaults to one of the desk's own
+// colours, inverted (paper is its text colour, ink its ground), so a desk that
+// never sets them still gets legible text and never inherits DGTL's values.
+const PAPER_FROM = Object.freeze({ paper: "text", ink: "background", inkMuted: "line", inkAccent: "background" });
+
+// Ghost devices a pack may draw behind the copy. "spark" is DGTL's own mark,
+// so it is never a default; "globe" is a fine-line globe cropped off the edge.
+export const BRAND_DEVICES = ["none", "spark", "globe"];
+
 export const CULTURE_FONT_STACK = "Manrope";
 
 // How a brand sets type on its graphics, by role. The defaults are the DGTL
@@ -384,6 +394,11 @@ export function resolveCultureBrand(tenant = {}, block = tenant?.culture || {}) 
   // Fills (rules, bars) may be a brighter colour than accent text can be: a
   // light-ground brand whose accent fails as text sets rule to the bright one.
   colors.rule = safeHex(own.colors?.rule, colors.kicker);
+  // The light ground is checked against itself, not against the dark one.
+  for (const [key, from] of Object.entries(PAPER_FROM)) colors[key] = safeHex(own.colors?.[key], colors[from]);
+  colors.ink = ensureContrast(colors.ink, colors.paper, 7);
+  colors.inkMuted = ensureContrast(colors.inkMuted, colors.paper, 4.5);
+  colors.inkAccent = ensureContrast(colors.inkAccent, colors.paper, 4.5);
 
   const name = String(own.name || brand.name || "DGTL");
   const type = resolveBrandType(own);
@@ -395,9 +410,14 @@ export function resolveCultureBrand(tenant = {}, block = tenant?.culture || {}) 
     band: String(own.band || "").trim().slice(0, 120),
     texture: TEXTURES.includes(own.texture) ? own.texture : "none",
     handle: String(block?.handle || own.handle || ""),
-    // The DGTL spark as a 5% ghost watermark. Off unless the tenant's block
-    // asks for it, so another tenant never inherits DGTL's mark.
-    watermark: own.watermark === "spark" ? "spark" : "none",
+    // A ghost device behind the copy: the DGTL spark (dgtl_editorial) or a
+    // fine-line globe (atlas_editorial). Off unless the desk's block asks for
+    // it, so another desk never inherits DGTL's mark.
+    watermark: BRAND_DEVICES.includes(own.watermark) ? own.watermark : "none",
+    // A small fixed label on every graphic, e.g. who made a concept. Empty = none.
+    tag: String(own.tag || "").slice(0, 60),
+    // The button on a closing slide, for packs that draw one. Empty = no button.
+    actionLabel: String(own.actionLabel || "").slice(0, 40),
     // The soft radial vignette behind the copy. Off for systems that rule out gradients.
     vignette: own.vignette !== false,
     // light or dark ground: tells the import screen and the UI which way the palette runs.

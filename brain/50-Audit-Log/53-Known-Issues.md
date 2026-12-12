@@ -42,6 +42,23 @@ Latest sweep: `docs/audits/2026-07-02-codebase-audit.md` (branch `audit/2026-07-
   with 429) ship paused. DMTV: HipHopDX (410), Complex Music (404), Exclaim! (404), BlogTO and four
   subreddits ship paused. The FADER works again at `thefader.com/feed`. Columbia, 300 and Quality
   Control were left out (no recent uploads). Fix the URLs (or add the Reddit API) before relying on them.
+- **Henley & Partners concept desk: open refinements (2026-12-11 samples).**
+  - Heuristic copy only (no API key): headlines are the source's own titles, the italic accent lands
+    on whatever the last word is ("NBA Seattle *Bid*"), and captions close in DGTL's voice ("What's
+    your read? Follow … for the moves that matter") because those lines are hardcoded in
+    `lib/package.js` `heuristicCaptions`. A key (or desk-configurable caption lines) fixes both.
+  - Lane scoring is loose on the talent feeds: Tubefilter's TikTok holiday-shopping story and a Julius
+    Baer appointment reached "draft". IMI Daily's `/sponsored-feature/` posts (often other migration
+    firms') pass the gate: the URL is not part of the scored text.
+  - Every post routes to the dark Statement layout. The paper Brief layout only appears for the
+    Advisory Note franchise, which no pulled item routed to.
+  - One size (1080×1350). The concept's story (1080×1920), LinkedIn (1200×628), square and landscape
+    formats need multi-size packs, which the engine does not have.
+  - The wordmark is typeset; the official logo has to come from Henley & Partners' own files.
+  - No photo layouts in `atlas_editorial` (`PHOTO_TEMPLATES` is empty), so **Add photo** is not offered on Henley graphics. Deliberate for now: the concept uses the globe in place of photography.
+  - Platform tenant (`henley-partners`): the display stack names EB Garamond but the platform does not load it, so the page sets in Georgia. Loading it means vendoring its woff2 files under `platform/assets/fonts/` and adding a `next/font/local` family in `platform/lib/fonts.js` (the self-hosted setup from #70, P-11), shared by every tenant.
+  - The authority template's form asks for a "Business name" (required) and its success line promises a reply "within one business day" in the brand's voice. Both are template-wide; a private-client concept would want neither.
+  - A seeded draft is public at `/t/henley-partners`: `/t/[slug]` does not check status. Never seed it into production.
 - **DMTV's brand is a copy of its site's, and does not follow it.** The Culture Engine's DMTV
   profile, mark and fonts were taken from `stfphen/dmtv-site` at `ff5af00` on 2026-12-11 (the
   original engine's gold and Helvetica/Poppins were never DMTV's). If the site's palette, type or mark

@@ -38,6 +38,7 @@ series, sources, template pack). Built-in desks are profiles in `profiles/`, reg
 | DMTV (`profiles/dmtv.js`) | off | `flyer_square`, 1080×1080, DMTV's own brand from `stfphen/dmtv-site` |
 | Oction Agency (`profiles/oction-agency.js`) | off | `dgtl_editorial` in the Signal kit v2.0: white, ink, Signal Deep, Technor Light, Inter, JetBrains Mono caps, nothing over 500 |
 | Oction Labs (`profiles/oction-labs.js`) | off | `dgtl_editorial`, ink ground, coral accent, the same type |
+| Henley & Partners (`profiles/henley-partners.js`) | on | `atlas_editorial`, 1080×1350, slate/silver/paper, EB Garamond over Roboto, globe device |
 | Yang (`profiles/yang.js`) | on | `slash_bar`, 1080×1350, the YANG RAZOR kit: black, volt `#D4FF1F`, slash bar, skewed chips, Anton / Archivo / JetBrains Mono |
 
 DMTV's brand is taken from its site, not invented: the DM mark (`dm-logo-white.png`), the monotone
@@ -118,6 +119,55 @@ sources** loads its own list. Feeds that failed when checked on 2026-12-11 are a
 with a note saying why: Toronto Life answers 403, BlogTO has no feed, CBC Toronto timed out.
 Columbia, 300 Entertainment and Quality Control were left out: their channels have not posted
 recently.
+
+**Henley & Partners is a pitch concept, not a client desk.** Its look is Oction's social asset concept
+for the Sports and Entertainment Advisory Group (pitch.oction.dev/henley-partners-social), its lane is
+residence, citizenship and global mobility for internationally mobile talent, and every graphic
+carries a "Concept by Oction" tag (`brand.tag`) until Henley & Partners approves the system. Nothing
+from it is published.
+
+### Template packs
+
+| Pack | Size | Look |
+|---|---|---|
+| `dgtl_editorial` | 1080×1350 | black ground, one gold moment, the DGTL spark as a 5% watermark |
+| `flyer_square` | 1080×1080 | DMTV's original flyer layouts |
+| `atlas_editorial` | 1080×1350 | dark, mid and paper grounds by layout; serif headline whose last word turns italic in the accent; optional fine-line globe (`brand.watermark: "globe"`), concept tag (`brand.tag`) and closing button (`brand.actionLabel`); no photo layouts, the globe stands in for photography |
+
+A pack reads colours, families and devices from the desk's resolved brand (`lib/settings.js`
+`resolveCultureBrand`); paper-ground colours (`paper`, `ink`, `inkMuted`, `inkAccent`) are
+contrast-checked against the paper itself.
+
+### Fonts
+
+Every font is a file the app carries; system fonts are never loaded. Vendored families live under
+`assets/fonts/<family>/` with their licence: Manrope (the default), Bricolage Grotesque, Space
+Grotesk and Geist (DMTV), Technor, Inter and JetBrains Mono (Oction), and EB Garamond and Roboto
+(Henley & Partners). A design-system import adds its fonts under `<data dir>/fonts/<desk>/`. A file's
+family, weight and italic style are read from its own tables, so file names do not matter. A desk
+names a family per type role (display, label, body, number) as a CSS-style stack; the first loaded
+one is used for both layout and drawing, and a stack with none falls back to Manrope. resvg sets a
+whole text run in a fallback family when the chosen one lacks a glyph, and borrows a missing glyph
+from any font it has loaded, so copy is cleaned to the characters every one of the desk's families
+can draw (`renderableText`), PNGs load only the desk's families plus Manrope (`fontFilesFor`), and
+templates draw symbols such as arrows as vectors where they can.
+
+## Samples
+
+```bash
+npm run samples -- henley-partners                 # pull, package and render
+npm run samples -- henley-partners --packages 5    # up to 5 packages per lane
+npm run samples -- henley-partners --no-pull       # re-render what is stored, e.g. after a pack change
+npm run samples -- henley-partners --force         # port 8792 is another checkout's dev app, not this one's
+```
+
+Runs one pull per franchise lane (the desk's active RSS sources grouped by the franchise their tags
+route to), packages the best of each, and renders every stored asset to PNG with a contact sheet and
+`summary.md` in `.culture-engine/samples/<desk>/<timestamp>/`. It works in the **dev** database only
+(the one `npm run dev` opens on port 8792), never `~/.culture-engine`, and refuses to run while the
+dev app is open. Copy comes from the same AI step as `npm run dev`: Claude when `ANTHROPIC_API_KEY` is
+in `.env` or a key file sits in `.culture-engine/` or this folder (each run then costs API calls), the
+free heuristic otherwise. Open the same samples in the app with `npm run dev` to review, approve and export.
 
 ## AI
 
@@ -258,7 +308,8 @@ to a folder (`~/Downloads` by default).
 | `lib/vendor/` | copies of platform helpers (SSRF guard, zip, brand kit, brand assets): keep in step by hand |
 | `migrations/` | the schema, applied on every start (idempotent) |
 | `ui/` | the React workspace, bundled by esbuild into `ui/dist` on start when stale |
-| `assets/` | vendored fonts, one folder per family with its licence (Manrope, Bricolage Grotesque, Space Grotesk, Geist, Inter, JetBrains Mono: OFL; Technor: ITF Free Font License), and desk logos |
+| `scripts/samples.mjs` | sample pulls and renders for one desk, in the dev database |
+| `assets/` | vendored fonts, one folder per family with its licence (Manrope, Bricolage Grotesque, Space Grotesk, Geist, Inter, JetBrains Mono, EB Garamond, Roboto: OFL; Technor: ITF Free Font License), and desk logos |
 | `mcp/` | the MCP server for Claude Code |
 
 ## Security

@@ -26,7 +26,7 @@ import { APP_ROOT, dataDir } from "../lib/paths.js";
 import { importLink, packageItem, rightsNotesFor, runPull } from "../lib/pipeline.js";
 import { DESK_ID_PREFIX, buildDeskProfile, deskWarnings, parseTokens, saveLogo, suggestDraft, validateDesk } from "../lib/designSystems.js";
 import { fontFamilies, refreshFonts } from "../lib/fonts.js";
-import { PACKS, cachedPng, clearRenderCache, packFor, renderAsset, supportsPhoto, svgToPng } from "../lib/render.js";
+import { PACKS, brandFamilies, cachedPng, clearRenderCache, packFor, renderAsset, supportsPhoto, svgToPng } from "../lib/render.js";
 import { SOURCE_PACKS, sourcesForPacks, suggestPacks } from "../lib/sourcePacks.js";
 import { shortDate } from "../lib/templates/common.js";
 import { ensurePhotoFile, fetchPhoto, libraryThumb, mediaProviders, openverseThumb, searchPhotos } from "../lib/media.js";
@@ -219,7 +219,7 @@ const withPhotoFlag = (assets, settings) =>
 /** One slide as PNG, cached per (asset version, brand, template, slide, width). */
 function slidePng(asset, settings, rendered, index, width) {
   const brandKey = crypto.createHash("sha1").update(JSON.stringify([settings.templatePack, settings.brand, rendered.templateKey])).digest("hex").slice(0, 12);
-  return cachedPng(`${asset.id}:${asset.updatedAt}:${brandKey}:${index}:${width}`, () => svgToPng(rendered.slides[index], { width }));
+  return cachedPng(`${asset.id}:${asset.updatedAt}:${brandKey}:${index}:${width}`, () => svgToPng(rendered.slides[index], { width, families: brandFamilies(settings.brand) }));
 }
 
 const PREVIEW_WIDTH = 432; // the Review card's thumbnail (ui: <Graphic width>)
@@ -293,7 +293,7 @@ function previewImages(settings) {
   const signal = pack.render("dgtl_signal", settings.brand, { ...SAMPLE, kicker: settings.franchises[0]?.name || "Sample" })[0];
   const quote = pack.render("dgtl_quote", settings.brand, { ...SAMPLE, kicker: settings.franchises[1]?.name || "Sample" })[0];
   const cover = pack.render("dgtl_carousel", settings.brand, { ...SAMPLE, kicker: settings.franchises[2]?.name || "Sample" })[0];
-  return [signal, quote, cover].map((svg) => `data:image/png;base64,${svgToPng(svg, { width: 360 }).toString("base64")}`);
+  return [signal, quote, cover].map((svg) => `data:image/png;base64,${svgToPng(svg, { width: 360, families: brandFamilies(settings.brand) }).toString("base64")}`);
 }
 
 const packList = () => SOURCE_PACKS.filter((p) => !p.always).map((p) => ({ key: p.key, name: p.name, description: p.description, size: p.sources.length }));

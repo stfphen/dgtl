@@ -12,7 +12,7 @@
 
 import { zip } from "./vendor/zip.js";
 import { photoAttribution } from "./media.js";
-import { renderAsset, svgToPng } from "./render.js";
+import { brandFamilies, renderAsset, svgToPng } from "./render.js";
 
 const slug = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "asset";
 
@@ -46,7 +46,7 @@ export function buildExportZip(assets, { settings, items = new Map(), tenantSlug
     const names = [];
     rendered.slides.forEach((svg, k) => {
       const name = rendered.slides.length > 1 ? `${base}-${k + 1}.png` : `${base}.png`;
-      files[name] = svgToPng(svg, { width: rendered.width });
+      files[name] = svgToPng(svg, { width: rendered.width, families: brandFamilies(settings.brand) });
       names.push(name);
     });
     files[`${base}.txt`] = captionText(asset, { platforms: settings.captionPlatforms });
@@ -78,7 +78,7 @@ export function buildExportZip(assets, { settings, items = new Map(), tenantSlug
  */
 export function draftDownload(asset, { settings, item = {}, pngFor } = {}) {
   const rendered = renderAsset(asset, { settings, item });
-  const png = (k) => (pngFor ? pngFor(rendered, k) : svgToPng(rendered.slides[k], { width: rendered.width }));
+  const png = (k) => (pngFor ? pngFor(rendered, k) : svgToPng(rendered.slides[k], { width: rendered.width, families: brandFamilies(settings.brand) }));
   const base = `${slug(asset.payload?.franchise_name || asset.franchise)}-${slug(asset.assetType)}`;
   if (rendered.slides.length === 1) return { name: `${base}.png`, type: "image/png", buffer: png(0), slides: 1 };
   const files = {};
