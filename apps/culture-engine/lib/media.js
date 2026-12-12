@@ -24,6 +24,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { Resvg } from "@resvg/resvg-js";
 import { APP_ROOT, dataDir } from "./paths.js";
 import { CultureError } from "./store.js";
 import { safeFetch } from "./vendor/ssrfGuard.js";
@@ -244,6 +245,47 @@ async function download(url, deps = {}, { max = MAX_BYTES, webp = false } = {}) 
 }
 
 /**
+ * Drop 0xFF fill bytes between JPEG header segments. They are legal, but
+ * resvg's decoder rejects them and silently draws nothing (seen on a Flickr
+ * file that starts ff d8 ff ff e1). Anything unexpected is returned as is.
+ */
+export function normalizeJpeg(buffer) {
+  if (!(buffer[0] === 0xff && buffer[1] === 0xd8)) return buffer;
+  const parts = [buffer.subarray(0, 2)];
+  let p = 2;
+  let changed = false;
+  while (p < buffer.length - 3) {
+    if (buffer[p] !== 0xff) return buffer;
+    while (buffer[p + 1] === 0xff) {
+      p += 1;
+      changed = true;
+    }
+    const marker = buffer[p + 1];
+    if (marker === 0xda || marker === 0xd9) {
+      parts.push(buffer.subarray(p));
+      return changed ? Buffer.concat(parts) : buffer;
+    }
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
+      parts.push(buffer.subarray(p, p + 2));
+      p += 2;
+      continue;
+    }
+    const end = p + 2 + buffer.readUInt16BE(p + 2);
+    parts.push(buffer.subarray(p, end));
+    p = end;
+  }
+  return buffer;
+}
+
+/** True when resvg actually draws the image (it skips ones it cannot decode). */
+function drawable(buffer, mime) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><image href="data:${mime};base64,${buffer.toString("base64")}" width="8" height="8" preserveAspectRatio="none"/></svg>`;
+  const pixels = new Resvg(svg, { font: { loadSystemFonts: false } }).render().pixels;
+  for (let i = 3; i < pixels.length; i += 4) if (pixels[i] > 0) return true;
+  return false;
+}
+
+/**
  * A picker thumbnail from Openverse, fetched by id on the page's behalf.
  * Openverse's own thumbnailer fails for some sources (Wikimedia answers it
  * "Thumbnail unavailable from provider"), so a photo from one of our own
@@ -300,7 +342,10 @@ const fileFor = (photo) => path.join(mediaDir(), path.basename(String(photo.file
 export async function fetchPhoto({ provider, id }, deps = {}) {
   const photo = await lookupPhoto({ provider, id }, deps);
   if (!photo.downloadUrl) throw new CultureError("photo_download_failed", "That photo has no downloadable file.", 502);
-  const { buffer, ext, mime } = await download(photo.downloadUrl, deps);
+  const fetched = await download(photo.downloadUrl, deps);
+  const { ext, mime } = fetched;
+  const buffer = mime === "image/jpeg" ? normalizeJpeg(fetched.buffer) : fetched.buffer;
+  if (!drawable(buffer, mime)) throw new CultureError("photo_not_drawable", "That photo's file can't be drawn into a graphic. Pick another one.", 422);
   await mkdir(mediaDir(), { recursive: true });
   const file = `${photo.provider}-${photo.id}.${ext}`;
   await writeFile(path.join(mediaDir(), file), buffer);
@@ -330,7 +375,8 @@ export function photoHref(photo) {
   }
   const kind = sniff(buffer);
   if (!kind) throw new CultureError("photo_missing", "The photo file is damaged. Pick the photo again.", 409);
-  return `data:${kind.mime};base64,${buffer.toString("base64")}`;
+  const bytes = kind.mime === "image/jpeg" ? normalizeJpeg(buffer) : buffer;
+  return `data:${kind.mime};base64,${bytes.toString("base64")}`;
 }
 
 /** Short credit drawn on the graphic. */

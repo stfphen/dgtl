@@ -16,7 +16,7 @@ delete process.env.UNSPLASH_ACCESS_KEY;
 
 const { applySchema } = await import("../lib/db.js");
 const { captionText } = await import("../lib/export.js");
-const { fetchPhoto, lookupPhoto, mediaProviders, openverseThumb, photoAttribution, searchPhotos, unsplashKey, wikimediaThumb } = await import("../lib/media.js");
+const { fetchPhoto, lookupPhoto, mediaProviders, normalizeJpeg, openverseThumb, photoAttribution, searchPhotos, unsplashKey, wikimediaThumb } = await import("../lib/media.js");
 const { rightsNotesFor } = await import("../lib/pipeline.js");
 const { renderAsset, supportsPhoto, svgToPng } = await import("../lib/render.js");
 const { cultureSettingsForTenant } = await import("../lib/settings.js");
@@ -208,6 +208,19 @@ test("A Wikimedia photo falls back to Wikimedia's own fixed-width renditions", a
   assert.equal(calls.length, before);
   // An id the server never searched has no fallback.
   await assert.rejects(openverseThumb("never-seen", { fetchImpl, lookup }), codeOf("photo_not_found"));
+});
+
+test("JPEG fill bytes are stripped so resvg can draw the photo; undrawable files are refused", async () => {
+  // A legal JPEG with an 0xFF fill byte after SOI (ff d8 ff ff e0 …): resvg draws nothing for it.
+  const padded = Buffer.concat([JPEG.subarray(0, 2), Buffer.from([0xff]), JPEG.subarray(2)]);
+  assert.deepEqual(normalizeJpeg(padded), JPEG);
+  assert.equal(normalizeJpeg(JPEG), JPEG); // untouched when already clean
+  const routes = (body) => fakeFetch({ [`${OV}${OV_ID}/`]: () => jsonRes(ovRecord()), "https://live.staticflickr.com/3490/crowd_b.jpg": () => imgRes(body) }, []);
+  const stored = await fetchPhoto({ provider: "openverse", id: OV_ID }, { fetchImpl: routes(padded), lookup });
+  assert.deepEqual(await readFile(path.join(tmp, "media", stored.file)), JPEG);
+  // Looks like a JPEG, but there is no image in it: refused at pick time, not drawn as a blank.
+  const broken = Buffer.concat([JPEG.subarray(0, 20), Buffer.alloc(200, 7)]);
+  await assert.rejects(fetchPhoto({ provider: "openverse", id: OV_ID }, { fetchImpl: routes(broken), lookup }), codeOf("photo_not_drawable"));
 });
 
 test("Downloads are capped, must be JPEG or PNG, and cannot redirect to a private address", async () => {

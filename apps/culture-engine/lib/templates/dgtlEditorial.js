@@ -84,7 +84,8 @@ function header(brand, kicker, meta) {
 // where the text sits, so white type keeps its contrast. No accent colour.
 const SCRIMS = {
   // Dark behind the header row, clearest through the middle, near-solid under the copy.
-  bottom: [[0, 0.86], [0.11, 0.72], [0.24, 0.32], [0.42, 0.46], [0.64, 0.88], [1, 0.97]],
+  // The middle never drops below ~0.5, so large white type holds 3:1 even on a near-white photo.
+  bottom: [[0, 0.86], [0.11, 0.74], [0.24, 0.52], [0.42, 0.6], [0.64, 0.88], [1, 0.97]],
   even: [[0, 0.8], [0.5, 0.78], [1, 0.94]]
 };
 

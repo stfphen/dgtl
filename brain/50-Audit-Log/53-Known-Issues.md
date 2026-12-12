@@ -44,8 +44,10 @@ Latest sweep: `docs/audits/2026-07-02-codebase-audit.md` (branch `audit/2026-07-
   Wikimedia's rate limit for a few tiles, which show "No preview" but can still be picked.
   Anonymous Openverse allows 20 results a page and 12 pages (more returns a 401). **Unsplash is
   untested against the live API** (no key on this Mac): demo keys allow 50 requests an hour, and
-  production approval depends on following its guidelines. Photos are only placed automatically on
-  posts and carousel covers; quote cards stay typographic.
+  production approval depends on following its guidelines. Photos go on posts and carousel covers
+  only; quote cards stay typographic. resvg skips any image it cannot decode without an error, so
+  `fetchPhoto` test-draws each photo and refuses it if nothing draws (JPEG fill bytes are stripped
+  first: that was the one real failure seen).
 - **Not ported from the original engine:** YouTube Data API search, automatic image selection / a media library,
   event-listing adapters, and the social trackers (they stay reference-only sources). The platform's
   Claude subscription (Agent SDK) path did not come along: the app uses an Anthropic API key or the
