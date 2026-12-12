@@ -265,4 +265,3 @@ export async function autoPickPhoto({ asset, item = {}, width = 1080, height = 1
   if (refused && !ranked.some((c) => !down.has(c.provider))) throw refused;
   throw new CultureError("no_photo_usable", `The top ${attempt} photos for this post could not be downloaded or drawn. Use Add photo to pick one by hand.`, 422);
 }
-
