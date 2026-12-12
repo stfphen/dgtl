@@ -24,6 +24,10 @@ export const TEMPLATES = [
   { key: "core_carousel", name: "Carousel", assetType: "carousel", description: "Cover, value slides, CTA." }
 ];
 
+// Templates that can carry a licensed stock photo (lib/media.js): the posts
+// and the carousel cover. The quote card stays typographic.
+export const PHOTO_TEMPLATES = ["core_radar", "core_take", "core_scene", "core_aesthetic", "core_carousel"];
+
 export function templateKeyFor(assetType, format = "") {
   if (assetType === "quote_card") return "core_quote";
   if (assetType === "carousel") return "core_carousel";
@@ -71,7 +75,7 @@ function grainTile() {
 
 const tspans = (lines, x, y, lh) => lines.map((l, i) => `<tspan x="${x}" y="${y + i * lh}">${esc(l)}</tspan>`).join("");
 
-function frame(brand, inner) {
+function frame(brand, inner, photo = null) {
   const c = brand.colors;
   const head = brand.fontHeading;
   const logo = loadLogo(brand.logo);
@@ -84,6 +88,9 @@ function frame(brand, inner) {
     <pattern id="grain" width="${GRAIN}" height="${GRAIN}" patternUnits="userSpaceOnUse"><image href="${grainTile()}" width="${GRAIN}" height="${GRAIN}"/></pattern>
   </defs>
   <rect width="1080" height="1080" fill="${c.background}"/>
+  ${photo?.href ? `<image href="${photo.href}" x="0" y="0" width="1080" height="1080" preserveAspectRatio="xMidYMid slice"/>
+  <rect width="1080" height="1080" fill="${c.background}" fill-opacity="0.74"/>
+  <text transform="translate(1052 960) rotate(-90)" fill="${c.text}" font-size="17" font-weight="600" letter-spacing="1.4" opacity="0.6">${esc(upper(String(photo.credit || "").slice(0, 60)))}</text>` : ""}
   <rect width="1080" height="1080" fill="url(#grain)"/>
   <rect x="0" y="0" width="12" height="1080" fill="${c.accent}"/>
   ${inner({ fg: c.text, acc: c.accent, bg: c.background, head })}
@@ -100,7 +107,7 @@ function radar(b, f) {
     <text x="64" y="196" fill="${fg}" font-size="24" opacity="0.75">${esc([upper(f.category || ""), f.date || ""].filter(Boolean).join("  ·  "))}</text>
     <text x="64" fill="${fg}" font-size="86" font-weight="800">${tspans(wrap(f.headline, 21, 4), 64, 470, 96)}</text>
     <text x="64" fill="${fg}" font-size="33" opacity="0.9" font-family="${esc(b.fontBody)}">${tspans(wrap(f.body, 48, 3), 64, 820, 46)}</text>
-    ${attributionLine(fg, f.source ? `Source: ${f.source}` : "")}`);
+    ${attributionLine(fg, f.source ? `Source: ${f.source}` : "")}`, f.photo);
 }
 
 function take(b, f) {
@@ -111,7 +118,7 @@ function take(b, f) {
     <text x="84" y="149" fill="${bg}" font-size="32" font-weight="800" letter-spacing="4">${esc(label)}</text>
     <text x="64" fill="${fg}" font-size="94" font-weight="800">${tspans(wrap(f.headline, 19, 4), 64, 380, 104)}</text>
     <text x="64" fill="${fg}" font-size="37" opacity="0.9" font-family="${esc(b.fontBody)}">${tspans(wrap(f.body, 44, 3), 64, 800, 52)}</text>
-    ${attributionLine(fg, f.source ? `Source: ${f.source}` : "")}`);
+    ${attributionLine(fg, f.source ? `Source: ${f.source}` : "")}`, f.photo);
 }
 
 function scene(b, f) {
@@ -119,14 +126,14 @@ function scene(b, f) {
     <text x="64" y="150" fill="${acc}" font-size="30" font-weight="800" letter-spacing="6">${esc(upper(f.kicker || "Scene Watch"))}</text>
     <text x="64" fill="${fg}" font-size="82" font-weight="800">${tspans(wrap(f.headline, 21, 3), 64, 330, 92)}</text>
     <text x="64" fill="${fg}" font-size="33" opacity="0.9" font-family="${esc(b.fontBody)}">${tspans(wrap(f.body, 48, 4), 64, 640, 46)}</text>
-    <text x="64" y="892" fill="${fg}" font-size="34" font-weight="800">${esc(f.cta || "Would you go?")}</text>`);
+    <text x="64" y="892" fill="${fg}" font-size="34" font-weight="800">${esc(f.cta || "Would you go?")}</text>`, f.photo);
 }
 
 function aesthetic(b, f) {
   return frame(b, ({ fg, acc }) => `
     <text x="64" y="150" fill="${acc}" font-size="30" font-weight="800" letter-spacing="6">${esc(upper(f.kicker || "Aesthetic Breakdown"))}</text>
     <text x="64" fill="${fg}" font-size="78" font-weight="800">${tspans(wrap(f.headline, 22, 4), 64, 770, 86)}</text>
-    ${attributionLine(fg, f.source ? `Source: ${f.source}` : "")}`);
+    ${attributionLine(fg, f.source ? `Source: ${f.source}` : "")}`, f.photo);
 }
 
 function quote(b, f) {
@@ -144,7 +151,7 @@ function carousel(b, f) {
     frame(b, ({ fg, acc }) => `
     <text x="64" y="150" fill="${acc}" font-size="28" font-weight="800" letter-spacing="6">${esc(upper(f.kicker || b.logoText))}</text>
     <text x="64" fill="${fg}" font-size="96" font-weight="800">${tspans(wrap(f.coverHook, 18, 5), 64, 430, 106)}</text>
-    <text x="64" y="900" fill="${acc}" font-size="30" font-weight="700">Swipe →</text>`)
+    <text x="64" y="900" fill="${acc}" font-size="30" font-weight="700">Swipe →</text>`, f.photo)
   );
   (f.slides || []).slice(0, 6).forEach((s, i) => {
     slides.push(

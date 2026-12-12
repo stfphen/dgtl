@@ -2,10 +2,13 @@
 //
 // Graphics are drawn on demand from the asset's stored copy and the tenant's
 // CURRENT brand, so a brand change re-skins every draft. The source's own
-// image (item.thumbnail_url) is reference only and is never drawn.
+// image (item.thumbnail_url) is reference only and is never drawn. A graphic
+// may carry a licensed stock photo the reviewer picked (lib/media.js); its
+// bytes are embedded, so a render never fetches anything.
 
 import { Resvg } from "@resvg/resvg-js";
 import { cultureFontFiles, renderableText } from "./fonts.js";
+import { photoCredit, photoHref } from "./media.js";
 import { shortDate } from "./templates/common.js";
 import * as dgtlEditorial from "./templates/dgtlEditorial.js";
 import * as flyerSquare from "./templates/flyerSquare.js";
@@ -22,7 +25,19 @@ export function templateKeyFor(settings, assetType, format) {
 
 export function listTemplates(settings) {
   const pack = packFor(settings);
-  return pack.TEMPLATES.map((t) => ({ ...t, width: pack.WIDTH, height: pack.HEIGHT }));
+  return pack.TEMPLATES.map((t) => ({ ...t, width: pack.WIDTH, height: pack.HEIGHT, photo: pack.PHOTO_TEMPLATES.includes(t.key) }));
+}
+
+/** The template an asset renders with under the desk's current pack. */
+export function resolvedTemplateKey(asset, settings) {
+  const pack = packFor(settings);
+  return asset.templateKey && pack.TEMPLATES.some((t) => t.key === asset.templateKey)
+    ? asset.templateKey
+    : pack.templateKeyFor(asset.assetType || asset.asset_type, (asset.payload || asset).format);
+}
+
+export function supportsPhoto(asset, settings) {
+  return packFor(settings).PHOTO_TEMPLATES.includes(resolvedTemplateKey(asset, settings));
 }
 
 /** The fields every template reads, built from a stored asset (or a package asset). */
@@ -41,16 +56,15 @@ export function fieldsFor(asset, { item = {}, franchiseName = "" } = {}) {
     attribution: t(p.attribution || ""),
     coverHook: t(p.cover_hook || p.title || ""),
     slides: (p.slides || []).map((slide) => ({ ...slide, heading: t(slide?.heading || ""), body: t(slide?.body || "") })),
-    cta: t(p.cta || "")
+    cta: t(p.cta || ""),
+    photo: p.photo ? { href: photoHref(p.photo), credit: t(photoCredit(p.photo)) } : null
   };
 }
 
 /** Returns { templateKey, width, height, slides: [svg, ...] }. */
 export function renderAsset(asset, { settings, item = {}, franchiseName } = {}) {
   const pack = packFor(settings);
-  const templateKey = asset.templateKey && pack.TEMPLATES.some((t) => t.key === asset.templateKey)
-    ? asset.templateKey
-    : pack.templateKeyFor(asset.assetType || asset.asset_type, (asset.payload || asset).format);
+  const templateKey = resolvedTemplateKey(asset, settings);
   const fields = fieldsFor(asset, { item, franchiseName: franchiseName || asset.payload?.franchise_name });
   return { templateKey, width: pack.WIDTH, height: pack.HEIGHT, slides: pack.render(templateKey, settings.brand, fields) };
 }

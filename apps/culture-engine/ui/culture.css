@@ -122,6 +122,29 @@
 .culture-lightbox__panel header { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--core-muted); font-size: 13px; font-weight: 600; }
 .culture-lightbox__panel img { display: block; width: 100%; height: auto; border-radius: var(--r-control); }
 
+/* Photo picker */
+.culture-photo { display: grid; gap: 8px; }
+.culture-photo .culture-dim { display: inline-flex; align-items: center; gap: 6px; }
+.culture-picker { width: min(980px, 100%); }
+.culture-picker__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.culture-picker__search { display: flex; flex: 1 1 320px; gap: 8px; }
+.culture-picker__search input { flex: 1; min-width: 0; }
+.culture-picker__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+.culture-picker__item { display: grid; gap: 6px; margin: 0; }
+.culture-picker__item button {
+  display: block; padding: 0; overflow: hidden; aspect-ratio: 4 / 5; border: 1px solid var(--core-line); border-radius: var(--r-control);
+  background: var(--surface-3); cursor: pointer;
+}
+.culture-picker__item button:hover { border-color: var(--border-hover); }
+.culture-picker__item button:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--gold-ring); }
+.culture-picker__item button:disabled { cursor: progress; opacity: 0.55; }
+.culture-picker__item.is-picking button { opacity: 1; border-color: var(--border-hover); }
+.culture-picker__item img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
+.culture-picker__none { display: grid; place-items: center; height: 100%; padding: 12px; color: var(--core-dim); font-size: 11px; line-height: 1.4; text-align: center; }
+.culture-picker__item figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; color: var(--core-dim); font-size: 11px; line-height: 1.4; }
+.culture-picker__item figcaption a { color: var(--core-muted); }
+.culture-picker__item figcaption a:hover { color: var(--core-text); }
+
 /* Sources */
 .culture-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; border: 0; }
 .culture-chips legend { margin-bottom: 6px; color: var(--core-muted); font-size: 12px; font-weight: 600; }
