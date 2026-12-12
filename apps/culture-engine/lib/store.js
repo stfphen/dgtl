@@ -453,6 +453,27 @@ export async function updateAsset({ teamId, tenantId, id, status, captions, user
   return getAsset({ teamId, tenantId, id });
 }
 
+/**
+ * Set or clear an asset's photo. The rights note changes with it, and an
+ * approved graphic goes back to review: the approval covered the old picture.
+ */
+export async function setAssetPhoto({ teamId, tenantId, id, photo, rightsNotes }) {
+  const { rows } = await query(
+    `update culture_assets
+        set payload = case when $4::jsonb is null then payload - 'photo' else jsonb_set(payload, '{photo}', $4::jsonb) end,
+            rights_notes = $5,
+            status = case when status = 'approved' then 'needs_review' else status end,
+            decided_by = case when status = 'approved' then null else decided_by end,
+            decided_at = case when status = 'approved' then null else decided_at end,
+            updated_at = now()
+      where team_id = $1 and tenant_id = $2 and id = $3 and status <> 'exported'
+      returning id`,
+    [...scope(teamId, tenantId), String(id), photo ? json(photo) : null, rightsNotes || null]
+  );
+  if (!rows[0]) return null;
+  return getAsset({ teamId, tenantId, id });
+}
+
 export async function markExported({ teamId, tenantId, ids }) {
   if (!ids.length) return 0;
   const { rowCount } = await query(

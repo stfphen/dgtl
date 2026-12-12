@@ -12,14 +12,23 @@ import crypto from "node:crypto";
 import { scoreItem, summarizeItem } from "./analyze.js";
 import { canonicalizeUrl, contentHash } from "./normalize.js";
 import { generatePackage } from "./package.js";
+import { photoAttribution } from "./media.js";
 import { templateKeyFor } from "./render.js";
 import { fetchForSource, fetchManual } from "./sources.js";
 import * as store from "./store.js";
 
 const PACKAGE_RECOMMENDATIONS = new Set(["generate", "draft"]);
 
-export function rightsNotesFor(item, asset) {
-  const notes = ["Original typographic graphic in house style: no third-party imagery."];
+export function rightsNotesFor(item, asset, photo = asset?.photo) {
+  const notes = !photo
+    ? ["Original typographic graphic in house style: no third-party imagery."]
+    : photo.license === "owned"
+      ? [
+          `Uses ${photo.source}'s own footage ("${photo.title}"): no credit needed.` +
+            (photo.pictured ? ` It shows ${photo.pictured}. Use it behind ${photo.source}'s own stories, never as if that person were the subject of someone else's news.` : "")
+        ]
+      : [`Uses a licensed stock photo. Credit it when you post: ${photoAttribution(photo)}`];
+  if (photo?.provider === "openverse") notes.push("Openverse does not verify licences: check the photo's source page before publishing.");
   if (item.source_name) notes.push(`Attribute ${item.source_name} in the caption.`);
   if (item.thumbnail_url) notes.push("The source's image is kept as reference only and is not cleared to publish.");
   if (asset.quote_unverified) notes.push("The model offered a direct quote that is not verbatim in the source: shown as a paraphrase. Check it.");

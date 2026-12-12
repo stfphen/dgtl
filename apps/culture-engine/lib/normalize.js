@@ -36,6 +36,13 @@ export function decodeEntities(text) {
     .replace(/&([a-z0-9#]+);/gi, (match, name) => ENTITIES[name.toLowerCase()] ?? match);
 }
 
+// Tags become spaces so "<p>one</p><p>two</p>" keeps its words apart. That also
+// turns "in <a>Miami</a>." into "in Miami .", "(<i>x</i>)" into "( x )" and
+// "<b>Nike</b>’s" into "Nike ’s", so those spaces are dropped: after an opening
+// bracket or curly quote, and before punctuation, a closing curly quote or a
+// possessive 's that ends a word (a left quote typed as the apostrophe, as in
+// "Canon <a></a>‘s", becomes ’). ".NET", ".com", ".5", "the ’90s" and
+// "rock ’n’ roll" keep their space: the mark must end the word.
 export function stripHtml(html) {
   if (!html) return "";
   return decodeEntities(
@@ -45,6 +52,9 @@ export function stripHtml(html) {
       .replace(/<[^>]+>/g, " ")
   )
     .replace(/\s+/g, " ")
+    .replace(/([(“‘]) /g, "$1")
+    .replace(/ ([.,;:!?)”’]|['’]s)(?=[\s.,;:!?)"”’]|$)/g, "$1")
+    .replace(/(\w) ?‘s(?=[\s.,;:!?)"”’]|$)/g, "$1’s")
     .trim();
 }
 

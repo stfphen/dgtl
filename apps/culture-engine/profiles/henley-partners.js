@@ -74,6 +74,7 @@ export const henleyCulture = {
       inkAccent: "#405363"
     },
     fontHeading: "EB Garamond, Garamond, Georgia, serif",
+    fontLabel: "Roboto, Helvetica Neue, Arial, sans-serif",
     fontBody: "Roboto, Helvetica Neue, Arial, sans-serif",
     watermark: "globe",
     tag: "Concept by Oction",

@@ -1,107 +1,66 @@
 // Culture Engine — the fonts graphics are drawn and measured with.
 //
-// Every family is vendored under assets/fonts/<family>/ (SIL OFL, licence
-// beside the files): Manrope is the default, and a desk whose brand names
-// another family (a serif headline face, say) gets it by dropping its static
-// TTFs into a folder of their own. The rasterizer loads ONLY these files:
-// system fonts are never scanned (slow, and a silent Arial fallback is how a
-// brand drifts unnoticed). The same files give the layout engine real advance
-// widths, so headlines wrap and shrink-to-fit against the glyphs that will
-// actually be drawn, in the family that will actually draw them.
-//
-// Files are named like the vendored packages ship them:
-//   <Prefix>_<weight><Style>[_Italic].ttf   e.g. Manrope_800ExtraBold.ttf
-// The family a file belongs to is read from its own name table, so a brand's
-// `fontHeading: "EB Garamond, Georgia, serif"` finds the EB Garamond folder
-// without a lookup table here. A stack whose families are all missing falls
-// back to the default family, as resvg will when it draws.
+// Every family is vendored in its own folder under assets/fonts (SIL OFL,
+// licence beside the files). Manrope is the default; a desk's profile can name
+// another vendored family for its headings, labels or body. The rasterizer
+// loads ONLY these files: system fonts are never scanned (slow, and a silent
+// Arial fallback is how a brand drifts unnoticed). The same files give the
+// layout engine real advance widths, so headlines wrap and shrink-to-fit
+// against the glyphs that will actually be drawn. Families, weights and
+// italics are read from each file's own tables, so no family is named in code
+// but the default. A desk's graphics load only its own families plus the
+// default (fontFilesFor), and its copy is cleaned to the glyphs every one of
+// those families can draw (renderableText): resvg sets a WHOLE text run in a
+// fallback family when the named one lacks a single glyph.
 
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { APP_ROOT } from "./paths.js";
 
-export const DEFAULT_FONT_FAMILY = "Manrope";
-const WEIGHTS = [100, 200, 300, 400, 500, 600, 700, 800, 900];
-const FILE = /_(\d00)[A-Za-z]*?(_Italic)?\.ttf$/i;
+export const DEFAULT_FAMILY = "Manrope";
 
-/** The folder holding one sub-folder per family. */
+/** The folder holding one folder per vendored family. */
 export function fontRoot() {
   return process.env.CULTURE_FONT_DIR || path.join(APP_ROOT, "assets", "fonts");
 }
 
-/** The default family's folder (kept for callers that only want Manrope). */
-export function fontDir() {
-  return path.join(fontRoot(), "manrope");
-}
-
-function familyDirs() {
-  const root = fontRoot();
+const ttfIn = (dir) => {
   try {
-    return readdirSync(root)
-      .filter((name) => !name.startsWith("."))
-      .map((name) => path.join(root, name))
-      .filter((dir) => statSync(dir).isDirectory())
-      .sort();
+    return readdirSync(dir)
+      .filter((name) => name.toLowerCase().endsWith(".ttf"))
+      .sort()
+      .map((name) => path.join(dir, name));
   } catch {
     return [];
   }
-}
+};
 
+/** Every vendored font file: those in the root and one folder down. */
 export function cultureFontFiles() {
-  return familyDirs().flatMap((dir) => {
-    try {
-      return readdirSync(dir)
-        .filter((name) => name.toLowerCase().endsWith(".ttf"))
-        .sort()
-        .map((name) => path.join(dir, name));
-    } catch {
-      return [];
-    }
-  });
+  const root = fontRoot();
+  let dirs = [];
+  try {
+    dirs = readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort();
+  } catch {
+    return [];
+  }
+  return [...ttfIn(root), ...dirs.flatMap((d) => ttfIn(path.join(root, d)))];
 }
 
 // ---------------------------------------------------------------------------
-// Minimal TrueType reader: unitsPerEm, cmap (format 4, the BMP), hmtx and the
-// family name. Enough for advance widths; kerning is ignored (a ~1-2%
-// overestimate is safe).
+// Minimal TrueType reader: unitsPerEm, cmap (format 4, the BMP) and hmtx.
+// Enough for advance widths; kerning is ignored (a ~1-2% overestimate is safe).
 // ---------------------------------------------------------------------------
 
-function tableDirectory(buffer) {
+function readMetrics(buffer) {
   const numTables = buffer.readUInt16BE(4);
   const tables = {};
   for (let i = 0; i < numTables; i += 1) {
     const rec = 12 + i * 16;
     tables[buffer.toString("ascii", rec, rec + 4)] = { offset: buffer.readUInt32BE(rec + 8), length: buffer.readUInt32BE(rec + 12) };
   }
-  return tables;
-}
-
-/** The typographic family (name ID 16) or, without one, the legacy family (ID 1). */
-export function readFamilyName(buffer) {
-  const tables = tableDirectory(buffer);
-  if (!tables.name) return null;
-  const base = tables.name.offset;
-  const count = buffer.readUInt16BE(base + 2);
-  const strings = base + buffer.readUInt16BE(base + 4);
-  const found = {};
-  for (let i = 0; i < count; i += 1) {
-    const rec = base + 6 + i * 12;
-    const platform = buffer.readUInt16BE(rec);
-    const nameId = buffer.readUInt16BE(rec + 6);
-    if (platform !== 3 || (nameId !== 1 && nameId !== 16)) continue;
-    const length = buffer.readUInt16BE(rec + 8);
-    const offset = buffer.readUInt16BE(rec + 10);
-    const raw = buffer.subarray(strings + offset, strings + offset + length);
-    let text = "";
-    for (let j = 0; j + 1 < raw.length; j += 2) text += String.fromCharCode(raw.readUInt16BE(j));
-    found[nameId] = text;
-  }
-  return found[16] || found[1] || null;
-}
-
-function readMetrics(buffer) {
-  const tables = tableDirectory(buffer);
   for (const required of ["head", "hhea", "hmtx", "cmap"]) if (!tables[required]) throw new Error(`Font is missing the ${required} table.`);
+  const { family, weight, italic } = readName(buffer, tables);
   const unitsPerEm = buffer.readUInt16BE(tables.head.offset + 18);
   const numberOfHMetrics = buffer.readUInt16BE(tables.hhea.offset + 34);
   const advances = [];
@@ -152,78 +111,87 @@ function readMetrics(buffer) {
     const gid = glyphId(code);
     return advances[Math.min(gid, advances.length - 1)] / unitsPerEm;
   };
-  return { unitsPerEm, advance, glyphId };
+  return { unitsPerEm, advance, glyphId, family, weight, italic };
 }
 
-// ---------------------------------------------------------------------------
-// The catalogue: family name (lower-case) -> its faces, by weight and style.
-// Built once per font root; metrics are parsed lazily per face.
-// ---------------------------------------------------------------------------
-
-let catalogue = null;
-
-function buildCatalogue() {
-  const families = new Map();
-  for (const file of cultureFontFiles()) {
-    const match = FILE.exec(path.basename(file));
-    if (!match) continue;
-    let family = null;
-    try {
-      family = readFamilyName(readFileSync(file));
-    } catch {
-      family = null;
+/**
+ * The family, weight and style a font file declares: the typographic family
+ * (name ID 16) when present, else the legacy family (ID 1); OS/2
+ * usWeightClass; and italic from OS/2 fsSelection (else head macStyle).
+ * resvg matches font-family against the same names.
+ */
+function readName(buffer, tables) {
+  let family = "";
+  if (tables.name) {
+    const base = tables.name.offset;
+    const count = buffer.readUInt16BE(base + 2);
+    const strings = base + buffer.readUInt16BE(base + 4);
+    const found = {};
+    for (let i = 0; i < count; i += 1) {
+      const rec = base + 6 + i * 12;
+      const platform = buffer.readUInt16BE(rec);
+      const nameId = buffer.readUInt16BE(rec + 6);
+      if (platform !== 3 || (nameId !== 1 && nameId !== 16)) continue;
+      const len = buffer.readUInt16BE(rec + 8);
+      const at = strings + buffer.readUInt16BE(rec + 10);
+      let text = "";
+      for (let k = 0; k + 1 < len; k += 2) text += String.fromCharCode(buffer.readUInt16BE(at + k));
+      found[nameId] = text;
     }
-    if (!family) continue;
-    const key = family.toLowerCase();
-    if (!families.has(key)) families.set(key, { name: family, faces: [] });
-    families.get(key).faces.push({ file, weight: Number(match[1]), italic: Boolean(match[2]), metrics: undefined });
+    family = found[16] || found[1] || "";
   }
-  return { root: fontRoot(), families };
+  const os2 = tables["OS/2"];
+  const weight = os2 ? buffer.readUInt16BE(os2.offset + 4) : 400;
+  const italic = os2 ? (buffer.readUInt16BE(os2.offset + 62) & 1) === 1 : (buffer.readUInt16BE(tables.head.offset + 44) & 2) === 2;
+  return { family, weight, italic };
 }
 
-function currentCatalogue() {
-  if (!catalogue || catalogue.root !== fontRoot()) catalogue = buildCatalogue();
-  return catalogue;
-}
-
-/** For tests that swap CULTURE_FONT_DIR. */
-export function __resetFontCacheForTests() {
-  catalogue = null;
+// family (lower case) -> [{ file, weight, italic, metrics }], read once per
+// font root (tests may point CULTURE_FONT_DIR elsewhere).
+let registry = null;
+let registryRoot = null;
+function fontRegistry() {
+  if (registry && registryRoot === fontRoot()) return registry;
+  registryRoot = fontRoot();
+  registry = new Map();
+  for (const file of cultureFontFiles()) {
+    try {
+      const metrics = readMetrics(readFileSync(file));
+      const key = metrics.family.toLowerCase();
+      if (!key) continue;
+      if (!registry.has(key)) registry.set(key, []);
+      registry.get(key).push({ file, weight: metrics.weight, italic: metrics.italic, metrics });
+    } catch {
+      // An unreadable file is skipped: the family falls back to the default.
+    }
+  }
+  return registry;
 }
 
 /** The vendored family names, as their files declare them. */
 export function vendoredFamilies() {
-  return [...currentCatalogue().families.values()].map((f) => f.name).sort();
+  return [...fontRegistry().values()].map((cuts) => cuts[0].metrics.family).sort();
 }
 
-const unquote = (name) => name.trim().replace(/^["']|["']$/g, "").trim();
-
-/** The first family in a CSS-style stack that is vendored; the default family otherwise. */
-export function resolveFamily(stack) {
-  const { families } = currentCatalogue();
-  for (const name of String(stack || "").split(",").map(unquote).filter(Boolean)) {
-    if (families.has(name.toLowerCase())) return families.get(name.toLowerCase()).name;
+/** The first family of a CSS-style stack that is vendored, else the default. */
+export function vendoredFamily(stack = DEFAULT_FAMILY) {
+  const fonts = fontRegistry();
+  for (const name of String(stack || "").split(",")) {
+    const clean = name.trim().replace(/^["']|["']$/g, "");
+    if (clean && fonts.has(clean.toLowerCase())) return fonts.get(clean.toLowerCase())[0].metrics.family;
   }
-  return families.get(DEFAULT_FONT_FAMILY.toLowerCase())?.name || DEFAULT_FONT_FAMILY;
+  return DEFAULT_FAMILY;
 }
 
-function metricsFor(weight = 400, { family = DEFAULT_FONT_FAMILY, italic = false } = {}) {
-  const { families } = currentCatalogue();
-  const entry = families.get(resolveFamily(family).toLowerCase());
-  if (!entry || !entry.faces.length) return null;
-  // The requested style if the family has it (resvg synthesises nothing), then the nearest weight.
-  const styled = entry.faces.filter((f) => f.italic === Boolean(italic));
-  const pool = styled.length ? styled : entry.faces;
-  const target = WEIGHTS.includes(Number(weight)) ? Number(weight) : 400;
-  const face = pool.reduce((best, f) => (Math.abs(f.weight - target) < Math.abs(best.weight - target) ? f : best), pool[0]);
-  if (face.metrics === undefined) {
-    try {
-      face.metrics = readMetrics(readFileSync(face.file));
-    } catch {
-      face.metrics = null;
-    }
-  }
-  return face.metrics;
+function metricsFor(weight, family = DEFAULT_FAMILY, italic = false) {
+  const fonts = fontRegistry();
+  const cuts = fonts.get(vendoredFamily(family).toLowerCase()) || fonts.get(DEFAULT_FAMILY.toLowerCase()) || [];
+  // The requested style when the family has it (resvg synthesises nothing),
+  // then the nearest weight.
+  const styled = cuts.filter((cut) => cut.italic === Boolean(italic));
+  let best = null;
+  for (const cut of styled.length ? styled : cuts) if (!best || Math.abs(cut.weight - weight) < Math.abs(best.weight - weight)) best = cut;
+  return best ? best.metrics : null;
 }
 
 // ZWJ, the word joiner and the text/emoji variation selectors.
@@ -234,15 +202,15 @@ const INVISIBLE_JOINERS = new Set([0x200d, 0x2060, 0xfe0e, 0xfe0f]);
  * and when the family a run names lacks one glyph it sets the WHOLE run in a
  * fallback family: one "₦" would pull a Manrope headline into Roboto. So a
  * character stays only if every family in `families` (CSS-style stacks, as a
- * brand names them) has a glyph for it; anything else (emoji, symbols one
- * face lacks, CJK) is dropped, with the joiners and variation selectors
- * around it. The fonts' own cmaps decide, not a list. Without the font, text
- * is unchanged.
+ * brand names them; Manrope by default) has a glyph for it. Anything else
+ * (emoji, symbols one face lacks, CJK) is dropped, with the joiners and
+ * variation selectors around it. The fonts' own cmaps decide, not a list.
+ * Without the fonts, text is unchanged.
  */
-export function renderableText(text, families = [DEFAULT_FONT_FAMILY]) {
+export function renderableText(text, families = [DEFAULT_FAMILY]) {
   const str = String(text ?? "");
-  const stacks = Array.isArray(families) && families.length ? families : [DEFAULT_FONT_FAMILY];
-  const faces = [...new Set(stacks.map(resolveFamily))].map((family) => metricsFor(400, { family })).filter(Boolean);
+  const stacks = Array.isArray(families) && families.length ? families : [DEFAULT_FAMILY];
+  const faces = [...new Set(stacks.map((stack) => vendoredFamily(stack)))].map((family) => metricsFor(400, family)).filter(Boolean);
   if (!faces.length) return str;
   let out = "";
   let dropped = false;
@@ -252,7 +220,7 @@ export function renderableText(text, families = [DEFAULT_FONT_FAMILY]) {
     // fonts map them (Roboto has a ZWJ glyph), which would strand them
     // between the emoji they joined, so they always go.
     if (INVISIBLE_JOINERS.has(code)) dropped = true;
-    else if (/\s/.test(char) || (code <= 0xffff && faces.every((m) => m.glyphId(code) !== 0))) out += char;
+    else if (/\s/.test(char) || (code <= 0xffff && faces.every((metrics) => metrics.glyphId(code) !== 0))) out += char;
     else dropped = true;
   }
   if (!dropped) return str;
@@ -265,16 +233,16 @@ export function renderableText(text, families = [DEFAULT_FONT_FAMILY]) {
  * and no family the desk did not choose can stand in for a missing glyph.
  */
 export function fontFilesFor(families = []) {
-  const wanted = new Set([DEFAULT_FONT_FAMILY, ...families.map(resolveFamily)].map((name) => name.toLowerCase()));
+  const wanted = new Set([DEFAULT_FAMILY, ...families.map((stack) => vendoredFamily(stack))].map((name) => name.toLowerCase()));
   const files = [];
-  for (const [key, entry] of currentCatalogue().families) if (wanted.has(key)) files.push(...entry.faces.map((f) => f.file));
+  for (const [key, cuts] of fontRegistry()) if (wanted.has(key)) files.push(...cuts.map((cut) => cut.file));
   return files.sort();
 }
 
-/** Width in px of `text` at `size`px in `family` (a stack is fine) and `weight`, plus letter-spacing per glyph. */
-export function measureText(text, { size, weight = 400, letterSpacing = 0, family = DEFAULT_FONT_FAMILY, italic = false } = {}) {
+/** Width in px of `text` at `size`px in `family` (a stack; Manrope by default) at `weight` (italic if asked), plus letter-spacing per glyph. */
+export function measureText(text, { size, weight = 400, letterSpacing = 0, family = DEFAULT_FAMILY, italic = false } = {}) {
   const str = String(text || "");
-  const metrics = metricsFor(weight, { family, italic });
+  const metrics = metricsFor(weight, family, italic);
   let em = 0;
   for (const char of str) {
     const code = char.codePointAt(0);
@@ -289,7 +257,7 @@ export function measureText(text, { size, weight = 400, letterSpacing = 0, famil
  * overflow is true when the text needed more than maxLines (the last line is
  * then ellipsized).
  */
-export function wrapText(text, { width, size, weight = 400, letterSpacing = 0, maxLines = 99, family = DEFAULT_FONT_FAMILY, italic = false }) {
+export function wrapText(text, { width, size, weight = 400, letterSpacing = 0, maxLines = 99, family = DEFAULT_FAMILY, italic = false }) {
   const words = String(text || "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
   const fits = (candidate) => measureText(candidate, { size, weight, letterSpacing, family, italic }) <= width;
   const lines = [];
@@ -331,7 +299,7 @@ export function wrapText(text, { width, size, weight = 400, letterSpacing = 0, m
  * The largest size from `sizes` (descending) at which the text fits in
  * maxLines without ellipsis; the smallest size (ellipsized) otherwise.
  */
-export function fitText(text, { width, sizes, weight = 800, maxLines, letterSpacingEm = 0, family = DEFAULT_FONT_FAMILY, italic = false }) {
+export function fitText(text, { width, sizes, weight = 800, maxLines, letterSpacingEm = 0, family = DEFAULT_FAMILY, italic = false }) {
   for (const size of sizes) {
     const result = wrapText(text, { width, size, weight, letterSpacing: letterSpacingEm * size, maxLines, family, italic });
     if (!result.overflow) return { ...result, size };

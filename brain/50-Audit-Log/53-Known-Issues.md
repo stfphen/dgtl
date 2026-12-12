@@ -32,10 +32,6 @@ Latest sweep: `docs/audits/2026-07-02-codebase-audit.md` (branch `audit/2026-07-
   r/marketing (Reddit answers unauthenticated RSS with 429) ship paused. DMTV: The FADER, HipHopDX
   (410), Complex Music, Exclaim!, BlogTO and four subreddits ship paused. Fix the URLs (or add the
   Reddit API) before relying on them.
-- **DMTV's flyer pack renders in Manrope, not its original fonts.** The DMTV profile keeps its
-  Helvetica/Poppins stacks as config, but neither is vendored, and resvg loads no system fonts.
-  Drop DMTV's licensed static TTFs into `apps/culture-engine/assets/fonts/<family>/` before switching
-  DMTV on for real (the renderer picks them up by family name since 2026-12-11).
 - **Henley & Partners concept desk: open refinements (2026-12-11 samples).**
   - Heuristic copy only (no API key): headlines are the source's own titles, the italic accent lands
     on whatever the last word is ("NBA Seattle *Bid*"), and captions close in DGTL's voice ("What's
@@ -49,13 +45,28 @@ Latest sweep: `docs/audits/2026-07-02-codebase-audit.md` (branch `audit/2026-07-
   - One size (1080×1350). The concept's story (1080×1920), LinkedIn (1200×628), square and landscape
     formats need multi-size packs, which the engine does not have.
   - The wordmark is typeset; the official logo has to come from Henley & Partners' own files.
+  - No photo layouts in `atlas_editorial` (`PHOTO_TEMPLATES` is empty), so **Add photo** is not offered on Henley graphics. Deliberate for now: the concept uses the globe in place of photography.
   - Platform tenant (`henley-partners`): the display stack names EB Garamond but the platform does not load it, so the page sets in Georgia. Loading it means a new `next/font` family in `app/layout.jsx` (preload off), shared by every tenant.
   - The authority template's form asks for a "Business name" (required) and its success line promises a reply "within one business day" in the brand's voice. Both are template-wide; a private-client concept would want neither.
   - A seeded draft is public at `/t/henley-partners`: `/t/[slug]` does not check status. Never seed it into production.
+- **DMTV's brand is a copy of its site's, and does not follow it.** The Culture Engine's DMTV
+  profile, mark and fonts were taken from `stfphen/dmtv-site` at `ff5af00` on 2026-12-11 (the
+  original engine's gold and Helvetica/Poppins were never DMTV's). If the site's palette, type or mark
+  changes, re-read it and update `apps/culture-engine/profiles/dmtv.js`; nothing checks the two agree.
 - **DGTL Group's social handle conflicts between sources.** The platform tenant footer links
   `instagram.com/dgtlgroup.io`, the brand kit records `instagram.com/dgtlgroup`. Graphics print the
   domain `dgtlgroup.io` until the team confirms the handle (`apps/culture-engine/profiles/dgtl-group.js`).
-- **Not ported from the original engine:** YouTube Data API search, image providers / a media library,
+- **Stock photos (added 2026-12-11).** Openverse does not verify licenses: the rights note says to
+  check the source page. Its thumbnailer fails for Wikimedia photos ("Thumbnail unavailable from
+  provider"), so the server falls back to Wikimedia's 330px rendition. A full page still trips
+  Wikimedia's rate limit for a few tiles, which show "No preview" but can still be picked.
+  Anonymous Openverse allows 20 results a page and 12 pages (more returns a 401). **Unsplash is
+  untested against the live API** (no key on this Mac): demo keys allow 50 requests an hour, and
+  production approval depends on following its guidelines. Photos go on posts and carousel covers
+  only; quote cards stay typographic. resvg skips any image it cannot decode without an error, so
+  `fetchPhoto` test-draws each photo and refuses it if nothing draws (JPEG fill bytes are stripped
+  first: that was the one real failure seen).
+- **Not ported from the original engine:** YouTube Data API search, automatic image selection / a media library,
   event-listing adapters, and the social trackers (they stay reference-only sources). The platform's
   Claude subscription (Agent SDK) path did not come along: the app uses an Anthropic API key or the
   heuristic.

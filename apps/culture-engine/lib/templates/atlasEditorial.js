@@ -42,6 +42,10 @@ export const TEMPLATES = [
   { key: "atlas_carousel", name: "Carousel", assetType: "carousel", description: "Mid-ground cover, numbered paper slides, a dark close with the desk's button." }
 ];
 
+// No photo layouts: the pack's device is the fine-line globe, drawn in place
+// of photography. (lib/media.js offers photos only to templates listed here.)
+export const PHOTO_TEMPLATES = [];
+
 export function templateKeyFor(assetType, format = "") {
   if (assetType === "quote_card") return "atlas_question";
   if (assetType === "carousel") return "atlas_carousel";
@@ -95,13 +99,13 @@ function kicker(brand, g, text, meta = "") {
   const size = 26;
   const spacing = 0.16 * size;
   const metaW = meta ? 200 : 0;
-  const { lines } = wrapText(upper(text), { width: CONTENT_W - 78 - metaW, size, weight: 500, letterSpacing: spacing, maxLines: 1, family: brand.fontBody });
+  const { lines } = wrapText(upper(text), { width: CONTENT_W - 78 - metaW, size, weight: 500, letterSpacing: spacing, maxLines: 1, family: brand.fontLabel });
   const rule = `<rect x="${X}" y="${KICKER_Y - 10}" width="56" height="2" fill="${g.kicker}" fill-opacity="${(g.kickerOpacity * 0.7).toFixed(2)}"/>`;
   const label = lines[0]
-    ? `<text x="${X + 78}" y="${KICKER_Y}" font-family="${esc(brand.fontBody)}" font-size="${size}" font-weight="500" letter-spacing="${spacing.toFixed(2)}" fill="${g.kicker}" fill-opacity="${g.kickerOpacity}">${esc(lines[0])}</text>`
+    ? `<text x="${X + 78}" y="${KICKER_Y}" font-family="${esc(brand.fontLabel)}" font-size="${size}" font-weight="500" letter-spacing="${spacing.toFixed(2)}" fill="${g.kicker}" fill-opacity="${g.kickerOpacity}">${esc(lines[0])}</text>`
     : "";
   const right = meta
-    ? `<text x="${RIGHT}" y="${KICKER_Y}" text-anchor="end" font-family="${esc(brand.fontBody)}" font-size="20" font-weight="500" letter-spacing="2.8" fill="${g.kicker}" fill-opacity="${(g.kickerOpacity * 0.75).toFixed(2)}">${esc(upper(meta))}</text>`
+    ? `<text x="${RIGHT}" y="${KICKER_Y}" text-anchor="end" font-family="${esc(brand.fontLabel)}" font-size="20" font-weight="500" letter-spacing="2.8" fill="${g.kicker}" fill-opacity="${(g.kickerOpacity * 0.75).toFixed(2)}">${esc(upper(meta))}</text>`
     : "";
   return `${rule}${label}${right}`;
 }
@@ -134,19 +138,19 @@ function footer(brand, g, right) {
   const label = splitArrow(right);
   const arrowRoom = label.arrow ? arrowWidth(24) + 14 : 0;
   const side = label.text || label.arrow
-    ? `<text x="${RIGHT - arrowRoom}" y="${FOOT_Y - 6}" text-anchor="end" font-family="${esc(brand.fontBody)}" font-size="24" font-weight="400" letter-spacing="1.92" fill="${g.foot}">${esc(upper(label.text))}</text>${label.arrow ? arrow(RIGHT - arrowWidth(24), FOOT_Y - 6, 24, g.foot) : ""}`
+    ? `<text x="${RIGHT - arrowRoom}" y="${FOOT_Y - 6}" text-anchor="end" font-family="${esc(brand.fontLabel)}" font-size="24" font-weight="400" letter-spacing="1.92" fill="${g.foot}">${esc(upper(label.text))}</text>${label.arrow ? arrow(RIGHT - arrowWidth(24), FOOT_Y - 6, 24, g.foot) : ""}`
     : "";
   return `<rect x="${X}" y="${FOOT_RULE}" width="${CONTENT_W}" height="2" fill="${g.line}" fill-opacity="${g.lineOpacity}"/>${mark}${side}`;
 }
 
 function tag(brand, g) {
   if (!brand.tag) return "";
-  return `<text x="${WIDTH - 22}" y="34" text-anchor="end" font-family="${esc(brand.fontBody)}" font-size="15" font-weight="400" letter-spacing="2.1" fill="${g.text}" fill-opacity="0.5">${esc(upper(brand.tag))}</text>`;
+  return `<text x="${WIDTH - 22}" y="34" text-anchor="end" font-family="${esc(brand.fontLabel)}" font-size="15" font-weight="400" letter-spacing="2.1" fill="${g.text}" fill-opacity="0.5">${esc(upper(brand.tag))}</text>`;
 }
 
 function sourceLine(brand, g, sourceName) {
   if (!sourceName) return "";
-  return `<text x="${X}" y="${SOURCE_Y}" font-family="${esc(brand.fontBody)}" font-size="20" font-weight="500" letter-spacing="2.8" fill="${g.muted}">${esc(upper(`Source · ${sourceName}`))}</text>`;
+  return `<text x="${X}" y="${SOURCE_Y}" font-family="${esc(brand.fontLabel)}" font-size="20" font-weight="500" letter-spacing="2.8" fill="${g.muted}">${esc(upper(`Source · ${sourceName}`))}</text>`;
 }
 
 /** Serif lines; the last word of the last line can turn italic in the accent colour. */
@@ -280,7 +284,7 @@ export function renderQuestion(brand, f) {
   if (markBlock) inner += `<text x="${X - 6}" y="${top + 56}" font-family="${esc(brand.fontHeading)}" font-size="240" font-weight="500" fill="${g.accent}">“</text>`;
   inner += line.place(top);
   if (label) {
-    inner += `<text x="${X}" y="${top + line.height + 64}" font-family="${esc(brand.fontBody)}" font-size="24" font-weight="500" letter-spacing="3.4" fill="${g.text}" fill-opacity="0.75">${esc(upper(`— ${label}`))}</text>`;
+    inner += `<text x="${X}" y="${top + line.height + 64}" font-family="${esc(brand.fontLabel)}" font-size="24" font-weight="500" letter-spacing="3.4" fill="${g.text}" fill-opacity="0.75">${esc(upper(`— ${label}`))}</text>`;
   }
   inner += credited ? "" : sourceLine(brand, g, f.source);
   return frame(brand, g, { kicker: f.kicker, meta: f.date, footRight: brand.handle }, inner);
@@ -307,7 +311,7 @@ export function renderCarousel(brand, f) {
     const text = body(brand, g, slide.body, { maxLines: bodyLinesThatFit(room, 34, 1.45, 9) });
     const blockHeight = number + heading.height + (text.height ? gaps.before + gaps.after + text.height : 0);
     const top = Math.max(CONTENT_TOP, CONTENT_BOTTOM - blockHeight);
-    const step = `<text x="${X}" y="${top + 24}" font-family="${esc(brand.fontBody)}" font-size="24" font-weight="500" letter-spacing="3.4" fill="${g.accent}">${String(i + 1).padStart(2, "0")}</text>`;
+    const step = `<text x="${X}" y="${top + 24}" font-family="${esc(brand.fontLabel)}" font-size="24" font-weight="500" letter-spacing="3.4" fill="${g.accent}">${String(i + 1).padStart(2, "0")}</text>`;
     const ruleY = top + number + heading.height + gaps.before;
     const inner = `${step}${heading.place(top + number)}${text.height ? `${rule(g, ruleY)}${text.place(ruleY + gaps.after)}` : ""}`;
     out.push(frame(brand, g, { kicker: f.kicker, meta: `${i + 2} / ${total}`, footRight: "Swipe →" }, inner));
@@ -324,11 +328,11 @@ export function renderCarousel(brand, f) {
     const labelSize = 32;
     const y = top + cta.height + button.gap;
     const label = splitArrow(brand.actionLabel);
-    const textW = measureText(label.text, { size: labelSize, weight: 500, family: brand.fontBody });
+    const textW = measureText(label.text, { size: labelSize, weight: 500, family: brand.fontLabel });
     const arrowRoom = label.arrow ? 16 + arrowWidth(labelSize) : 0;
     const width = Math.round(textW + arrowRoom + 88);
     inner += `<rect x="${X}" y="${y}" width="${width}" height="${button.height}" rx="2" fill="${closeG.text}"/>
-      <text x="${X + 44}" y="${y + 57}" font-family="${esc(brand.fontBody)}" font-size="${labelSize}" font-weight="500" fill="${brand.colors.background}">${esc(label.text)}</text>${label.arrow ? arrow(Math.round(X + 44 + textW + 16), y + 57, labelSize, brand.colors.background) : ""}`;
+      <text x="${X + 44}" y="${y + 57}" font-family="${esc(brand.fontLabel)}" font-size="${labelSize}" font-weight="500" fill="${brand.colors.background}">${esc(label.text)}</text>${label.arrow ? arrow(Math.round(X + 44 + textW + 16), y + 57, labelSize, brand.colors.background) : ""}`;
   }
   out.push(frame(brand, closeG, { kicker: f.kicker, meta: `${total} / ${total}`, footRight: brand.handle, device: GLOBE_AT.corner }, inner));
   return out;

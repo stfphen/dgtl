@@ -171,6 +171,7 @@ with a PGlite database in `~/.culture-engine`. It left `platform/` on 2026-12-11
 - An app must not import from `platform/`. If they need shared code, that is a conversation, not a
   relative path. The Culture Engine keeps hand-maintained copies in `lib/vendor/` and `ui/`
   (SSRF guard, zip, brand kit, Core CSS, tokens); its tests pin the tokens to the canonical files.
+  Its Unsplash key lives in `~/.culture-engine/unsplash-key.txt` (or a gitignored `.env`), the same rule.
 
 ## `sites/` — client deliverables
 
@@ -216,7 +217,7 @@ Report the exact commands you ran and their output. Do not claim a check passed 
 | Touched | Run |
 |---|---|
 | `platform/` | `cd platform && npm test` (675, 3 of which need `PASSES_PG_TEST_URL`) **and** `npm run build` |
-| `apps/culture-engine/` | `cd apps/culture-engine && npm test` (50), and for a UI or `native/` change `npm run build:app` and open the app |
+| `apps/culture-engine/` | `cd apps/culture-engine && npm test` (63), and for a UI or `native/` change `npm run build:app` and open the app |
 | `journal/`, `pitches/` | `python3 tools/check-links.py` — must report `missing=0` |
 | `social/` | `python3 social/render.py social/batch-NN` — no `WARN` lines, then look at `dist/contact-sheet.png` |
 | a new pack | the link check, plus confirm `pack.json` exists and the journal index links it |

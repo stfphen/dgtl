@@ -19,8 +19,9 @@ import { cultureAiMode, cultureModel } from "../lib/ai.js";
 import { closeCultureDb, openCultureDb } from "../lib/db.js";
 import { buildExportZip } from "../lib/export.js";
 import { APP_ROOT, dataDir } from "../lib/paths.js";
-import { importLink, packageItem, runPull } from "../lib/pipeline.js";
-import { brandFamilies, cachedPng, renderAsset, svgToPng } from "../lib/render.js";
+import { importLink, packageItem, rightsNotesFor, runPull } from "../lib/pipeline.js";
+import { brandFamilies, cachedPng, renderAsset, supportsPhoto, svgToPng } from "../lib/render.js";
+import { ensurePhotoFile, fetchPhoto, libraryThumb, mediaProviders, openverseThumb, searchPhotos } from "../lib/media.js";
 import { CultureConfigError, cultureSettingsForTenant } from "../lib/settings.js";
 import * as store from "../lib/store.js";
 import { PROFILES, profileById } from "../profiles/index.js";
@@ -161,6 +162,9 @@ async function readJson(req) {
 
 const slug = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "asset";
 
+/** Tells the page which graphics have a photo slot under the desk's template pack. */
+const withPhotoFlag = (assets, settings) => assets.map((asset) => ({ ...asset, photoCapable: supportsPhoto(asset, settings) }));
+
 // ---------------------------------------------------------------------------
 // API
 // ---------------------------------------------------------------------------
@@ -253,7 +257,7 @@ async function api(req, res, url) {
       const scope = { teamId: ctx.teamId, tenantId: ctx.tenantId };
       const item = await store.getItem({ ...scope, id });
       if (!item) throw new CultureError("item_not_found", "Item not found.", 404);
-      if (method === "GET") return json(res, 200, { item, assets: await store.listAssets({ ...scope, itemId: item.id }) });
+      if (method === "GET") return json(res, 200, { item, assets: withPhotoFlag(await store.listAssets({ ...scope, itemId: item.id }), ctx.settings) });
       if (method === "POST") return json(res, 201, await packageItem(scope, id, ctx.settings));
       if (method === "PATCH") {
         if (!["archived", "scored"].includes(body.status)) throw new CultureError("invalid_status", "Status must be archived or scored.", 400, "status");
@@ -265,12 +269,37 @@ async function api(req, res, url) {
     }
   }
 
+  // Stock photos: the picker searches; choosing one goes through /assets/:id/photo.
+  // Unsplash thumbnails load from Unsplash itself (its rules ask for that);
+  // Openverse blocks browsers, so its thumbnails come through /api/media/thumb.
+  // A desk with its own library (its profile's mediaLibrary) gets it as a source.
+  if (resource === "media" && method === "GET") {
+    const library = tenantId ? (await deskFor(tenantId, { allowDisabled: true })).settings.mediaLibrary : null;
+    if (id === "providers") return json(res, 200, { providers: mediaProviders(library) });
+    if (id === "library") {
+      const thumb = libraryThumb(url.searchParams.get("id"), { library });
+      res.writeHead(200, { "content-type": thumb.mime, "cache-control": "private, max-age=86400", "x-content-type-options": "nosniff" });
+      return res.end(thumb.buffer);
+    }
+    if (id === "thumb") {
+      const thumb = await openverseThumb(url.searchParams.get("id"));
+      res.writeHead(200, { "content-type": thumb.mime, "cache-control": "private, max-age=86400", "x-content-type-options": "nosniff" });
+      return res.end(thumb.buffer);
+    }
+    if (id === "search") {
+      const found = await searchPhotos({ provider: url.searchParams.get("provider") || "openverse", query: url.searchParams.get("q"), page: url.searchParams.get("page") }, { library });
+      // A library thumbnail is served per desk, so its link names the desk.
+      if (found.provider === "library") found.results = found.results.map((p) => ({ ...p, thumb: `${p.thumb}&tenantId=${encodeURIComponent(tenantId)}` }));
+      return json(res, 200, found);
+    }
+  }
+
   if (resource === "assets") {
     if (!id && method === "GET") {
       const ctx = await deskFor(tenantId, { allowDisabled: true });
       const status = url.searchParams.get("status") || undefined;
       if (status && !store.ASSET_STATUSES.includes(status)) throw new CultureError("invalid_status", `Status must be one of ${store.ASSET_STATUSES.join(", ")}.`, 400, "status");
-      return json(res, 200, { assets: await store.listAssets({ teamId: ctx.teamId, tenantId: ctx.tenantId, status }) });
+      return json(res, 200, { assets: withPhotoFlag(await store.listAssets({ teamId: ctx.teamId, tenantId: ctx.tenantId, status }), ctx.settings) });
     }
     if (!id && method === "POST") {
       const status = BULK[body.action];
@@ -293,6 +322,21 @@ async function api(req, res, url) {
       return json(res, 200, { asset });
     }
     if (id && sub === "render" && method === "GET") return renderPng(res, url, id);
+    // POST {provider, photoId} sets the photo; DELETE takes it off. The server
+    // looks the photo up by id itself: the page never supplies a URL.
+    if (id && sub === "photo" && (method === "POST" || method === "DELETE")) {
+      const ctx = await deskFor(tenantId, { allowDisabled: true });
+      const scope = { teamId: ctx.teamId, tenantId: ctx.tenantId };
+      const asset = await store.getAsset({ ...scope, id });
+      if (!asset) throw new CultureError("asset_not_found", "Asset not found.", 404);
+      if (asset.status === "exported") throw new CultureError("asset_exported", "This graphic was already exported, so its photo stays as it is.", 409);
+      if (method === "POST" && !supportsPhoto(asset, ctx.settings)) throw new CultureError("photo_not_supported", "This template has no photo slot.", 409);
+      const photo = method === "POST" ? await fetchPhoto({ provider: String(body.provider || ""), id: body.photoId }, { library: ctx.settings.mediaLibrary }) : null;
+      const item = (await store.getItem({ ...scope, id: asset.itemId })) || {};
+      const updated = await store.setAssetPhoto({ ...scope, id, photo, rightsNotes: rightsNotesFor(item, asset.payload, photo) });
+      if (!updated) throw new CultureError("asset_exported", "This graphic was already exported, so its photo stays as it is.", 409);
+      return json(res, 200, { asset: withPhotoFlag([updated], ctx.settings)[0] });
+    }
   }
 
   if (resource === "export" && method === "POST") {
@@ -303,6 +347,7 @@ async function api(req, res, url) {
       ? (await store.listAssets({ ...scope, ids })).filter((a) => a.status === "approved" || a.status === "exported")
       : await store.listAssets({ ...scope, status: "approved" });
     if (!assets.length) throw new CultureError("nothing_to_export", "Nothing approved to export yet.", 400);
+    for (const asset of assets) await ensurePhotoFile(asset.payload?.photo, { library: ctx.settings.mediaLibrary });
     assets.reverse(); // oldest first, so the numbering follows the order they were made
     const items = new Map();
     for (const itemId of new Set(assets.map((a) => a.itemId))) items.set(itemId, await store.getItem({ ...scope, id: itemId }));
@@ -358,6 +403,7 @@ async function renderPng(res, url, id) {
   const ctx = await deskFor(found.tenantId, { allowDisabled: true });
   const asset = await store.getAsset({ teamId: LOCAL_TEAM, tenantId: ctx.tenantId, id });
   const item = (await store.getItem({ teamId: LOCAL_TEAM, tenantId: ctx.tenantId, id: asset.itemId })) || {};
+  await ensurePhotoFile(asset.payload?.photo, { library: ctx.settings.mediaLibrary });
   const rendered = renderAsset(asset, { settings: ctx.settings, item });
   const index = Math.min(Math.max(Number.parseInt(url.searchParams.get("slide") || "1", 10) || 1, 1), rendered.slides.length) - 1;
   const width = Math.min(Math.max(Number.parseInt(url.searchParams.get("width") || String(rendered.width), 10) || rendered.width, 200), rendered.width);
@@ -394,7 +440,7 @@ async function serveStatic(req, res, url) {
       "content-type": "text/html; charset=utf-8",
       "cache-control": "no-store",
       "x-frame-options": "DENY",
-      "content-security-policy": "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'",
+      "content-security-policy": "default-src 'self'; img-src 'self' data: https://images.unsplash.com; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'",
       "set-cookie": `${COOKIE}=${SESSION}; HttpOnly; SameSite=Strict; Path=/`
     });
     return res.end(html);
