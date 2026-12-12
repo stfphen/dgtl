@@ -1,0 +1,55 @@
+/* Culture Engine — the Chat tab. The terminal look (.term-*) and the thread
+   rail (.chat-*) come from core.css, the platform's DGTL.chat styles; this file
+   only fits them into the app. Tokens only: no hex literals
+   (tests/culture-settings.test.js). Gold goes to the Send button and nothing
+   else; the signed-in dot is a state, so it uses --success. */
+
+.ce-chat { min-height: 0; }
+.ce-chat .chat-threads { max-height: min(72svh, 780px); }
+.ce-chat .chat-threads__item:disabled { opacity: .5; cursor: default; }
+.ce-chat__none { padding: 6px 4px; }
+
+.ce-chat .term-shell { height: min(72svh, 780px); overflow: hidden; }
+.ce-chat .term-log { gap: 4px; }
+
+.ce-chat__bar {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 9px 13px; border-bottom: 1px solid var(--core-line); background: var(--core-surface-raised);
+}
+.ce-chat__who { display: inline-flex; align-items: center; gap: 7px; color: var(--core-muted); font-size: 11.5px; }
+.ce-chat__who.is-warn { color: var(--warning); }
+.ce-chat__dot { width: 7px; height: 7px; border-radius: var(--r-pill); background: var(--success); }
+.ce-chat__mini { width: 26px; height: 26px; }
+.ce-chat__model { margin-left: auto; }
+.ce-chat__model select {
+  min-height: 28px; padding: 0 8px; border: 1px solid var(--core-line); border-radius: var(--r-control);
+  background: var(--core-surface); color: var(--core-text); font: inherit; font-size: 11.5px;
+}
+
+.ce-chat__answer { display: flex; flex-direction: column; gap: 3px; margin-top: 6px; }
+.ce-chat__meta { font-size: 10.5px; }
+.ce-chat__link { color: var(--info); text-decoration: underline; text-underline-offset: 2px; word-break: break-all; }
+.ce-chat__link:hover { color: var(--core-text); }
+.ce-chat .term-echo { margin-top: 14px; }
+.ce-chat .term-echo:first-child { margin-top: 0; }
+.ce-chat .term-cmd { white-space: pre-wrap; word-break: break-word; }
+
+.ce-chat .chat-unavailable { display: grid; gap: 10px; margin: 0 0 8px; font-family: var(--font-sans); }
+.ce-chat .chat-unavailable p { margin: 0; }
+.ce-chat .chat-unavailable .core-button { justify-self: start; }
+
+.ce-chat__row { align-items: flex-end; }
+.ce-chat__row .term-ps { padding-bottom: 7px; }
+.ce-chat__row textarea {
+  flex: 1; min-width: 0; min-height: 34px; max-height: 180px; padding: 7px 0; resize: none; field-sizing: content;
+  border: 0; background: transparent; color: var(--core-text); font: inherit; font-size: 12.5px; line-height: 1.55;
+}
+.ce-chat__row textarea:focus { outline: none; }
+.ce-chat__row textarea::placeholder { color: var(--core-muted); }
+.ce-chat__row .core-button { min-height: 32px; padding: 0 14px; font-family: var(--font-sans); }
+.ce-chat__error { margin: 0 0 8px; }
+
+@media (max-width: 820px) {
+  .ce-chat.chat-shell { grid-template-columns: 1fr; }
+  .ce-chat .chat-threads { max-height: 180px; }
+}

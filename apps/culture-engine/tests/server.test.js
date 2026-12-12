@@ -41,6 +41,10 @@ test("the MCP server's bearer token opens the API too; a wrong or empty one does
   assert.equal(refuse(req("/api/desks", bearer("")), PORT, SESSION, "")?.[0], 401, "no token configured: bearer never passes");
   assert.equal(refuse(req("/api/desks", { ...bearer(TOKEN), origin: "https://evil.example" }), PORT, SESSION, TOKEN)?.[0], 403, "the origin check still applies");
   assert.equal(refuse(req("/api/desks", { ...bearer(TOKEN), host: "evil.example:8791" }), PORT, SESSION, TOKEN)?.[0], 421, "and the host check");
+  for (const url of ["/api/chat/status", "/api/chat/messages", "/api/chat?x=1"]) {
+    assert.equal(refuse(req(url, bearer(TOKEN)), PORT, SESSION, TOKEN)?.[0], 403, `${url}: the chat is the window's, not the MCP's`);
+  }
+  assert.equal(refuse(req("/api/chatter", bearer(TOKEN)), PORT, SESSION, TOKEN), null, "only the chat routes");
 });
 
 test("the settings view carries what the workspace reads, and no more", () => {
@@ -50,4 +54,13 @@ test("the settings view carries what the workspace reads, and no more", () => {
   assert.equal(view.brand.accent, "#F0CF50");
   assert.ok(view.starterSourceCount > 0);
   assert.ok(!("starterSources" in view));
+});
+
+test("the chat routes sit behind the same guard: this launch's cookie, this host, no foreign origin", () => {
+  for (const url of ["/api/chat/status", "/api/chat/threads?tenantId=dgtl-group", "/api/chat/messages", "/api/chat/stop"]) {
+    assert.equal(refuse(req(url), PORT, SESSION)?.[0], 401, `${url} without the cookie`);
+    assert.equal(refuse(req(url, { ...cookie, origin: "https://evil.example" }), PORT, SESSION)?.[0], 403, `${url} from another origin`);
+    assert.equal(refuse(req(url, { ...cookie, host: "evil.example:8791" }), PORT, SESSION)?.[0], 421, `${url} under another host`);
+    assert.equal(refuse(req(url, cookie), PORT, SESSION), null, `${url} from the app`);
+  }
 });

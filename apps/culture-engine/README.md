@@ -111,6 +111,42 @@ in `.env`). The key is read by the local server only and never reaches the page.
 server-side refusal fallbacks; any failed step falls back to the heuristic for that item.
 `CULTURE_AI=mock` forces the heuristic. All settings: `.env.example`.
 
+## Chat
+
+The **Chat** tab is a terminal-style chat with Claude that runs on **your Claude plan** (Pro, Max,
+Team or Enterprise), not an API key. It goes through the Claude Agent SDK, which runs the Claude
+Code binary it bundles and signs in the way `claude` in Terminal does. To set it up, sign in once:
+
+```bash
+claude
+```
+
+then type `/login` and choose your Claude account. The tab shows the plan it found ("Claude Team ·
+your org"); **Check again** re-reads it. On a Mac where `claude` isn't signed in, a token from
+`claude setup-token` in `~/.culture-engine/oauth-token.txt` works too.
+
+- **Never a key.** `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_BASE_URL` and the
+  cloud-provider switches are stripped before Claude Code starts. A turn that still reports an
+  API-key source stops before it answers. With no sign-in there is no chat, not a fallback.
+- **Conversation and web search only.** The only tool is WebSearch. Claude cannot read files, run
+  commands or fetch pages on this Mac. No MCP servers, settings files, CLAUDE.md, skills or hooks
+  load, and messages go in verbatim (no slash commands, no `@file`).
+- **Briefed on the desk.** Each chat belongs to the open desk, and that desk's lane, audience and
+  voice go along as the brief.
+- **One chat is one Claude Code session**, resumed on every turn and kept in `~/.claude/projects`
+  under the `~/.culture-engine/chat` folder. The app's own copy of the conversation (what the
+  window shows) is in the database.
+- **Usage** counts against your plan's limits. The tab warns when a 5-hour or weekly limit is near
+  or used up.
+- Enter sends, Shift+Enter adds a line, ↑ recalls your last message, Esc stops. `/new` starts a
+  fresh chat.
+
+**Personal use on your own Mac only.** Anthropic does not allow third-party products to offer
+claude.ai login or its usage limits to their users. This works because it is one person's own
+sign-in, behind the 127.0.0.1 guard. Never host it, and never move this path into `platform/`.
+
+The Agent SDK adds about 290 MB to `node_modules` (the Claude Code binary for this Mac).
+
 ## Stock photos
 
 A post, or a carousel's cover, can carry a licensed stock photo behind the copy. In Review, use
@@ -182,6 +218,7 @@ to a folder (`~/Downloads` by default).
 | `~/.culture-engine/fonts` | extra font files for imported desks (Refresh fonts loads them) |
 | `~/.culture-engine/mcp.json` | port and token for the MCP server while the app runs (0600, removed on quit) |
 | `~/.culture-engine/server.log` | the server log for the current launch (app menu > Show Server Log) |
+| `~/.culture-engine/chat` | the empty folder chats run in (their Claude Code sessions sit under it in `~/.claude/projects`) |
 | `~/Downloads` | PNG and ZIP downloads from the app window |
 | `lib/` | the engine: sources, normalise, analyse, package, render, export, store |
 | `lib/vendor/` | copies of platform helpers (SSRF guard, zip, brand kit, brand assets): keep in step by hand |
@@ -197,7 +234,8 @@ The server binds to 127.0.0.1 only. It refuses any Host other than `127.0.0.1:<p
 per-launch session cookie (HttpOnly, SameSite=Strict, named per port) that only loading the app
 sets, or the per-launch bearer token in `~/.culture-engine/mcp.json`, which only your user can read.
 Mutating requests must be JSON. Feed and link fetches go through the SSRF guard. The page has a
-strict CSP.
+strict CSP. The chat routes (`/api/chat/*`) sit behind the same guard but take the cookie only, never
+the MCP token, and closing the window or quitting stops a turn and the Claude Code process with it.
 
 ## Test
 
@@ -209,7 +247,9 @@ Engine, render and settings tests moved from the platform, plus server-guard tes
 on the app's CSS, and drift checks that pin `lib/vendor/brandKit.js` and `ui/dgtl-tokens.css` to
 the repo's canonical token files. `culture-desks` checks the Oction kits and the source library,
 `culture-import` the design-system importer and stored desks, and `mcp` the MCP server against a
-stand-in app.
+stand-in app. `tests/chat.test.js` pins the chat's lockdown (no key in the
+environment, web search only, no bypass), runs turns against a fake Claude Code, and checks the
+history's per-desk isolation; no test starts the real binary.
 
 `npm run dev` runs a second copy on port 8792 with its database in `.culture-engine/` here
 (gitignored), so trying things out never touches your real desk.
