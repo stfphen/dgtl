@@ -8,11 +8,15 @@
 //   Approved  ready to post: export a ZIP of PNGs + captions
 //   Sources   where the desk reads from
 //   Settings  the desk's lane, scoring and look; switch the engine on/off
+//   Chat      Claude on this Mac's Claude sign-in, briefed on the desk (ChatPanel.jsx)
 //
 // Gold marks the one primary action per tab; states use the functional palette.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronLeft, ChevronRight, Download, ExternalLink, Newspaper, RefreshCw, X } from "lucide-react";
+import ChatPanel from "./ChatPanel.jsx";
+import { Check, ChevronLeft, ChevronRight, Download, ExternalLink, Image as ImageIcon, Newspaper, RefreshCw, Search, X } from "lucide-react";
+import { api, q } from "./api.js";
+import { DesignSystems, SourcePacks } from "./DesignSystems.jsx";
 
 const TABS = [
   ["desk", "Desk"],
@@ -20,7 +24,8 @@ const TABS = [
   ["review", "Review"],
   ["approved", "Approved"],
   ["sources", "Sources"],
-  ["settings", "Settings"]
+  ["settings", "Settings"],
+  ["chat", "Chat"]
 ];
 
 const RECOMMENDATION = {
@@ -33,22 +38,6 @@ const RECOMMENDATION = {
 const RUN_TONE = { running: "info", success: "success", partial: "warning", failed: "error" };
 const ASSET_LABEL = { post: "Post", quote_card: "Quote card", carousel: "Carousel" };
 
-async function api(path, options = {}) {
-  const response = await fetch(path, {
-    ...options,
-    headers: { Accept: "application/json", ...(options.body ? { "Content-Type": "application/json" } : {}) }
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const error = new Error(data.error || `Request failed (${response.status}).`);
-    error.code = data.code;
-    error.status = response.status;
-    throw error;
-  }
-  return data;
-}
-
-const q = (params) => new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== "")).toString();
 const when = (value) => (value ? new Date(value).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "Never");
 const human = (value) => String(value || "").replaceAll("_", " ");
 const slideCount = (asset) => (asset.assetType === "carousel" ? Math.min((asset.payload?.slides || []).length, 6) + 2 : 1);
@@ -175,7 +164,7 @@ function Captions({ asset, platforms, editable, onSave }) {
   );
 }
 
-function AssetCard({ asset, platforms, caps, selected, onSelect, onDecide, onSaveCaptions, onOpen, busy }) {
+function AssetCard({ asset, platforms, caps, selected, onSelect, onDecide, onSaveCaptions, onOpen, onPhoto, onRemovePhoto, busy }) {
   const p = asset.payload || {};
   return (
     <article className={`culture-asset${selected ? " is-selected" : ""}`}>
@@ -200,6 +189,15 @@ function AssetCard({ asset, platforms, caps, selected, onSelect, onDecide, onSav
           </a>
         ) : null}
         {asset.rightsNotes ? <p className="culture-dim">{asset.rightsNotes}</p> : null}
+        {onPhoto && asset.photoCapable && caps.write && asset.status !== "exported" ? (
+          <div className="culture-photo">
+            {p.photo ? <span className="culture-dim"><ImageIcon size={13} aria-hidden /> {p.photo.creator || "Photo"} · {p.photo.licenseName}</span> : null}
+            <div className="core-actions">
+              <button type="button" className="core-button is-ghost" disabled={busy} onClick={() => onPhoto(asset)}><ImageIcon size={15} /> {p.photo ? "Change photo" : "Add photo"}</button>
+              {p.photo ? <button type="button" className="core-button is-ghost" disabled={busy} onClick={() => onRemovePhoto(asset)}>Remove photo</button> : null}
+            </div>
+          </div>
+        ) : null}
         <Captions asset={asset} platforms={platforms} editable={caps.write && asset.status !== "exported"} onSave={(captions) => onSaveCaptions(asset, captions)} />
         {onDecide ? (
           <div className="core-actions">
@@ -220,6 +218,141 @@ function AssetCard({ asset, platforms, caps, selected, onSelect, onDecide, onSav
         ) : null}
       </div>
     </article>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Photo picker: licensed stock photos from Openverse (no key) or Unsplash.
+// Thumbnails load straight from the provider, as Unsplash requires; picking
+// sends only {provider, photoId} and the server fetches the file itself.
+// ---------------------------------------------------------------------------
+
+// A first search from the graphic's title: past any "Label:" prefix, three
+// content words. Photo search matches every word, so fewer finds more.
+const STOP = new Set(["about", "after", "their", "there", "these", "this", "that", "what", "when", "will", "with", "from", "your", "into", "just", "more", "have", "here", "they", "than", "then", "show", "shows", "says"]);
+const starterQuery = (asset) =>
+  String(asset.title || asset.itemTitle || "")
+    .replace(/^[^:]{1,24}:\s*/, "")
+    .replace(/[’']s\b/g, "")
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .split(/\s+/)
+    .filter((word) => word.length > 3 && !/^\d+$/.test(word) && !STOP.has(word.toLowerCase()))
+    .slice(0, 3)
+    .join(" ");
+
+function PickerThumb({ photo }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <span className="culture-picker__none">No preview<br />{photo.title ? photo.title.slice(0, 60) : ""}</span>;
+  return <img src={photo.thumb} alt={photo.title || ""} loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />;
+}
+
+function PhotoPicker({ tenantId, asset, onClose, onPicked }) {
+  const [providers, setProviders] = useState([]);
+  const [provider, setProvider] = useState("");
+  const [query, setQuery] = useState(() => starterQuery(asset));
+  const [result, setResult] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [picking, setPicking] = useState("");
+  const [error, setError] = useState("");
+  const current = providers.find((p) => p.key === provider);
+
+  useEffect(() => {
+    api(`/api/media/providers?${q({ tenantId })}`)
+      .then((data) => {
+        setProviders(data.providers);
+        setProvider((current) => current || data.providers.find((p) => p.ready)?.key || "openverse");
+      })
+      .catch((e) => setError(e.message));
+  }, [tenantId]);
+  useEffect(() => {
+    const onKey = (event) => event.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const search = useCallback(async (page = 1) => {
+    if (!provider || (!query.trim() && provider !== "library")) return;
+    setLoading(true);
+    setError("");
+    try {
+      setResult(await api(`/api/media/search?${q({ tenantId, provider, q: query, page })}`));
+    } catch (e) {
+      setResult(null);
+      setError(e.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [tenantId, provider, query]);
+  // Search on open and when the provider changes; typing waits for Enter.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (provider && (!current || current.ready)) search(1); }, [provider, current?.ready]);
+
+  async function pick(photo) {
+    setPicking(photo.id);
+    setError("");
+    try {
+      const data = await api(`/api/assets/${encodeURIComponent(asset.id)}/photo`, { method: "POST", body: JSON.stringify({ tenantId, provider: photo.provider, photoId: photo.id }) });
+      onPicked(data.asset, asset);
+    } catch (e) {
+      setError(e.message);
+      setPicking("");
+    }
+  }
+
+  return (
+    <div className="culture-lightbox" role="dialog" aria-modal="true" aria-label="Pick a photo" onClick={onClose}>
+      <div className="culture-lightbox__panel culture-picker" onClick={(event) => event.stopPropagation()}>
+        <header>
+          <span>Photo for “{asset.title}”</span>
+          <button type="button" className="core-icon-button" onClick={onClose} aria-label="Close"><X size={18} /></button>
+        </header>
+        <div className="culture-picker__bar">
+          <div className="culture-filters" role="tablist" aria-label="Photo source">
+            {providers.map((p) => (
+              <button key={p.key} type="button" role="tab" aria-selected={provider === p.key} className={`culture-filter${provider === p.key ? " is-active" : ""}`} onClick={() => setProvider(p.key)}>
+                {p.name}
+              </button>
+            ))}
+          </div>
+          <form className="culture-picker__search" onSubmit={(event) => { event.preventDefault(); search(1); }}>
+            <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search photos" aria-label="Search photos" />
+            <button type="submit" className="core-button" disabled={loading || (!query.trim() && provider !== "library") || (current && !current.ready)}><Search size={15} /> Search</button>
+          </form>
+        </div>
+        {current ? <p className="culture-dim">{current.note}</p> : null}
+        {error ? <p className="culture-dim culture-error">{error}</p> : null}
+        {loading ? <p className="culture-dim">Searching…</p> : null}
+        {result && !loading ? (
+          result.results.length ? (
+            <div className="culture-picker__grid">
+              {result.results.map((photo) => (
+                <figure key={photo.id} className={`culture-picker__item${picking === photo.id ? " is-picking" : ""}`}>
+                  <button type="button" disabled={Boolean(picking)} onClick={() => pick(photo)} aria-label={`Use ${photo.title || "this photo"}`} title={photo.title || ""}>
+                    <PickerThumb photo={photo} />
+                  </button>
+                  <figcaption>
+                    <span>
+                      {photo.creatorUrl ? <a href={photo.creatorUrl} target="_blank" rel="noreferrer noopener">{photo.creator || "Unknown"}</a> : photo.creator || "Unknown"}
+                      {photo.pageUrl ? <> · <a href={photo.pageUrl} target="_blank" rel="noreferrer noopener">{photo.provider === "unsplash" ? "Unsplash" : photo.source || "Source"}</a></> : null}
+                    </span>
+                    <Tone>{photo.licenseName}</Tone>
+                    {photo.pictured ? <span className="culture-dim">Pictured: {photo.pictured}</span> : null}
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          ) : <p className="culture-dim">No photos for that search. Try fewer or broader words.</p>
+        ) : null}
+        {result && result.totalPages > 1 ? (
+          <div className="culture-pager">
+            <button type="button" className="core-icon-button" disabled={loading || result.page <= 1} onClick={() => search(result.page - 1)} aria-label="Previous page"><ChevronLeft size={16} /></button>
+            <span>{result.page} / {result.totalPages}</span>
+            <button type="button" className="core-icon-button" disabled={loading || result.page >= result.totalPages} onClick={() => search(result.page + 1)} aria-label="Next page"><ChevronRight size={16} /></button>
+          </div>
+        ) : null}
+        <p className="culture-dim">{provider === "library" ? "The desk's own footage is drawn behind the copy. It needs no credit, and the rights note names who is pictured." : "The photo is drawn behind the copy with its credit on the graphic, in the captions and in the export manifest."}</p>
+      </div>
+    </div>
   );
 }
 
@@ -466,8 +599,8 @@ function FeedRow({ item, label, tone, expanded, settings, caps, enabled, busy, o
               <div>
                 <p className="culture-label">Summary</p>
                 <p>{item.analysis?.summary?.short_summary || item.raw_excerpt || "Not analysed yet."}</p>
-                {item.analysis?.summary?.why_it_matters ? (<><p className="culture-label">Why it matters</p><p>{item.summary.why_it_matters}</p></>) : null}
-                {item.analysis?.summary?.risk_notes ? (<><p className="culture-label">Risks</p><p>{item.summary.risk_notes}</p></>) : null}
+                {item.analysis?.summary?.why_it_matters ? (<><p className="culture-label">Why it matters</p><p>{item.analysis.summary.why_it_matters}</p></>) : null}
+                {item.analysis?.summary?.risk_notes ? (<><p className="culture-label">Risks</p><p>{item.analysis.summary.risk_notes}</p></>) : null}
                 {item.analysis?.explanation ? (<><p className="culture-label">Score</p><p>{item.analysis?.explanation}</p></>) : null}
                 {item.original_url ? <a className="culture-source" href={item.original_url} target="_blank" rel="noreferrer noopener">Open the original <ExternalLink size={12} aria-hidden /></a> : null}
               </div>
@@ -498,6 +631,7 @@ function Queue({ tenantId, status, settings, caps, setNotice, onChanged, onOpen 
   const [assets, setAssets] = useState(null);
   const [selected, setSelected] = useState(() => new Set());
   const [busy, setBusy] = useState(false);
+  const [picker, setPicker] = useState(null);
   const review = status === "needs_review";
 
   const load = useCallback(async () => {
@@ -534,6 +668,25 @@ function Queue({ tenantId, status, settings, caps, setNotice, onChanged, onOpen 
       const result = await api("/api/assets", { method: "POST", body: JSON.stringify({ tenantId, action, ids: [...selected] }) });
       setNotice({ tone: "success", text: `${result.updated} graphic${result.updated === 1 ? "" : "s"} ${action === "approve" ? "approved" : action === "reject" ? "rejected" : "moved back"}.` });
       await Promise.all([load(), onChanged()]);
+    } catch (error) {
+      setNotice({ tone: "error", text: error.message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function photoChanged(updated, before) {
+    setPicker(null);
+    const reopened = before.status === "approved" && updated.status === "needs_review";
+    setNotice({ tone: "success", text: `${updated.payload?.photo ? "Photo set" : "Photo removed"}.${reopened ? " The graphic went back to Review for a fresh approval." : ""}` });
+    await Promise.all([load(), onChanged()]);
+  }
+
+  async function removePhoto(asset) {
+    setBusy(true);
+    try {
+      const data = await api(`/api/assets/${encodeURIComponent(asset.id)}/photo?${q({ tenantId })}`, { method: "DELETE" });
+      await photoChanged(data.asset, asset);
     } catch (error) {
       setNotice({ tone: "error", text: error.message });
     } finally {
@@ -627,11 +780,14 @@ function Queue({ tenantId, status, settings, caps, setNotice, onChanged, onOpen 
               onDecide={decide}
               onSaveCaptions={saveCaptions}
               onOpen={(a, slide) => onOpen({ asset: a, slide })}
+              onPhoto={setPicker}
+              onRemovePhoto={removePhoto}
               busy={busy}
             />
           ))}
         </div>
       )}
+      {picker ? <PhotoPicker tenantId={tenantId} asset={picker} onClose={() => setPicker(null)} onPicked={photoChanged} /> : null}
     </div>
   );
 }
@@ -693,7 +849,7 @@ function Sources({ tenantId, settings, caps, enabled, setNotice, onChanged }) {
       </div>
       {empty ? null : (
         <div className="core-table-wrap">
-          <table className="core-table">
+          <table className="core-table culture-sources">
             <thead><tr><th>Source</th><th>Type</th><th>Lane</th><th>Last checked</th><th aria-label="Actions" /></tr></thead>
             <tbody>
               {sources.map((source) => (
@@ -727,6 +883,7 @@ function Sources({ tenantId, settings, caps, enabled, setNotice, onChanged }) {
           </table>
         </div>
       )}
+      {caps.write ? <SourcePacks tenantId={tenantId} enabled={enabled} setNotice={setNotice} onAdded={() => Promise.all([load(), onChanged()])} /> : null}
       {caps.write ? (
         <section className="core-card">
           <header className="core-card__header"><div><h2>Add a source</h2><p>An RSS or Atom feed URL, or a manual lane for links you import by hand.</p></div></header>
@@ -765,7 +922,7 @@ function Sources({ tenantId, settings, caps, enabled, setNotice, onChanged }) {
   );
 }
 
-function Settings({ tenant, tenants, settings, caps, aiMode, setNotice, onToggled }) {
+function Settings({ tenant, tenants, settings, caps, aiMode, setNotice, onToggled, onDesksChanged }) {
   const [busy, setBusy] = useState("");
   async function toggle(target, enabled) {
     setBusy(target.id);
@@ -799,7 +956,9 @@ function Settings({ tenant, tenants, settings, caps, aiMode, setNotice, onToggle
             <div className="is-wide"><dt>Lane</dt><dd>{settings.lane.join(" · ")}</dd></div>
             <div className="is-wide"><dt>Audience</dt><dd>{settings.audience}</dd></div>
             <div className="is-wide"><dt>Voice</dt><dd>{settings.voice}</dd></div>
-            <div><dt>Look</dt><dd>{human(settings.templatePack)} · {settings.brand.name}{settings.brand.handle ? ` · ${settings.brand.handle}` : ""}</dd></div>
+            <div><dt>Look</dt><dd>{human(settings.templatePack)} · {settings.brand.name}{settings.brand.handle ? ` · ${settings.brand.handle}` : ""} · {settings.brand.scheme} ground</dd></div>
+            <div><dt>Type</dt><dd>{[...new Set([settings.brand.type.display, settings.brand.type.body, settings.brand.type.label].map((f) => f.split(",")[0].trim()))].join(" / ")}</dd></div>
+            <div className="is-wide"><dt>Starter packs</dt><dd>{settings.sourcePacks.length ? settings.sourcePacks.map(human).join(", ") : "Its own list"} · {settings.starterSourceCount} sources</dd></div>
             <div><dt>Copy</dt><dd>{aiMode === "mock" ? "Heuristic (no AI configured): lifted from the source, never written" : `Claude (${aiMode})`}</dd></div>
             <div><dt>Thresholds</dt><dd>Package at {settings.thresholds.draft}+ (priority {settings.thresholds.generate}+) · watch at {settings.thresholds.watchlist}+</dd></div>
             <div><dt>Per run</dt><dd>{settings.maxItemsPerSource} per source · {settings.maxAnalysedPerRun} AI-scored · {settings.maxPackagesPerRun} packaged</dd></div>
@@ -834,6 +993,8 @@ function Settings({ tenant, tenants, settings, caps, aiMode, setNotice, onToggle
           </div>
         </section>
       </div>
+
+      {caps.approve ? <DesignSystems tenants={tenants} setNotice={setNotice} onDesksChanged={onDesksChanged} /> : null}
 
       {caps.approve && others.length ? (
         <section className="core-card">
@@ -927,6 +1088,14 @@ export default function CultureWorkspace({ tenants: initialTenants, caps, status
     else await loadDesk();
   }, [tenantId, loadDesk]);
 
+  // An import or a removal changes the desk list; select the new desk, or
+  // move off a removed one.
+  const onDesksChanged = useCallback((desks, selectId) => {
+    setTenants(desks);
+    if (selectId) setTenantId(selectId);
+    else if (!desks.some((t) => t.id === tenantId)) setTenantId(desks.find((t) => t.enabled)?.id || desks[0]?.id || "");
+  }, [tenantId]);
+
   if (!status.database) {
     return <p className="core-notice is-warning">The Culture Engine database did not open. Quit and reopen the app; the server log says why.</p>;
   }
@@ -992,8 +1161,10 @@ export default function CultureWorkspace({ tenants: initialTenants, caps, status
         <Queue key={`${tenantId}:approved`} tenantId={tenantId} status="approved" settings={settings} caps={caps} setNotice={setNotice} onChanged={onChanged} onOpen={setView} />
       ) : tab === "sources" ? (
         <Sources key={tenantId} tenantId={tenantId} settings={settings} caps={caps} enabled={enabled} setNotice={setNotice} onChanged={onChanged} />
+      ) : tab === "chat" ? (
+        <ChatPanel key={tenantId} tenantId={tenantId} deskName={tenant?.name || settings.brand?.name || "this"} />
       ) : (
-        <Settings tenant={tenant} tenants={tenants} settings={settings} caps={caps} aiMode={desk.aiMode} setNotice={setNotice} onToggled={onToggled} />
+        <Settings tenant={tenant} tenants={tenants} settings={settings} caps={caps} aiMode={desk.aiMode} setNotice={setNotice} onToggled={onToggled} onDesksChanged={onDesksChanged} />
       )}
 
       <Lightbox view={view} onClose={() => setView(null)} />

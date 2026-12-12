@@ -26,6 +26,12 @@
       "port": 8093
     },
     {
+      "name": "brand-kit-page",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "8094", "--directory", "engine/dgtl-brand-kit/media-kit/dist"],
+      "port": 8094
+    },
+    {
       "name": "passes-demo",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["--prefix", "platform", "run", "demo:passes"],

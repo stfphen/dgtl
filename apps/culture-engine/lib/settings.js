@@ -12,6 +12,7 @@
 // That flag is the toggle — DMTV's block ships with `enabled: false` until its
 // own engine is finished.
 
+import { PACK_KEYS, sourcesForPacks } from "./sourcePacks.js";
 import { DGTL_TOKENS, ensureContrast, isHex, readableForeground } from "./vendor/brandKit.js";
 
 export const ASSET_TYPES = ["post", "quote_card", "carousel"];
@@ -186,24 +187,10 @@ const DGTL_HASHTAGS = {
   }
 };
 
-// Starting points, not an endorsement: verify each feed and its terms before
-// relying on it. Loaded per tenant from the Sources tab ("Load starter sources").
-const DGTL_STARTER_SOURCES = [
-  { name: "Adweek", source_type: "rss", url: "https://www.adweek.com/feed/", platform: "adweek", category_tags: ["brand_campaigns", "marketing_industry"], priority_score: 8, reliability_score: 8, rights_risk_level: "low", default_attribution: "Adweek" },
-  { name: "Marketing Dive", source_type: "rss", url: "https://www.marketingdive.com/feeds/news/", platform: "marketingdive", category_tags: ["marketing_industry", "brand_campaigns"], priority_score: 8, reliability_score: 8, rights_risk_level: "low", default_attribution: "Marketing Dive" },
-  { name: "Digiday", source_type: "rss", url: "https://digiday.com/feed/", platform: "digiday", category_tags: ["marketing_industry", "social_platforms", "creator_economy"], priority_score: 7, reliability_score: 8, rights_risk_level: "low", default_attribution: "Digiday" },
-  { name: "Social Media Today", source_type: "rss", url: "https://www.socialmediatoday.com/feeds/news/", platform: "socialmediatoday", category_tags: ["social_platforms", "creator_economy"], priority_score: 8, reliability_score: 7, rights_risk_level: "low", default_attribution: "Social Media Today" },
-  { name: "Tubefilter", source_type: "rss", url: "https://www.tubefilter.com/feed/", platform: "tubefilter", category_tags: ["creator_economy", "influencer_marketing"], priority_score: 7, reliability_score: 7, rights_risk_level: "low", default_attribution: "Tubefilter" },
-  { name: "TechCrunch", source_type: "rss", url: "https://techcrunch.com/feed/", platform: "techcrunch", category_tags: ["ai_tech", "startups_growth", "social_platforms"], priority_score: 6, reliability_score: 8, rights_risk_level: "low", default_attribution: "TechCrunch" },
-  { name: "The Verge", source_type: "rss", url: "https://www.theverge.com/rss/index.xml", platform: "theverge", category_tags: ["ai_tech", "social_platforms", "internet_culture"], priority_score: 6, reliability_score: 8, rights_risk_level: "low", default_attribution: "The Verge" },
-  { name: "Music Business Worldwide", source_type: "rss", url: "https://www.musicbusinessworldwide.com/feed/", platform: "mbw", category_tags: ["music_business", "entertainment"], priority_score: 6, reliability_score: 8, rights_risk_level: "low", default_attribution: "Music Business Worldwide" },
-  { name: "Hypebeast", source_type: "rss", url: "https://hypebeast.com/feed", platform: "hypebeast", category_tags: ["streetwear_fashion", "brand_campaigns", "design_creative"], priority_score: 7, reliability_score: 8, rights_risk_level: "medium", default_attribution: "Hypebeast", notes: "Inspiration only. Never copy posts or images." },
-  { name: "BetaKit", source_type: "rss", url: "https://betakit.com/feed/", platform: "betakit", category_tags: ["toronto", "startups_growth", "ai_tech"], priority_score: 6, reliability_score: 7, rights_risk_level: "low", default_attribution: "BetaKit" },
-  { name: "BlogTO", source_type: "rss", url: "https://www.blogto.com/rss/", platform: "blogto", category_tags: ["toronto", "entertainment"], priority_score: 5, reliability_score: 7, rights_risk_level: "low", default_attribution: "BlogTO", notes: "Paused: BlogTO publishes no public RSS feed (404 on 2026-12-11). Import its stories as links instead.", is_active: false },
-  { name: "r/marketing", source_type: "rss", url: "https://www.reddit.com/r/marketing/top/.rss?t=day", platform: "reddit", category_tags: ["marketing_industry", "internet_culture"], priority_score: 5, reliability_score: 5, rights_risk_level: "medium", default_attribution: "r/marketing", notes: "Paused: Reddit answers unauthenticated RSS with 429 (checked 2026-12-11). Needs the Reddit API before it can be switched on.", is_active: false },
-  { name: "Manual import", source_type: "manual", url: null, platform: "manual", category_tags: ["internet_culture"], priority_score: 5, reliability_score: 10, rights_risk_level: "low", default_attribution: "", notes: "Paste any public link from the Desk tab for a commentary package." },
-  { name: "Instagram / TikTok tracker", source_type: "social_tracker", url: null, platform: "instagram", category_tags: ["creator_economy", "internet_culture"], priority_score: 5, reliability_score: 5, rights_risk_level: "high", default_attribution: "", notes: "Social platforms are not scraped. Paste public post links as manual imports: commentary and link reference only, never reposted media.", is_active: false }
-];
+// The default desk starts from every pack in the source library (lib/sourcePacks.js):
+// marketing, business, tech, music, hip-hop, labels, Toronto, streetwear. A
+// profile or an imported design system names its own packs (culture.sourcePacks).
+const DGTL_SOURCE_PACKS = ["marketing_creator", "business", "tech_ai", "music_industry", "hiphop", "labels", "toronto", "streetwear_design"];
 
 export const DEFAULT_CULTURE_SETTINGS = Object.freeze({
   enabled: false,
@@ -223,7 +210,7 @@ export const DEFAULT_CULTURE_SETTINGS = Object.freeze({
   // DGTL sells to brands, so LinkedIn is a first-class surface.
   captionPlatforms: ["instagram", "linkedin", "tiktok", "x", "story"],
   hashtags: DGTL_HASHTAGS,
-  starterSources: DGTL_STARTER_SOURCES,
+  sourcePacks: DGTL_SOURCE_PACKS,
   templatePack: "dgtl_editorial",
   handle: "",
   // Desk rules every AI step is told never to break (and brand safety is
@@ -265,15 +252,109 @@ const DGTL_GRAPHIC_COLORS = Object.freeze({
 
 export const CULTURE_FONT_STACK = "Manrope";
 
+// How a brand sets type on its graphics, by role. The defaults are the DGTL
+// editorial look (Manrope 800 headlines, tracked caps labels), so a brand that
+// names nothing renders exactly as before. A design system (Oction: Technor
+// Light display, Inter text, JetBrains Mono labels, nothing over 500) sets its
+// own. Families must be loaded (lib/fonts.js); an unknown one falls back to
+// Manrope at render time, the same way resvg does.
+//   display  headlines, quotes, CTA          tracking in em, leading in lines
+//   body     reading copy; strong = handle and follow lines
+//   label    kickers, source and attribution lines; quiet = date and credits
+//   number   carousel numbers, the quote mark, the CTA arrow, a text logo
+export const LABEL_CASES = ["upper", "as_is"];
+export const DEFAULT_TYPE = Object.freeze({
+  display: Object.freeze({ family: CULTURE_FONT_STACK, weight: 800, tracking: -0.025, leading: 1.06, case: "as_is" }),
+  body: Object.freeze({ family: CULTURE_FONT_STACK, weight: 500, strong: 600 }),
+  label: Object.freeze({ family: CULTURE_FONT_STACK, weight: 700, quiet: 600, tracking: 0.15, case: "upper" }),
+  number: Object.freeze({ family: CULTURE_FONT_STACK, weight: 800 }),
+  maxWeight: 900
+});
+
+function weightOf(value, fallback) {
+  const n = Number(value);
+  return Number.isInteger(n) && n >= 100 && n <= 900 ? n : fallback;
+}
+
+function numberBetween(value, fallback, min, max) {
+  const n = Number(value);
+  return Number.isFinite(n) && n >= min && n <= max ? n : fallback;
+}
+
+// A font stack is a comma list of family names; nothing that could break out
+// of an SVG attribute.
+function familyStack(value, fallback) {
+  const stack = String(value || "").trim();
+  return stack && /^[A-Za-z0-9 ,'"_-]{1,160}$/.test(stack) ? stack : fallback;
+}
+
+/** The brand's type roles, every weight capped at its maxWeight. */
+export function resolveBrandType(own = {}) {
+  const t = own.type && typeof own.type === "object" ? own.type : {};
+  const d = DEFAULT_TYPE;
+  // The flat fontHeading / fontLabel / fontBody fields still name the display, label and body families.
+  const displayFamily = familyStack(t.display?.family ?? own.fontHeading, d.display.family);
+  const bodyFamily = familyStack(t.body?.family ?? own.fontBody, d.body.family);
+  const maxWeight = weightOf(t.maxWeight, d.maxWeight);
+  const cap = (w) => Math.min(w, maxWeight);
+  return {
+    display: {
+      family: displayFamily,
+      weight: cap(weightOf(t.display?.weight, d.display.weight)),
+      tracking: numberBetween(t.display?.tracking, d.display.tracking, -0.1, 0.3),
+      leading: numberBetween(t.display?.leading, d.display.leading, 0.8, 1.6),
+      case: t.display?.case === "upper" ? "upper" : "as_is"
+    },
+    body: {
+      family: bodyFamily,
+      weight: cap(weightOf(t.body?.weight, d.body.weight)),
+      strong: cap(weightOf(t.body?.strong, d.body.strong))
+    },
+    label: {
+      family: familyStack(t.label?.family ?? own.fontLabel, displayFamily === d.display.family ? d.label.family : displayFamily),
+      weight: cap(weightOf(t.label?.weight, d.label.weight)),
+      // Quiet labels (meta, credits) are a step lighter: by default the label weight less 100, never under 400.
+      quiet: cap(weightOf(t.label?.quiet, t.label?.weight === undefined ? d.label.quiet : Math.max(400, weightOf(t.label.weight, d.label.weight) - 100))),
+      tracking: numberBetween(t.label?.tracking, d.label.tracking, 0, 0.4),
+      case: LABEL_CASES.includes(t.label?.case) ? t.label.case : d.label.case
+    },
+    number: {
+      family: familyStack(t.number?.family, displayFamily),
+      weight: cap(weightOf(t.number?.weight, d.number.weight))
+    },
+    maxWeight
+  };
+}
+
 function safeHex(value, fallback) {
   return isHex(value) ? String(value).trim() : fallback;
 }
 
-// A logo the renderer may embed: a file under the app root (svg or png), never
-// a remote URL (rendering must not fetch).
+/**
+ * A desk's own photos, offered in the picker before stock sources: files under
+ * the app's assets/media/, each with an id, a title and who is pictured.
+ */
+function cleanLibrary(value, brandName) {
+  const items = (Array.isArray(value?.items) ? value.items : [])
+    .filter((x) => x && /^[a-z0-9_-]{1,40}$/.test(String(x.id || "")))
+    .filter((x) => /^assets\/media\/[A-Za-z0-9/_.-]+\.(jpe?g|png)$/i.test(String(x.file || "")) && !String(x.file).includes(".."))
+    .slice(0, 60)
+    .map((x) => ({
+      id: String(x.id),
+      file: String(x.file),
+      title: String(x.title || x.id).slice(0, 80),
+      pictured: String(x.pictured || "").slice(0, 200),
+      tags: (Array.isArray(x.tags) ? x.tags : []).map((t) => String(t).toLowerCase().trim()).filter(Boolean).slice(0, 12)
+    }));
+  return items.length ? { owner: String(value.owner || brandName || "").slice(0, 60), items } : null;
+}
+
+// A logo the renderer may embed: a file under the app root (/assets/...) or,
+// for an imported design system, under the data dir (data:/brands/...); svg or
+// png, never a remote URL (rendering must not fetch).
 function localLogo(value) {
   const logo = String(value || "").trim();
-  return /^\/[A-Za-z0-9/_.-]+\.(svg|png)$/i.test(logo) && !logo.includes("..") ? logo : "";
+  return /^(data:)?\/[A-Za-z0-9/_.-]+\.(svg|png)$/i.test(logo) && !logo.includes("..") ? logo : "";
 }
 
 const TEXTURES = ["none", "waves"];
@@ -282,11 +363,9 @@ const TEXTURES = ["none", "waves"];
  * The brand a tenant's graphics are drawn in. Precedence:
  *   culture.brand.*  ->  tenant.brand (name, logoText, logo, primaryColor)  ->  DGTL tokens
  *
- * Packs read what they use: logo (the full mark), mark (a small one, for a
- * corner or a CTA), band (the line a slash-bar pack runs across a graphic),
- * texture (a background field) and three type roles: heading, body, mono (data:
- * dates, counts, slide numbers). A face that is not vendored falls back to
- * Manrope when drawn (lib/fonts.js).
+ * Besides colours and type, a pack may read mark (a small logo, for a corner
+ * or a CTA), band (the line a slash-bar pack runs across a graphic) and
+ * texture (a background field: "waves").
  */
 export function resolveCultureBrand(tenant = {}, block = tenant?.culture || {}) {
   const brand = tenant?.brand || {};
@@ -302,23 +381,35 @@ export function resolveCultureBrand(tenant = {}, block = tenant?.culture || {}) 
   colors.onAccent = ownInk && ensureContrast(ownInk, colors.accent, 4.5) === ownInk ? ownInk : readableForeground(colors.accent);
   colors.kicker = ensureContrast(colors.kicker, colors.background, 4.5);
   colors.textDim = ensureContrast(colors.textDim, colors.background, 4.5);
+  // Fills (rules, bars) may be a brighter colour than accent text can be: a
+  // light-ground brand whose accent fails as text sets rule to the bright one.
+  colors.rule = safeHex(own.colors?.rule, colors.kicker);
 
   const name = String(own.name || brand.name || "DGTL");
+  const type = resolveBrandType(own);
   return {
     name,
     logoText: String(own.logoText || brand.logoText || name),
     logo: localLogo(own.logo ?? brand.logo),
     mark: localLogo(own.mark),
-    band: String(own.band || "").trim(),
+    band: String(own.band || "").trim().slice(0, 120),
     texture: TEXTURES.includes(own.texture) ? own.texture : "none",
     handle: String(block?.handle || own.handle || ""),
     // The DGTL spark as a 5% ghost watermark. Off unless the tenant's block
     // asks for it, so another tenant never inherits DGTL's mark.
     watermark: own.watermark === "spark" ? "spark" : "none",
+    // The soft radial vignette behind the copy. Off for systems that rule out gradients.
+    vignette: own.vignette !== false,
+    // light or dark ground: tells the import screen and the UI which way the palette runs.
+    scheme: own.scheme === "light" ? "light" : "dark",
     colors,
-    fontHeading: String(own.fontHeading || CULTURE_FONT_STACK),
-    fontBody: String(own.fontBody || CULTURE_FONT_STACK),
-    fontMono: String(own.fontMono || own.fontBody || CULTURE_FONT_STACK)
+    type,
+    fontHeading: type.display.family,
+    // Kickers, eyebrows and handles. A desk without a label face uses its heading face.
+    fontLabel: type.label.family,
+    fontBody: type.body.family,
+    // "mono" grades a stock photo to grayscale (for a palette with no hue).
+    photoFinish: own.photoFinish === "mono" ? "mono" : "colour"
   };
 }
 
@@ -440,6 +531,9 @@ export function cultureSettingsForTenant(tenant = {}) {
   if (!franchises.length) throw new CultureConfigError("Culture settings need at least one franchise.");
 
   const templatePack = TEMPLATE_PACKS.includes(block.templatePack) ? block.templatePack : d.templatePack;
+  const sourcePacks = Array.isArray(block.sourcePacks)
+    ? block.sourcePacks.map(String).filter((key) => PACK_KEYS.includes(key))
+    : Array.isArray(block.starterSources) ? [] : [...d.sourcePacks];
   const assetTypes = list(block.assetTypes, d.assetTypes).filter((type) => ASSET_TYPES.includes(type));
 
   const hashtags = {
@@ -466,7 +560,11 @@ export function cultureSettingsForTenant(tenant = {}) {
       return platforms.length ? platforms : [...d.captionPlatforms];
     })(),
     hashtags,
-    starterSources: Array.isArray(block.starterSources) ? block.starterSources : d.starterSources,
+    // A profile either lists its starter sources outright (DMTV keeps its original
+    // list) or names packs from the library; neither means the default packs.
+    sourcePacks,
+    starterSources: Array.isArray(block.starterSources) ? block.starterSources : sourcesForPacks(sourcePacks),
+    mediaLibrary: cleanLibrary(block.mediaLibrary, tenant?.brand?.name),
     templatePack,
     rules: list(block.rules, d.rules, { max: 20 }),
     signoff: String(block.signoff || d.signoff).trim(),

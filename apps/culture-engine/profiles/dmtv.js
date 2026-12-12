@@ -11,12 +11,29 @@
 //   - the eight-franchise slate, post formats and caption platforms,
 //   - the approved-source list (feeds that the platform cannot pull yet are
 //     kept inactive with a note, so nothing is lost),
-//   - the brand: black, off-white and DMTV gold, the 1080x1080 flyer layouts
-//     (template pack "flyer_square") and the DMTV logo.
+//   - the 1080x1080 flyer layouts (template pack "flyer_square").
 //
-// Not finished, and why this stays off: the original's Helvetica/Poppins type
-// is not vendored (graphics fall back to Manrope), YouTube search and event
-// adapters were never ported, and the source list needs re-verifying.
+// The brand comes from DMTV's own site, stfphen/dmtv-site at ff5af00
+// (2026-09-28), not from the original engine, whose gold and Helvetica/Poppins
+// were never DMTV's:
+//   - the DM mark: public/assets/brand/dm-logo-white.png, resized to 960px wide
+//     into assets/brand/dmtv-culture-logo.png. White on ink, never recoloured.
+//   - the monotone palette (styles.css, components/showcase/Showcase.module.css):
+//     ink #0A0A0B and paper #F4F4F2. Every other tone below is paper laid over
+//     ink at the site's own alphas (4, 8, 12, 24, 56, 90%). No hue, ever: not
+//     for accents, not for states.
+//   - the type (app/fonts.css): Bricolage Grotesque for display, Space Grotesk
+//     for labels, Geist for body. Vendored as OFL static cuts from Google Fonts
+//     (the files the site loads) under assets/fonts/.
+//   - the photo treatment (scripts/build-share-cards.mjs): a grayscale grade, a
+//     bottom-up ink scrim, the mark at 16% of the frame width, 5% in from the
+//     bottom-left corner.
+//   - a library of its own footage for the photo picker: the three hero frames
+//     the site's share-card script marks as clean plates (assets/media/dmtv/,
+//     provenance in SOURCE.md there).
+//
+// Not finished, and why this stays off: YouTube search and event adapters were
+// never ported, and the source list needs re-verifying.
 
 const HIP_HOP = ["rap", "hip-hop", "hip hop", "mixtape", "verse", "bars", "freestyle", "drill", "producer", "beat"];
 const TORONTO = ["toronto", "the 6", "the six", "ovo", "drake", "6ix", "ontario", "scarborough", "416", "tdot"];
@@ -32,21 +49,36 @@ export const dmtvCulture = {
   handle: "@dmtv",
   brand: {
     logo: "/assets/brand/dmtv-culture-logo.png",
+    // Ink and paper, and paper over ink at the site's alphas. Every key is set,
+    // so nothing falls back to another desk's palette.
     colors: {
-      background: "#0A0A0A",
-      surface: "#111111",
-      surfaceRaised: "#1A1A1A",
-      line: "#2A2A2A",
-      text: "#F5F5F0",
-      textMuted: "#D6D6CF",
-      textDim: "#9A9A94",
-      textGhost: "#3A3A38",
-      kicker: "#E8C24A",
-      accent: "#E8C24A"
+      background: "#0A0A0B", // ink
+      surface: "#131314", // paper 4%
+      surfaceRaised: "#1D1D1E", // paper 8%
+      line: "#262627", // paper 12%
+      text: "#F4F4F2", // paper
+      textMuted: "#DDDDDB", // paper 90%: body copy
+      textDim: "#8D8D8C", // paper 56%: meta, credits
+      textGhost: "#424242", // paper 24%
+      kicker: "#F4F4F2",
+      accent: "#F4F4F2"
     },
-    // The original type. Not vendored yet, so the renderer uses Manrope.
-    fontHeading: "Helvetica Neue, Helvetica, Arial, Manrope",
-    fontBody: "Poppins, Helvetica Neue, Arial, Manrope"
+    fontHeading: "Bricolage Grotesque",
+    fontLabel: "Space Grotesk",
+    fontBody: "Geist",
+    // Photos are graded to grayscale so a graphic stays inside the two colours.
+    photoFinish: "mono"
+  },
+  // DMTV's own footage, offered in the photo picker before stock sources. Each
+  // frame shows an artist DMTV filmed: the rights note says who, and to keep
+  // them behind DMTV's own stories.
+  mediaLibrary: {
+    owner: "DMTV",
+    items: [
+      { id: "stage", file: "assets/media/dmtv/stage.jpg", title: "Stage", pictured: "an artist from DMTV's hero reel, mid-verse", tags: ["stage", "live", "performance", "show", "concert", "rap", "verse"] },
+      { id: "artist", file: "assets/media/dmtv/artist.jpg", title: "Artist", pictured: "an artist from DMTV's hero reel, against a shutter", tags: ["artist", "portrait", "street", "streetwear", "fashion", "fit"] },
+      { id: "city", file: "assets/media/dmtv/city.jpg", title: "City", pictured: "an artist from DMTV's hero reel, under an overpass", tags: ["city", "toronto", "street", "urban", "scene", "night"] }
+    ]
   },
   lane: [
     "Toronto hip-hop and rap",
@@ -121,7 +153,7 @@ export const dmtvCulture = {
   starterSources: [
     { name: "Pitchfork News", source_type: "rss", url: "https://pitchfork.com/feed/feed-news/rss", platform: "pitchfork", category_tags: ["rap_news", "music_videos", "entertainment"], region_tags: ["global"], priority_score: 8, reliability_score: 9, rights_risk_level: "low", default_attribution: "Pitchfork" },
     { name: "Stereogum", source_type: "rss", url: "https://www.stereogum.com/feed/", platform: "stereogum", category_tags: ["underground_music", "rap_news", "entertainment"], region_tags: ["global"], priority_score: 7, reliability_score: 8, rights_risk_level: "low", default_attribution: "Stereogum" },
-    { name: "The FADER", source_type: "rss", url: "https://www.thefader.com/rss", platform: "thefader", category_tags: ["hip_hop", "streetwear", "music_videos", "fashion"], region_tags: ["global"], priority_score: 8, reliability_score: 8, rights_risk_level: "medium", default_attribution: "The FADER", notes: "Paused: the feed URL answered 404 on 2026-12-11. Find the current feed URL before switching it on.", is_active: false },
+    { name: "The FADER", source_type: "rss", url: "https://www.thefader.com/feed", platform: "thefader", category_tags: ["hip_hop", "streetwear", "music_videos", "fashion"], region_tags: ["global"], priority_score: 8, reliability_score: 8, rights_risk_level: "medium", default_attribution: "The FADER", notes: "Feed moved from /rss to /feed (the new URL answered on 2026-12-11)." },
     { name: "XXL", source_type: "rss", url: "https://www.xxlmag.com/feed/", platform: "xxl", category_tags: ["hip_hop", "rap_news"], region_tags: ["global"], priority_score: 7, reliability_score: 7, rights_risk_level: "medium", default_attribution: "XXL" },
     { name: "HipHopDX", source_type: "rss", url: "https://hiphopdx.com/feed", platform: "hiphopdx", category_tags: ["hip_hop", "rap_news", "underground_music"], region_tags: ["global"], priority_score: 7, reliability_score: 7, rights_risk_level: "medium", default_attribution: "HipHopDX", notes: "Paused: the feed URL answered 410 on 2026-12-11. Find the current feed URL before switching it on.", is_active: false },
     { name: "2DOPEBOYZ", source_type: "rss", url: "https://2dopeboyz.com/feed/", platform: "2dopeboyz", category_tags: ["hip_hop", "underground_music"], region_tags: ["global"], priority_score: 6, reliability_score: 6, rights_risk_level: "medium", default_attribution: "2DOPEBOYZ", notes: "Verify feed." },
@@ -137,8 +169,8 @@ export const dmtvCulture = {
     { name: "r/Sneakers", source_type: "rss", url: "https://www.reddit.com/r/Sneakers/top/.rss?t=day", platform: "reddit", category_tags: ["sneakers", "streetwear"], region_tags: ["global"], priority_score: 5, reliability_score: 6, rights_risk_level: "medium", default_attribution: "r/Sneakers", notes: "Paused: Reddit answers unauthenticated RSS with 429 (checked 2026-12-11). Needs the Reddit API before it can be switched on.", is_active: false },
     { name: "r/toronto", source_type: "rss", url: "https://www.reddit.com/r/toronto/top/.rss?t=day", platform: "reddit", category_tags: ["toronto", "nightlife", "events", "local_business"], region_tags: ["toronto"], priority_score: 6, reliability_score: 6, rights_risk_level: "medium", default_attribution: "r/toronto", notes: "Paused: Reddit answers unauthenticated RSS with 429 (checked 2026-12-11). Needs the Reddit API before it can be switched on.", is_active: false },
     { name: "BlogTO", source_type: "rss", url: "https://www.blogto.com/rss/", platform: "blogto", category_tags: ["toronto", "events", "local_business", "nightlife"], region_tags: ["toronto"], priority_score: 7, reliability_score: 7, rights_risk_level: "low", default_attribution: "BlogTO", notes: "Paused: BlogTO publishes no public RSS feed (404 on 2026-12-11). Import its stories as links instead.", is_active: false },
-    { name: "NOW Toronto", source_type: "rss", url: "https://nowtoronto.com/feed", platform: "nowtoronto", category_tags: ["toronto", "events", "nightlife", "entertainment"], region_tags: ["toronto"], priority_score: 6, reliability_score: 6, rights_risk_level: "low", default_attribution: "NOW Toronto", notes: "Verify feed." },
-    { name: "Exclaim!", source_type: "rss", url: "https://exclaim.ca/rss", platform: "exclaim", category_tags: ["underground_music", "rap_news", "toronto", "events"], region_tags: ["toronto", "canada"], priority_score: 6, reliability_score: 7, rights_risk_level: "low", default_attribution: "Exclaim!", notes: "Paused: the feed URL answered 404 on 2026-12-11. Find the current feed URL before switching it on.", is_active: false },
+    { name: "NOW Toronto", source_type: "rss", url: "https://nowtoronto.com/feed", platform: "nowtoronto", category_tags: ["toronto", "events", "nightlife", "entertainment"], region_tags: ["toronto"], priority_score: 6, reliability_score: 6, rights_risk_level: "low", default_attribution: "NOW Toronto", notes: "Feed answered on 2026-12-11." },
+    { name: "Exclaim!", source_type: "rss", url: "https://exclaim.ca/rss", platform: "exclaim", category_tags: ["underground_music", "rap_news", "toronto", "events"], region_tags: ["toronto", "canada"], priority_score: 6, reliability_score: 7, rights_risk_level: "low", default_attribution: "Exclaim!", notes: "Paused: /rss and /feed both answered 404 on 2026-12-11. Find the current feed URL before switching it on.", is_active: false },
     { name: "Resident Advisor Toronto", source_type: "manual", url: "https://ra.co/events/ca/toronto", platform: "ra", category_tags: ["nightlife", "events"], region_tags: ["toronto"], priority_score: 7, reliability_score: 6, rights_risk_level: "medium", default_attribution: "Resident Advisor", notes: "No open feed. Paste event links as manual imports." },
     { name: "YouTube channel (set channel_id)", source_type: "rss", url: "https://www.youtube.com/feeds/videos.xml?channel_id=REPLACE_CHANNEL_ID", platform: "youtube", category_tags: ["podcast_interviews", "hip_hop", "music_videos"], region_tags: ["global"], priority_score: 5, reliability_score: 7, rights_risk_level: "medium", default_attribution: "YouTube channel", notes: "Replace REPLACE_CHANNEL_ID with a real channel id, then switch on.", is_active: false },
     { name: "Podcast (set RSS feed)", source_type: "rss", url: "https://example.com/REPLACE_WITH_PODCAST_FEED.xml", platform: "podcast", category_tags: ["podcast_interviews", "hip_hop", "creator_culture"], region_tags: ["global"], priority_score: 5, reliability_score: 6, rights_risk_level: "low", default_attribution: "Podcast", notes: "Paste a real podcast RSS feed, then switch on.", is_active: false },
@@ -148,11 +180,11 @@ export const dmtvCulture = {
   ]
 };
 
-// The brand the platform's DMTV tenant carried (graphics read name, logoText and
-// primaryColor from it; the culture block's own brand overrides win).
+// DMTV's tenant brand, as its site's studio config has it (graphics read name,
+// logoText and primaryColor from it; the culture block's own brand wins).
 export const dmtvProfile = Object.freeze({
   id: "dmtv",
   slug: "dmtv",
-  brand: { name: "DMTV", logoText: "DMTV", logo: "", primaryColor: "#f7d64a" },
+  brand: { name: "DMTV", logoText: "DMTV", logo: "", primaryColor: "#f4f4f2" },
   culture: dmtvCulture
 });

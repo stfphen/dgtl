@@ -15,8 +15,10 @@
 //     disclaimer on every trading package
 //
 // Open, and why some of this is a proposal:
-//   - Anton and Archivo are not vendored yet, so graphics draw in Manrope until
-//     their files are in assets/fonts (JetBrains Mono is).
+//   - Anton and Archivo are not vendored yet, so headlines and body draw in
+//     Manrope until their files are in assets/fonts (or ~/.culture-engine/fonts,
+//     then Refresh fonts). JetBrains Mono is vendored in Regular only, so the
+//     data text (dates, handle, numbers) draws Regular, not Bold.
 //   - Market Take and Setup Sunday are the strategy's own formats (the daily X
 //     market take, the Sunday watchlist stream). The Desk, The Court and Fit
 //     and Road are the three worlds used as news streams: proposals, not series
@@ -66,9 +68,18 @@ export const yangCulture = {
       accent: "#D4FF1F", // Volt: the only accent
       onAccent: "#0A0A0A" // black text only on volt
     },
-    fontHeading: "Anton",
-    fontBody: "Archivo",
-    fontMono: "JetBrains Mono",
+    // Kit section 02: Anton display (uppercase, set straight; the pack slants
+    // it), Archivo text, JetBrains Mono for data. Weight 800 asks for the
+    // heaviest cut: Anton has one (400), and Manrope standing in draws 800.
+    type: {
+      display: { family: "Anton", weight: 800, tracking: 0, leading: 0.98, case: "upper" },
+      body: { family: "Archivo", weight: 500, strong: 800 },
+      label: { family: "Archivo", weight: 800, quiet: 600, tracking: 0.14, case: "upper" },
+      number: { family: "JetBrains Mono", weight: 700 },
+      maxWeight: 900
+    },
+    // No gradients, glows or shadows (kit section 05).
+    vignette: false,
     // The slash bar's line (kit header and the hub's bar).
     band: "Locked in / Less is more / Run it back / No excuse",
     // Blueprint 5.6: thin graphite wave-line fields behind type.

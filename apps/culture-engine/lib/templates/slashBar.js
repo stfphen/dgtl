@@ -12,13 +12,20 @@
 //     quote, a slide's number chip, or the CTA chip. Text on the accent is
 //     always the readable foreground (colors.onAccent).
 //   - chips lean 8 degrees; body copy never leans
-//   - data (dates, slide counts, the handle) in the desk's mono face
 //   - an optional compliance line (the desk's disclaimer) at 22px, above the
 //     footer, on every slide it applies to
-// Colours and faces arrive resolved (lib/settings.js resolveCultureBrand); a
-// face that is not vendored is measured and drawn in Manrope (lib/fonts.js).
+// Colours and type arrive resolved (lib/settings.js resolveCultureBrand). The
+// pack reads the type roles this way:
+//   display  headlines, quotes, the band line, the CTA line (always uppercase:
+//            the look is a poster's)
+//   body     reading copy and the disclaimer
+//   label    the kicker and SWIPE chips, the source and attribution lines
+//   number   data: the date or slide count, the handle, the number chips and
+//            the CTA chip (a mono face, when the desk names one)
+// A family that is not loaded is measured and drawn in Manrope (lib/fonts.js).
 
-import { capHeight, familyAvailable, measureText, svgFamily, wrapText } from "../fonts.js";
+import { capHeight, DEFAULT_FAMILY, hasFamily, measureText, wrapText } from "../fonts.js";
+import { DEFAULT_TYPE } from "../settings.js";
 import { esc, loadLogo, upper } from "./common.js";
 
 export const WIDTH = 1080;
@@ -35,6 +42,9 @@ const TOP_LIMIT = 220;
 const SLANT = 0.2126;
 const LEAN = 0.1405;
 
+// The slash bar draws no stock photo: the type and the accent carry the graphic.
+export const PHOTO_TEMPLATES = [];
+
 export const TEMPLATES = [
   { key: "slash_news", name: "News", assetType: "post", description: "News post: chip, slanted headline with its last words on the accent field, context, source." },
   { key: "slash_take", name: "Take", assetType: "post", description: "Opinion post: the slash bar across the top, a big hook and the desk's read." },
@@ -48,25 +58,35 @@ export function templateKeyFor(assetType, format = "") {
   return /take/i.test(format) ? "slash_take" : "slash_news";
 }
 
-const family = (stack) => esc(svgFamily(stack));
 const fixed = (n) => Number(n).toFixed(1);
+const typeOf = (brand) => brand.type || DEFAULT_TYPE;
+const firstName = (stack) => String(stack || "").split(",")[0].trim().replace(/^["']|["']$/g, "");
+
+/** The stack as drawn: the brand's families, then Manrope, so resvg and the measurer agree. */
+function family(stack) {
+  const value = String(stack || DEFAULT_FAMILY);
+  return esc(value.toLowerCase().split(",").some((name) => name.trim().replace(/^["']|["']$/g, "") === DEFAULT_FAMILY.toLowerCase()) ? value : `${value}, ${DEFAULT_FAMILY}`);
+}
 
 /** Slant about a baseline: x shifts by SLANT per px above it, the baseline stays put. */
 const slantAt = (baseline) => `matrix(1 0 ${-SLANT} 1 ${fixed(SLANT * baseline)} 0)`;
 const leanAt = (centre) => `matrix(1 0 ${-LEAN} 1 ${fixed(LEAN * centre)} 0)`;
 
-// A condensed display face is set straight; Manrope standing in for one is
-// tightened a touch so it carries the same weight.
-const displayTrack = (brand) => (familyAvailable(brand.fontHeading) ? 0 : -0.02);
+// The display role's tracking; Manrope standing in for a display face that is
+// not loaded (a condensed one, usually) is tightened a touch instead.
+const displayTrack = (brand) => {
+  const d = typeOf(brand).display;
+  return hasFamily(firstName(d.family)) ? d.tracking : -0.02;
+};
 
 // ---------------------------------------------------------------------------
 // Pieces
 // ---------------------------------------------------------------------------
 
-const LEADING = 0.98;
+const leading = (brand) => Math.min(1.2, typeOf(brand).display.leading);
 
-function displayHeight(cap, size, lines, highlight) {
-  return cap * size + (lines - 1) * Math.round(size * LEADING) + (highlight ? 0.14 * size : 0);
+function displayHeight(brand, cap, size, lines, highlight) {
+  return cap * size + (lines - 1) * Math.round(size * leading(brand)) + (highlight ? 0.14 * size : 0);
 }
 
 /**
@@ -75,15 +95,16 @@ function displayHeight(cap, size, lines, highlight) {
  * height allows (the last ellipsized).
  */
 function layoutDisplay(brand, value, { width, sizes, maxLines, maxHeight = Infinity, highlight }) {
+  const d = typeOf(brand).display;
   const track = displayTrack(brand);
-  const cap = capHeight(brand.fontHeading, 800);
-  const wrap = (size, lines) => wrapText(value, { width: width - 24, size, weight: 800, letterSpacing: track * size, maxLines: lines, family: brand.fontHeading });
+  const cap = capHeight(d.family, d.weight);
+  const wrap = (size, lines) => wrapText(value, { width: width - 24, size, weight: d.weight, letterSpacing: track * size, maxLines: lines, family: d.family });
   for (const size of sizes) {
     const result = wrap(size, maxLines);
-    if (!result.overflow && displayHeight(cap, size, result.lines.length, highlight) <= maxHeight) return { ...result, size };
+    if (!result.overflow && displayHeight(brand, cap, size, result.lines.length, highlight) <= maxHeight) return { ...result, size };
   }
   const size = sizes[sizes.length - 1];
-  const room = Math.floor((maxHeight - cap * size - (highlight ? 0.14 * size : 0)) / Math.round(size * LEADING)) + 1;
+  const room = Math.floor((maxHeight - cap * size - (highlight ? 0.14 * size : 0)) / Math.round(size * leading(brand))) + 1;
   return { ...wrap(size, Math.max(1, Math.min(maxLines, Number.isFinite(room) ? room : maxLines))), size };
 }
 
@@ -95,14 +116,15 @@ function layoutDisplay(brand, value, { width, sizes, maxLines, maxHeight = Infin
  */
 function display(brand, text, { y, sizes, maxLines, maxHeight, width = CONTENT_W, highlight = false, fill }) {
   const c = brand.colors;
+  const d = typeOf(brand).display;
   const track = displayTrack(brand);
   const value = upper(text);
   const fit = layoutDisplay(brand, value, { width, sizes, maxLines, maxHeight, highlight });
   const size = fit.size;
-  const cap = capHeight(brand.fontHeading, 800);
-  const lineHeight = Math.round(size * LEADING);
+  const cap = capHeight(d.family, d.weight);
+  const lineHeight = Math.round(size * leading(brand));
   const letterSpacing = (track * size).toFixed(2);
-  const attrs = `font-family="${family(brand.fontHeading)}" font-size="${size}" font-weight="800" letter-spacing="${letterSpacing}"`;
+  const attrs = `font-family="${family(d.family)}" font-size="${size}" font-weight="${d.weight}" letter-spacing="${letterSpacing}"`;
   let svg = "";
   fit.lines.forEach((line, i) => {
     const baseline = y + cap * size + i * lineHeight;
@@ -113,7 +135,7 @@ function display(brand, text, { y, sizes, maxLines, maxHeight, width = CONTENT_W
       if (words.length > 2 && words[words.length - 1].replace(/[^A-Z0-9]/g, "").length <= 3) take = 2;
       const phrase = words.slice(-take).join(" ");
       const prefix = words.slice(0, -take).join(" ");
-      const measure = (s) => measureText(s, { size, weight: 800, letterSpacing: Number(letterSpacing), family: brand.fontHeading });
+      const measure = (s) => measureText(s, { size, weight: d.weight, letterSpacing: Number(letterSpacing), family: d.family });
       const at = X + (prefix ? measure(`${prefix} `) : 0);
       const pad = 0.12 * size;
       const fieldTop = baseline - (cap + 0.1) * size;
@@ -126,23 +148,31 @@ function display(brand, text, { y, sizes, maxLines, maxHeight, width = CONTENT_W
       svg += `<text xml:space="preserve" ${attrs} fill="${fill || c.text}" transform="${slantAt(baseline)}"><tspan x="${X}" y="${fixed(baseline)}">${esc(line)}</tspan></text>`;
     }
   });
-  return { svg, height: displayHeight(cap, size, fit.lines.length, highlight), size };
+  return { svg, height: displayHeight(brand, cap, size, fit.lines.length, highlight), size };
 }
 
 /** Body copy: the body face, upright, left-aligned. */
 function body(brand, text, { y, size = 34, lineHeight = 46, maxLines, fill }) {
   if (!text || maxLines < 1) return { svg: "", height: 0 };
-  const { lines } = wrapText(text, { width: CONTENT_W - 24, size, weight: 500, maxLines, family: brand.fontBody });
+  const b = typeOf(brand).body;
+  const { lines } = wrapText(text, { width: CONTENT_W - 24, size, weight: b.weight, maxLines, family: b.family });
   const spans = lines.map((line, i) => `<tspan x="${X}" y="${fixed(y + size * 0.8 + i * lineHeight)}">${esc(line)}</tspan>`).join("");
   return {
-    svg: `<text xml:space="preserve" font-family="${family(brand.fontBody)}" font-size="${size}" font-weight="500" fill="${fill || brand.colors.text}">${spans}</text>`,
+    svg: `<text xml:space="preserve" font-family="${family(b.family)}" font-size="${size}" font-weight="${b.weight}" fill="${fill || brand.colors.text}">${spans}</text>`,
     height: lines.length * lineHeight
   };
 }
 
-/** A leaning chip: a parallelogram with its label, in the given colours. */
-function chip(brand, label, { x = X, top, height = CHIP_H, fill, stroke = "none", color, face = brand.fontBody, size = 20, weight = 800, track = 0.14, padX = 18, caps = true }) {
-  const text = caps ? upper(label) : String(label || "");
+/**
+ * A leaning chip: a parallelogram with its label, in the given colours. Set in
+ * the label role unless a role is passed (the number chips use the data face).
+ */
+function chip(brand, label, { x = X, top, height = CHIP_H, fill, stroke = "none", color, role, size = 20, track, padX = 18, caps }) {
+  const l = typeOf(brand).label;
+  const face = (role || l).family;
+  const weight = (role || l).weight;
+  if (track === undefined) track = role ? 0 : l.tracking;
+  const text = (caps ?? (!role && l.case === "upper")) ? upper(label) : String(label || "");
   const spacing = track * size;
   const width = measureText(text, { size, weight, letterSpacing: spacing, family: face }) + padX * 2;
   const centre = top + height / 2;
@@ -162,13 +192,14 @@ function chip(brand, label, { x = X, top, height = CHIP_H, fill, stroke = "none"
 function slashBar(brand, line, { cy, height = 84 }) {
   const c = brand.colors;
   const size = Math.round(height * 0.5);
+  const d = typeOf(brand).display;
   const unit = `${upper(line).trim()} / `;
   let text = unit;
   const track = displayTrack(brand) * size;
-  while (measureText(text, { size, weight: 800, letterSpacing: track, family: brand.fontHeading }) < WIDTH + 260) text += unit;
-  const baseline = cy + capHeight(brand.fontHeading, 800) * size * 0.5;
+  while (measureText(text, { size, weight: d.weight, letterSpacing: track, family: d.family }) < WIDTH + 260) text += unit;
+  const baseline = cy + capHeight(d.family, d.weight) * size * 0.5;
   return `<g transform="rotate(-4 ${WIDTH / 2} ${cy})"><rect x="-160" y="${fixed(cy - height / 2)}" width="${WIDTH + 320}" height="${height}" fill="${c.accent}"/>
-  <text xml:space="preserve" x="-90" y="${fixed(baseline)}" font-family="${family(brand.fontHeading)}" font-size="${size}" font-weight="800" letter-spacing="${track.toFixed(2)}" fill="${c.onAccent}" transform="${slantAt(baseline)}">${esc(text.trim())}</text></g>`;
+  <text xml:space="preserve" x="-90" y="${fixed(baseline)}" font-family="${family(d.family)}" font-size="${size}" font-weight="${d.weight}" letter-spacing="${track.toFixed(2)}" fill="${c.onAccent}" transform="${slantAt(baseline)}">${esc(text.trim())}</text></g>`;
 }
 
 /** Thin low-contrast wave lines behind the type (the desk's texture, when it asks for one). */
@@ -189,19 +220,21 @@ function waves(brand, { top = 150, bottom = 640 } = {}) {
 
 function header(brand, kicker, meta) {
   const c = brand.colors;
+  const n = typeOf(brand).number;
   const tag = kicker ? chip(brand, kicker, { top: CHIP_TOP, fill: c.surface, stroke: c.line, color: c.text }).svg : "";
   const metaText = meta
-    ? `<text x="${RIGHT}" y="${fixed(CHIP_TOP + CHIP_H / 2 + capHeight(brand.fontMono, 700) * 22 * 0.5)}" text-anchor="end" font-family="${family(brand.fontMono)}" font-size="22" font-weight="700" fill="${c.textDim}">${esc(upper(meta))}</text>`
+    ? `<text x="${RIGHT}" y="${fixed(CHIP_TOP + CHIP_H / 2 + capHeight(n.family, n.weight) * 22 * 0.5)}" text-anchor="end" font-family="${family(n.family)}" font-size="22" font-weight="${n.weight}" fill="${c.textDim}">${esc(upper(meta))}</text>`
     : "";
   return `${tag}${metaText}`;
 }
 
 /**
  * The logo comfortably above a brand's usual minimum (144px wide), the
- * handle in mono on the right. Falls back to the logo text in the display face.
+ * handle in the data face on the right. Falls back to the logo text in the display face.
  */
 function footer(brand) {
   const c = brand.colors;
+  const { display: d, number: n } = typeOf(brand);
   const logo = loadLogo(brand.logo);
   let mark;
   if (logo) {
@@ -209,10 +242,10 @@ function footer(brand) {
     mark = `<image href="${logo.href}" x="${X}" y="${fixed(FOOTER_RULE + (HEIGHT - FOOTER_RULE - h) / 2)}" width="${fixed(h * logo.aspect)}" height="${fixed(h)}" preserveAspectRatio="xMinYMid meet"/>`;
   } else {
     const baseline = FOOTER_RULE + 86;
-    mark = `<text x="${X}" y="${baseline}" font-family="${family(brand.fontHeading)}" font-size="56" font-weight="800" fill="${c.text}" transform="${slantAt(baseline)}">${esc(upper(brand.logoText))}</text>`;
+    mark = `<text x="${X}" y="${baseline}" font-family="${family(d.family)}" font-size="56" font-weight="${d.weight}" fill="${c.text}" transform="${slantAt(baseline)}">${esc(upper(brand.logoText))}</text>`;
   }
   const handle = brand.handle
-    ? `<text x="${RIGHT}" y="${FOOTER_RULE + 76}" text-anchor="end" font-family="${family(brand.fontMono)}" font-size="24" font-weight="700" fill="${c.textDim}">${esc(brand.handle)}</text>`
+    ? `<text x="${RIGHT}" y="${FOOTER_RULE + 76}" text-anchor="end" font-family="${family(n.family)}" font-size="24" font-weight="${n.weight}" fill="${c.textDim}">${esc(brand.handle)}</text>`
     : "";
   return `<rect x="${X}" y="${FOOTER_RULE}" width="${CONTENT_W}" height="1" fill="${c.line}"/>${mark}${handle}`;
 }
@@ -223,14 +256,16 @@ function footer(brand) {
  */
 function notes(brand, { source = "", disclaimer = "" } = {}) {
   const c = brand.colors;
+  const { body: b, label: l } = typeOf(brand);
   let y = FOOTER_RULE - 32;
   let svg = "";
   if (disclaimer) {
-    svg += `<text x="${X}" y="${y}" font-family="${family(brand.fontBody)}" font-size="22" font-weight="500" fill="${c.textDim}">${esc(disclaimer)}</text>`;
+    svg += `<text x="${X}" y="${y}" font-family="${family(b.family)}" font-size="22" font-weight="${b.weight}" fill="${c.textDim}">${esc(disclaimer)}</text>`;
     y -= 44;
   }
   if (source) {
-    svg += `<text x="${X}" y="${y}" font-family="${family(brand.fontBody)}" font-size="18" font-weight="800" letter-spacing="2.52" fill="${c.textDim}">${esc(upper(`Source / ${source}`))}</text>`;
+    const line = `Source / ${source}`;
+    svg += `<text x="${X}" y="${y}" font-family="${family(l.family)}" font-size="18" font-weight="${l.weight}" letter-spacing="${(l.tracking * 18).toFixed(2)}" fill="${c.textDim}">${esc(l.case === "upper" ? upper(line) : line)}</text>`;
     y -= 30;
   }
   return { svg, top: y - 36 };
@@ -295,9 +330,10 @@ export function renderQuote(brand, f) {
   let inner = waves(brand);
   let top = 260;
   if (kind !== "house_line") {
+    const d = typeOf(brand).display;
     const markSize = 260;
-    const baseline = 200 + capHeight(brand.fontHeading, 800) * markSize;
-    inner += `<text x="${X - 6}" y="${fixed(baseline)}" font-family="${family(brand.fontHeading)}" font-size="${markSize}" font-weight="800" fill="${kind === "direct" ? c.accent : c.line}" transform="${slantAt(baseline)}">“</text>`;
+    const baseline = 200 + capHeight(d.family, d.weight) * markSize;
+    inner += `<text x="${X - 6}" y="${fixed(baseline)}" font-family="${family(d.family)}" font-size="${markSize}" font-weight="${d.weight}" fill="${kind === "direct" ? c.accent : c.line}" transform="${slantAt(baseline)}">“</text>`;
     top = 420;
   }
   const label = kind === "paraphrase" ? `Paraphrasing ${f.attribution}` : f.attribution;
@@ -309,7 +345,9 @@ export function renderQuote(brand, f) {
   const quote = display(brand, f.quote, { y: top, sizes, maxLines: 7, maxHeight: room, highlight: kind === "house_line" });
   inner += quote.svg;
   if (label) {
-    inner += `<text x="${X}" y="${fixed(top + quote.height + 64)}" font-family="${family(brand.fontBody)}" font-size="24" font-weight="800" letter-spacing="3.36" fill="${c.textDim}">${esc(upper(`— ${label}`))}</text>`;
+    const l = typeOf(brand).label;
+    const line = `— ${label}`;
+    inner += `<text x="${X}" y="${fixed(top + quote.height + 64)}" font-family="${family(l.family)}" font-size="24" font-weight="${l.weight}" letter-spacing="${(l.tracking * 24).toFixed(2)}" fill="${c.textDim}">${esc(l.case === "upper" ? upper(line) : line)}</text>`;
   }
   return frame(brand, { kicker: f.kicker, meta: f.date }, `${inner}${note.svg}`);
 }
@@ -317,6 +355,7 @@ export function renderQuote(brand, f) {
 /** Carousel: returns an array of slide SVGs (cover, numbered value slides, CTA). */
 export function renderCarousel(brand, f) {
   const c = brand.colors;
+  const { body: b, number: n } = typeOf(brand);
   const slides = Array.isArray(f.slides) ? f.slides.slice(0, 6) : [];
   const total = slides.length + 2;
   const out = [];
@@ -340,10 +379,10 @@ export function renderCarousel(brand, f) {
     // Number chip, heading and body as one block, in the optical middle.
     const headingSizes = [96, 88, 80, 72, 64, 58, 52];
     const measuredHeading = display(brand, slide.heading, { y: 0, sizes: headingSizes, maxLines: 3 });
-    const bodyLines = wrapText(slide.body, { width: CONTENT_W - 24, size: 40, weight: 500, maxLines: 9, family: brand.fontBody }).lines.length;
+    const bodyLines = wrapText(slide.body, { width: CONTENT_W - 24, size: 40, weight: b.weight, maxLines: 9, family: b.family }).lines.length;
     const block = 64 + 56 + measuredHeading.height + 44 + bodyLines * 56;
     const blockTop = Math.max(TOP_LIMIT, Math.round(TOP_LIMIT + (slideNote.top - TOP_LIMIT - block) * 0.4));
-    const number = chip(brand, String(i + 1).padStart(2, "0"), { top: blockTop, height: 64, fill: c.accent, color: c.onAccent, face: brand.fontMono, size: 34, weight: 700, track: 0, padX: 20 });
+    const number = chip(brand, String(i + 1).padStart(2, "0"), { top: blockTop, height: 64, fill: c.accent, color: c.onAccent, role: n, size: 34, padX: 20 });
     const headingTop = blockTop + 64 + 56;
     const heading = display(brand, slide.heading, { y: headingTop, sizes: headingSizes, maxLines: 3 });
     const bodyTop = headingTop + heading.height + 44;
@@ -358,7 +397,7 @@ export function renderCarousel(brand, f) {
   const ctaMeasured = display(brand, ctaText, { y: 0, sizes: ctaSizes, maxLines: 4 });
   const ctaTop = Math.max(300, 600 - ctaMeasured.height / 2);
   const cta = display(brand, ctaText, { y: ctaTop, sizes: ctaSizes, maxLines: 4 });
-  const go = chip(brand, `→ ${brand.handle || brand.name}`, { top: ctaTop + cta.height + 64, height: 72, fill: c.accent, color: c.onAccent, face: brand.fontMono, size: 32, weight: 700, track: 0, padX: 24, caps: false });
+  const go = chip(brand, `→ ${brand.handle || brand.name}`, { top: ctaTop + cta.height + 64, height: 72, fill: c.accent, color: c.onAccent, role: n, size: 32, padX: 24, caps: false });
   out.push(frame(brand, { kicker: f.kicker, meta: counter(total) }, `${cta.svg}${go.svg}${slideNote.svg}`));
   return out;
 }
