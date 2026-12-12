@@ -117,7 +117,7 @@ test("lib/ names no client: every desk-specific value lives in profiles/", async
     }
   };
   await walk(path.join(root, "lib"));
-  const banned = /\b(dmtv|polish ?stone|elixr|on-?home|funded-growth|dgtl-group)\b/i;
+  const banned = /\b(dmtv|polish ?stone|elixr|on-?home|funded-growth|dgtl-group|oction)\b/i;
   for (const file of files) {
     const code = (await readFile(file, "utf8")).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
     assert.doesNotMatch(code, banned, `${path.relative(root, file)} hardcodes a client`);
@@ -180,7 +180,7 @@ test("the app's copy of the token layer matches platform/app/dgtl-tokens.css", a
 
 // ui/core.css is a vendored copy of the platform shell and follows its rules.
 test("the app's own stylesheets carry no hex literals: tokens only", async () => {
-  for (const name of ["ui/culture.css", "ui/app.css"]) {
+  for (const name of ["ui/culture.css", "ui/app.css", "ui/chat.css"]) {
     const css = (await readFile(path.join(root, name), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
     assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b/i, `${name} must reference tokens from ui/dgtl-tokens.css`);
   }

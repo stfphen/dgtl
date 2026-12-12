@@ -1,0 +1,9 @@
+{
+  "_about": "One entry per account. corner = where the DGTL lockup sits on every piece for that page (top-left or top-right; the bottom of a vertical frame is covered by platform UI). endcard = the gold line on the 1-second 16:9 end card. Names are working names from the DGTL Studios Season 2 strategy doc.",
+  "pages": {
+    "hub": { "label": "DGTL Studios", "corner": "top-left", "endcard": "Season 2 is open" },
+    "lens": { "label": "DGTL Lens", "corner": "top-right", "endcard": "Season 2 is open" },
+    "nights": { "label": "DGTL Nights", "corner": "top-left", "endcard": "Season 2 is open" },
+    "build": { "label": "DGTL Build", "corner": "top-right", "endcard": "Season 2 is open" }
+  }
+}

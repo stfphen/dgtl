@@ -11,6 +11,8 @@ Find out which surface you're on first.
 | `platform/` — the Next.js app (Core OS, admin shell, login) | `platform/app/dgtl-tokens.css` | the canonical token layer, real names (`--gold`, `--text-primary`, …) |
 | `journal/` — Influence Journal packs | `journal/_shared/dgtl-editorial.css` | reference the shared stylesheet; never fork it into a pack |
 | `pitches/`, and anything sent as a one-off | this skill's `assets/dgtl-tokens.css` | inline it — these are self-contained by design |
+| Social graphics for DGTL's Instagram pages | `assets/dgtl-tokens.css` + `assets/dgtl-social.css` | spec in `references/social-system.md`; pages are entries in `assets/social/pages.json` |
+| The hosted brand-kit page (meant for kit.oction.dev/dgtl-brand-kit/) | the kit itself, copied in by `media-kit/build.py` | generated; edit the kit or `media-kit/template.html`, rebuild, re-upload the zip on deploy.oction.dev (Media kit) |
 
 The values in `assets/dgtl-tokens.css` and `journal/_shared/dgtl-editorial.css` are identical today
 and must stay that way. If you change a brand value, change it in both **and** check the platform

@@ -168,10 +168,17 @@ with a PGlite database in `~/.culture-engine`. It left `platform/` on 2026-12-11
   root (`**/api-key.txt`) *and* by `apps/dgtl-os/local/.gitignore`. Only `.env.example` ships, with
   placeholders. The whole point of its three-mode design is that the key never reaches a client-side
   file — do not undo that.
+- **A Claude subscription stays personal and local.** The Culture Engine's Chat tab runs on the
+  owner's own Claude sign-in through the Agent SDK (`lib/chat.js`). Anthropic does not allow
+  third-party products to offer claude.ai login or its usage limits, so that path never moves into
+  `platform/`, a hosted server or anything a tenant touches. Keep it stripping every API-key variable
+  and limited to web search.
 - An app must not import from `platform/`. If they need shared code, that is a conversation, not a
   relative path. The Culture Engine keeps hand-maintained copies in `lib/vendor/` and `ui/`
   (SSRF guard, zip, brand kit, Core CSS, tokens); its tests pin the tokens to the canonical files.
   Its Unsplash key lives in `~/.culture-engine/unsplash-key.txt` (or a gitignored `.env`), the same rule.
+  Its MCP server (`mcp/`) drives the running app through the per-launch token the app writes to
+  `~/.culture-engine/mcp.json` (0600); never copy that file into the repo or an MCP config.
 
 ## `sites/` — client deliverables
 
@@ -216,8 +223,8 @@ Report the exact commands you ran and their output. Do not claim a check passed 
 
 | Touched | Run |
 |---|---|
-| `platform/` | `cd platform && npm test` (674, 3 of which need `PASSES_PG_TEST_URL`) **and** `npm run build` |
-| `apps/culture-engine/` | `cd apps/culture-engine && npm test` (56), and for a UI or `native/` change `npm run build:app` and open the app |
+| `platform/` | `cd platform && npm test` (679, 3 of which need `PASSES_PG_TEST_URL`) **and** `npm run build` |
+| `apps/culture-engine/` | `cd apps/culture-engine && npm test` (100), and for a UI or `native/` change `npm run build:app` and open the app |
 | `journal/`, `pitches/` | `python3 tools/check-links.py` — must report `missing=0` |
 | `social/` | `python3 social/render.py social/batch-NN` — no `WARN` lines, then look at `dist/contact-sheet.png` |
 | a new pack | the link check, plus confirm `pack.json` exists and the journal index links it |

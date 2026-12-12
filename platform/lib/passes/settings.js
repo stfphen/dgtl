@@ -43,3 +43,11 @@ export function businessDate(now, { timeZone, dayCutoffHour = 0 }) {
   const p = zonedParts(new Date(new Date(now).getTime() - dayCutoffHour * 3600_000), timeZone);
   return `${p.year}-${String(p.month).padStart(2, "0")}-${String(p.day).padStart(2, "0")}`;
 }
+
+// The start date to issue a pass for: the one staff picked, or else the
+// tenant's business date at `now`. Computed on the server at issue time, never
+// from the browser's calendar: at 01:00 with a 4 am cutoff the browser says
+// today, but the pass must start on yesterday's business day to admit tonight.
+export function defaultStartDate(startDate, settings, now = new Date()) {
+  return startDate || businessDate(now, settings);
+}

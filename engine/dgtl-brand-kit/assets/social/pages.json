@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "updated": "2026-12-11",
+  "spec": "references/social-system.md",
+  "notes": [
+    "One entry per Instagram page. Adding a page adds an entry here; it never adds a template, colour or font.",
+    "descriptor is the word set after the DGTL wordmark in the page lockup (uppercase, never gold).",
+    "link: null means the page's link domain is not decided yet. Confirm before the page goes live.",
+    "mix values are target shares of feed posts, reviewed after four weeks of real numbers.",
+    "Handles and domains below are the ones named so far; the full list is still to come."
+  ],
+  "network": {
+    "hub": "@dgtlgroup",
+    "hubUrl": "https://dgtlgroup.io"
+  },
+  "pages": [
+    {
+      "id": "reels",
+      "handle": "@dgtlreels",
+      "descriptor": "REELS",
+      "status": "launch",
+      "job": "The network's video showcase: the best cuts from every DGTL shoot.",
+      "link": null,
+      "pillars": [
+        { "id": "cuts", "name": "Cuts", "what": "Short vertical edits of the strongest moments, captioned." },
+        { "id": "shot-on", "name": "Shot on", "what": "The camera, lens and settings behind a shot, over the shot." },
+        { "id": "bts", "name": "Behind the scenes", "what": "Stills and clips from the set." }
+      ],
+      "templates": ["reel-cover", "lower-third", "shot-on", "end-card", "photo", "carousel-cover", "carousel-end"],
+      "mix": { "reel": 0.7, "carousel": 0.3 },
+      "grade": { "default": "film-muted", "also": ["nightlife-neon"] },
+      "cadence": { "feedPerWeek": 3, "storiesOnPostDays": true },
+      "supply": "ClipVault index, 2026-12-11: 2,781 vertical videos; tags performer 3,025, venue 2,572, crowd 1,534, behind_the_scenes 1,011."
+    },
+    {
+      "id": "travel",
+      "handle": "@dgtltravel",
+      "descriptor": "TRAVEL",
+      "status": "launch",
+      "job": "Destination photography: places worth the trip, shot properly.",
+      "link": null,
+      "pillars": [
+        { "id": "sets", "name": "Destination sets", "what": "6–10 frame carousels of one place." },
+        { "id": "places", "name": "Places", "what": "One location, named and pinned." },
+        { "id": "aerials", "name": "Aerials", "what": "Drone reels." }
+      ],
+      "templates": ["destination-cover", "photo", "location", "reel-cover", "carousel-end", "end-card"],
+      "mix": { "carousel": 0.6, "reel": 0.3, "single": 0.1 },
+      "grade": { "default": "warm-contrast", "also": ["soft-editorial", "film-muted"] },
+      "cadence": { "feedPerWeek": 3, "storiesOnPostDays": true },
+      "supply": "ClipVault index, 2026-12-11: golden_hour 2,490, nature 1,175, architecture 831, aerial 808; the graded Madeira set."
+    },
+    {
+      "id": "growth",
+      "handle": "@dgtlgrowth",
+      "descriptor": "GROWTH",
+      "status": "launch",
+      "job": "Marketing playbooks for brands and creators. Sends people to dgtlgroup.io.",
+      "link": "https://dgtlgroup.io",
+      "pillars": [
+        { "id": "playbooks", "name": "Playbooks", "what": "How-to carousels, 6–8 slides." },
+        { "id": "numbers", "name": "By the numbers", "what": "One sourced figure, big." },
+        { "id": "takes", "name": "Takes", "what": "A statement, a quote or a myth and its fact." }
+      ],
+      "templates": ["carousel-cover", "carousel-slide", "carousel-end", "big-number", "statement", "myth-fact", "quote"],
+      "mix": { "carousel": 0.6, "number": 0.2, "statement": 0.2 },
+      "grade": { "default": "product-crisp", "also": [] },
+      "cadence": { "feedPerWeek": 3, "storiesOnPostDays": true },
+      "supply": "Type-led: needs writing and sources, not footage. Verified DGTL facts: engine/dgtl-pitch-pages/references/brand-facts.md."
+    },
+    { "id": "news", "handle": "@dgtlnews", "descriptor": "NEWS", "status": "parked", "link": null,
+      "note": "Needs a sourcing routine before launch: every claim carries a source line." },
+    { "id": "influence", "handle": "@dgtlinfluence", "descriptor": "INFLUENCE", "status": "parked", "link": "https://dgtlinfluence.com",
+      "note": "dgtlinfluence.com is the live Influence Journal." },
+    { "id": "tech", "handle": "@dgtltech", "descriptor": "TECH", "status": "parked", "link": null },
+    { "id": "pod", "handle": "@dgtlpod", "descriptor": "POD", "status": "parked", "link": null,
+      "note": "Needs recorded episodes; Studio's transcribe and moments stages fit it." },
+    { "id": "pr", "handle": "@dgtlpr", "descriptor": "PR", "status": "parked", "link": null },
+    { "id": "to", "handle": "@dgtlto", "descriptor": null, "status": "parked", "link": null,
+      "note": "Confirm what TO stands for and the descriptor to use." }
+  ]
+}

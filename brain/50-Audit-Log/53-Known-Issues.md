@@ -28,10 +28,11 @@ Latest sweep: `docs/audits/2026-07-02-codebase-audit.md` (branch `audit/2026-07-
   `engine/dgtl-brand-kit/assets/dgtl-tokens.css` and `platform/app/dgtl-tokens.css`; nothing pins
   the rest, so a fix in one copy must be made in the other by hand.
 - **Scheduled pulls only run while the app is open** (`CULTURE_AUTO_PULL_HOURS`, default off).
-- **Some starter feeds are dead (checked 2026-12-11).** DGTL Group: BlogTO (no public RSS) and
-  r/marketing (Reddit answers unauthenticated RSS with 429) ship paused. DMTV: The FADER, HipHopDX
-  (410), Complex Music, Exclaim!, BlogTO and four subreddits ship paused. Fix the URLs (or add the
-  Reddit API) before relying on them.
+- **Some starter feeds are dead (checked 2026-12-11).** In the source library: BlogTO (no public RSS),
+  Toronto Life (403), CBC Toronto (timed out twice) and r/marketing (Reddit answers unauthenticated RSS
+  with 429) ship paused. DMTV: HipHopDX (410), Complex Music (404), Exclaim! (404), BlogTO and four
+  subreddits ship paused. The FADER works again at `thefader.com/feed`. Columbia, 300 and Quality
+  Control were left out (no recent uploads). Fix the URLs (or add the Reddit API) before relying on them.
 - **DMTV's brand is a copy of its site's, and does not follow it.** The Culture Engine's DMTV
   profile, mark and fonts were taken from `stfphen/dmtv-site` at `ff5af00` on 2026-12-11 (the
   original engine's gold and Helvetica/Poppins were never DMTV's). If the site's palette, type or mark
@@ -49,10 +50,30 @@ Latest sweep: `docs/audits/2026-07-02-codebase-audit.md` (branch `audit/2026-07-
   only; quote cards stay typographic. resvg skips any image it cannot decode without an error, so
   `fetchPhoto` test-draws each photo and refuses it if nothing draws (JPEG fill bytes are stripped
   first: that was the one real failure seen).
+- 🟡 **Which Oction Labs palette is current is unconfirmed.** The Labs desk uses coral `#FF4B26` on ink,
+  from `ds/oction-labs/tokens/colors.css`, but the 22 Nov YOUTH DAY page draws Labs in Signal `#02CCB6`.
+  Confirm with the owner; the colours are seven lines in `apps/culture-engine/profiles/oction-labs.js`.
+- **Only Regular cuts of Inter and JetBrains Mono are vendored**, so the Oction desks' 500 weights draw
+  as 400 (the importer warns about it). Add `Inter-Medium.ttf` (OFL) to `assets/fonts/inter/` to fix.
+- **Removing an imported desk keeps its data**, and importing a desk with the same name brings its old
+  sources, stories and graphics back. There is no purge yet.
+- **Dates on graphics are UTC** (`shortDate` in `lib/templates/common.js`): a story published in the
+  evening in Toronto shows the next day's date.
+- **The MCP server needs a running app built from 0.2.0 or later**, which writes `~/.culture-engine/mcp.json`.
+  If the app crashes, the file stays behind and the MCP reports that the app has quit.
 - **Not ported from the original engine:** YouTube Data API search, automatic image selection / a media library,
-  event-listing adapters, and the social trackers (they stay reference-only sources). The platform's
-  Claude subscription (Agent SDK) path did not come along: the app uses an Anthropic API key or the
-  heuristic.
+  event-listing adapters, and the social trackers (they stay reference-only sources). The pipeline
+  steps use an Anthropic API key or the heuristic; only the Chat tab runs on a Claude subscription
+  (Agent SDK, added 2026-12-11).
+- **The Chat tab only works where `claude` is signed in to a Claude plan** (or a `claude setup-token`
+  token sits in `~/.culture-engine/oauth-token.txt`). An expired login shows as "not signed in" until
+  `claude` → /login is run again. Its sessions accumulate in `~/.claude/projects` under the
+  `~/.culture-engine/chat` folder; deleting a chat in the app does not delete its Claude Code session.
+- **Two Culture Engine copies on one host share a session cookie in a browser.** Cookies ignore the
+  port, so a dev copy (`npm run dev`, 8792) and another copy opened in the same browser overwrite
+  each other's `ce_session` and the other answers 401 "The app restarted". Found 2026-12-11 with
+  several worktrees' dev copies in one browser pane. The Mac app's WKWebView has its own cookie store,
+  so the app itself is unaffected. A port-specific cookie name would fix it.
 - ✅ **RESOLVED (2026-12-11): the hosted platform no longer runs tenant-facing AI on the owner's Claude
   subscription.** `platform/lib/ai/claudeBackend.js` used `CLAUDE_CODE_OAUTH_TOKEN` first (decision
   2026-06) and `platform/docker-compose.yml` passed it to production, against Anthropic's rule that
@@ -60,8 +81,7 @@ Latest sweep: `docs/audits/2026-07-02-codebase-audit.md` (branch `audit/2026-07-
   Messages API on `ANTHROPIC_API_KEY` is now the only path, locally and hosted:
   `@anthropic-ai/claude-agent-sdk` is out of `platform/`, compose and the VPS env template no longer
   carry the token, the client pins `authToken: null`, and `tests/ai-backend-api-key-only.test.js`
-  holds it there. PR #56 logged this as an open 🟡 item; if it merges after this fix, keep this entry
-  and drop its bullet. [[2B-AI-Backend]]
+  holds it there. This closes the 🟡 item PR #56 logged for it. [[2B-AI-Backend]]
 - 🟡 **Production AI is off until the VPS gets an API key (ops, owner).** The VPS `.env` was given a
   `CLAUDE_CODE_OAUTH_TOKEN` on 2026-07-02 and, as far as the notes say, no `ANTHROPIC_API_KEY`. Once
   the fix above is deployed, Tenant Builder, Deep Research, Fill Missing, account research and call
@@ -444,3 +464,28 @@ link checker intentionally does not scan templates under `engine/`.
 | P-7 | T-S1 / T-S2 checked by hand only | Identical 404s and no-store / no-referrer / noindex verified with curl, not in `npm test` | Add a route test (needs a Next request harness for pages) |
 | P-8 | Tenant normalisation fills legacy blue | A tenant without `brand.primaryColor` gets `#0071e3`, which then marks its passes | Set the colour when a tenant is created; consider defaulting new tenants to the DGTL token |
 | P-11 | `next build` can fail fetching Google Fonts | `next/font` crashes (`loader.js:122`, "reading '1'") when Google returns a font URL with no file extension. Hit CI on #45 and #47 (2026-10-02); the VPS Docker build does the same fetch | Re-run the build; lasting fix is to self-host the fonts with `next/font/local` (follow-up task raised) |
+| ✅ P-12 | The issue form's default start date ignored the tenant's business day | `todayLocal()` in `components/passes/PassesWorkspace.jsx` used the browser's calendar date. With the default 4 am cutoff, a pass issued at 01:00 opened at 04:00 that day, so it scanned "Not valid yet". A browser in another zone than the tenant picked the wrong day outright. Same root cause as the race-test failure fixed 2026-12-11 | **Fixed 2026-12-11** (`claude/clever-kare-024a3f`). The form no longer prefills a date: a blank "Starts" field is sent as no date, and `POST /api/admin/passes` fills it with `defaultStartDate()` (`lib/passes/settings.js`), the tenant's `businessDate` at issue time from its own zone and cutoff. A date staff pick is kept. Pinned in `tests/passes-settings.test.js`: at 01:00 Toronto under a 4 am cutoff the default admits and the browser's date does not; Toronto and Vancouver default to different dates at the same instant |
+
+## Social content engine — open items (2026-12-11)
+- **Full handle and domain list not recorded.** `assets/social/pages.json` holds only the handles named so far. `@dgtlto` has no descriptor (what TO stands for is unconfirmed), and `@dgtlreels` and `@dgtltravel` have no link domain yet.
+- **`dgtlmedia.io` ownership contradiction.** `deploy/DGTL-Domain-and-Deploy-Blueprint.md` says the domain is not ours, but CLAUDE.md still gives `pitch.dgtlmedia.io/<slug>/` as the pitch deploy scheme. One of them is wrong.
+- **Rights in the ClipVault library.** The index mixes DGTL's own work with client deliverables, performer footage and at least some saved screenshots of other accounts' posts. Nothing may be scheduled without a rights status (`owned`, `cleared`, `credit`); there is no field for it in ClipVault yet.
+- **Studio `dgtl` caption preset not built.** It needs the values in `social-system.md` §6 and a Manrope ExtraBold `.ttf` in Studio's `assets/fonts/` (libass will not read the web app's `.woff2`).
+- **No video grade.** DGTL Grade covers RAW stills only; reels use footage as delivered.
+- **Safe zones are house rules.** Re-check them against a live profile and reel once a quarter; a change is an edit to the `--sc-*` safe-zone tokens.
+- **Post template engine not built** (`engine/dgtl-social-graphics/`: job file → PNGs + contact sheet).
+  `social/render.py` (from `main`, 2026-12-11) renders a hand-built HTML batch to PNGs and a contact
+  sheet, but it has no job file, no page registry and no template families. It is the nearest thing
+  to start from.
+- **Two social layers built the same day on separate branches.** The kit has `assets/dgtl-social.css`,
+  `pages.json` and `references/social-system.md`, from this branch. `main` has `social/social.css`,
+  `render.py` and `batch-01/`. Both are on the kit's tokens, but their formats and safe zones differ.
+  `social/` keeps story text out of the top and bottom 250px. The kit uses 250px top and 340px bottom
+  for stories, and 220px top, 460px bottom and 160px right for reels. `social/` also has LinkedIn and X
+  sizes, which the kit doesn't. Agree on one set of sizes and safe zones, then make `social/social.css`
+  read the kit's `--sc-*` tokens or retire one of the two layers. The decision log has both rows, "the social layer lives in the brand kit" and "DGTL's own social graphics live in a new top-level `social/`", dated 2026-12-11. The owner should pick one. A third registry has since arrived from `main`: `tools/content-pack/pages.json` holds the DGTL Studios pages (hub, lens, nights, build), each with its own corner and end card for the packaging script. The kit's `assets/social/pages.json` does not know about them.
+- **Brand-kit page is live on the wrong Oction destination.** The first upload, on 2026-12-11, went to
+  Partnership pitch: https://pitch.oction.dev/dgtl-brand-kit-page/. The read-me inside the downloadable
+  kit names https://kit.oction.dev/dgtl-brand-kit/, which returns 404 until the same zip is uploaded
+  to Media kit as `dgtl-brand-kit`. Remove the pitch copy afterwards with `oction-publish rm
+  dgtl-brand-kit-page --to pitch --yes`. Only the owner's token can do either step.
