@@ -160,10 +160,10 @@ export function createDeterministicAdapter({ id = "deterministic" } = {}) {
 
 /**
  * Single optional real provider, delegating to the ONE shared Claude
- * transport (lib/ai/claudeBackend.js#runChatToolTurn — API-key path only;
- * the subscription/Agent-SDK path is deliberately not used for chat because
- * its bypassed-permission mode is not an acceptable substrate for a
- * client-defined tool loop). Server-side key, fixed endpoint, bounded.
+ * transport (lib/ai/claudeBackend.js#runChatToolTurn — the Messages API on
+ * ANTHROPIC_API_KEY, the platform's only Claude path). Core's registry and
+ * confirmation gate stay the permission system, never a model-side one.
+ * Server-side key, fixed endpoint, bounded.
  */
 export function createAnthropicAdapter({ apiKey = process.env.ANTHROPIC_API_KEY, model = process.env.CORE_CHAT_MODEL || "claude-sonnet-5", timeoutMs = 30_000, maxTokens = 1200 } = {}) {
   if (!apiKey) return null;

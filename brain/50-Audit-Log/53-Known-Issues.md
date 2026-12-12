@@ -53,6 +53,20 @@ Latest sweep: `docs/audits/2026-07-02-codebase-audit.md` (branch `audit/2026-07-
   event-listing adapters, and the social trackers (they stay reference-only sources). The platform's
   Claude subscription (Agent SDK) path did not come along: the app uses an Anthropic API key or the
   heuristic.
+- ✅ **RESOLVED (2026-12-11): the hosted platform no longer runs tenant-facing AI on the owner's Claude
+  subscription.** `platform/lib/ai/claudeBackend.js` used `CLAUDE_CODE_OAUTH_TOKEN` first (decision
+  2026-06) and `platform/docker-compose.yml` passed it to production, against Anthropic's rule that
+  third-party products may not offer claude.ai login or its usage limits without approval. The
+  Messages API on `ANTHROPIC_API_KEY` is now the only path, locally and hosted:
+  `@anthropic-ai/claude-agent-sdk` is out of `platform/`, compose and the VPS env template no longer
+  carry the token, the client pins `authToken: null`, and `tests/ai-backend-api-key-only.test.js`
+  holds it there. PR #56 logged this as an open 🟡 item; if it merges after this fix, keep this entry
+  and drop its bullet. [[2B-AI-Backend]]
+- 🟡 **Production AI is off until the VPS gets an API key (ops, owner).** The VPS `.env` was given a
+  `CLAUDE_CODE_OAUTH_TOKEN` on 2026-07-02 and, as far as the notes say, no `ANTHROPIC_API_KEY`. Once
+  the fix above is deployed, Tenant Builder, Deep Research, Fill Missing, account research and call
+  summaries return "not configured" there. Set `ANTHROPIC_API_KEY` *before* deploying the fix, then
+  delete the token line, recreate the container, and revoke the token.
 - **`next/font` fetches Google Fonts at build time and flakes.** The first `npm run build` on
   2026-12-11 failed in `app/layout.jsx` (loader crashed on a null match) and the retry passed; the
   dev server logged the same fallback. When the engine left the platform the same day, the build

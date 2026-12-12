@@ -322,7 +322,7 @@ function buildStructurePrompt({ input, researchText, citations }) {
 
 // ---------------------------------------------------------------------------
 // Network entry point — two-stage (research, then structure), via the shared
-// Claude backend (subscription Agent SDK or Messages-API key).
+// Claude backend (Messages API, ANTHROPIC_API_KEY).
 // ---------------------------------------------------------------------------
 /**
  * Research a business and return a structured, cited LeadResearchDossier.
@@ -341,7 +341,7 @@ export async function researchLead(input = {}) {
   if (aiMode() === "off") {
     throw namedError(
       "LeadResearchNotConfigured",
-      "AI Deep Research is not configured. Set CLAUDE_CODE_OAUTH_TOKEN (Claude subscription) or ANTHROPIC_API_KEY."
+      "AI Deep Research is not configured. Set ANTHROPIC_API_KEY."
     );
   }
   if (!str(input.businessName)) {

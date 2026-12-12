@@ -3,7 +3,7 @@ title: Architecture Overview
 type: reference
 tags: [architecture, moc]
 status: stable
-updated: 2026-06-27
+updated: 2026-12-11
 source: app/, lib/, migrations/
 ---
 
@@ -59,7 +59,7 @@ Funnel / Survey / Inbound call
 | [[28-Telephony]] | `lib/telephony/*` | Provider-neutral phone layer (Twilio/Telnyx/mock): inbound routing, click-to-call, recording, transcription. |
 | [[29-Funding-Program]] | `lib/funding/*` | Grant-readiness engine: survey intake → server scoring → match to Canadian programs. |
 | [[2A-Tenant-Builder]] | `lib/tenantBuilder/generateTenant.js` | AI-generates a full tenant config from a prompt. |
-| [[2B-AI-Backend]] | `lib/ai/*` | Shared Claude transport — subscription (Agent SDK) or API-key fallback. |
+| [[2B-AI-Backend]] | `lib/ai/*` | Shared Claude transport — Messages API on `ANTHROPIC_API_KEY` only. |
 
 The data layer underneath all of this is `lib/store.js` (~82KB, 100+ team-scoped CRUD functions) —
 see [[13-Data-Model]].
@@ -146,7 +146,7 @@ redaction; most admin routes enforce `requireRole`.
 All provider calls are wrapped in `lib/` and degrade gracefully when their key is absent: **Google
 Places / Hunter / Apollo** (prospecting), **Resend** (outreach + webhook events), **Stripe**
 (checkout + webhook), **Twilio/Telnyx** (telephony), **Claude** (research/enrichment/tenant-gen, via
-subscription token *or* API key), **Deepgram** (optional transcription). Catalog + env vars:
+API key only), **Deepgram** (optional transcription). Catalog + env vars:
 [[64-External-Services]] and [[43-Environment-Variables]].
 
 ## Related
