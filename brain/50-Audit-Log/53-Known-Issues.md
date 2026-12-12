@@ -471,13 +471,31 @@ link checker intentionally does not scan templates under `engine/`.
   `social/render.py` (from `main`, 2026-12-11) renders a hand-built HTML batch to PNGs and a contact
   sheet, but it has no job file, no page registry and no template families. It is the nearest thing
   to start from.
-- **Two social layers built the same day on separate branches.** The kit has `assets/dgtl-social.css`,
-  `pages.json` and `references/social-system.md`, from this branch. `main` has `social/social.css`,
-  `render.py` and `batch-01/`. Both are on the kit's tokens, but their formats and safe zones differ.
-  `social/` keeps story text out of the top and bottom 250px. The kit uses 250px top and 340px bottom
-  for stories, and 220px top, 460px bottom and 160px right for reels. `social/` also has LinkedIn and X
-  sizes, which the kit doesn't. Agree on one set of sizes and safe zones, then make `social/social.css`
-  read the kit's `--sc-*` tokens or retire one of the two layers. The decision log has both rows, "the social layer lives in the brand kit" and "DGTL's own social graphics live in a new top-level `social/`", dated 2026-12-11. The owner should pick one.
+- ✅ **Two social layers built the same day on separate branches — reconciled 2026-12-11** (branch
+  `claude/xenodochial-jackson-fbf5af`, stacked on PR #64). The kit had `assets/dgtl-social.css`,
+  `pages.json` and `references/social-system.md`. `main` had `social/social.css`, `render.py` and
+  `batch-01/`, with its own sizes and story safe zones. The owner chose the kit as the one source. It
+  now holds all eight formats as `--sc-*` tokens: feed, square, story, reel, cover, and LinkedIn
+  (1200×627), LinkedIn square and X (1600×900), which moved in from `social/`. `social/social.css`
+  reads those tokens and declares no sizes. Its classes and the batch manifest use the kit's format
+  names. Stories follow the kit (250px top, 340px bottom), and `social/` gained the reel and cover
+  formats. The decision log's two rows now point at the row that records the split.
+- **Batch-01 breaks two more kit rules (open, the owner's call).**
+  (1) The kit's type floor is 26px. All 20 artboards set kickers and footers at 22px, and the
+  LinkedIn and X artboards go down to 19–21px. Raising them changes every layout, and the kit has no
+  type scale for the 1200- and 1600-wide canvases yet.
+  (2) The kit's quote template draws no decorative quote marks. Artboards 06 and 07 do, and on 06 the
+  gold quote mark is that asset's one gold moment.
+- **`render.py` does not check safe zones.** It warns only when an element leaves the artboard, so
+  text inside a story's reply-bar zone renders with no WARN. Before the 2026-12-11 reconciliation,
+  artboard 14's footer already sat 13px into `social/`'s own 250px zone. A check of each artboard's
+  readable content against its padding box (the safe zone) would catch this. Decorative bleed
+  (`.wm .bg .q .vf`) is excluded already. Optical overhangs such as artboard 05's
+  `margin-left:-14px` on "12M+" need an allowance; that glyph's ink starts at x 111.
+- **The published copies predate the eight formats.** The claude.ai "DGTL" library and the hosted
+  brand-kit page were built before the LinkedIn, LinkedIn square and X canvases were added. Rebuild
+  both with `design-system/build.py` and `media-kit/build.py` (both pass locally), then republish.
+  Republishing is the owner's step.
 - **Brand-kit page is live on the wrong Oction destination.** The first upload, on 2026-12-11, went to
   Partnership pitch: https://pitch.oction.dev/dgtl-brand-kit-page/. The read-me inside the downloadable
   kit names https://kit.oction.dev/dgtl-brand-kit/, which returns 404 until the same zip is uploaded

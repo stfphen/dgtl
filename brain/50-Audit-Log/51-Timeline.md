@@ -12,6 +12,31 @@ Chronological history, reconstructed from repo docs + git. **Append newest entri
 Dates are from doc timestamps / commit themes; treat older "status" claims as point-in-time snapshots.
 
 ## 2026-12
+- **2026-12-11 — The two social layers are now one: the kit's `--sc-*` tokens, read by `social/`**
+  (`claude/xenodochial-jackson-fbf5af`, stacked on PR #64). The kit layer from PR #64 and PR #49's
+  `social/` had been merged without being reconciled. They disagreed on story safe zones (the kit's
+  340px bottom against `social/`'s 250px), reel zones (only the kit had them) and formats (only
+  `social/` had LinkedIn and X). The owner chose the kit as the one source.
+  - **Kit:** `dgtl-social.css` gained `--sc-linkedin-*` and `--sc-x-*` and three `data-format` rules.
+    `specimens.html` gained square, linkedin, linkedin-square and x canvases. The §2 table in
+    `social-system.md`, the brand book, `design-system/build.py` (a usage line per token, all eight
+    canvases in SafeZones) and the hosted page's format table all list eight formats.
+  - **`social/`:** `social.css` sizes and pads every artboard from those tokens and now has `reel`
+    and `cover` classes. Its format classes and the batch-01 manifest use the kit's names. The
+    background vignette is now white, not gold. Feed padding moved from 80px to the kit's 72px.
+    Artboard 14 was tightened by 102px to clear the reply bar. Before the change, measured in
+    Playwright, its footer already sat 13px into `social/`'s own 250px zone; `render.py` cannot see
+    that.
+  - **Checks:** `python3 social/render.py social/batch-01` rendered 20 PNGs with no WARN lines. A
+    Playwright audit of each artboard's readable content against its padding box found every
+    artboard inside its zone, apart from artboard 05's optical `-14px` on "12M+", whose ink starts at
+    x 111. Every artboard has exactly one gold moment. Both kit builds pass, run to a scratch folder;
+    the specimens render all eight canvases with no console errors, and the built page has no
+    horizontal overflow at 1440px or 390px. Not republished. `python3 tools/check-links.py`:
+    checked=1054 missing=0. It does not scan `social/` or `engine/`, so the renderer's image check
+    stands in for links there.
+  - **Still open:** batch-01 text under the 26px floor, and `render.py` having no safe-zone check
+    (both in [[53-Known-Issues]]).
 - **2026-12-11 — DGTL brand-kit page is live on Oction Publish, under Partnership pitch rather than Media kit.** The owner uploaded the zip; the portal put it on `pitch` as `dgtl-brand-kit-page` (https://pitch.oction.dev/dgtl-brand-kit-page/, 21 files, SPA fallback on). Checked over HTTPS: all 20 served files are byte-identical to `media-kit/dist/brand-kit/` with correct content types; the bare `/dgtl-brand-kit-page` gets a 308 to the slash form, so Oction does not need the page's slash guard; `x-robots-tag: noindex, nofollow, noarchive`. The browser pane is blocked from pitch.oction.dev by org policy, so the live page was not rendered; the same bytes were rendered locally earlier. Open: the read-me inside the downloadable kit names https://kit.oction.dev/dgtl-brand-kit/, which 404s until the zip also goes up there (or the page is rebuilt with `--url` for the pitch address and re-uploaded).
 - **2026-12-11 — Brand-kit page pointed at Oction Studio's Media kit destination** (owner's request). Rebuilt with `--url https://kit.oction.dev/dgtl-brand-kit/` so the kit read-me points there. Studio's connector `publish_page` takes one HTML document as text (max 1,024,000 characters), so `build.py` now also writes `dist/dgtl-brand-kit.single.html`: CSS inlined, files as data URIs, each download embedded once with repeat buttons proxying to it (798,902 characters; browser check: all 19 downloads decode to the right files, no outside requests but fonts, no console errors). Even that is far too large to send through a tool call, so the multi-file zip goes up with the oction-publish CLI (`~/Code/oction-publish/bin`) or the portal. The live portal is `deploy.oction.dev` (`/health` → 0.3.0, 7 destinations); the CLI's default `deploy.oction.agency` does not resolve, so `OCTION_PUBLISH_URL` must be set. The CLI has no saved login on this Mac, and a token is the owner's to enter, so the upload is theirs. `kit` had no `dgtl-brand-kit` page before this.
 - **2026-12-11 — Hosted DGTL brand-kit page built for the publish portal** (same branch, after `0d091d3`). `engine/dgtl-brand-kit/media-kit/`: `build.py` generates the page and its downloads from the kit (colours from `dgtl-tokens.css`, social sizes from `dgtl-social.css`, lockups from the launch pages in `pages.json`, canvases and templates from `specimens.html`); `template.html` holds the copy and layout; `render-pngs.cjs` (Playwright) made the committed transparent PNGs in `png/` (wordmark 600/1200/2400w, spark 256/512/1024, three page lockups at 1x/2x). Sections: logo with don'ts, colour (20 copyable swatches with contrast on black), type (web and social scales), social system (lockups, safe zones, gold budget, 14 templates, copy rules, pre-post checklist), voice, downloads. The kit zip adds Adobe `.ase` swatches (round-trip parsed) and colour JSON. Output `media-kit/dist/dgtl-brand-kit-page.zip` (457 KB, gitignored) is for deploy.dgtl.ltd → `pitch-ltd`, slug `brand-kit`. Verified served under `/brand-kit/` (new `brand-kit-page` launch config): 27/27 local links and downloads 200, no console errors, all five Manrope weights loaded, no horizontal overflow at 1440px or 390px, upload zip byte-identical to the served folder. Read `deploy/publish-portal/server.js` and `deploy/publish-host/nginx.conf`: the portal unpacks every file (no extension filter, deflate supported, `brand-kit` passes the slug regex) and nginx has no rule against `.zip`/`.ase`; but its `try_files $uri $uri/` may serve `/brand-kit` without the slash, which would break relative paths, so the page now adds the slash itself (first script in `<head>`). Not tested against the real nginx. `check-links.py` does not scope `engine/`; it still reports missing=0. Not uploaded (needs the portal token) and not committed.
