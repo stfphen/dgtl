@@ -1,0 +1,520 @@
+<!doctype html>
+<!-- DGTL brand kit page. TEMPLATE: build.py fills the {{…}} slots from the kit and writes
+     dist/brand-kit/index.html. Edit this file or the kit, never the built page.
+     Every path is relative: the page is served under /<slug>/ (kit.oction.dev/dgtl-brand-kit/). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>
+/* Every path on this page is relative, so it must be served as /<slug>/, not /<slug>.
+   publish-host nginx (try_files $uri $uri/) can serve the bare form without redirecting. */
+(function(l){var p=l.pathname;if(p.slice(-1)!=='/'&&!/\.[a-z0-9]+$/i.test(p))l.replace(p+'/'+l.search+l.hash);})(location);
+</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>DGTL Brand Kit</title>
+<meta name="description" content="The DGTL brand kit: logo, colour, type and the social system, with files to download.">
+<link rel="icon" href="logos/spark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/dgtl-tokens.css">
+<link rel="stylesheet" href="css/dgtl-social.css">
+<style>
+/* Page layer only. Every colour, radius and size comes from the kit's tokens. */
+html{scroll-behavior:smooth;scroll-padding-top:88px}
+body{overflow-x:hidden}
+.wrap{max-width:1168px;margin:0 auto;padding:0 24px}
+.skip{position:absolute;left:-9999px;top:8px;z-index:100;background:var(--surface-2);color:var(--text);padding:10px 16px;border-radius:var(--r-control)}
+.skip:focus{left:16px}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.meta{font-size:13px;color:var(--text-dim);font-variant-numeric:tabular-nums}
+.btn{white-space:nowrap}
+
+/* nav */
+.nav{position:sticky;top:0;z-index:50}
+.nav__in{display:flex;align-items:center;gap:32px;height:72px}
+.nav__brand img{display:block;height:26px;width:auto}
+.nav nav{display:flex;gap:24px;margin-left:auto}
+.nav nav a{font-size:14px;font-weight:500;color:var(--text-muted);text-decoration:none}
+.nav nav a:hover{color:var(--text)}
+
+/* hero */
+.hero{position:relative;overflow:hidden;padding:120px 0 96px;
+      background:radial-gradient(ellipse 80% 60% at 50% 0%,var(--surface-2),transparent 70%)}
+.hero__spark{position:absolute;right:-140px;top:-60px;height:820px;width:auto;opacity:.05;transform:rotate(-12deg);pointer-events:none}
+.hero .wrap{position:relative}
+.hero h1{max-width:15ch;margin-top:20px;text-wrap:balance}
+.lede{font-size:19px;line-height:1.6;color:var(--text-muted);max-width:60ch;margin-top:24px}
+.hero__cta{display:flex;flex-wrap:wrap;align-items:center;gap:16px 24px;margin-top:40px}
+.principles{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:80px}
+.principles h2{font-size:18px;font-weight:700}
+.principles p{font-size:15px;color:var(--text-muted);margin-top:8px}
+
+/* sections */
+.sec{padding:112px 0 0}
+.sec:last-of-type{padding-bottom:120px}
+.h2{font-size:clamp(30px,4.4vw,44px);font-weight:700;letter-spacing:-.02em;line-height:1.1;margin-top:14px;max-width:22ch;text-wrap:balance}
+.h3{font-size:20px;font-weight:700;margin:64px 0 8px}
+.sec__lede{font-size:17px;line-height:1.6;color:var(--text-muted);max-width:62ch;margin-top:16px}
+.note{font-size:15px;color:var(--text-muted);max-width:66ch}
+.h3 + .note{margin-bottom:24px}
+.rules{list-style:none;display:grid;gap:12px;margin-top:20px;max-width:72ch}
+.rules li{position:relative;padding-left:22px;color:var(--text-muted)}
+.rules li::before{content:"";position:absolute;left:0;top:.7em;width:10px;height:1px;background:var(--text-dim)}
+.rules b{color:var(--text);font-weight:600}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;color:var(--text);background:var(--surface-2);border:1px solid var(--border);border-radius:5px;padding:1px 6px}
+
+/* logo */
+.marks{display:grid;grid-template-columns:3fr 2fr;gap:24px;margin-top:48px}
+.mark{display:flex;flex-direction:column;padding:0;overflow:hidden}
+.mark__stage{display:grid;place-items:center;min-height:300px;background:var(--bg);border-bottom:1px solid var(--border)}
+.mark__stage img{width:min(62%,360px);height:auto}
+.mark__stage--spark img{width:auto;height:160px}
+.mark figcaption{padding:24px}
+.mark h3{font-size:18px;font-weight:700}
+.mark p{color:var(--text-muted);margin-top:8px;font-size:15px}
+.mark .meta{margin-top:12px}
+.files{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.file{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--text);text-decoration:none;
+      border:1px solid var(--border);border-radius:var(--r-control);padding:8px 12px;background:var(--surface-1)}
+.file:hover{border-color:var(--border-strong)}
+.file small{font-weight:500;color:var(--text-dim);font-size:12px}
+.file svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2}
+.donts{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:8px}
+.dont{margin:0}
+.dont__stage{display:grid;place-items:center;height:132px;border:1px solid var(--border);border-radius:var(--r-card);background:var(--surface-1);overflow:hidden}
+.dont__stage img{width:58%;height:auto}
+.dont--light .dont__stage{background:var(--text)}
+.dont--stretch img{transform:scaleX(1.45)}
+.dont--recolour img{filter:hue-rotate(160deg) saturate(2.5)}
+.dont--effects img{filter:drop-shadow(0 0 10px var(--gold)) drop-shadow(0 0 2px var(--text))}
+.dont figcaption{display:flex;gap:8px;margin-top:10px;font-size:14px;color:var(--text-muted)}
+.dont figcaption span{color:var(--error);font-weight:700}
+
+/* colour */
+.balance{display:flex;height:56px;border-radius:var(--r-control);overflow:hidden;border:1px solid var(--border);margin-top:40px}
+.balance span{display:block}
+.balance__cap{display:flex;justify-content:space-between;gap:16px;margin-top:10px}
+.swatches{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
+.sw{all:unset;box-sizing:border-box;display:flex;flex-direction:column;width:100%;height:100%;cursor:pointer;
+    border:1px solid var(--border);border-radius:var(--r-card);background:var(--surface-1);overflow:hidden;transition:border-color .15s,transform .15s}
+.sw:hover{border-color:var(--border-strong);transform:translateY(-2px)}
+.sw:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.sw__chip{display:block;height:96px;border-bottom:1px solid var(--border)}
+.sw__body{display:flex;flex-direction:column;gap:2px;padding:14px 16px 16px;flex:1}
+.sw__name{font-weight:700;font-size:15px;color:var(--text)}
+.sw__hex{font-size:14px;color:var(--text);font-variant-numeric:tabular-nums;margin-top:4px}
+.sw__sub{font-size:12px;color:var(--text-dim);font-variant-numeric:tabular-nums}
+.sw__tok{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:var(--text-dim);white-space:nowrap}
+.sw__use{font-size:13px;color:var(--text-muted);margin-top:10px;line-height:1.45}
+.swatches--sm{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.swatches--sm .sw__chip{height:56px}
+.swatches--chart{grid-template-columns:repeat(auto-fill,minmax(136px,1fr))}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);opacity:0;pointer-events:none;z-index:60;
+       background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-pill);padding:10px 18px;font-size:14px;
+       box-shadow:var(--shadow-card);transition:opacity .2s,transform .2s}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* type */
+.typespec{display:grid;grid-template-columns:2fr 3fr;gap:24px;margin-top:48px}
+.aa{display:flex;flex-direction:column;justify-content:space-between;min-height:320px}
+.aa__big{font-size:168px;line-height:.9;font-weight:800;letter-spacing:-.04em}
+.aa__set{font-size:17px;color:var(--text-muted);line-height:1.6;word-break:break-word}
+.weights{list-style:none;display:grid}
+.weights li{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--border)}
+.weights li:last-child{border-bottom:0}
+.weights span:first-child{font-size:28px;letter-spacing:-.01em}
+.scale{width:100%;border-collapse:collapse;margin-top:8px}
+.scale th{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-dim);font-weight:600;text-align:left;padding:0 16px 12px 0}
+.scale td{border-top:1px solid var(--border);padding:18px 16px 18px 0;vertical-align:baseline}
+.scale td:first-child{width:180px}
+.scale td.spec{width:240px;font-size:13px;color:var(--text-dim);font-variant-numeric:tabular-nums}
+.scale .sample{overflow-wrap:anywhere}
+.s-panel{font-size:24px;font-weight:700}
+.s-body{font-size:16px;line-height:24px;color:var(--text)}
+.s-small{font-size:14px;line-height:20px;color:var(--text-muted)}
+.s-metric{font-size:56px;font-weight:800;line-height:1;color:var(--gold);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+
+/* social */
+.grid{display:flex;flex-wrap:wrap;gap:32px 28px;align-items:flex-start;margin-top:24px}
+.cell{margin:0}
+.cell .sc{zoom:.3;border:1px solid var(--border)}
+.cell figcaption{margin-top:10px;font-size:13px;color:var(--text-dim);font-variant-numeric:tabular-nums;max-width:324px}
+.cell figcaption b{color:var(--text);font-weight:600}
+.cell .files{margin-top:10px}
+.strip{height:240px}
+.grid--canvas{gap:32px 24px}
+.grid--canvas .sc{zoom:.24}
+.grid--canvas figcaption{max-width:260px}
+.page-h{font-size:12px;letter-spacing:.15em;text-transform:uppercase;color:var(--gold-tan);font-weight:600;margin:48px 0 0}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-dim);font-weight:600;text-align:left;padding:12px 16px;background:var(--surface-2)}
+.tbl td{padding:14px 16px;border-top:1px solid var(--border);color:var(--text-muted);font-variant-numeric:tabular-nums}
+.tbl td:first-child{color:var(--text);font-weight:600}
+.tbl-wrap{border:1px solid var(--border);border-radius:var(--r-card);overflow:auto;margin-top:24px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:24px}
+.two .card h3{font-size:18px;font-weight:700}
+.two .card .rules{margin-top:14px}
+.check{list-style:none;counter-reset:c;display:grid;gap:12px;margin-top:20px;max-width:72ch}
+.check li{counter-increment:c;display:flex;gap:14px;color:var(--text-muted)}
+.check li::before{content:counter(c,decimal-leading-zero);font-size:13px;font-weight:700;color:var(--text-dim);font-variant-numeric:tabular-nums;padding-top:2px;min-width:22px}
+
+/* voice */
+.voice{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:48px}
+.voice h3{font-size:18px;font-weight:700}
+.voice p{font-size:15px;color:var(--text-muted);margin-top:8px}
+.voice q{display:block;margin-top:16px;font-size:15px;color:var(--text);quotes:none}
+
+/* downloads */
+.kit{display:grid;grid-template-columns:3fr 2fr;gap:32px;align-items:center;margin-top:48px;padding:40px}
+.kit h3{font-size:24px;font-weight:700}
+.kit p{color:var(--text-muted);margin-top:10px}
+.kit .btn{margin-top:28px}
+.kit ul{list-style:none;display:grid;gap:10px;font-size:14px;color:var(--text-muted)}
+.kit li b{color:var(--text);font-weight:600}
+.dl-table a{color:var(--text);text-decoration:none;font-weight:600}
+.dl-table a:hover{text-decoration:underline}
+.dl-table td.num{text-align:right}
+
+/* footer */
+.foot{border-top:1px solid var(--border);padding:48px 0 64px}
+.foot__in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:24px}
+.foot img{height:22px;width:auto;display:block}
+.foot p{font-size:13px;color:var(--text-dim)}
+.foot nav{display:flex;flex-wrap:wrap;gap:20px;font-size:14px}
+.foot nav a{color:var(--text-muted);text-decoration:none}
+.foot nav a:hover{color:var(--text)}
+
+@media (max-width:960px){
+  .principles,.voice{grid-template-columns:1fr}
+  .marks,.typespec,.kit,.two{grid-template-columns:1fr}
+  .donts{grid-template-columns:repeat(2,1fr)}
+  .scale td.spec{width:auto}
+}
+@media (max-width:720px){
+  .wrap{padding:0 16px}
+  .nav nav{display:none}
+  .nav__in{justify-content:space-between}
+  .hero{padding:72px 0 64px}
+  .hero__spark{height:520px;right:-180px}
+  .lede{font-size:17px}
+  .principles{margin-top:56px}
+  .sec{padding-top:80px}
+  .aa__big{font-size:120px}
+  .kit{padding:24px}
+  .scale thead{display:none}
+  .scale tr{display:grid;border-top:1px solid var(--border);padding:16px 0}
+  .scale td{border:0;padding:2px 0;width:auto!important}
+  .h3{margin-top:48px}
+  .tbl thead{display:none}
+  .tbl tr{display:grid;gap:4px;padding:14px 16px;border-top:1px solid var(--border)}
+  .tbl tbody tr:first-child{border-top:0}
+  .tbl td{border:0;padding:0}
+  .tbl td.num{text-align:left}
+  .tbl td[data-label]:not(:first-child)::before{content:attr(data-label) ": ";color:var(--text-dim)}
+  .grid--canvas{gap:24px 16px}
+  .grid--canvas .sc{zoom:.155}
+  .grid--canvas figcaption{max-width:168px}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav glass-bar">
+  <div class="wrap nav__in">
+    <a class="nav__brand" href="#top" aria-label="DGTL brand kit, back to top"><img src="logos/logo-white-gold.svg" alt="DGTL"></a>
+    <nav aria-label="Sections"><a href="#logo">Logo</a><a href="#colour">Colour</a><a href="#type">Type</a><a href="#social">Social</a><a href="#voice">Voice</a><a href="#downloads">Downloads</a></nav>
+    <a class="btn btn-secondary btn-sm" href="downloads/dgtl-brand-kit.zip" download>Download kit</a>
+  </div>
+</header>
+
+<main id="main">
+
+<section class="hero" id="top">
+  <img class="hero__spark" src="logos/spark.svg" alt="">
+  <div class="wrap">
+    <p class="eyebrow">DGTL brand kit · Updated {{DATE_LONG}}</p>
+    <h1 class="h-display">Black, gold and Manrope, everywhere DGTL shows up.</h1>
+    <p class="lede">The logo, the palette, the type and the social system in one place, with the files ready to download. Use it for anything that carries the DGTL name: a site, a deck, a post or a product.</p>
+    <div class="hero__cta">
+      <a class="btn btn-primary" href="downloads/dgtl-brand-kit.zip" download>Download the full kit →</a>
+      <span class="meta">ZIP · {{KIT_SIZE}} · logos, lockups, colours and CSS</span>
+    </div>
+    <ul class="principles">
+      <li class="card"><h2>Gold lands once</h2><p>One gold moment per view: the main action, one accent phrase or the one key number. Never three.</p></li>
+      <li class="card"><h2>Black does the work</h2><p>Most of every surface is quiet near-black. Depth comes from hairlines and shadow, not grey panels.</p></li>
+      <li class="card"><h2>One identity</h2><p>Every DGTL site, app and social page shares the same marks, colours and type. Pages differ by name, never by colour.</p></li>
+    </ul>
+  </div>
+</section>
+
+<section class="sec" id="logo" aria-labelledby="logo-h">
+  <div class="wrap">
+    <p class="eyebrow">01 · Logo</p>
+    <h2 class="h2" id="logo-h">The wordmark and the spark</h2>
+    <p class="sec__lede">Two marks, both supplied as finished artwork. Use the files as they are: never redraw, recolour or rebuild them.</p>
+
+    <div class="marks">
+      <figure class="mark card">
+        <div class="mark__stage"><img src="logos/logo-white-gold.svg" alt="DGTL wordmark: white letters with a gold spark"></div>
+        <figcaption>
+          <h3>Wordmark</h3>
+          <p>White letters with a gold spark. The primary mark for navigation, covers, end cards and documents.</p>
+          <p class="meta">In use at 26px tall in navigation, {{SC_LOCKUP_H}} on a 1080px social canvas and 160px on end cards.</p>
+          <div class="files">{{WORDMARK_FILES}}</div>
+        </figcaption>
+      </figure>
+      <figure class="mark card">
+        <div class="mark__stage mark__stage--spark"><img src="logos/spark.svg" alt="DGTL spark: a gold lightning bolt"></div>
+        <figcaption>
+          <h3>Spark</h3>
+          <p>The gold bolt alone. Use it small as a brand mark (favicons, loading states) or very large as a watermark: rotated about −12° at 4–6% opacity behind content, like the one behind this page's header.</p>
+          <div class="files">{{SPARK_FILES}}</div>
+        </figcaption>
+      </figure>
+    </div>
+
+    <h3 class="h3">Always on dark</h3>
+    <p class="note">The wordmark is white and gold, so it sits on black, near-black or a dark photo under a black scrim. The kit has no version for light backgrounds.</p>
+    <div class="donts">
+      <figure class="dont dont--light"><div class="dont__stage"><img src="logos/logo-white-gold.svg" alt=""></div><figcaption><span aria-hidden="true">✕</span>On a light background</figcaption></figure>
+      <figure class="dont dont--stretch"><div class="dont__stage"><img src="logos/logo-white-gold.svg" alt=""></div><figcaption><span aria-hidden="true">✕</span>Stretched or squashed</figcaption></figure>
+      <figure class="dont dont--recolour"><div class="dont__stage"><img src="logos/logo-white-gold.svg" alt=""></div><figcaption><span aria-hidden="true">✕</span>Recoloured</figcaption></figure>
+      <figure class="dont dont--effects"><div class="dont__stage"><img src="logos/logo-white-gold.svg" alt=""></div><figcaption><span aria-hidden="true">✕</span>Glows, outlines or effects</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="colour" aria-labelledby="colour-h">
+  <div class="wrap">
+    <p class="eyebrow">02 · Colour</p>
+    <h2 class="h2" id="colour-h">Mostly black. Gold, once.</h2>
+    <p class="sec__lede">Every surface starts on black and steps up through near-blacks. Gold is the accent, not a theme. Select a swatch to copy its hex value.</p>
+
+    <div class="balance" role="img" aria-label="The balance to aim for: black carries the page, near-blacks and hairlines structure it, text is light grey, gold is a sliver">
+      <span style="flex:62;background:var(--bg)"></span><span style="flex:14;background:var(--surface-1)"></span><span style="flex:8;background:var(--surface-2)"></span><span style="flex:3;background:var(--border)"></span><span style="flex:9;background:var(--text)"></span><span style="flex:2;background:var(--gold-tan)"></span><span style="flex:2;background:var(--gold)"></span>
+    </div>
+    <div class="balance__cap meta"><span>The balance to aim for: black carries the page</span><span>gold is a sliver</span></div>
+
+    <h3 class="h3">Core</h3>
+    <p class="note">The palette for every DGTL surface. Text colours show their contrast on black.</p>
+    <ul class="swatches">{{SWATCHES_CORE}}</ul>
+
+    <h3 class="h3">States</h3>
+    <p class="note">Interface states only, each paired with its 10% tint behind it. Never use gold for a state, and never put state colours on social graphics.</p>
+    <ul class="swatches swatches--sm">{{SWATCHES_STATE}}</ul>
+
+    <h3 class="h3">Charts</h3>
+    <p class="note">Data series in this order. Gold leads the primary series; gridlines use the chart grid colour.</p>
+    <ul class="swatches swatches--sm swatches--chart">{{SWATCHES_CHART}}</ul>
+
+    <p class="note" style="margin-top:32px">Stock yellows like <code>#FFD700</code> and <code>#FFC107</code> are not DGTL gold. Use <code>{{GOLD_HEX}}</code>.</p>
+  </div>
+</section>
+
+<section class="sec" id="type" aria-labelledby="type-h">
+  <div class="wrap">
+    <p class="eyebrow">03 · Type</p>
+    <h2 class="h2" id="type-h">Manrope, from 400 to 800</h2>
+    <p class="sec__lede">One typeface everywhere, free from Google Fonts under the SIL Open Font License. Big headlines get tight tracking; numbers get tabular figures.</p>
+
+    <div class="typespec">
+      <div class="card aa">
+        <p class="aa__big" aria-hidden="true">Aa</p>
+        <div>
+          <p class="aa__set">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz<br>0123456789 → · % + &amp;</p>
+          <a class="btn btn-secondary btn-sm" style="margin-top:20px" href="https://fonts.google.com/specimen/Manrope" target="_blank" rel="noopener">Get Manrope from Google Fonts →</a>
+        </div>
+      </div>
+      <div class="card">
+        <ul class="weights">
+          <li><span style="font-weight:400">Regular</span><span class="meta">400 · long-form reading</span></li>
+          <li><span style="font-weight:500">Medium</span><span class="meta">500 · body on social, secondary UI</span></li>
+          <li><span style="font-weight:600">SemiBold</span><span class="meta">600 · labels, table heads</span></li>
+          <li><span style="font-weight:700">Bold</span><span class="meta">700 · headlines, buttons</span></li>
+          <li><span style="font-weight:800">ExtraBold</span><span class="meta">800 · display lines, big numbers</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <h3 class="h3">Web, apps and documents</h3>
+    <table class="scale">
+      <thead><tr><th scope="col">Style</th><th scope="col">Spec</th><th scope="col">Sample</th></tr></thead>
+      <tbody>
+        <tr><td>Display</td><td class="spec">40–70px · 700 · −1.4px</td><td class="sample"><span class="h-display" style="display:block">Proof, not promises.</span></td></tr>
+        <tr><td>Section</td><td class="spec">40px · 700</td><td class="sample"><span class="h-section" style="display:block;line-height:1.15">Websites that win</span></td></tr>
+        <tr><td>Panel title</td><td class="spec">24px · 700</td><td class="sample s-panel">Campaign overview</td></tr>
+        <tr><td>Body</td><td class="spec">16 / 24px · 400</td><td class="sample s-body">Concrete, confident and short. Lead with the result, then show how you got there.</td></tr>
+        <tr><td>Small</td><td class="spec">14 / 20px · 400</td><td class="sample s-small">Captions, metadata and helper text.</td></tr>
+        <tr><td>Eyebrow</td><td class="spec">11px · uppercase · 0.15em · gold tan</td><td class="sample"><span class="eyebrow">Case study</span></td></tr>
+        <tr><td>Metric</td><td class="spec">48–64px · 800 · gold · tabular</td><td class="sample s-metric">1,248</td></tr>
+      </tbody>
+    </table>
+
+    <h3 class="h3">Social canvases</h3>
+    <p class="note">Sizes for a 1080px-wide canvas. One canvas pixel is about 0.36pt on a phone, so nothing on a graphic is set below {{SC_META}}.</p>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th scope="col">Style</th><th scope="col">Size / line</th><th scope="col">Weight</th><th scope="col">Use</th></tr></thead>
+        <tbody>
+          <tr><td data-label="Style">Display</td><td data-label="Size / line">{{SC_DISPLAY}} / 1.0</td><td data-label="Weight">800</td><td data-label="Use">Hero statements, 3 lines at most</td></tr>
+          <tr><td data-label="Style">Headline</td><td data-label="Size / line">{{SC_HEADLINE}} / 1.06</td><td data-label="Weight">700</td><td data-label="Use">Slide titles and photo headlines</td></tr>
+          <tr><td data-label="Style">Title</td><td data-label="Size / line">{{SC_TITLE}} / 1.15</td><td data-label="Weight">700</td><td data-label="Use">Step titles, names, places</td></tr>
+          <tr><td data-label="Style">Body</td><td data-label="Size / line">{{SC_BODY}} / 1.35</td><td data-label="Weight">500</td><td data-label="Use">Carousel body, 6 lines a slide at most</td></tr>
+          <tr><td data-label="Style">Label</td><td data-label="Size / line">{{SC_LABEL}} / 1.2</td><td data-label="Weight">700, uppercase</td><td data-label="Use">Kickers, in gold tan</td></tr>
+          <tr><td data-label="Style">Meta</td><td data-label="Size / line">{{SC_META}} / 1.3</td><td data-label="Weight">500</td><td data-label="Use">Sources, counters, credits. The floor</td></tr>
+          <tr><td data-label="Style">Number</td><td data-label="Size / line">{{SC_NUMBER}} / 0.9</td><td data-label="Weight">800</td><td data-label="Use">The one big number, in gold</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="social" aria-labelledby="social-h">
+  <div class="wrap">
+    <p class="eyebrow">04 · Social</p>
+    <h2 class="h2" id="social-h">One network, one identity</h2>
+    <p class="sec__lede">Every DGTL Instagram page wears the same identity. Pages are told apart by name, template mix and subject, never by colour.</p>
+
+    <h3 class="h3">The page lockup</h3>
+    <p class="note">The wordmark, a hairline, then the page's name. It goes on single posts, carousel covers and last slides, stories, reel covers and end cards. Inner carousel slides carry the handle instead.</p>
+    <div class="grid">{{LOCKUPS}}</div>
+    <ul class="rules">
+      <li><b>Wordmark</b> {{SC_LOCKUP_H}} tall on every 1080 canvas; twice that on end cards.</li>
+      <li><b>Hairline</b> 1px × {{SC_LOCKUP_RULE}} at 40% white, with {{SC_LOCKUP_GAP}} either side.</li>
+      <li><b>Page name</b> Manrope 700 at {{SC_DESCRIPTOR}}, uppercase, tracked 0.18em, in white. Never in gold.</li>
+    </ul>
+
+    <h3 class="h3">Canvases and safe zones</h3>
+    <p class="note">Blue dashes mark the safe zone: keep every word and face inside it. On the reel cover, the dotted lines show the profile grid's 3:4 crop.</p>
+    <div class="grid grid--canvas">{{CANVASES}}</div>
+    <div class="tbl-wrap" style="margin-top:32px">
+      <table class="tbl">
+        <thead><tr><th scope="col">Format</th><th scope="col">Size</th><th scope="col">Safe zone</th><th scope="col">For</th></tr></thead>
+        <tbody>
+          <tr><td data-label="Format">Feed</td><td data-label="Size">{{SC_WIDTH}} × {{SC_FEED_H}}</td><td data-label="Safe zone">{{SC_MARGIN}} margin all round</td><td data-label="For">Posts and carousel slides</td></tr>
+          <tr><td data-label="Format">Square</td><td data-label="Size">{{SC_WIDTH}} × {{SC_SQUARE_H}}</td><td data-label="Safe zone">{{SC_MARGIN}} margin all round</td><td data-label="For">Only when a square is required</td></tr>
+          <tr><td data-label="Format">Story</td><td data-label="Size">{{SC_WIDTH}} × {{SC_TALL_H}}</td><td data-label="Safe zone">top {{SC_STORY_TOP}}, bottom {{SC_STORY_BOTTOM}}</td><td data-label="For">Stories</td></tr>
+          <tr><td data-label="Format">Reel</td><td data-label="Size">{{SC_WIDTH}} × {{SC_TALL_H}}</td><td data-label="Safe zone">top {{SC_REEL_TOP}}, bottom {{SC_REEL_BOTTOM}}, right {{SC_REEL_RIGHT}}</td><td data-label="For">Text over reel video</td></tr>
+          <tr><td data-label="Format">Reel cover</td><td data-label="Size">{{SC_WIDTH}} × {{SC_TALL_H}}</td><td data-label="Safe zone">top {{SC_COVER_TOP}}, bottom {{SC_COVER_BOTTOM}}</td><td data-label="For">Survives both grid crops</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="two">
+      <div class="card">
+        <h3>The gold budget</h3>
+        <p class="note" style="margin-top:8px">One gold moment per frame, plus the spark in the lockup. A gold moment is one of:</p>
+        <ul class="rules">
+          <li>an accent phrase in a headline</li>
+          <li>the big number</li>
+          <li>the call-to-action chip: gold fill, black bold text</li>
+          <li>the active word of a burned-in caption</li>
+          <li>the 4px rule on a lower third</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Text on photos</h3>
+        <ul class="rules">
+          <li>Type-led posts sit on black with a faint top vignette and the spark watermark.</li>
+          <li>Photo-led posts are full-bleed. Text is white on a <b>black scrim</b>, never on a box or a coloured panel.</li>
+          <li>If a bright photo still fights the text, move the text or pick another frame.</li>
+          <li>Gold never fills a background, sets body copy or outlines a photo.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3 class="h3">Templates</h3>
+    <p class="note">One worked example of each template family. Photo slots are left empty on purpose. Every number on a graphic carries its source.</p>
+    {{TEMPLATES}}
+
+    <div class="two">
+      <div class="card">
+        <h3>Post copy</h3>
+        <ul class="rules">
+          <li><b>Line one is the hook</b> and must work alone; keep it under 125 characters.</li>
+          <li>Then the body, one call-to-action line ending in →, and 3–5 specific hashtags at the very end.</li>
+          <li>No emoji on graphics; one at most in a caption.</li>
+          <li>Write alt text for every image post.</li>
+          <li>Credit people and places by handle where they have one.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Before you post</h3>
+        <ol class="check">
+          <li>Lockup in place, right page name, wordmark untouched.</li>
+          <li>One gold moment, no more.</li>
+          <li>Every word inside the safe zone; nothing under {{SC_META}}.</li>
+          <li>Text on photos sits on the scrim and reads at thumbnail size.</li>
+          <li>Every number has a source line, and you have the rights to every image.</li>
+          <li>Hook under 125 characters, alt text written.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="voice" aria-labelledby="voice-h">
+  <div class="wrap">
+    <p class="eyebrow">05 · Voice</p>
+    <h2 class="h2" id="voice-h">Confident, concrete, results first</h2>
+    <ul class="voice">
+      <li class="card"><h3>Lead with the result</h3><p>Concrete numbers over adjectives. Action verbs: unlock, elevate, scale. Casual, but professional.</p><q>Websites that win. Software that scales.</q></li>
+      <li class="card"><h3>Calls to action end in an arrow</h3><p>The arrow is a DGTL habit. Use it on every call to action, on the web and on social.</p><q>Book a Call →</q></li>
+      <li class="card"><h3>No invented facts</h3><p>Only verified clients, results and quotes. A number without a source does not go on a page or a post.</p><q>Receipts, not promises.</q></li>
+    </ul>
+  </div>
+</section>
+
+<section class="sec" id="downloads" aria-labelledby="downloads-h">
+  <div class="wrap">
+    <p class="eyebrow">06 · Downloads</p>
+    <h2 class="h2" id="downloads-h">Everything in one zip</h2>
+    <div class="card kit">
+      <div>
+        <h3>DGTL brand kit</h3>
+        <p>Every file on this page in one download, with a short read-me. Manrope is free from Google Fonts and is not included.</p>
+        <a class="btn btn-primary" href="downloads/dgtl-brand-kit.zip" download>Download the full kit →</a>
+        <p class="meta" style="margin-top:12px">ZIP · {{KIT_SIZE}} · updated {{DATE_LONG}}</p>
+      </div>
+      <ul>{{KIT_CONTENTS}}</ul>
+    </div>
+
+    <h3 class="h3">Single files</h3>
+    <div class="tbl-wrap">
+      <table class="tbl dl-table">
+        <thead><tr><th scope="col">File</th><th scope="col">What it is</th><th scope="col" style="text-align:right">Size</th></tr></thead>
+        <tbody>{{FILE_ROWS}}</tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap foot__in">
+    <img src="logos/logo-white-gold.svg" alt="DGTL">
+    <nav aria-label="DGTL"><a href="https://dgtlgroup.io" target="_blank" rel="noopener">dgtlgroup.io</a><a href="https://dgtlgroup.io/contact" target="_blank" rel="noopener">Questions about the brand? Contact us →</a><a href="https://instagram.com/dgtlgroup" target="_blank" rel="noopener">Instagram</a></nav>
+    <p>© {{YEAR}} DGTL. All Rights Reserved.</p>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(() => {
+  const toast = document.getElementById('toast');
+  let t;
+  const say = msg => { toast.textContent = msg; toast.classList.add('on'); clearTimeout(t); t = setTimeout(() => toast.classList.remove('on'), 1600); };
+  document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+    const v = b.dataset.copy;
+    try { await navigator.clipboard.writeText(v); say('Copied ' + v); }
+    catch (e) { say(v); }
+  }));
+})();
+</script>
+</body>
+</html>

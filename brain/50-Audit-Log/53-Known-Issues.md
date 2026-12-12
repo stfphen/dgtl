@@ -459,3 +459,27 @@ link checker intentionally does not scan templates under `engine/`.
 | P-8 | Tenant normalisation fills legacy blue | A tenant without `brand.primaryColor` gets `#0071e3`, which then marks its passes | Set the colour when a tenant is created; consider defaulting new tenants to the DGTL token |
 | P-11 | `next build` can fail fetching Google Fonts | `next/font` crashes (`loader.js:122`, "reading '1'") when Google returns a font URL with no file extension. Hit CI on #45 and #47 (2026-10-02); the VPS Docker build does the same fetch | Re-run the build; lasting fix is to self-host the fonts with `next/font/local` (follow-up task raised) |
 | ✅ P-12 | The issue form's default start date ignored the tenant's business day | `todayLocal()` in `components/passes/PassesWorkspace.jsx` used the browser's calendar date. With the default 4 am cutoff, a pass issued at 01:00 opened at 04:00 that day, so it scanned "Not valid yet". A browser in another zone than the tenant picked the wrong day outright. Same root cause as the race-test failure fixed 2026-12-11 | **Fixed 2026-12-11** (`claude/clever-kare-024a3f`). The form no longer prefills a date: a blank "Starts" field is sent as no date, and `POST /api/admin/passes` fills it with `defaultStartDate()` (`lib/passes/settings.js`), the tenant's `businessDate` at issue time from its own zone and cutoff. A date staff pick is kept. Pinned in `tests/passes-settings.test.js`: at 01:00 Toronto under a 4 am cutoff the default admits and the browser's date does not; Toronto and Vancouver default to different dates at the same instant |
+
+## Social content engine — open items (2026-12-11)
+- **Full handle and domain list not recorded.** `assets/social/pages.json` holds only the handles named so far. `@dgtlto` has no descriptor (what TO stands for is unconfirmed), and `@dgtlreels` and `@dgtltravel` have no link domain yet.
+- **`dgtlmedia.io` ownership contradiction.** `deploy/DGTL-Domain-and-Deploy-Blueprint.md` says the domain is not ours, but CLAUDE.md still gives `pitch.dgtlmedia.io/<slug>/` as the pitch deploy scheme. One of them is wrong.
+- **Rights in the ClipVault library.** The index mixes DGTL's own work with client deliverables, performer footage and at least some saved screenshots of other accounts' posts. Nothing may be scheduled without a rights status (`owned`, `cleared`, `credit`); there is no field for it in ClipVault yet.
+- **Studio `dgtl` caption preset not built.** It needs the values in `social-system.md` §6 and a Manrope ExtraBold `.ttf` in Studio's `assets/fonts/` (libass will not read the web app's `.woff2`).
+- **No video grade.** DGTL Grade covers RAW stills only; reels use footage as delivered.
+- **Safe zones are house rules.** Re-check them against a live profile and reel once a quarter; a change is an edit to the `--sc-*` safe-zone tokens.
+- **Post template engine not built** (`engine/dgtl-social-graphics/`: job file → PNGs + contact sheet).
+  `social/render.py` (from `main`, 2026-12-11) renders a hand-built HTML batch to PNGs and a contact
+  sheet, but it has no job file, no page registry and no template families. It is the nearest thing
+  to start from.
+- **Two social layers built the same day on separate branches.** The kit has `assets/dgtl-social.css`,
+  `pages.json` and `references/social-system.md`, from this branch. `main` has `social/social.css`,
+  `render.py` and `batch-01/`. Both are on the kit's tokens, but their formats and safe zones differ.
+  `social/` keeps story text out of the top and bottom 250px. The kit uses 250px top and 340px bottom
+  for stories, and 220px top, 460px bottom and 160px right for reels. `social/` also has LinkedIn and X
+  sizes, which the kit doesn't. Agree on one set of sizes and safe zones, then make `social/social.css`
+  read the kit's `--sc-*` tokens or retire one of the two layers. The decision log has both rows, "the social layer lives in the brand kit" and "DGTL's own social graphics live in a new top-level `social/`", dated 2026-12-11. The owner should pick one. A third registry has since arrived from `main`: `tools/content-pack/pages.json` holds the DGTL Studios pages (hub, lens, nights, build), each with its own corner and end card for the packaging script. The kit's `assets/social/pages.json` does not know about them.
+- **Brand-kit page is live on the wrong Oction destination.** The first upload, on 2026-12-11, went to
+  Partnership pitch: https://pitch.oction.dev/dgtl-brand-kit-page/. The read-me inside the downloadable
+  kit names https://kit.oction.dev/dgtl-brand-kit/, which returns 404 until the same zip is uploaded
+  to Media kit as `dgtl-brand-kit`. Remove the pitch copy afterwards with `oction-publish rm
+  dgtl-brand-kit-page --to pitch --yes`. Only the owner's token can do either step.
