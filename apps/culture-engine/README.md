@@ -28,13 +28,16 @@ Without the app: `./start.command` (or `npm start`) and open http://127.0.0.1:87
 
 ## Desks
 
-A desk is a profile in `profiles/`: a brand (name, logo, colour) plus a `culture` block (lane,
-scoring, franchises, sources, template pack). Both carried over from the platform:
+A desk is a brand (name, logo, colours, type) plus a `culture` block (lane, audience, scoring,
+series, sources, template pack). Built-in desks are profiles in `profiles/`, registered in
+`profiles/index.js`:
 
 | Desk | Default | Look |
 |---|---|---|
-| DGTL Group (`profiles/dgtl-group.js`) | on | `dgtl_editorial`, 1080×1350, DGTL tokens |
+| DGTL Group (`profiles/dgtl-group.js`) | on | `dgtl_editorial`, 1080×1350, black and gold, Manrope |
 | DMTV (`profiles/dmtv.js`) | off | `flyer_square`, 1080×1080, DMTV's own brand from `stfphen/dmtv-site` |
+| Oction Agency (`profiles/oction-agency.js`) | off | `dgtl_editorial` in the Signal kit v2.0: white, ink, Signal Deep, Technor Light, Inter, JetBrains Mono caps, nothing over 500 |
+| Oction Labs (`profiles/oction-labs.js`) | off | `dgtl_editorial`, ink ground, coral accent, the same type |
 
 DMTV's brand is taken from its site, not invented: the DM mark (`dm-logo-white.png`), the monotone
 ink `#0A0A0B` and paper `#F4F4F2` with no other hue, Bricolage Grotesque for headlines, Space Grotesk
@@ -42,8 +45,62 @@ for labels and Geist for body copy, and the share-card photo treatment (grayscal
 scrim, the mark at 16% of the width, 5% in from the bottom-left). The profile header records the
 commit it came from. To refresh it, re-read the site; do not restyle the profile by eye.
 
-The on/off switch in Settings is stored in the database and wins over the file's default. To add a
-desk, add a profile and register it in `profiles/index.js`. `lib/` names no client (a test checks).
+The on/off switch in Settings is stored in the database and wins over the file's default. `lib/`
+names no client (a test checks).
+
+### Importing a design system
+
+**Settings > Design systems > New desk** brings another brand in as a desk, for testing a kit or
+demoing the engine for another company. Start from:
+
+- **Token files.** CSS custom properties, Sass or Less variables, W3C design tokens (`$value`,
+  `$type`) or Style Dictionary JSON, with aliases (`var(--x)`, `{palette.ink}`) resolved. The
+  importer guesses each role the graphics need (ground, raised surface, hairline, text, muted text,
+  accent) from the token names first and contrast second, and picks light or dark from the
+  system's own base surface. An accent too pale for text is deepened for text and kept for the
+  rules. Type roles, weights, tracking and the heaviest weight come from the font tokens.
+- **A copy of a desk**, built in or imported.
+- **Blank**, for a brand with no token files: type the hex values.
+
+Every guess is a field to correct. **Preview** draws three sample graphics in the new look and says
+what will fall back (a font that is not loaded, a weight the family lacks, a colour that does not
+read). Fonts the graphics use must be files: put TTF or OTF files in `~/.culture-engine/fonts` and
+press **Refresh fonts**. The vendored families are Manrope, Technor (Light, Extralight), Inter
+(Regular) and JetBrains Mono (Regular).
+
+A logo can be an SVG or a PNG. SVGs with scripts, embedded HTML or linked files are refused, and
+the file is stored by content hash in `~/.culture-engine/brands`. With no logo, the brand name is
+set as a wordmark.
+
+Imported desks are stored in the database (`culture_desks`), start switched off, and get neutral
+series names and their own hashtag, never DGTL's. **Edit** changes one in place and its graphics
+redraw. **Remove** takes the desk away; its stories and graphics stay in the database, and
+importing a desk with the same name brings them back.
+
+### Sources and packs
+
+Sources come from a library of packs in `lib/sourcePacks.js`:
+
+| Pack | Sources |
+|---|---|
+| Marketing and creators | Adweek, Marketing Dive, Digiday, Social Media Today, Tubefilter, r/marketing (paused) |
+| Business and growth | Forbes, Fast Company, BetaKit |
+| Tech and AI | TechCrunch, The Verge |
+| Music business | Music Business Worldwide, Billboard, Rolling Stone Music |
+| Hip-hop and rap | Lyrical Lemonade (YouTube), The FADER, XXL, HotNewHipHop, HipHopCanada |
+| Record labels | OVO Sound, Def Jam, Republic Records, Atlantic Records (official YouTube channels) |
+| Toronto | CityNews, Narcity, Daily Hive, NOW Toronto; BlogTO, Toronto Life and CBC Toronto paused |
+| Streetwear and design | Hypebeast, Fast Company |
+
+Every desk also gets manual import and a social tracker (paused until it has a feed). YouTube
+channels are read through their public feeds (`youtube.com/feeds/videos.xml?channel_id=…`). When a
+desk is imported, the packs that
+fit its lane and audience are ticked; change them before saving. **Sources > Source packs** adds
+whole packs to any desk later; names the desk already has are skipped. A desk's **Load starter
+sources** loads its own list. Feeds that failed when checked on 2026-12-11 are added paused,
+with a note saying why: Toronto Life answers 403, BlogTO has no feed, CBC Toronto timed out.
+Columbia, 300 Entertainment and Quality Control were left out: their channels have not posted
+recently.
 
 ## AI
 
@@ -123,12 +180,43 @@ guard (12 MB cap, JPEG or PNG only). The source article's own image is never dra
 Cosmos (cosmos.so) is not supported. It has no public API, and its terms give no reuse rights to the
 images people save there.
 
+## Driving it from Claude Code (MCP)
+
+`mcp/server.mjs` is a local MCP server, with no dependencies, so Claude Code can run the desk for
+you. It checks the desks, imports a brand and previews it, adds sources, pulls, reads the queue,
+looks at graphics, edits captions, approves and exports. It calls the running app's API, so the
+app must be open. Register it once:
+
+```bash
+claude mcp add --scope user culture-engine -- node ~/dgtl/apps/culture-engine/mcp/server.mjs
+```
+
+For the `npm run dev` copy on 8792, register a second one that points at its data dir:
+
+```bash
+claude mcp add --scope user culture-engine-dev -e CULTURE_DATA_DIR=.culture-engine -- node ~/dgtl/apps/culture-engine/mcp/server.mjs
+```
+
+`npm run mcp:check` tests the connection. The tools are `culture_status`, `culture_desk`,
+`culture_set_desk_enabled`, `culture_pull`, `culture_items`, `culture_import_link`,
+`culture_package_item`, `culture_graphics`, `culture_view_graphic` (returns the PNG),
+`culture_review`, `culture_edit_captions`, `culture_export`, `culture_sources`,
+`culture_source_packs`, `culture_add_sources`, `culture_update_source`, `culture_design_systems`,
+`culture_preview_design_system`, `culture_import_design_system`, `culture_design_system_draft`,
+`culture_remove_design_system` and `culture_refresh_fonts`. Desks can be named by id or name.
+
+Nothing is posted from the MCP either: approving is still the human gate, and export writes a ZIP
+to a folder (`~/Downloads` by default).
+
 ## Where things live
 
 | | |
 |---|---|
 | `~/.culture-engine/pgdata` | the database (PGlite: Postgres in-process, no install) |
 | `~/.culture-engine/media` | stock photos picked for graphics |
+| `~/.culture-engine/brands` | logos uploaded with imported desks |
+| `~/.culture-engine/fonts` | extra font files for imported desks (Refresh fonts loads them) |
+| `~/.culture-engine/mcp.json` | port and token for the MCP server while the app runs (0600, removed on quit) |
 | `~/.culture-engine/server.log` | the server log for the current launch (app menu > Show Server Log) |
 | `~/.culture-engine/chat` | the empty folder chats run in (their Claude Code sessions sit under it in `~/.claude/projects`) |
 | `~/Downloads` | PNG and ZIP downloads from the app window |
@@ -136,16 +224,18 @@ images people save there.
 | `lib/vendor/` | copies of platform helpers (SSRF guard, zip, brand kit, brand assets): keep in step by hand |
 | `migrations/` | the schema, applied on every start (idempotent) |
 | `ui/` | the React workspace, bundled by esbuild into `ui/dist` on start when stale |
-| `assets/` | vendored fonts, one folder per family (Manrope, Bricolage Grotesque, Space Grotesk, Geist; all OFL, licence beside the files), and desk logos |
+| `assets/` | vendored fonts, one folder per family with its licence (Manrope, Bricolage Grotesque, Space Grotesk, Geist, Inter, JetBrains Mono: OFL; Technor: ITF Free Font License), and desk logos |
+| `mcp/` | the MCP server for Claude Code |
 
 ## Security
 
 The server binds to 127.0.0.1 only. It refuses any Host other than `127.0.0.1:<port>` /
-`localhost:<port>` (DNS rebinding), refuses a foreign `Origin`, and `/api` needs a per-launch
-session cookie (HttpOnly, SameSite=Strict) that only loading the app sets. Mutating requests must
-be JSON. Feed and link fetches go through the SSRF guard. The page has a strict CSP. The chat
-routes (`/api/chat/*`) sit behind the same guard, and closing the window or quitting stops a turn
-and the Claude Code process with it.
+`localhost:<port>` (DNS rebinding), refuses a foreign `Origin`, and `/api` needs either a
+per-launch session cookie (HttpOnly, SameSite=Strict, named per port) that only loading the app
+sets, or the per-launch bearer token in `~/.culture-engine/mcp.json`, which only your user can read.
+Mutating requests must be JSON. Feed and link fetches go through the SSRF guard. The page has a
+strict CSP. The chat routes (`/api/chat/*`) sit behind the same guard but take the cookie only, never
+the MCP token, and closing the window or quitting stops a turn and the Claude Code process with it.
 
 ## Test
 
@@ -155,7 +245,9 @@ npm test
 
 Engine, render and settings tests moved from the platform, plus server-guard tests, a no-hex check
 on the app's CSS, and drift checks that pin `lib/vendor/brandKit.js` and `ui/dgtl-tokens.css` to
-the repo's canonical token files. `tests/chat.test.js` pins the chat's lockdown (no key in the
+the repo's canonical token files. `culture-desks` checks the Oction kits and the source library,
+`culture-import` the design-system importer and stored desks, and `mcp` the MCP server against a
+stand-in app. `tests/chat.test.js` pins the chat's lockdown (no key in the
 environment, web search only, no bypass), runs turns against a fake Claude Code, and checks the
 history's per-desk isolation; no test starts the real binary.
 

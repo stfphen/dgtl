@@ -99,6 +99,11 @@ export function svgToPng(svg, { width } = {}) {
 const CACHE_LIMIT = 300;
 const pngCache = new Map();
 
+/** Forget every rendered PNG: after fonts change, the same key would draw differently. */
+export function clearRenderCache() {
+  pngCache.clear();
+}
+
 export function cachedPng(key, make) {
   if (pngCache.has(key)) {
     const value = pngCache.get(key);
