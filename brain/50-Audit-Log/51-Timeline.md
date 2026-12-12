@@ -23,10 +23,11 @@ Dates are from doc timestamps / commit themes; treat older "status" claims as po
   Lyrical Lemonade, OVO Sound, Def Jam, Republic, Atlantic, MBW, XXL, HotNewHipHop, HipHopCanada, CityNews, Narcity,
   Daily Hive and more; packs are ticked from a desk's lane. `mcp/server.mjs` (22 tools, no dependencies) lets Claude
   Code drive the running app through a per-launch bearer token. The session cookie is now named per port, so the
-  app and `npm run dev` no longer sign each other out. Verified: `npm test` 83/83 after merging `main`, `npm run build:app`, the import
+  app and `npm run dev` no longer sign each other out. Verified: `npm test` 84/84 after merging `main` (through #52), `npm run build:app`, the import
   flow end to end in the dev copy, and a full MCP stdio session (import, enable, sources, pull: 36 stories, 8
   packages; view, captions, approve, export, remove).
-- 2026-12-11 — **Culture Engine: DMTV's real brand** (same branch, PR #53). The DMTV desk's logo was an old
+- 2026-12-11 (late) — **Culture Engine local QA after #51 merged: three bugs found and fixed.** Ran the merged engine on a throwaway Postgres (migrations through 017), loaded DGTL Group's 14 starters, pulled live (10 feeds, 110 stories, 8 packages, 24 graphics in 3 s), bulk-approved all 24 and clicked Export (first real click of the button): 89 files, 64 PNGs at 1080×1350, 24 caption files, manifest. Fixed: (1) **expanding a Feed row crashed the whole page** — `FeedRow` rendered `item.summary.*` instead of `item.analysis.summary.*`; (2) **captions had stray spaces** from tag stripping ("in Miami .", "Canon ‘s") — `stripHtml` now closes them up before punctuation, closing quotes and possessives, keeping ".NET", ".5", "the ’90s"; (3) **below 820px the Feed and Sources tables hid their actions column** (a shared `core.css` rule hides columns 4+), so nothing could be packaged or archived on a narrow screen — kept visible from `culture.css` only. Verified live with the final code by packaging Tubefilter's Skydance story: its captions read "Warner Bros Discovery," (8 corrected, 0 broken; the stored feed text has "Discovery ,"). A second pull re-found the same 110 stories plus 1 new one, with no duplicates (111 items, 111 distinct URLs). The Canon First Cut package made mid-fix still says "Canon ‘s" and should be rejected. `npm test` 709 (706 pass, 3 skip), `npm run build` exit 0. **Merged after #53 moved the engine out of the platform**: PR #52's fixes were made against `platform/`, and git carried all three onto `apps/culture-engine/` (`lib/normalize.js`, `ui/CultureWorkspace.jsx`, `ui/culture.css`, and the tests); the crash test now reads `ui/CultureWorkspace.jsx`. `cd apps/culture-engine && npm test` 56/56.
+- 2026-12-11 — **Culture Engine: DMTV's real brand** (same branch, PR #54). The DMTV desk's logo was an old
   placeholder and its gold, Helvetica/Poppins and layouts came from the original engine. Now taken from
   `stfphen/dmtv-site@ff5af00`: the DM mark, the monotone ink/paper palette, Bricolage Grotesque
   (display), Space Grotesk (labels) and Geist (body), vendored as OFL TTFs, and the share-card photo
@@ -34,7 +35,7 @@ Dates are from doc timestamps / commit themes; treat older "status" claims as po
   shrink headlines against the real glyph widths. The photo picker gets a per-desk **library** of the
   desk's own footage; DMTV's holds the three hero frames its site marks as clean plates (no baked-in
   mark), with a rights note naming who is pictured. `npm test` 55/55; DGTL's graphics are byte-identical.
-- 2026-12-11 — **Culture Engine: licensed stock photos on graphics** (same branch, PR #53). Review gets **Add
+- 2026-12-11 — **Culture Engine: licensed stock photos on graphics** (same branch, PR #54: it landed after #53 merged). Review gets **Add
   photo**: search Openverse (no key; CC0, Public Domain Mark and CC BY only) or Unsplash (free key in
   `~/.culture-engine/unsplash-key.txt`), and click a photo to place it behind a post or carousel cover. A scrim keeps
   the copy readable, and the credit is drawn on the graphic and written into the rights note, the
