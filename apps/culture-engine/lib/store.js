@@ -557,3 +557,109 @@ export async function interruptRunningRuns() {
   );
   return rowCount;
 }
+
+// ---------------------------------------------------------------------------
+// Chat (the Chat tab's history; the conversation itself is Claude Code's session)
+// ---------------------------------------------------------------------------
+
+function mapChatThread(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    tenantId: row.tenant_id,
+    title: row.title,
+    sessionId: row.session_id || null,
+    model: row.model || null,
+    createdAt: iso(row.created_at),
+    updatedAt: iso(row.updated_at)
+  };
+}
+
+function mapChatMessage(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    threadId: row.thread_id,
+    role: row.role,
+    text: row.text,
+    status: row.status,
+    error: row.error || null,
+    tools: row.tools || [],
+    model: row.model || null,
+    costUsd: row.cost_usd === null || row.cost_usd === undefined ? null : Number(row.cost_usd),
+    durationMs: row.duration_ms ?? null,
+    createdAt: iso(row.created_at)
+  };
+}
+
+/** A chat's title: the first line of its first message, trimmed to fit the list. */
+export function chatTitle(text) {
+  const line = String(text || "").trim().split(/\r?\n/)[0].replace(/\s+/g, " ");
+  return line.length > 60 ? `${line.slice(0, 59)}…` : line || "New chat";
+}
+
+export async function createChatThread({ teamId, tenantId, title, model = null }) {
+  const [team, tenant] = scope(teamId, tenantId);
+  const { rows } = await query(
+    `insert into culture_chat_threads (id, team_id, tenant_id, title, model) values ($1, $2, $3, $4, $5) returning *`,
+    [newId("chat"), team, tenant, chatTitle(title), model]
+  );
+  return mapChatThread(rows[0]);
+}
+
+export async function listChatThreads({ teamId, tenantId, limit = 50 }) {
+  const [team, tenant] = scope(teamId, tenantId);
+  const { rows } = await query(
+    `select * from culture_chat_threads where team_id = $1 and tenant_id = $2 order by updated_at desc limit $3`,
+    [team, tenant, Math.min(Math.max(Number(limit) || 50, 1), 200)]
+  );
+  return rows.map(mapChatThread);
+}
+
+export async function getChatThread({ teamId, tenantId, id }) {
+  const [team, tenant] = scope(teamId, tenantId);
+  const { rows } = await query(`select * from culture_chat_threads where team_id = $1 and tenant_id = $2 and id = $3`, [team, tenant, String(id)]);
+  return mapChatThread(rows[0]);
+}
+
+export async function listChatMessages({ teamId, tenantId, threadId }) {
+  const [team, tenant] = scope(teamId, tenantId);
+  const { rows } = await query(
+    `select m.* from culture_chat_messages m
+       join culture_chat_threads t on t.id = m.thread_id
+      where t.team_id = $1 and t.tenant_id = $2 and m.thread_id = $3
+      order by m.created_at, m.id`,
+    [team, tenant, String(threadId)]
+  );
+  return rows.map(mapChatMessage);
+}
+
+/** The Claude Code session a chat resumes (null clears it) and the model it last used. */
+export async function setChatThreadSession({ teamId, tenantId, id, sessionId, model }) {
+  const [team, tenant] = scope(teamId, tenantId);
+  const { rows } = await query(
+    `update culture_chat_threads set session_id = $4, model = coalesce($5, model), updated_at = now()
+      where team_id = $1 and tenant_id = $2 and id = $3 returning *`,
+    [team, tenant, String(id), sessionId || null, model || null]
+  );
+  return mapChatThread(rows[0]);
+}
+
+export async function addChatMessage({ teamId, tenantId, threadId, role, text, status = "done", error = null, tools = [], model = null, costUsd = null, durationMs = null }) {
+  const [team, tenant] = scope(teamId, tenantId);
+  const thread = await getChatThread({ teamId: team, tenantId: tenant, id: threadId });
+  if (!thread) throw new CultureError("chat_not_found", "Chat not found.", 404);
+  const { rows } = await query(
+    `insert into culture_chat_messages (id, thread_id, role, text, status, error, tools, model, cost_usd, duration_ms)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) returning *`,
+    [newId("msg"), thread.id, role, String(text || ""), status, error ? String(error).slice(0, 1000) : null, json(tools), model, costUsd, durationMs === null ? null : Math.round(durationMs)]
+  );
+  await query(`update culture_chat_threads set updated_at = now() where id = $1`, [thread.id]);
+  return mapChatMessage(rows[0]);
+}
+
+export async function deleteChatThread({ teamId, tenantId, id }) {
+  const [team, tenant] = scope(teamId, tenantId);
+  const { rowCount } = await query(`delete from culture_chat_threads where team_id = $1 and tenant_id = $2 and id = $3`, [team, tenant, String(id)]);
+  return rowCount > 0;
+}

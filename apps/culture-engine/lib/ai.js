@@ -8,8 +8,8 @@
 // failure also falls back to the heuristic and is recorded on the row
 // (ai_model_used says "heuristic").
 //
-// The platform version also ran on a Claude subscription through the Agent SDK;
-// the standalone app does not (that would ship the whole Claude Code CLI).
+// These pipeline steps run on an API key only. The Chat tab is the one part of
+// the app on a Claude subscription: lib/chat.js, through the Claude Agent SDK.
 
 import { readFileSync } from "node:fs";
 import path from "node:path";

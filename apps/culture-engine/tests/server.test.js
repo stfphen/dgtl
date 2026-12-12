@@ -39,3 +39,12 @@ test("the settings view carries what the workspace reads, and no more", () => {
   assert.ok(view.starterSourceCount > 0);
   assert.ok(!("starterSources" in view));
 });
+
+test("the chat routes sit behind the same guard: this launch's cookie, this host, no foreign origin", () => {
+  for (const url of ["/api/chat/status", "/api/chat/threads?tenantId=dgtl-group", "/api/chat/messages", "/api/chat/stop"]) {
+    assert.equal(refuse(req(url), PORT, SESSION)?.[0], 401, `${url} without the cookie`);
+    assert.equal(refuse(req(url, { ...cookie, origin: "https://evil.example" }), PORT, SESSION)?.[0], 403, `${url} from another origin`);
+    assert.equal(refuse(req(url, { ...cookie, host: "evil.example:8791" }), PORT, SESSION)?.[0], 421, `${url} under another host`);
+    assert.equal(refuse(req(url, cookie), PORT, SESSION), null, `${url} from the app`);
+  }
+});

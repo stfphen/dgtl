@@ -6,3 +6,4 @@ Culture Engine.app/
 .culture-engine/
 api-key.txt
 .env
+oauth-token.txt
