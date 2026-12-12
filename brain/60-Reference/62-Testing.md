@@ -3,7 +3,7 @@ title: 62 · Testing & Verification
 type: reference
 tags: [reference]
 status: stable
-updated: 2026-08-14
+updated: 2026-12-12
 source: tests/, package.json
 ---
 
@@ -83,6 +83,7 @@ temp JSON store (`APP_STORE_PATH`) — **no live DB or provider keys needed.** B
 
 ## Gaps
 - No separate `lint` script (Next build performs the current lint/type gate). [[53-Known-Issues]]
-- The required check must still be selected in GitHub branch protection.
+- ~~The required check must still be selected in GitHub branch protection.~~ Done 2026-12-12: `main`
+  requires `Required DGTL Core checkpoint` (not strict; admins can bypass deliberately).
 
 Up: [[60-Reference-MOC]]

@@ -55,11 +55,11 @@ outreach → package the whole thing as a priced B2B offer.
 The migration build was verified on 2026-08-13. Address these audit findings before starting large
 new features:
 
-1. **Make the verified release gate mandatory.** `npm test` and `npm run build` pass on `main`
-   (Next 15.5.29), and `npm audit --omit=dev` is 0 again since the 2026-12-11 advisory fix (#44 first
-   cleared it on 2026-10-02; new advisories can turn it red with no commit). Both run in
-   `core-release-gate.yml`. Mark that check required on `main` (branch protection is still off)
-   before treating the platform as release-ready.
+1. **Keep the release gate green; it is now mandatory.** `npm test` and `npm run build` pass on
+   `main` (Next 15.5.29), and `npm audit --omit=dev` is 0 again since the 2026-12-11 advisory fix (#44
+   first cleared it on 2026-10-02; new advisories can turn it red with no commit). Both run in
+   `core-release-gate.yml`, and since 2026-12-12 branch protection on `main` requires its
+   `Required DGTL Core checkpoint` check. A PR cannot merge on red without an explicit admin bypass.
 2. **Review Polish Stone content with the owner before publishing.** The three formerly untracked
    tenant modules were code-reviewed on 2026-08-13 and contain no credentials; the two legacy modules
    are compatibility re-exports. The live config still contains a `555` phone number and several

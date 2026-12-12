@@ -26,8 +26,8 @@ isolated staging deployment with test transport.
   production Next build, and the representative import-to-test-delivery rehearsal;
 - Worklog and creator-intake deterministic suites plus a non-network Worklog MCP syntax check.
 
-The check still has to be selected in GitHub branch protection before it becomes mechanically
-impossible to merge around it.
+Since 2026-12-12 branch protection on `main` requires this check, so a pull request cannot merge
+around it without an explicit admin bypass.
 
 ## Production-shaped migration rehearsal
 

@@ -181,7 +181,7 @@ Record the results against the device matrix in `docs/specs/dgtl-pass/06-scanner
       signs Wallet passes.
 - [ ] The support mailbox is monitored. Optionally add a terms page by re-running step 4 with
       `--terms-url https://…`.
-- [ ] Branch protection on `main` requires **Required DGTL Core checkpoint**.
+- [x] Branch protection on `main` requires **Required DGTL Core checkpoint** (since 2026-12-12).
 - [ ] The backup job runs and keeps an off-box copy, and one restore has been tested on a
       non-production copy (`brain/40-Operations/45-Database-Backups.md`).
 - [ ] The credential key is in the password manager. You know the WalletWallet quota (free:
