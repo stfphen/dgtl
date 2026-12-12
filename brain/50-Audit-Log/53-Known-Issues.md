@@ -28,6 +28,17 @@ Latest sweep: `docs/audits/2026-07-02-codebase-audit.md` (branch `audit/2026-07-
   `engine/dgtl-brand-kit/assets/dgtl-tokens.css` and `platform/app/dgtl-tokens.css`; nothing pins
   the rest, so a fix in one copy must be made in the other by hand.
 - **Scheduled pulls only run while the app is open** (`CULTURE_AUTO_PULL_HOURS`, default off).
+- **Heuristic packages can carry sponsor copy from newsletter items.** Seen on a live pull
+  (2026-12-11): a BetaKit newsletter item's body includes an advertiser block, and without a model
+  its lines became a stat card and brief points. Housekeeping lines (sign-up prompts, "watch the video
+  below") are filtered; sponsor prose reads like the story and is not. Review newsletter-sourced
+  packages, or run with an API key so the summary step separates them. The same goes for text a
+  feed runs into a sentence with no punctuation: a newsletter section label ("Creator commotion
+  Ninja is ending…") or a photo caption ("Grace Chen, UWaterloo student “What they’re…"), and a
+  game or product name that reads as a count ("one of the top 2K streamers" became a "2K" stat).
+- **A one-sentence source gets no carousel.** Since the template audit, a carousel needs two beats
+  from the source; a one-line item (often a pasted link's og:description) packages as a post and a
+  quote card only, rather than a carousel padded with stock slides.
 - **Some starter feeds are dead (checked 2026-12-11).** DGTL Group: BlogTO (no public RSS) and
   r/marketing (Reddit answers unauthenticated RSS with 429) ship paused. DMTV: The FADER, HipHopDX
   (410), Complex Music, Exclaim!, BlogTO and four subreddits ship paused. Fix the URLs (or add the

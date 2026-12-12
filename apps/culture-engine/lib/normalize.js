@@ -68,6 +68,30 @@ export function excerpt(text, n = 400) {
   return clean.length > n ? `${clean.slice(0, n).trim()}…` : clean;
 }
 
+// A period after an initial or a common abbreviation does not end a sentence.
+const NOT_AN_END = /(?:\b[A-Z]|\b(?:Mr|Ms|Mrs|Dr|St|Inc|Co|Corp|Ltd|Jr|Sr|vs|etc|No|approx))\.$/;
+
+/**
+ * The sentences of a plain-text passage, in order. A sentence ends at . ! ? or
+ * … (and any closing quote) followed by a space and a capital, a digit or an
+ * opening quote.
+ */
+export function sentences(text) {
+  const clean = String(text || "").replace(/\s+/g, " ").trim();
+  if (!clean) return [];
+  const out = [];
+  let start = 0;
+  for (const match of clean.matchAll(/[.!?…]["”’)]?(?=\s+["“‘(]?[\p{Lu}\d])/gu)) {
+    if (NOT_AN_END.test(clean.slice(start, match.index + 1))) continue;
+    const end = match.index + match[0].length;
+    out.push(clean.slice(start, end).trim());
+    start = end;
+  }
+  const rest = clean.slice(start).trim();
+  if (rest) out.push(rest);
+  return out.filter(Boolean);
+}
+
 // First sentence(s) up to `n` characters, cut on a sentence boundary when one exists.
 export function leadSentences(text, n = 240) {
   const clean = stripHtml(text || "");

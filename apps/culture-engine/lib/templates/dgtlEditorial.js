@@ -9,8 +9,14 @@
 //   4. near-invisible structure: #2a2a2a hairlines, a black ground with a
 //      barely-there vignette and (optionally) the brand spark as a ghost
 //      watermark at 5% opacity
-// Colours arrive resolved (lib/culture/settings.js resolveCultureBrand), so
-// another tenant can use this pack in its own palette.
+// Colours arrive resolved (lib/settings.js resolveCultureBrand), so another
+// tenant can use this pack in its own palette.
+//
+// Seven layouts, so a feed of them does not read as one template repeated:
+// Signal (news), Take (opinion), Question (open question), Quote, Stat (one
+// figure), Brief (three numbered points) and Carousel, whose value slides
+// change shape with what they carry: a beat (heading and body, or a whole
+// sentence standing as a statement), a stat or a verified quote.
 
 import { SPARK_SVG } from "../vendor/brandAssets.js";
 import { fitText, wrapText } from "../fonts.js";
@@ -29,13 +35,19 @@ const CONTENT_BOTTOM = 1120;
 export const TEMPLATES = [
   { key: "dgtl_signal", name: "Signal", assetType: "post", description: "News post: kicker, accent-word headline, context, source." },
   { key: "dgtl_take", name: "Take", assetType: "post", description: "Opinion post: a big hook and the desk's read on it." },
+  { key: "dgtl_question", name: "Question", assetType: "post", description: "Open question post: the question big, the context under it. Built for comments; written by a model only." },
   { key: "dgtl_quote", name: "Quote", assetType: "quote_card", description: "A verified line (gold quote mark) or a house line (accent word)." },
-  { key: "dgtl_carousel", name: "Carousel", assetType: "carousel", description: "Cover, 3-6 teaching slides, CTA slide. Built for saves." }
+  { key: "dgtl_stat", name: "Stat", assetType: "stat_card", description: "One figure from the source, set huge, and the sentence that explains it." },
+  { key: "dgtl_brief", name: "Brief", assetType: "brief", description: "The story at a glance: a title and three numbered points on one card." },
+  { key: "dgtl_carousel", name: "Carousel", assetType: "carousel", description: "Cover, 2-6 value slides (beat, statement, stat or quote), CTA slide. Built for saves." }
 ];
 
 export function templateKeyFor(assetType, format = "") {
   if (assetType === "quote_card") return "dgtl_quote";
   if (assetType === "carousel") return "dgtl_carousel";
+  if (assetType === "stat_card") return "dgtl_stat";
+  if (assetType === "brief") return "dgtl_brief";
+  if (/question/i.test(format)) return "dgtl_question";
   return /take/i.test(format) ? "dgtl_take" : "dgtl_signal";
 }
 
@@ -115,8 +127,29 @@ function headline(brand, text, { y, sizes, maxLines, accent = true, width = CONT
     family: brand.fontHeading,
     accent: accent ? brand.colors.accent : null
   });
+  return { svg, height: fit.lines.length * lineHeight, size: fit.size, overflow: fit.overflow };
+}
+
+// A sentence set large as the slide's whole message: white, 700, no accent.
+function statement(brand, text, { y, sizes = [64, 58, 52, 48, 44, 40], maxLines = 9, width = CONTENT_W - 40 }) {
+  if (!text) return { svg: "", height: 0, size: sizes[sizes.length - 1] };
+  const fit = fitText(text, { width, sizes, weight: 700, maxLines, letterSpacingEm: -0.01 });
+  const lineHeight = Math.round(fit.size * 1.2);
+  const svg = textLines(fit.lines, {
+    x: X,
+    y: y + fit.size * 0.8,
+    lineHeight,
+    size: fit.size,
+    weight: 700,
+    fill: brand.colors.text,
+    letterSpacing: (-0.01 * fit.size).toFixed(2),
+    family: brand.fontHeading
+  });
   return { svg, height: fit.lines.length * lineHeight, size: fit.size };
 }
+
+// The rule under a Take's hook and a Stat's figure: gold-tan, never the accent.
+const shortRule = (brand, y) => `<rect x="${X}" y="${y}" width="72" height="6" rx="3" fill="${brand.colors.kicker}"/>`;
 
 function body(brand, text, { y, size = 34, lineHeight = 48, maxLines, fill }) {
   if (!text || maxLines < 1) return { svg: "", height: 0 };
@@ -146,15 +179,88 @@ export function renderSignal(brand, f) {
   return frame(brand, { kicker: f.kicker, meta: f.date }, `${placedHead.svg}${placedBody.svg}${sourceLine(brand, f.source)}`);
 }
 
-/** Opinion post: a top-anchored hook, a short rule, then the read. */
+/**
+ * Opinion post: a top-anchored hook, a short rule, then the read. The hook
+ * gives up lines (and size) until the read has room for three lines: a Take
+ * without its read is just a headline.
+ */
 export function renderTake(brand, f) {
   const top = 236;
-  const head = headline(brand, f.headline, { y: top, sizes: [120, 110, 100, 90, 80, 70, 62], maxLines: 6 });
-  const ruleY = top + head.height + 52;
-  const maxBodyLines = Math.max(0, Math.min(6, Math.floor((CONTENT_BOTTOM - ruleY - 48) / 54)));
+  let placed = null;
+  for (const maxLines of [6, 5, 4, 3]) {
+    const head = headline(brand, f.headline, { y: top, sizes: [120, 110, 100, 90, 80, 70, 62], maxLines });
+    if (head.overflow && placed) break;
+    const ruleY = top + head.height + 52;
+    placed = { head, ruleY, maxBodyLines: Math.max(0, Math.min(6, Math.floor((CONTENT_BOTTOM - ruleY - 48) / 54))) };
+    if (!f.body || placed.maxBodyLines >= 3) break;
+  }
+  const { head, ruleY, maxBodyLines } = placed;
   const read = body(brand, f.body, { y: ruleY + 44, size: 38, lineHeight: 54, maxLines: maxBodyLines });
-  const rule = `<rect x="${X}" y="${ruleY}" width="72" height="6" rx="3" fill="${brand.colors.kicker}"/>`;
-  return frame(brand, { kicker: f.kicker, meta: f.date }, `${head.svg}${rule}${read.svg}${sourceLine(brand, f.source)}`);
+  return frame(brand, { kicker: f.kicker, meta: f.date }, `${head.svg}${shortRule(brand, ruleY)}${read.svg}${sourceLine(brand, f.source)}`);
+}
+
+/**
+ * Open question: a tall ghost question mark as structure, the question
+ * bottom-anchored with its last word as the accent, the context under it.
+ */
+export function renderQuestion(brand, f) {
+  const c = brand.colors;
+  const glyph = `<text x="${RIGHT + 24}" y="900" text-anchor="end" font-family="${esc(brand.fontHeading)}" font-size="900" font-weight="800" fill="${c.surfaceRaised}" stroke="${c.line}" stroke-width="2">?</text>`;
+  const sizes = [104, 96, 88, 80, 72, 64, 58];
+  const head = headline(brand, f.headline, { y: 0, sizes, maxLines: 5 });
+  const gap = 40;
+  const maxBodyLines = Math.max(0, Math.min(4, Math.floor((CONTENT_BOTTOM - 260 - head.height - gap) / 48)));
+  const context = body(brand, f.body, { y: 0, maxLines: maxBodyLines });
+  const top = Math.max(260, CONTENT_BOTTOM - head.height - (context.height ? gap + context.height : 0));
+  const placedHead = headline(brand, f.headline, { y: top, sizes, maxLines: 5 });
+  const placedBody = body(brand, f.body, { y: top + head.height + gap, maxLines: maxBodyLines });
+  return frame(brand, { kicker: f.kicker, meta: f.date }, `${glyph}${placedHead.svg}${placedBody.svg}${sourceLine(brand, f.source)}`);
+}
+
+/**
+ * Stat card: one figure from the source, set as large as it will go (the
+ * accent moment), a short rule, and the sentence that says what it counts.
+ */
+export function renderStat(brand, f) {
+  const c = brand.colors;
+  const fig = fitText(f.stat || "", { width: CONTENT_W, sizes: [340, 300, 260, 220, 190, 160, 130, 110], weight: 800, maxLines: 1, letterSpacingEm: -0.045 });
+  const baseline = 232 + fig.size * 0.8;
+  const figure = textLines(fig.lines, { x: X - 4, y: baseline, lineHeight: fig.size, size: fig.size, weight: 800, fill: c.accent, letterSpacing: (-0.045 * fig.size).toFixed(2), family: brand.fontHeading });
+  const ruleY = Math.round(baseline + 64);
+  const room = FOOTER_RULE - 90 - (ruleY + 56);
+  const line = statement(brand, f.headline, { y: ruleY + 56, sizes: [72, 66, 60, 54, 48, 42, 38], maxLines: Math.max(2, Math.floor(room / 56)) });
+  return frame(brand, { kicker: f.kicker, meta: f.date }, `${figure}${shortRule(brand, ruleY)}${line.svg}${sourceLine(brand, f.source)}`);
+}
+
+/**
+ * Brief: a title (last word is the accent) and three numbered points between
+ * hairlines. The point size steps down until every point fits whole.
+ */
+export function renderBrief(brand, f) {
+  const c = brand.colors;
+  const points = (Array.isArray(f.points) ? f.points : []).filter(Boolean).slice(0, 4);
+  const title = headline(brand, f.headline, { y: 224, sizes: [84, 76, 68, 60, 54], maxLines: 3 });
+  const top = 224 + title.height + 64;
+  const textX = X + 96;
+  const width = RIGHT - textX;
+  let layout = null;
+  for (const size of [40, 37, 34, 31, 28]) {
+    const lineHeight = Math.round(size * 1.32);
+    const rows = points.map((point) => wrapText(point, { width, size, weight: 600, maxLines: 4 }));
+    const height = rows.reduce((sum, row) => sum + row.lines.length * lineHeight + 72, 0);
+    layout = { size, lineHeight, rows };
+    if (top + height <= CONTENT_BOTTOM && rows.every((row) => !row.overflow)) break;
+  }
+  let y = top;
+  let rowsSvg = "";
+  layout.rows.forEach((row, i) => {
+    rowsSvg += `<rect x="${X}" y="${y}" width="${CONTENT_W}" height="1" fill="${c.line}"/>`;
+    const first = y + 40 + layout.size * 0.8;
+    rowsSvg += `<text x="${X}" y="${first.toFixed(1)}" font-family="${esc(brand.fontHeading)}" font-size="30" font-weight="800" letter-spacing="2" fill="${c.kicker}">${String(i + 1).padStart(2, "0")}</text>`;
+    rowsSvg += textLines(row.lines, { x: textX, y: first, lineHeight: layout.lineHeight, size: layout.size, weight: 600, fill: c.text, family: brand.fontBody });
+    y += row.lines.length * layout.lineHeight + 72;
+  });
+  return frame(brand, { kicker: f.kicker, meta: f.date }, `${title.svg}${rowsSvg}${sourceLine(brand, f.source)}`);
 }
 
 /**
@@ -189,6 +295,7 @@ export function renderCarousel(brand, f) {
   const total = slides.length + 2;
   const out = [];
 
+  // The cover carries the story's headline, so it carries the source credit too.
   const cover = headline(brand, f.coverHook, { y: 0, sizes: [128, 116, 104, 94, 84, 76, 68], maxLines: 6 });
   const coverTop = Math.max(240, 1010 - cover.height);
   out.push(
@@ -196,17 +303,18 @@ export function renderCarousel(brand, f) {
       brand,
       { kicker: f.kicker, meta: `1/${total}` },
       `${headline(brand, f.coverHook, { y: coverTop, sizes: [128, 116, 104, 94, 84, 76, 68], maxLines: 6 }).svg}
-      <text x="${X}" y="1112" font-family="${esc(brand.fontBody)}" font-size="28" font-weight="700" fill="${c.textMuted}">Swipe →</text>`
+      <text x="${X}" y="1112" font-family="${esc(brand.fontBody)}" font-size="28" font-weight="700" fill="${c.textMuted}">Swipe →</text>
+      ${sourceLine(brand, f.source)}`
     )
   );
 
+  // Only beats carry a ghost index number, so they count among themselves:
+  // a stat or a quote between them never leaves a gap (01, 02, 04).
+  let beat = 0;
   slides.forEach((slide, i) => {
-    const number = `<text x="${X - 6}" y="420" font-family="${esc(brand.fontHeading)}" font-size="220" font-weight="800" letter-spacing="-6" fill="${c.surfaceRaised}" stroke="${c.line}" stroke-width="2">${String(i + 1).padStart(2, "0")}</text>`;
-    const heading = headline(brand, slide.heading, { y: 480, sizes: [76, 68, 60, 54, 48], maxLines: 3, accent: false });
-    const bodyTop = 480 + heading.height + 40;
-    const maxLines = Math.max(1, Math.floor((CONTENT_BOTTOM - bodyTop) / 56));
-    const text = body(brand, slide.body, { y: bodyTop, size: 38, lineHeight: 56, maxLines: Math.min(maxLines, 9) });
-    out.push(frame(brand, { kicker: f.kicker, meta: `${i + 2}/${total}` }, `${number}${heading.svg}${text.svg}`));
+    const numbered = !(["stat", "quote"].includes(slide.kind) && slide.heading);
+    if (numbered) beat += 1;
+    out.push(frame(brand, { kicker: f.kicker, meta: `${i + 2}/${total}` }, valueSlide(brand, slide, beat - 1)));
   });
 
   // CTA: the arrow is this slide's accent moment, so the line itself stays white.
@@ -227,9 +335,64 @@ export function renderCarousel(brand, f) {
   return out;
 }
 
+/**
+ * One carousel value slide. Its shape follows what it carries:
+ *   stat:  the figure huge in the accent, the sentence under a short rule
+ *   quote: a gold opening mark (quotes are verified before they get here)
+ *   beat:  a ghost index number, then a heading and body bottom-anchored, or,
+ *          with no heading, the sentence set large as a statement
+ */
+function valueSlide(brand, slide, i) {
+  const c = brand.colors;
+  const kind = ["beat", "stat", "quote"].includes(slide.kind) ? slide.kind : "beat";
+  if (kind === "stat" && slide.heading) {
+    const fig = fitText(slide.heading, { width: CONTENT_W, sizes: [280, 240, 210, 180, 150, 124, 100], weight: 800, maxLines: 1, letterSpacingEm: -0.045 });
+    const baseline = 236 + fig.size * 0.8;
+    const figure = textLines(fig.lines, { x: X - 4, y: baseline, lineHeight: fig.size, size: fig.size, weight: 800, fill: c.accent, letterSpacing: (-0.045 * fig.size).toFixed(2), family: brand.fontHeading });
+    const ruleY = Math.round(baseline + 60);
+    const line = statement(brand, slide.body, { y: ruleY + 56, sizes: [64, 58, 52, 46, 42, 38], maxLines: Math.max(2, Math.floor((CONTENT_BOTTOM - ruleY - 56) / 50)) });
+    return `${figure}${shortRule(brand, ruleY)}${line.svg}`;
+  }
+  if (kind === "quote" && slide.heading) {
+    const mark = `<text x="${X - 8}" y="440" font-family="${esc(brand.fontHeading)}" font-size="280" font-weight="800" fill="${c.accent}">“</text>`;
+    const quote = headline(brand, slide.heading, { y: 470, sizes: [80, 72, 64, 58, 52, 46], maxLines: 7, accent: false });
+    const by = slide.body
+      ? `<text x="${X}" y="${(470 + quote.height + 72).toFixed(0)}" font-family="${esc(brand.fontBody)}" font-size="26" font-weight="700" letter-spacing="3.2" fill="${c.textDim}">${esc(upper(`— ${slide.body}`))}</text>`
+      : "";
+    return `${mark}${quote.svg}${by}`;
+  }
+  const number = `<text x="${X - 6}" y="420" font-family="${esc(brand.fontHeading)}" font-size="220" font-weight="800" letter-spacing="-6" fill="${c.surfaceRaised}" stroke="${c.line}" stroke-width="2">${String(i + 1).padStart(2, "0")}</text>`;
+  const minTop = 480;
+  if (!slide.heading) {
+    const sized = statement(brand, slide.body, { y: 0 });
+    const top = Math.max(minTop, CONTENT_BOTTOM - sized.height);
+    return `${number}${statement(brand, slide.body, { y: top }).svg}`;
+  }
+  const sizes = [76, 68, 60, 54, 48];
+  const heading = headline(brand, slide.heading, { y: 0, sizes, maxLines: 4, accent: false });
+  const maxLines = Math.min(9, Math.max(1, Math.floor((CONTENT_BOTTOM - minTop - heading.height - 40) / 56)));
+  const text = body(brand, slide.body, { y: 0, size: 38, lineHeight: 56, maxLines });
+  const top = Math.max(minTop, CONTENT_BOTTOM - heading.height - (text.height ? 40 + text.height : 0));
+  const placedHeading = headline(brand, slide.heading, { y: top, sizes, maxLines: 4, accent: false });
+  const placedText = body(brand, slide.body, { y: top + heading.height + 40, size: 38, lineHeight: 56, maxLines });
+  return `${number}${placedHeading.svg}${placedText.svg}`;
+}
+
 export function render(templateKey, brand, fields) {
-  if (templateKey === "dgtl_carousel") return renderCarousel(brand, fields);
-  if (templateKey === "dgtl_quote") return [renderQuote(brand, fields)];
-  if (templateKey === "dgtl_take") return [renderTake(brand, fields)];
-  return [renderSignal(brand, fields)];
+  switch (templateKey) {
+    case "dgtl_carousel":
+      return renderCarousel(brand, fields);
+    case "dgtl_quote":
+      return [renderQuote(brand, fields)];
+    case "dgtl_take":
+      return [renderTake(brand, fields)];
+    case "dgtl_question":
+      return [renderQuestion(brand, fields)];
+    case "dgtl_stat":
+      return [renderStat(brand, fields)];
+    case "dgtl_brief":
+      return [renderBrief(brand, fields)];
+    default:
+      return [renderSignal(brand, fields)];
+  }
 }

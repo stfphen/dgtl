@@ -1,12 +1,14 @@
 // Culture Engine — the pipeline.
 //
 //   pull:     active sources -> fetch -> canonicalize + dedupe -> summarize -> score
-//   package:  the best-scoring items (up to maxPackagesPerRun) -> post + quote + carousel
+//   package:  the best-scoring items (up to maxPackagesPerRun) -> post, quote card,
+//             carousel, stat card and brief (each one the source can support)
 //   review:   every asset lands in the queue as needs_review; nothing publishes itself
 //
 // One failing source or item never stops a run; its error is logged on the run.
-// Bulk volume is bounded on purpose: each package is three AI calls, so a run
-// packages at most `maxPackagesPerRun` items and the rest wait in the feed.
+// Bulk volume is bounded on purpose: each item is three AI calls (summary,
+// score, package, however many assets the package holds), so a run packages at
+// most `maxPackagesPerRun` items and the rest wait in the feed.
 
 import crypto from "node:crypto";
 import { scoreItem, summarizeItem } from "./analyze.js";

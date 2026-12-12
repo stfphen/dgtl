@@ -40,7 +40,10 @@ export function fieldsFor(asset, { item = {}, franchiseName = "" } = {}) {
     quoteKind: p.quote_kind || "house_line",
     attribution: t(p.attribution || ""),
     coverHook: t(p.cover_hook || p.title || ""),
-    slides: (p.slides || []).map((slide) => ({ ...slide, heading: t(slide?.heading || ""), body: t(slide?.body || "") })),
+    // Slides stored before slide kinds existed are beats.
+    slides: (p.slides || []).map((slide) => ({ ...slide, kind: slide?.kind || "beat", heading: t(slide?.heading || ""), body: t(slide?.body || "") })),
+    stat: t(p.stat || ""),
+    points: (p.points || []).map((point) => t(point || "")).filter(Boolean),
     cta: t(p.cta || "")
   };
 }

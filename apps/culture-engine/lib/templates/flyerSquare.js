@@ -24,6 +24,9 @@ export const TEMPLATES = [
   { key: "core_carousel", name: "Carousel", assetType: "carousel", description: "Cover, value slides, CTA." }
 ];
 
+// This pack has no stat or brief layout: a desk using it keeps the original
+// three asset types (its profile pins them). Any other type lands on the
+// news layout rather than failing.
 export function templateKeyFor(assetType, format = "") {
   if (assetType === "quote_card") return "core_quote";
   if (assetType === "carousel") return "core_carousel";
@@ -147,11 +150,27 @@ function carousel(b, f) {
     <text x="64" y="900" fill="${acc}" font-size="30" font-weight="700">Swipe →</text>`)
   );
   (f.slides || []).slice(0, 6).forEach((s, i) => {
-    slides.push(
-      frame(b, ({ fg, acc }) => `
-      <text x="64" y="150" fill="${acc}" font-size="40" font-weight="800">${String(i + 1).padStart(2, "0")}</text>
+    // A quote slide prints its marks and its source, so it never reads as the
+    // desk's own line; a stat slide sets its figure big; a slide with no
+    // heading is one sentence standing alone, set large.
+    const statSize = String(s.heading || "").length <= 6 ? 170 : String(s.heading || "").length <= 11 ? 120 : 84;
+    const inner = s.kind === "quote"
+      ? ({ fg }) => `
+      <text x="64" fill="${fg}" font-size="60" font-weight="800">${tspans(wrap(`“${s.heading}”`, 24, 6), 64, 330, 72)}</text>
+      <text x="64" y="860" fill="${fg}" font-size="34" opacity="0.9" font-family="${esc(b.fontBody)}">${esc(`— ${s.body}`)}</text>`
+      : s.kind === "stat"
+      ? ({ fg }) => `
+      <text x="64" y="${230 + statSize}" fill="${fg}" font-size="${statSize}" font-weight="800">${esc(s.heading)}</text>
+      <text x="64" fill="${fg}" font-size="40" opacity="0.9" font-family="${esc(b.fontBody)}">${tspans(wrap(s.body, 38, 6), 64, 330 + statSize, 56)}</text>`
+      : s.heading
+      ? ({ fg }) => `
       <text x="64" fill="${fg}" font-size="64" font-weight="800">${tspans(wrap(s.heading, 22, 3), 64, 330, 76)}</text>
-      <text x="64" fill="${fg}" font-size="40" opacity="0.9" font-family="${esc(b.fontBody)}">${tspans(wrap(s.body, 38, 7), 64, 580, 56)}</text>`)
+      <text x="64" fill="${fg}" font-size="40" opacity="0.9" font-family="${esc(b.fontBody)}">${tspans(wrap(s.body, 38, 7), 64, 580, 56)}</text>`
+      : ({ fg }) => `
+      <text x="64" fill="${fg}" font-size="56" font-weight="800">${tspans(wrap(s.body, 26, 9), 64, 330, 70)}</text>`;
+    slides.push(
+      frame(b, (colors) => `
+      <text x="64" y="150" fill="${colors.acc}" font-size="40" font-weight="800">${String(i + 1).padStart(2, "0")}</text>${inner(colors)}`)
     );
   });
   slides.push(
