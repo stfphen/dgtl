@@ -1,9 +1,10 @@
 {
   "collection": "DGTL pitches",
-  "updated": "2026-08-10",
+  "updated": "2026-12-05",
   "_comment": "dgtl-studios-maud added 2026-08-10 — DGTL Studios × DGTL Records, Unit B3 at 20 Maud St.",
   "deployScheme": "https://pitch.dgtlmag.com/<slug>/",
   "pitches": [
+    "artist-sites",
     "auckland247",
     "cottage",
     "dgtl-pay-for-brands",
