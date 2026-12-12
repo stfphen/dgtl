@@ -38,8 +38,10 @@ return JSON. Admin and scan routes use the existing session cookie. Capability n
 }
 ```
 
-- `startDate` is required for day/month/year/lifetime types; `validFrom`/`validUntil` are required
-  for `fixed` types and rejected otherwise.
+- `startDate` applies to day/month/year/lifetime types. When it is absent, the server uses the
+  tenant's business date at issue time (`defaultStartDate` in `lib/passes/settings.js`: the
+  tenant's timezone and day cutoff), never the client's calendar date. `validFrom`/`validUntil`
+  are required for `fixed` types and rejected otherwise.
 - `deliver.template` is optional. It defaults to the pass type's `email.variant`, and
   `vip_onboarding` is allowed only for `is_vip` types.
 - `consent` is optional and only recorded when `basis` is `implied` or `express`. It sets
