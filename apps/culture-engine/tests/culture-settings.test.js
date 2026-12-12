@@ -117,7 +117,7 @@ test("lib/ names no client: every desk-specific value lives in profiles/", async
     }
   };
   await walk(path.join(root, "lib"));
-  const banned = /\b(dmtv|polish ?stone|elixr|on-?home|funded-growth|dgtl-group)\b/i;
+  const banned = /\b(dmtv|polish ?stone|elixr|on-?home|funded-growth|dgtl-group|oction)\b/i;
   for (const file of files) {
     const code = (await readFile(file, "utf8")).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
     assert.doesNotMatch(code, banned, `${path.relative(root, file)} hardcodes a client`);
