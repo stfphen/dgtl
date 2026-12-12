@@ -3,7 +3,7 @@ title: 25 · AI Deep Research
 type: module
 tags: [module, ai, leads]
 status: stable
-updated: 2026-06-27
+updated: 2026-12-11
 ---
 
 # AI Deep Research
@@ -32,7 +32,7 @@ Runs through the shared transport in [[2B-AI-Backend]] (`lib/ai/claudeBackend.js
 - `LEAD_RESEARCH_MODEL` (default `claude-opus-4-8`).
 - `LEAD_RESEARCH_MAX_WEB_SEARCHES` (default `8`).
 - Route `maxDuration = 120` (120s).
-- Needs either `CLAUDE_CODE_OAUTH_TOKEN` (subscription) or `ANTHROPIC_API_KEY` (pay-as-you-go), else a clean `AiNotConfigured` error.
+- Needs `ANTHROPIC_API_KEY` (pay-as-you-go), else a clean `LeadResearchNotConfigured` error. A Claude subscription token is ignored (decision 2026-12-11).
 
 ## Related
 [[2B-AI-Backend]] · [[24-Enrichment]] · [[2A-Tenant-Builder]] · [[43-Environment-Variables]]

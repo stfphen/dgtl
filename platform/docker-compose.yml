@@ -51,8 +51,8 @@ services:
       # --- Call transcription (Deepgram primary, OpenAI Whisper fallback) ---
       DEEPGRAM_API_KEY: ${DEEPGRAM_API_KEY:-}
       DEEPGRAM_MODEL: ${DEEPGRAM_MODEL:-}
-      # --- Claude / AI (subscription token preferred; API key is fallback) ---
-      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
+      # --- Claude / AI (API key only; a Claude subscription token is never
+      #     forwarded: the platform must not run on claude.ai login) ---
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       LEAD_RESEARCH_MODEL: ${LEAD_RESEARCH_MODEL:-}
       LEAD_RESEARCH_MAX_WEB_SEARCHES: ${LEAD_RESEARCH_MAX_WEB_SEARCHES:-}

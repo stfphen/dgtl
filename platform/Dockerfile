@@ -24,10 +24,10 @@ ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
-# Full dependencies (not just the trimmed standalone set) so the Claude Agent
-# SDK can spawn its bundled CLI at runtime for the CLAUDE_CODE_OAUTH_TOKEN
-# (subscription) path. Overlays standalone's minimal node_modules with the
-# complete install. See docs/CLAUDE_AI_SETUP.md.
+# Full dependencies (not just the trimmed standalone set): lib/, migrations/
+# and scripts/ are copied below unbundled for entry points outside the Next
+# server (migrate, the Core outbox worker, seeds), which resolve imports here.
+# Overlays standalone's minimal node_modules with the complete install.
 COPY --from=deps /app/node_modules ./node_modules
 COPY platform/package.json ./
 COPY platform/lib ./lib
@@ -37,11 +37,11 @@ COPY platform/scripts ./scripts
 # non-bundled entry points (scripts/, migrate one-offs) can import it too.
 COPY apps/worklog/client /apps/worklog/client
 
-# Run as the non-root `node` user. The Claude Agent SDK's CLI refuses to run in
-# bypassPermissions mode as root, which the AI features require. HOME must point
-# at a writable dir the CLI can use for its config. See docs/CLAUDE_AI_SETUP.md.
+# Run as the non-root `node` user (least privilege), with a writable HOME.
+# AI features call the Messages API on ANTHROPIC_API_KEY only; the platform
+# never runs a Claude subscription. See brain/20-Modules/2B-AI-Backend.md.
 ENV HOME=/home/node
-RUN mkdir -p /home/node/.claude && chown -R node:node /home/node
+RUN mkdir -p /home/node && chown -R node:node /home/node
 USER node
 
 EXPOSE 3000
