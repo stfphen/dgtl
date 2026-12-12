@@ -5,14 +5,17 @@ into on-brand graphics with captions per platform. Every graphic waits in a revi
 ones export as a ZIP of PNGs, captions and a manifest. Nothing posts itself.
 
 A **local Mac app**: one person, one Mac, no sign-in, no server to host. It used to be the
-`/culture` module of the DGTL Growth Platform (PR #51); it was taken out of `platform/` on
-2026-12-11 and runs here on its own, built the same way as ClipVault: a native window
-(`native/CultureEngineApp.swift`) around a local Node server (`server/server.mjs`).
+`/culture` module of the DGTL Growth Platform (PR #51). It was taken out of `platform/` on
+2026-12-11, and on 2026-12-12 into this repository, `stfphen/culture-engine`, which is now its home.
+The DGTL monorepo keeps a mirror at `apps/culture-engine`: change the code here, then refresh the
+mirror (dgtl's `tools/sync-culture-engine.sh`), never the other way round. It is built the same way
+as ClipVault: a native window (`native/CultureEngineApp.swift`) around a local Node server
+(`server/server.mjs`).
 
 ## Run it
 
 ```bash
-cd apps/culture-engine
+git clone https://github.com/stfphen/culture-engine.git && cd culture-engine
 npm install
 npm run build:app          # builds "Culture Engine.app" here (gitignored)
 open "Culture Engine.app"
@@ -301,16 +304,16 @@ images people save there.
 `mcp/server.mjs` is a local MCP server, with no dependencies, so Claude Code can run the desk for
 you. It checks the desks, imports a brand and previews it, adds sources, pulls, reads the queue,
 looks at graphics, edits captions, approves and exports. It calls the running app's API, so the
-app must be open. Register it once:
+app must be open. Register it once, from the folder the app runs from:
 
 ```bash
-claude mcp add --scope user culture-engine -- node ~/dgtl/apps/culture-engine/mcp/server.mjs
+claude mcp add --scope user culture-engine -- node "$PWD/mcp/server.mjs"
 ```
 
 For the `npm run dev` copy on 8792, register a second one that points at its data dir:
 
 ```bash
-claude mcp add --scope user culture-engine-dev -e CULTURE_DATA_DIR=.culture-engine -- node ~/dgtl/apps/culture-engine/mcp/server.mjs
+claude mcp add --scope user culture-engine-dev -e CULTURE_DATA_DIR=.culture-engine -- node "$PWD/mcp/server.mjs"
 ```
 
 `npm run mcp:check` tests the connection. The tools are `culture_status`, `culture_desk`,
@@ -362,7 +365,8 @@ npm test
 
 Engine, render and settings tests moved from the platform, plus server-guard tests, a no-hex check
 on the app's CSS, and drift checks that pin `lib/vendor/brandKit.js` and `ui/dgtl-tokens.css` to
-the repo's canonical token files. `culture-desks` checks the Oction kits and the source library,
+the DGTL monorepo's canonical token files. Those two need a dgtl checkout: they run in dgtl's mirror,
+or here with `DGTL_REPO=~/dgtl npm test`, and skip otherwise. `culture-desks` checks the Oction kits and the source library,
 `culture-import` the design-system importer and stored desks, and `mcp` the MCP server against a
 stand-in app. `tests/chat.test.js` pins the chat's lockdown (no key in the
 environment, web search only, no bypass), runs turns against a fake Claude Code, and checks the
