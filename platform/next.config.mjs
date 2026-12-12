@@ -11,9 +11,6 @@ const nextConfig = {
   output: "standalone",
   ...(devOrigins.length ? { allowedDevOrigins: devOrigins } : {}),
   outputFileTracingRoot: __dirname,
-  // The Culture Engine rasterizes graphics with resvg, a native addon: load it
-  // from node_modules at runtime instead of bundling the .node binary.
-  serverExternalPackages: ["@resvg/resvg-js"],
   async headers() {
     return [
       {

@@ -75,16 +75,6 @@ Create your first owner account with `OWNER_PASSWORD=... npm run create-owner`
   from a QR, revoke, live door feed. `/p/[credential]` is the holder's pass page (public,
   never cached or indexed; the URL is the credential) with Apple/Google Wallet when a
   provider is configured. `/scan` is the door scanner for staff with `pass.verify`.
-- `/culture` — Culture Engine (Core, Create): pulls a tenant's RSS/Atom sources, scores
-  each story against the tenant's lane (Claude when configured, a heuristic otherwise),
-  packages the best into on-brand graphics (post, quote card, carousel) with captions per
-  platform, holds every graphic in a review queue, and exports approved ones as a ZIP of
-  PNGs + captions + manifest. Tenant-generic: the `culture` block in tenant config sets
-  the lane, scoring, franchises, sources and look; DGTL Group runs it in the DGTL
-  editorial pack, DMTV keeps its original engine as a block that is switched off.
-  Graphics are drawn server-side with resvg and the vendored Manrope
-  (`assets/fonts/manrope`). Scheduled pulls: `POST /api/cron/culture/pull` with
-  `Authorization: Bearer $CULTURE_CRON_TOKEN`.
 
 The admin shell has eight tabs: **pipeline**, **funding**, **prospecting**,
 **accounts**, **outreach**, **calls**, **tenants**, **team**. Its styling lives in
@@ -131,7 +121,6 @@ Run in order by `npm run migrate`; each file is idempotent.
 | `014_dgtl_chat_command_layer.sql` | Assistant threads/messages/tool-run audit and ActionProposals (payload hash, precondition snapshot, expiry, CAS states, one live proposal per exact payload) |
 | `015_passes.sql` | DGTL Pass: `issuer`/`verifier` roles, password-less (Google) users, `user_identities`, pass types, holders, passes (hashed credentials), deliveries, the scan ledger, Wallet registrations (`docs/specs/dgtl-pass/`) |
 | `016_pass_wallet_provider.sql` | DGTL Pass: the holder's hosted Apple Wallet copy (provider serial, signed `.pkpass`, Google save link, sync errors), so one pass makes one provider pass |
-| `017_culture_engine.sql` | Culture Engine: per-tenant sources, items (deduped per tenant by canonical URL and content hash), one analysis per item, generated assets with their review state, and pull runs |
 
 The Core architecture, legacy mapping, and spreadsheet-import contract are documented
 in [`docs/architecture/dgtl-core-phase-1.md`](../docs/architecture/dgtl-core-phase-1.md).

@@ -30,6 +30,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["--prefix", "platform", "run", "demo:passes"],
       "port": 8090
+    },
+    {
+      "name": "culture-engine",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "apps/culture-engine", "run", "dev"],
+      "port": 8792
     }
   ]
 }

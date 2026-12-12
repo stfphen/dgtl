@@ -7,7 +7,8 @@ This is the DGTL monorepo. It holds **four** surfaces under one brand:
 2. **The publishing operation** — `journal/` (Influence Journal creator packs), `pitches/`,
    `social/` (DGTL's own social graphics), `deploy/`, `skill-mods/`, `engine/`.
 3. **`apps/`** — standalone products that are not the platform and not publishing. Currently
-   `apps/dgtl-os/` (the terminal, its Cloudflare Worker API, and the Mac-local server).
+   `apps/dgtl-os/` (the terminal, its Cloudflare Worker API, and the Mac-local server) and
+   `apps/culture-engine/` (the Culture Engine, a local Mac app).
 4. **`sites/`** — per-client deliverables that aren't tenant funnels: static client websites and
    one-off client tools. Currently `sites/polishstone/` and `sites/on-home-decor/`.
 
@@ -159,14 +160,17 @@ instead of committing them.
 ## `apps/` — standalone products
 
 `apps/<product>/`, self-contained, with its own README and deploy instructions. `apps/dgtl-os/` is
-`terminal.html` + `api/` (Cloudflare Worker) + `local/` (Mac-local Node server).
+`terminal.html` + `api/` (Cloudflare Worker) + `local/` (Mac-local Node server). `apps/culture-engine/`
+is the Culture Engine: a native window (`native/`, built like ClipVault's) around a local Node server
+with a PGlite database in `~/.culture-engine`. It left `platform/` on 2026-12-11.
 
 - **Never commit a key.** DGTL OS reads its key from `api-key.txt`, which is gitignored at the repo
   root (`**/api-key.txt`) *and* by `apps/dgtl-os/local/.gitignore`. Only `.env.example` ships, with
   placeholders. The whole point of its three-mode design is that the key never reaches a client-side
   file — do not undo that.
 - An app must not import from `platform/`. If they need shared code, that is a conversation, not a
-  relative path.
+  relative path. The Culture Engine keeps hand-maintained copies in `lib/vendor/` and `ui/`
+  (SSRF guard, zip, brand kit, Core CSS, tokens); its tests pin the tokens to the canonical files.
 
 ## `sites/` — client deliverables
 
@@ -211,7 +215,8 @@ Report the exact commands you ran and their output. Do not claim a check passed 
 
 | Touched | Run |
 |---|---|
-| `platform/` | `cd platform && npm test` (708 with the Culture Engine, 3 of which need `PASSES_PG_TEST_URL`) **and** `npm run build` |
+| `platform/` | `cd platform && npm test` (668, 3 of which need `PASSES_PG_TEST_URL`) **and** `npm run build` |
+| `apps/culture-engine/` | `cd apps/culture-engine && npm test` (43), and for a UI or `native/` change `npm run build:app` and open the app |
 | `journal/`, `pitches/` | `python3 tools/check-links.py` — must report `missing=0` |
 | `social/` | `python3 social/render.py social/batch-NN` — no `WARN` lines, then look at `dist/contact-sheet.png` |
 | a new pack | the link check, plus confirm `pack.json` exists and the journal index links it |

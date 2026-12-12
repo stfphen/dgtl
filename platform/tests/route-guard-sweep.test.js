@@ -38,7 +38,6 @@ const PUBLIC = new Map([
   ["unsubscribe", "signed unsubscribe token"],
   ["webhooks/stripe", "Stripe-signed webhook"],
   ["cron/outreach/drain", "bearer cron token"],
-  ["cron/culture/pull", "bearer CULTURE_CRON_TOKEN (cultureCronAuthorized)"],
   ["telephony/inbound", "Twilio-signed webhook"],
   ["telephony/status", "Twilio-signed webhook"],
   ["telephony/recording", "Twilio-signed webhook"],

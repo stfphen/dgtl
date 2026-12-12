@@ -1,0 +1,492 @@
+// Culture Engine — the local server: the UI, and the JSON API it calls.
+//
+//   node server/server.mjs        (npm start; the Mac app runs this for you)
+//
+// Same routes as the platform had under /api/core/culture, minus sign-in and
+// tenancy: one person on one Mac, a "desk" per profile (profiles/). Bound to
+// 127.0.0.1 only, and guarded so no website open in a browser can drive it:
+//   - Host must be 127.0.0.1:<port> or localhost:<port> (blocks DNS rebinding)
+//   - a foreign Origin is refused
+//   - /api needs the per-launch session cookie (HttpOnly, SameSite=Strict) that
+//     only loading the app itself sets
+// Feed and link fetches still go through the SSRF guard (lib/vendor/ssrfGuard.js).
+
+import crypto from "node:crypto";
+import { readFile } from "node:fs/promises";
+import http from "node:http";
+import path from "node:path";
+import { cultureAiMode, cultureModel } from "../lib/ai.js";
+import { closeCultureDb, openCultureDb } from "../lib/db.js";
+import { buildExportZip } from "../lib/export.js";
+import { APP_ROOT, dataDir } from "../lib/paths.js";
+import { importLink, packageItem, runPull } from "../lib/pipeline.js";
+import { cachedPng, renderAsset, svgToPng } from "../lib/render.js";
+import { CultureConfigError, cultureSettingsForTenant } from "../lib/settings.js";
+import * as store from "../lib/store.js";
+import { PROFILES, profileById } from "../profiles/index.js";
+import { DIST, buildUi, uiIsStale } from "./build-ui.mjs";
+
+const { CultureError, LOCAL_TEAM } = store;
+
+export const PORT = Number(process.env.CULTURE_PORT || 8791);
+const HOST = "127.0.0.1";
+const SESSION = crypto.randomBytes(24).toString("hex");
+const COOKIE = "ce_session";
+const MAX_BODY = 1_000_000;
+
+// ---------------------------------------------------------------------------
+// Desks (profiles)
+// ---------------------------------------------------------------------------
+
+/** A profile with its switch applied: the stored state wins over the file's default. */
+async function liveProfiles() {
+  const states = await store.profileStates();
+  return PROFILES.map((profile) => {
+    const enabled = states.has(profile.id) ? states.get(profile.id) : profile.culture?.enabled === true;
+    return { ...profile, culture: { ...profile.culture, enabled } };
+  });
+}
+
+async function deskFor(id, { allowDisabled = false } = {}) {
+  const profile = (await liveProfiles()).find((p) => p.id === id || p.slug === id);
+  if (!profile) throw new CultureError("tenant_not_found", "Desk not found.", 404, "tenantId");
+  const settings = cultureSettingsForTenant(profile);
+  if (!settings.enabled && !allowDisabled) {
+    throw new CultureError("culture_disabled", `The Culture Engine is off for ${profile.brand?.name || profile.slug}. Switch it on in Settings.`, 409, "tenantId");
+  }
+  return { teamId: LOCAL_TEAM, tenantId: profile.id, tenant: profile, settings };
+}
+
+async function deskList() {
+  return (await liveProfiles()).map((profile) => {
+    let enabled = false;
+    let error = null;
+    try {
+      enabled = cultureSettingsForTenant(profile).enabled;
+    } catch (e) {
+      error = e.message;
+    }
+    return { id: profile.id, slug: profile.slug, name: profile.brand?.name || profile.slug, configured: true, enabled, stored: true, error };
+  });
+}
+
+/** What the workspace shows of a desk's resolved settings. */
+export function settingsView(settings) {
+  return {
+    enabled: settings.enabled,
+    desk: settings.desk,
+    lane: settings.lane,
+    audience: settings.audience,
+    voice: settings.voice,
+    categories: settings.categories,
+    dimensions: settings.dimensions.map((d) => ({ key: d.key, label: d.label, weight: d.weight, kind: d.kind })),
+    thresholds: settings.thresholds,
+    franchises: settings.franchises,
+    postFormats: settings.postFormats,
+    assetTypes: settings.assetTypes,
+    captionPlatforms: settings.captionPlatforms,
+    hashtags: settings.hashtags,
+    templatePack: settings.templatePack,
+    starterSourceCount: settings.starterSources.length,
+    maxItemsPerSource: settings.maxItemsPerSource,
+    maxAnalysedPerRun: settings.maxAnalysedPerRun,
+    maxPackagesPerRun: settings.maxPackagesPerRun,
+    brand: { name: settings.brand.name, handle: settings.brand.handle, logo: settings.brand.logo, accent: settings.brand.colors.accent }
+  };
+}
+
+function aiLabel() {
+  const mode = cultureAiMode();
+  return mode === "mock" ? "mock" : `${mode}, ${cultureModel()}`;
+}
+
+// ---------------------------------------------------------------------------
+// HTTP plumbing
+// ---------------------------------------------------------------------------
+
+const json = (res, status, body, headers = {}) => {
+  res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers });
+  res.end(JSON.stringify(body));
+};
+
+function errorResponse(res, error) {
+  if (error instanceof CultureError) return json(res, error.status, { error: error.message, code: error.code, ...(error.field ? { field: error.field } : {}) });
+  if (error instanceof CultureConfigError) return json(res, 500, { error: error.message, code: "culture_config_invalid" });
+  if (error?.name === "SsrfBlockedError") return json(res, 400, { error: "That URL is not reachable from here.", code: "url_blocked" });
+  console.error("[culture]", error);
+  return json(res, 500, { error: "Something went wrong. The server log has the details.", code: "server_error" });
+}
+
+const allowedHosts = (port) => new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
+
+/** Host, Origin and (for /api) the session cookie. Returns a refusal reason, or null. */
+export function refuse(req, port = PORT, session = SESSION) {
+  const hosts = allowedHosts(port);
+  if (!hosts.has(String(req.headers.host || "").toLowerCase())) return [421, "Unknown host."];
+  const origin = req.headers.origin;
+  if (origin && origin !== "null" && !hosts.has(origin.replace(/^http:\/\//i, "").toLowerCase())) return [403, "Cross-origin requests are refused."];
+  if (origin === "null") return [403, "Cross-origin requests are refused."];
+  const url = req.url || "/";
+  if (url.startsWith("/api/") || url === "/api" || url.startsWith("/api?")) {
+    const cookie = String(req.headers.cookie || "")
+      .split(";")
+      .map((part) => part.trim().split("="))
+      .find(([name]) => name === COOKIE)?.[1];
+    const a = Buffer.from(String(cookie || ""));
+    const b = Buffer.from(session);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return [401, "The app restarted. Reload the window (⌘R)."];
+  }
+  return null;
+}
+
+async function readJson(req) {
+  if (req.method === "GET" || req.method === "HEAD" || req.method === "DELETE") return {};
+  const type = String(req.headers["content-type"] || "");
+  if (!/^application\/json\b/i.test(type)) throw new CultureError("json_required", "Send JSON.", 415);
+  let size = 0;
+  const chunks = [];
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > MAX_BODY) throw new CultureError("body_too_large", "Request too large.", 413);
+    chunks.push(chunk);
+  }
+  if (!size) return {};
+  try {
+    const body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    return body && typeof body === "object" ? body : {};
+  } catch {
+    throw new CultureError("invalid_json", "The request body is not valid JSON.", 400);
+  }
+}
+
+const slug = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "asset";
+
+// ---------------------------------------------------------------------------
+// API
+// ---------------------------------------------------------------------------
+
+const ITEM_STATUSES = ["fetched", "scored", "needs_review", "draft_ready", "archived", "failed"];
+const BULK = { approve: "approved", reject: "rejected", reset: "needs_review" };
+const SETTABLE = ["needs_review", "approved", "rejected"];
+
+async function api(req, res, url) {
+  const method = req.method;
+  const parts = url.pathname.split("/").filter(Boolean).slice(1).map(decodeURIComponent); // drop "api"
+  const body = await readJson(req);
+  const tenantId = url.searchParams.get("tenantId") || body.tenantId || "";
+  const [resource, id, sub] = parts;
+
+  if (resource === "desks" && method === "GET") {
+    return json(res, 200, { desks: await deskList(), database: store.cultureDatabaseAvailable(), aiMode: aiLabel() });
+  }
+
+  if (!resource) {
+    if (method === "GET") {
+      const ctx = await deskFor(tenantId, { allowDisabled: true });
+      const scope = { teamId: ctx.teamId, tenantId: ctx.tenantId };
+      const [overview, runs] = await Promise.all([store.overview(scope), store.listRuns({ ...scope, limit: 10 })]);
+      return json(res, 200, {
+        tenant: { id: ctx.tenantId, slug: ctx.tenant.slug, name: ctx.tenant.brand?.name || ctx.tenant.slug },
+        settings: settingsView(ctx.settings),
+        aiMode: aiLabel(),
+        canApprove: true,
+        overview,
+        runs
+      });
+    }
+    if (method === "PATCH") {
+      if (typeof body.enabled !== "boolean") throw new CultureError("invalid_enabled", "enabled must be true or false.", 400, "enabled");
+      const ctx = await deskFor(tenantId, { allowDisabled: true });
+      await store.setProfileState(ctx.tenantId, body.enabled);
+      return json(res, 200, { tenantId: ctx.tenantId, enabled: body.enabled });
+    }
+  }
+
+  if (resource === "runs" && !id) {
+    if (method === "GET") {
+      const ctx = await deskFor(tenantId, { allowDisabled: true });
+      return json(res, 200, { runs: await store.listRuns({ teamId: ctx.teamId, tenantId: ctx.tenantId, limit: 20 }) });
+    }
+    if (method === "POST") {
+      const ctx = await deskFor(tenantId);
+      const scope = { teamId: ctx.teamId, tenantId: ctx.tenantId };
+      if (await store.activeRun(scope)) throw new CultureError("run_in_progress", "A pull is already running for this desk.", 409);
+      const sourceIds = Array.isArray(body.sourceIds) ? body.sourceIds.map(String) : null;
+      const run = await store.createRun({ ...scope, trigger: "manual" });
+      const pull = runPull({ ...scope, settings: ctx.settings, sourceIds, run });
+      if (body.wait === true) return json(res, 200, { run: await pull });
+      pull.catch((error) => console.error("[culture] background pull failed:", error?.message || error));
+      return json(res, 202, { run });
+    }
+  }
+
+  if (resource === "items") {
+    if (!id && method === "GET") {
+      const ctx = await deskFor(tenantId, { allowDisabled: true });
+      const status = url.searchParams.get("status");
+      if (status && !ITEM_STATUSES.includes(status)) throw new CultureError("invalid_status", `Status must be one of ${ITEM_STATUSES.join(", ")}.`, 400, "status");
+      const minScore = url.searchParams.get("minScore");
+      return json(res, 200, { items: await store.listItems({ teamId: ctx.teamId, tenantId: ctx.tenantId, status, minScore: minScore === null ? undefined : minScore, limit: 200 }) });
+    }
+    if (!id && method === "POST") {
+      const ctx = await deskFor(tenantId);
+      const link = String(body.url || "").trim();
+      if (!/^https?:\/\//i.test(link)) throw new CultureError("invalid_url", "Paste a public http(s) link.", 400, "url");
+      const categories = Array.isArray(body.category_tags) ? body.category_tags.map(String).filter((c) => ctx.settings.categories.includes(c)) : [];
+      const result = await importLink({
+        teamId: ctx.teamId,
+        tenantId: ctx.tenantId,
+        settings: ctx.settings,
+        generate: body.generate !== false,
+        input: {
+          url: link,
+          title: body.title ? String(body.title).slice(0, 300) : "",
+          raw_text: body.text ? String(body.text).slice(0, 20000) : "",
+          source_name: body.source_name ? String(body.source_name).slice(0, 120) : "",
+          category_tags: categories
+        }
+      });
+      return json(res, result.duplicate ? 200 : 201, result);
+    }
+    if (id && !sub) {
+      const ctx = await deskFor(tenantId, { allowDisabled: method !== "POST" });
+      const scope = { teamId: ctx.teamId, tenantId: ctx.tenantId };
+      const item = await store.getItem({ ...scope, id });
+      if (!item) throw new CultureError("item_not_found", "Item not found.", 404);
+      if (method === "GET") return json(res, 200, { item, assets: await store.listAssets({ ...scope, itemId: item.id }) });
+      if (method === "POST") return json(res, 201, await packageItem(scope, id, ctx.settings));
+      if (method === "PATCH") {
+        if (!["archived", "scored"].includes(body.status)) throw new CultureError("invalid_status", "Status must be archived or scored.", 400, "status");
+        // Restoring an item that was packaged puts it back as draft_ready.
+        const packaged = body.status === "scored" && (await store.listAssets({ ...scope, itemId: id, limit: 1 })).length > 0;
+        await store.setItemStatus({ ...scope, id, status: packaged ? "draft_ready" : body.status });
+        return json(res, 200, { item: await store.getItem({ ...scope, id }) });
+      }
+    }
+  }
+
+  if (resource === "assets") {
+    if (!id && method === "GET") {
+      const ctx = await deskFor(tenantId, { allowDisabled: true });
+      const status = url.searchParams.get("status") || undefined;
+      if (status && !store.ASSET_STATUSES.includes(status)) throw new CultureError("invalid_status", `Status must be one of ${store.ASSET_STATUSES.join(", ")}.`, 400, "status");
+      return json(res, 200, { assets: await store.listAssets({ teamId: ctx.teamId, tenantId: ctx.tenantId, status }) });
+    }
+    if (!id && method === "POST") {
+      const status = BULK[body.action];
+      if (!status) throw new CultureError("invalid_action", "Action must be approve, reject or reset.", 400, "action");
+      const ids = Array.isArray(body.ids) ? [...new Set(body.ids.map(String))].slice(0, 200) : [];
+      if (!ids.length) throw new CultureError("invalid_ids", "Pick at least one asset.", 400, "ids");
+      const ctx = await deskFor(tenantId, { allowDisabled: true });
+      const updated = [];
+      for (const assetId of ids) {
+        const asset = await store.updateAsset({ teamId: ctx.teamId, tenantId: ctx.tenantId, id: assetId, status, userId: "local" });
+        if (asset) updated.push(asset);
+      }
+      return json(res, 200, { updated: updated.length, assets: updated });
+    }
+    if (id && !sub && method === "PATCH") {
+      if (body.status !== undefined && !SETTABLE.includes(body.status)) throw new CultureError("invalid_status", `Status must be one of ${SETTABLE.join(", ")}.`, 400, "status");
+      const ctx = await deskFor(tenantId, { allowDisabled: true });
+      const asset = await store.updateAsset({ teamId: ctx.teamId, tenantId: ctx.tenantId, id, status: body.status, captions: body.captions, userId: "local" });
+      if (!asset) throw new CultureError("asset_not_found", "Asset not found.", 404);
+      return json(res, 200, { asset });
+    }
+    if (id && sub === "render" && method === "GET") return renderPng(res, url, id);
+  }
+
+  if (resource === "export" && method === "POST") {
+    const ctx = await deskFor(tenantId, { allowDisabled: true });
+    const scope = { teamId: ctx.teamId, tenantId: ctx.tenantId };
+    const ids = Array.isArray(body.ids) ? body.ids.map(String).slice(0, 200) : null;
+    const assets = ids
+      ? (await store.listAssets({ ...scope, ids })).filter((a) => a.status === "approved" || a.status === "exported")
+      : await store.listAssets({ ...scope, status: "approved" });
+    if (!assets.length) throw new CultureError("nothing_to_export", "Nothing approved to export yet.", 400);
+    assets.reverse(); // oldest first, so the numbering follows the order they were made
+    const items = new Map();
+    for (const itemId of new Set(assets.map((a) => a.itemId))) items.set(itemId, await store.getItem({ ...scope, id: itemId }));
+    const exportedAt = new Date();
+    const { buffer } = buildExportZip(assets, { settings: ctx.settings, items, tenantSlug: ctx.tenant.slug, exportedAt });
+    await store.markExported({ ...scope, ids: assets.map((a) => a.id) });
+    const name = `culture-${ctx.tenant.slug}-${exportedAt.toISOString().slice(0, 10)}.zip`;
+    res.writeHead(200, {
+      "content-type": "application/zip",
+      "content-disposition": `attachment; filename="${name}"`,
+      "cache-control": "no-store",
+      "x-export-count": String(assets.length)
+    });
+    return res.end(buffer);
+  }
+
+  if (resource === "sources") {
+    if (!id && method === "GET") {
+      const ctx = await deskFor(tenantId, { allowDisabled: true });
+      return json(res, 200, { sources: await store.listSources({ teamId: ctx.teamId, tenantId: ctx.tenantId }) });
+    }
+    if (!id && method === "POST") {
+      const ctx = await deskFor(tenantId);
+      const scope = { teamId: ctx.teamId, tenantId: ctx.tenantId };
+      if (body.starters === true) {
+        const result = await store.loadStarterSources({ ...scope, starters: ctx.settings.starterSources });
+        return json(res, 200, { ...result, sources: await store.listSources(scope) });
+      }
+      return json(res, 201, { source: await store.createSource({ ...scope, input: body }) });
+    }
+    if (id && method === "PATCH") {
+      const ctx = await deskFor(tenantId, { allowDisabled: true });
+      const source = await store.updateSource({ teamId: ctx.teamId, tenantId: ctx.tenantId, id, patch: store.cleanSourceInput(body, { partial: true }) });
+      if (!source) throw new CultureError("source_not_found", "Source not found.", 404);
+      return json(res, 200, { source });
+    }
+    if (id && method === "DELETE") {
+      const ctx = await deskFor(tenantId, { allowDisabled: true });
+      if (!(await store.deleteSource({ teamId: ctx.teamId, tenantId: ctx.tenantId, id }))) throw new CultureError("source_not_found", "Source not found.", 404);
+      return json(res, 200, { deleted: true });
+    }
+  }
+
+  throw new CultureError("not_found", "No such endpoint.", 404);
+}
+
+// GET /api/assets/:id/render?slide=1&width=1080&download=1 · one slide as PNG.
+// Graphics are never stored: they render from the asset's copy and the desk's
+// current brand, so a brand change shows on every graphic at once.
+async function renderPng(res, url, id) {
+  const found = await store.getAssetForTeam({ teamId: LOCAL_TEAM, id });
+  if (!found) throw new CultureError("asset_not_found", "Asset not found.", 404);
+  const ctx = await deskFor(found.tenantId, { allowDisabled: true });
+  const asset = await store.getAsset({ teamId: LOCAL_TEAM, tenantId: ctx.tenantId, id });
+  const item = (await store.getItem({ teamId: LOCAL_TEAM, tenantId: ctx.tenantId, id: asset.itemId })) || {};
+  const rendered = renderAsset(asset, { settings: ctx.settings, item });
+  const index = Math.min(Math.max(Number.parseInt(url.searchParams.get("slide") || "1", 10) || 1, 1), rendered.slides.length) - 1;
+  const width = Math.min(Math.max(Number.parseInt(url.searchParams.get("width") || String(rendered.width), 10) || rendered.width, 200), rendered.width);
+  const brandKey = crypto.createHash("sha1").update(JSON.stringify([ctx.settings.templatePack, ctx.settings.brand, rendered.templateKey])).digest("hex").slice(0, 12);
+  const png = cachedPng(`${asset.id}:${asset.updatedAt}:${brandKey}:${index}:${width}`, () => svgToPng(rendered.slides[index], { width }));
+  const headers = { "content-type": "image/png", "cache-control": "private, max-age=60", "x-content-type-options": "nosniff", "x-slide-count": String(rendered.slides.length) };
+  if (url.searchParams.get("download") === "1") {
+    const suffix = rendered.slides.length > 1 ? `-${index + 1}` : "";
+    headers["content-disposition"] = `attachment; filename="${slug(asset.payload?.franchise_name || asset.franchise)}-${slug(asset.assetType)}${suffix}.png"`;
+  }
+  res.writeHead(200, headers);
+  res.end(png);
+}
+
+// ---------------------------------------------------------------------------
+// Static files
+// ---------------------------------------------------------------------------
+
+const FONT_DIR = path.join(APP_ROOT, "assets", "fonts", "manrope");
+const STATIC = {
+  "/app.js": [path.join(DIST, "app.js"), "text/javascript; charset=utf-8"],
+  "/app.css": [path.join(DIST, "app.css"), "text/css; charset=utf-8"]
+};
+
+async function serveStatic(req, res, url) {
+  if (req.method !== "GET" && req.method !== "HEAD") return json(res, 405, { error: "Method not allowed." });
+  if (url.pathname === "/healthz") {
+    res.writeHead(200, { "content-type": "text/plain", "cache-control": "no-store" });
+    return res.end("culture-engine");
+  }
+  if (url.pathname === "/" || url.pathname === "/index.html") {
+    const html = await readFile(path.join(APP_ROOT, "ui", "index.html"));
+    res.writeHead(200, {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'",
+      "set-cookie": `${COOKIE}=${SESSION}; HttpOnly; SameSite=Strict; Path=/`
+    });
+    return res.end(html);
+  }
+  const file = STATIC[url.pathname];
+  if (file) {
+    res.writeHead(200, { "content-type": file[1], "cache-control": "no-store" });
+    return res.end(await readFile(file[0]));
+  }
+  const font = /^\/fonts\/(Manrope_[0-9]{3}[A-Za-z]+\.ttf)$/.exec(url.pathname);
+  if (font) {
+    res.writeHead(200, { "content-type": "font/ttf", "cache-control": "max-age=86400" });
+    return res.end(await readFile(path.join(FONT_DIR, font[1])));
+  }
+  return json(res, 404, { error: "Not found." });
+}
+
+export function handler(req, res) {
+  const refusal = refuse(req);
+  if (refusal) return json(res, refusal[0], { error: refusal[1], code: "refused" });
+  const url = new URL(req.url || "/", `http://${req.headers.host}`);
+  const isApi = url.pathname === "/api" || url.pathname.startsWith("/api/");
+  (isApi ? api(req, res, url) : serveStatic(req, res, url)).catch((error) => {
+    if (res.headersSent) return res.destroy();
+    errorResponse(res, error);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Scheduled pulls (only while the app is open)
+// ---------------------------------------------------------------------------
+
+async function autoPull() {
+  for (const desk of await deskList()) {
+    if (!desk.enabled) continue;
+    try {
+      const ctx = await deskFor(desk.id);
+      const scope = { teamId: ctx.teamId, tenantId: ctx.tenantId };
+      if (await store.activeRun(scope)) continue;
+      const run = await runPull({ ...scope, settings: ctx.settings, trigger: "scheduled" });
+      console.log(`[culture] scheduled pull for ${desk.id}: ${run.status}, ${run.itemsCreated} new, ${run.packagesGenerated} packaged`);
+    } catch (error) {
+      console.error(`[culture] scheduled pull for ${desk.id} failed:`, error?.message || error);
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Start
+// ---------------------------------------------------------------------------
+
+async function main() {
+  const db = await openCultureDb();
+  if (uiIsStale()) {
+    console.log("[culture] building the interface…");
+    await buildUi();
+  }
+  const server = http.createServer(handler);
+  server.on("error", (error) => {
+    console.error(error.code === "EADDRINUSE" ? `Port ${PORT} is in use. Quit the other copy, or set CULTURE_PORT.` : error);
+    process.exit(1);
+  });
+
+  let closing = false;
+  const shutdown = async () => {
+    if (closing) return;
+    closing = true;
+    server.close();
+    await closeCultureDb(db).catch(() => {});
+    process.exit(0);
+  };
+  process.on("SIGTERM", shutdown);
+  process.on("SIGINT", shutdown);
+  // The Mac app keeps a pipe on our stdin: if it dies without signalling us,
+  // the pipe closes and the server goes with it instead of lingering.
+  if (process.env.CULTURE_EXIT_ON_STDIN_CLOSE === "1") {
+    process.stdin.on("end", shutdown);
+    process.stdin.on("close", shutdown);
+    process.stdin.resume();
+  }
+
+  const hours = Number(process.env.CULTURE_AUTO_PULL_HOURS || 0);
+  if (hours > 0) setInterval(() => autoPull().catch(() => {}), hours * 3_600_000).unref();
+
+  server.listen(PORT, HOST, () => {
+    console.log(`Culture Engine ready on http://${HOST}:${PORT}  (data: ${dataDir()}, AI: ${aiLabel()}${hours > 0 ? `, pulls every ${hours}h` : ""})`);
+  });
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(APP_ROOT, "server", "server.mjs")) {
+  main().catch((error) => {
+    console.error("[culture] failed to start:", error);
+    process.exit(1);
+  });
+}
