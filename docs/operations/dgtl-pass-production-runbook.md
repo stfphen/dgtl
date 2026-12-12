@@ -57,8 +57,9 @@ docker compose config --quiet                # validates compose + .env; prints 
 docker compose build content-funnel
 ```
 
-> If the build fails with `An error occurred in next/font … reading '1'`, run it again. That's a
-> Google Fonts flake, not your code (tracked in Known Issues).
+> Fonts are self-hosted since 2026-12-12, so the old `An error occurred in next/font … reading '1'`
+> Google Fonts flake (P-11) can no longer happen. If you see it, something reintroduced
+> `next/font/google`, and `tests/fonts-self-hosted.test.js` should already be failing.
 
 ```bash
 docker compose run --rm --no-deps content-funnel npm run migrate   # applies 015, 016

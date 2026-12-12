@@ -56,7 +56,7 @@ Latest sweep: `docs/audits/2026-07-02-codebase-audit.md` (branch `audit/2026-07-
     formats need multi-size packs, which the engine does not have.
   - The wordmark is typeset; the official logo has to come from Henley & Partners' own files.
   - No photo layouts in `atlas_editorial` (`PHOTO_TEMPLATES` is empty), so **Add photo** is not offered on Henley graphics. Deliberate for now: the concept uses the globe in place of photography.
-  - Platform tenant (`henley-partners`): the display stack names EB Garamond but the platform does not load it, so the page sets in Georgia. Loading it means a new `next/font` family in `app/layout.jsx` (preload off), shared by every tenant.
+  - Platform tenant (`henley-partners`): the display stack names EB Garamond but the platform does not load it, so the page sets in Georgia. Loading it means vendoring its woff2 files under `platform/assets/fonts/` and adding a `next/font/local` family in `platform/lib/fonts.js` (the self-hosted setup from #70, P-11), shared by every tenant.
   - The authority template's form asks for a "Business name" (required) and its success line promises a reply "within one business day" in the brand's voice. Both are template-wide; a private-client concept would want neither.
   - A seeded draft is public at `/t/henley-partners`: `/t/[slug]` does not check status. Never seed it into production.
 - **DMTV's brand is a copy of its site's, and does not follow it.** The Culture Engine's DMTV
@@ -120,7 +120,7 @@ Latest sweep: `docs/audits/2026-07-02-codebase-audit.md` (branch `audit/2026-07-
   the fix above is deployed, Tenant Builder, Deep Research, Fill Missing, account research and call
   summaries return "not configured" there. Set `ANTHROPIC_API_KEY` *before* deploying the fix, then
   delete the token line, recreate the container, and revoke the token.
-- **`next/font` fetches Google Fonts at build time and flakes.** The first `npm run build` on
+- **Fixed 2026-12-12 (self-hosted with `next/font/local`, see P-11).** ~~**`next/font` fetches Google Fonts at build time and flakes.**~~ The first `npm run build` on
   2026-12-11 failed in `app/layout.jsx` (loader crashed on a null match) and the retry passed; the
   dev server logged the same fallback. When the engine left the platform the same day, the build
   failed twice the same way and passed after `rm -rf .next`; a direct fetch of every font request
@@ -496,7 +496,7 @@ link checker intentionally does not scan templates under `engine/`.
 | P-6 | No PWA manifest for `/scan` | Home-screen install uses Apple meta only | `app/scan` manifest + icons (P3.2) |
 | P-7 | T-S1 / T-S2 checked by hand only | Identical 404s and no-store / no-referrer / noindex verified with curl, not in `npm test` | Add a route test (needs a Next request harness for pages) |
 | P-8 | Tenant normalisation fills legacy blue | A tenant without `brand.primaryColor` gets `#0071e3`, which then marks its passes | Set the colour when a tenant is created; consider defaulting new tenants to the DGTL token |
-| P-11 | `next build` can fail fetching Google Fonts | `next/font` crashes (`loader.js:122`, "reading '1'") when Google returns a font URL with no file extension. Hit CI on #45 and #47 (2026-10-02); the VPS Docker build does the same fetch | Re-run the build; lasting fix is to self-host the fonts with `next/font/local` (follow-up task raised) |
+| P-11 | **Fixed 2026-12-12.** `next build` could fail fetching Google Fonts | `next/font` crashes (`loader.js:122`, "reading '1'") when Google returns a font URL with no file extension. Hit CI on #45 and #47 (2026-10-02), then failed every `main` release-gate run from the #53 merge (2026-12-12 03:36Z) on; the VPS Docker build did the same fetch | All seven families are now served from `platform/assets/fonts/` with `next/font/local` (full-character-set woff2 per weight, OFL alongside); `tests/fonts-self-hosted.test.js` rejects any `next/font/google` import. The build makes no font request |
 | ✅ P-12 | The issue form's default start date ignored the tenant's business day | `todayLocal()` in `components/passes/PassesWorkspace.jsx` used the browser's calendar date. With the default 4 am cutoff, a pass issued at 01:00 opened at 04:00 that day, so it scanned "Not valid yet". A browser in another zone than the tenant picked the wrong day outright. Same root cause as the race-test failure fixed 2026-12-11 | **Fixed 2026-12-11** (`claude/clever-kare-024a3f`). The form no longer prefills a date: a blank "Starts" field is sent as no date, and `POST /api/admin/passes` fills it with `defaultStartDate()` (`lib/passes/settings.js`), the tenant's `businessDate` at issue time from its own zone and cutoff. A date staff pick is kept. Pinned in `tests/passes-settings.test.js`: at 01:00 Toronto under a 4 am cutoff the default admits and the browser's date does not; Toronto and Vancouver default to different dates at the same instant |
 
 ## Social content engine — open items (2026-12-11)
@@ -510,13 +510,46 @@ link checker intentionally does not scan templates under `engine/`.
   `social/render.py` (from `main`, 2026-12-11) renders a hand-built HTML batch to PNGs and a contact
   sheet, but it has no job file, no page registry and no template families. It is the nearest thing
   to start from.
-- **Two social layers built the same day on separate branches.** The kit has `assets/dgtl-social.css`,
-  `pages.json` and `references/social-system.md`, from this branch. `main` has `social/social.css`,
-  `render.py` and `batch-01/`. Both are on the kit's tokens, but their formats and safe zones differ.
-  `social/` keeps story text out of the top and bottom 250px. The kit uses 250px top and 340px bottom
-  for stories, and 220px top, 460px bottom and 160px right for reels. `social/` also has LinkedIn and X
-  sizes, which the kit doesn't. Agree on one set of sizes and safe zones, then make `social/social.css`
-  read the kit's `--sc-*` tokens or retire one of the two layers. The decision log has both rows, "the social layer lives in the brand kit" and "DGTL's own social graphics live in a new top-level `social/`", dated 2026-12-11. The owner should pick one. A third registry has since arrived from `main`: `tools/content-pack/pages.json` holds the DGTL Studios pages (hub, lens, nights, build), each with its own corner and end card for the packaging script. The kit's `assets/social/pages.json` does not know about them.
+- ✅ **Two social layers built the same day on separate branches — reconciled 2026-12-11** (branch
+  `claude/xenodochial-jackson-fbf5af`, stacked on PR #64). The kit had `assets/dgtl-social.css`,
+  `pages.json` and `references/social-system.md`. `main` had `social/social.css`, `render.py` and
+  `batch-01/`, with its own sizes and story safe zones. The owner chose the kit as the one source. It
+  now holds all eight formats as `--sc-*` tokens: feed, square, story, reel, cover, and LinkedIn
+  (1200×627), LinkedIn square and X (1600×900), which moved in from `social/`. `social/social.css`
+  reads those tokens and declares no sizes. Its classes and the batch manifest use the kit's format
+  names. Stories follow the kit (250px top, 340px bottom), and `social/` gained the reel and cover
+  formats. The decision log's two rows now point at the row that records the split.
+- **Batch-01 breaks two more kit rules (open, the owner's call).**
+  (1) The kit's type floor is 26px. All 20 artboards set kickers and footers at 22px, and the
+  LinkedIn and X artboards go down to 19–21px. Raising them changes every layout, and the kit has no
+  type scale for the 1200- and 1600-wide canvases yet.
+  (2) The kit's quote template draws no decorative quote marks. Artboards 06 and 07 do, and on 06 the
+  gold quote mark is that asset's one gold moment.
+- **`render.py` does not check safe zones.** It warns only when an element leaves the artboard, so
+  text inside a story's reply-bar zone renders with no WARN. Before the 2026-12-11 reconciliation,
+  artboard 14's footer already sat 13px into `social/`'s own 250px zone. A check of each artboard's
+  readable content against its padding box (the safe zone) would catch this. Decorative bleed
+  (`.wm .bg .q .vf`) is excluded already. Optical overhangs such as artboard 05's
+  `margin-left:-14px` on "12M+" need an allowance; that glyph's ink starts at x 111.
+- **The published copies predate the eight formats.** The claude.ai "DGTL" library and the hosted
+  brand-kit page were built before the LinkedIn, LinkedIn square and X canvases were added. Rebuild
+  both with `design-system/build.py` and `media-kit/build.py` (both pass locally), then republish.
+  Republishing is the owner's step.
+- **A third registry and a third set of safe zones: `tools/content-pack/` (DGTL Studios, PR #60;
+  open, the owner's call).** `tools/content-pack/pages.json` holds the Studios pages (hub, lens,
+  nights, build), each with its own lockup corner and end card. The kit's `assets/social/pages.json`
+  does not list them. `dgtl_pack.py` also hardcodes its own formats and safe zones (`FORMATS`, `SAFE`):
+  - 9:16 1080×1920 keeps text out of the top 150px, bottom 384px and right 140px, with 64px sides.
+  - 4:5 keeps 48px at the top and sides and 96px at the bottom.
+  - It adds a 16:9 1920×1080 master, which the kit does not have.
+
+  The kit's reel zone is 220px top, 460px bottom, 160px right and 72px sides. The tool reads colours
+  from `dgtl-tokens.css` but nothing from `dgtl-social.css`. Under the "one social system" decision
+  it should read the `--sc-*` tokens, parsing the CSS as the kit's build scripts already do. The
+  Studios pages would then become entries in the kit's registry. Changing its zones moves the
+  captions and lockup in every packaged video, so re-run its 37 tests
+  (`python3 -m unittest discover -s tools/content-pack/tests`) and look at real frames before
+  switching.
 - **Brand-kit page is live on the wrong Oction destination.** The first upload, on 2026-12-11, went to
   Partnership pitch: https://pitch.oction.dev/dgtl-brand-kit-page/. The read-me inside the downloadable
   kit names https://kit.oction.dev/dgtl-brand-kit/, which returns 404 until the same zip is uploaded

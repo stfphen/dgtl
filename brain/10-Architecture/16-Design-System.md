@@ -3,14 +3,14 @@ title: 16 · Design System & Mobile-First
 type: reference
 tags: [architecture, design]
 status: stable
-updated: 2026-12-11
+updated: 2026-12-12
 source: DESIGN.md, docs/prompts/ui-ux-overhaul.md, docs/specs/ui-overhaul-audit.md, docs/specs/ui-overhaul-build-plan.md, docs/specs/mobile-audit.md
 ---
 
 # Design System & Mobile-First
 
 ## Stack additions
-- **Fonts** (`next/font/google`, wired in `app/layout.jsx`): **Geist** (`--font-sans`, body **and** headings) + **Geist Mono** (`--font-mono`, data/numbers/code). One calm technical-premium family for everything; `--font-display` simply **aliases** `--font-sans`. *Never redefine these vars in CSS or they clobber the webfonts.* (Swapped from the earlier Inter/Sora pairing in the Direction C overhaul — see below.)
+- **Fonts** (`next/font/local` from `platform/assets/fonts/<family>/` since 2026-12-12, was `next/font/google`; wired in `app/layout.jsx`, the shared Manrope in `lib/fonts.js`): **Geist** (`--font-sans`, body **and** headings) + **Geist Mono** (`--font-mono`, data/numbers/code). One calm technical-premium family for everything; `--font-display` simply **aliases** `--font-sans`. *Never redefine these vars in CSS or they clobber the webfonts.* (Swapped from the earlier Inter/Sora pairing in the Direction C overhaul — see below.)
 - **Design-direction display fonts** (2026-07-02): Fraunces (`--font-fraunces`), Space Grotesk (`--font-grotesk`), Bricolage Grotesque (`--font-bricolage`), Instrument Serif (`--font-instrument`) — all `preload: false`, so a family only downloads on funnels whose direction references it.
 
 ## Funnel design directions (`--fp-*` token layer, 2026-07-02)
@@ -138,13 +138,15 @@ Phase status (all phases run 2026-06-30; build + 202 tests green; final numbers 
 ## Social layer (2026-12-11, brand kit)
 The brand kit (`engine/dgtl-brand-kit/`) gained a social layer for DGTL's Instagram pages. It lives
 in the kit, not in `platform/`: it is a publishing surface, and nothing in the app reads it.
-- **Spec:** `references/social-system.md`, covering canvases and safe zones (feed 1080×1350, story,
-  reel and cover 1080×1920, square for cross-posts), the type scale on a 1080 canvas (26px floor),
+- **Spec:** `references/social-system.md`, covering canvases and safe zones (feed 1080×1350, square
+  1080×1080, story, reel and cover 1080×1920, LinkedIn 1200×627 and 1200×1200, X 1600×900), the
+  type scale on a 1080 canvas (26px floor),
   the page lockup, the gold budget (one gold moment a frame), photo grading via ClipVault's DGTL
   Grade, Studio's `dgtl` caption preset, motion, post copy, rights statuses and the 14-template
   catalogue.
 - **CSS:** `assets/dgtl-social.css`, `--sc-*` tokens and `.sc-*` classes, loaded after
   `assets/dgtl-tokens.css`. Safe zones are named tokens, so an Instagram UI change is a token edit.
+  These are the only social formats in the repo: `social/social.css` reads them too (see below).
 - **Pages are config:** `assets/social/pages.json` has one entry per page (handle, descriptor, link,
   pillars, template mix). Launch pages are `@dgtlreels`, `@dgtltravel` and `@dgtlgrowth`; the rest
   are parked.
@@ -163,11 +165,14 @@ in the kit, not in `platform/`: it is a publishing surface, and nothing in the a
   deploy.oction.dev. Every path is relative so it works under any `/<slug>/`; the build also writes
   a single-file copy (data URIs, each download embedded once, ~800K characters). No client logos, no `pages.json`/spec, no ClipVault material; the build fails if
   an internal name or a `../` / root-absolute path reaches the page.
+- **`social/` (DGTL's own batches) consumes the kit.** `batch-NN/index.html` links
+  `dgtl-tokens.css`, `dgtl-social.css` and `social/social.css`. Each `section.ab` carries one of
+  the kit's eight format names, and `social.css` sizes and pads it from the `--sc-*` tokens, so the
+  padding box is the safe zone. Reconciled 2026-12-11; before that `social/` had its own sizes and a
+  250px story bottom. `render.py` still checks only artboard edges, not safe zones (see
+  `53-Known-Issues.md`).
 - **Not built yet:** the template engine (`engine/dgtl-social-graphics/`: job file → PNGs +
   contact sheet, the 5alive renderer pattern on DGTL tokens) and the Studio preset in ClipVault.
-  `social/` on `main` (batch-01 and `render.py`) is a separate, hand-built batch with its own
-  `social.css`. Its safe zones differ from the `--sc-*` tokens. See `53-Known-Issues.md` before
-  building on either.
 
 See [[51-Timeline]] · [[52-Decision-Log]].
 

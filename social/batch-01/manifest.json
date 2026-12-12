@@ -8,25 +8,26 @@
   "rules": [
     "Every claim on an asset traces to a line in factSource; the `facts` field quotes the section it came from.",
     "No photography: creator media in journal/packs belongs to the creators.",
-    "Brand values come only from engine/dgtl-brand-kit/assets/dgtl-tokens.css."
+    "Brand values come only from engine/dgtl-brand-kit/assets/dgtl-tokens.css; formats and safe zones only from engine/dgtl-brand-kit/assets/dgtl-social.css (the --sc-* tokens)."
   ],
+  "formatsSpec": "engine/dgtl-brand-kit/references/social-system.md §2",
   "formats": {
-    "ig-feed-4x5": "1080x1350 — Instagram / Facebook feed",
-    "square": "1080x1080 — Instagram / Facebook / LinkedIn feed",
-    "story": "1080x1920 — Instagram / Facebook / TikTok story or reel cover; text kept out of the top and bottom 250px",
-    "linkedin-link": "1200x627 — LinkedIn / Facebook link and feed image",
-    "linkedin-square": "1200x1200 — LinkedIn feed",
-    "x-16x9": "1600x900 — X / LinkedIn landscape"
+    "feed": "1080x1350 — Instagram / Facebook feed; --sc-margin all round",
+    "square": "1080x1080 — Instagram / Facebook / LinkedIn feed; --sc-margin all round",
+    "story": "1080x1920 — Instagram / Facebook story; text between --sc-story-top and --sc-story-bottom",
+    "linkedin": "1200x627 — LinkedIn / Facebook link and feed image; --sc-linkedin-margin all round",
+    "linkedin-square": "1200x1200 — LinkedIn feed; --sc-margin all round",
+    "x": "1600x900 — X / LinkedIn landscape; --sc-x-margin all round"
   },
   "assets": [
     {
-      "id": "01-websites-that-win", "format": "ig-feed-4x5", "archetype": "statement + spark watermark",
+      "id": "01-websites-that-win", "format": "feed", "archetype": "statement + spark watermark",
       "headline": "Websites That Win. Software That Scales.",
       "caption": "Websites that win. Software that scales.\n\nModern, user-friendly builds made to engage visitors and convert. Design, development and the integrations behind them, from one team.\n\nBook a Call → dgtlgroup.io/book-a-call",
       "facts": ["Voice: headline pattern \"Websites That Win. Software That Scales.\"", "Services: Web Design & Development — modern, user-friendly, built to engage visitors and convert"]
     },
     {
-      "id": "02-influence-network", "format": "ig-feed-4x5", "archetype": "2x2 stat grid",
+      "id": "02-influence-network", "format": "feed", "archetype": "2x2 stat grid",
       "headline": "The network behind the work.",
       "caption": "80+ vetted creators. 350M+ combined followers. 5B+ impressions. 60+ successful campaigns.\n\nThat's DGTL Influence, our specialised influencer subsidiary.\n\nBook a Call → dgtlgroup.io/book-a-call",
       "facts": ["DGTL Influence network: 80+ vetted creators · 350M+ combined followers/reach · 5B+ impressions · 60+ successful campaigns", "Services: Influencer Marketing — Powered by DGTL Influence — our specialised subsidiary"]
@@ -38,7 +39,7 @@
       "facts": ["Case: 400 Market — Performance/SEO Lift (2025): security holes unpatched 6+ months; hardened week one; CDN + image pipeline rebuilt; render-blocking bloat cut; Mobile Lighthouse 45 → 86"]
     },
     {
-      "id": "04-organic-traffic-doubled", "format": "linkedin-link", "archetype": "before/after bars (indexed, no invented data points)",
+      "id": "04-organic-traffic-doubled", "format": "linkedin", "archetype": "before/after bars (indexed, no invented data points)",
       "headline": "Organic traffic, doubled in 12 months.",
       "caption": "Performance and SEO are the same job.\n\nFor The 400 Market we hardened security in week one, then added schema markup and clean internal linking on top of a rebuilt image pipeline. Organic traffic doubled in 12 months.",
       "facts": ["Case: 400 Market — Performance/SEO Lift (2025): schema markup + clean internal linking; organic traffic doubled in 12 months"],
@@ -57,13 +58,13 @@
       "facts": ["Testimonials (verbatim): Jelena Ljubinkovic, Social Media Channel Manager, Epidemic Sound"]
     },
     {
-      "id": "07-testimonial-art-villas", "format": "ig-feed-4x5", "archetype": "long-form testimonial",
+      "id": "07-testimonial-art-villas", "format": "feed", "archetype": "long-form testimonial",
       "headline": "Just look at what they did for Art Villas in only 5 shooting days!",
       "caption": "Five shooting days.\n\n\"It's rare to find such young and passionate professionals.\" Filip Žák, Founder, Art Villas Costa Rica.",
       "facts": ["Testimonials (verbatim): Filip Žák, Founder, Art Villas Costa Rica"]
     },
     {
-      "id": "08-six-capabilities", "format": "ig-feed-4x5", "archetype": "numbered index (works as a carousel cover)",
+      "id": "08-six-capabilities", "format": "feed", "archetype": "numbered index (works as a carousel cover)",
       "headline": "Six in-house capabilities. One team.",
       "caption": "Content. Social. Influencer. Web. Graphics. Advertising.\n\nSix in-house capabilities, one team, end-to-end delivery.\n\ndgtlgroup.io/services",
       "facts": ["Positioning: \"Six in-house capabilities, one team, end-to-end delivery.\"", "Services: the six listed, in site order"]
@@ -75,7 +76,7 @@
       "facts": ["Services: Content Creation — blogs, social posts, photo, video, UGC; \"content that amplifies your voice and drives action\""]
     },
     {
-      "id": "10-service-advertising", "format": "linkedin-link", "archetype": "service banner",
+      "id": "10-service-advertising", "format": "linkedin", "archetype": "service banner",
       "headline": "Strategic paid campaigns across Google, Meta, and beyond.",
       "caption": "Strategic paid campaigns across Google, Meta and beyond. Targeted, measurable, built to scale.\n\nBook a Call → dgtlgroup.io/book-a-call",
       "facts": ["Services: Advertising — \"strategic paid campaigns across Google, Meta, and beyond — targeted, measurable, and built to scale\""]
@@ -87,7 +88,7 @@
       "facts": ["Voice: headline pattern \"Your Brand, In Feeds People Actually Trust.\"", "DGTL Influence network: 80+ vetted creators · 350M+ combined followers/reach", "Services: Influencer Marketing — authentic collaborations that build trust and drive growth"]
     },
     {
-      "id": "12-six-senses-four-streams", "format": "ig-feed-4x5", "archetype": "tree diagram",
+      "id": "12-six-senses-four-streams", "format": "feed", "archetype": "tree diagram",
       "headline": "One production block. Four content streams.",
       "caption": "Six Senses Ibiza × DGTL.\n\nOne on-property production block, four content streams: photo, video, FPV drone and influencer activation. Together they cover the resort's next campaign cycle.",
       "facts": ["Case: Six Senses Ibiza (2024): one on-property production block → four content streams (photo, video, FPV drone, influencer activation) covering the resort's next campaign cycle"]
@@ -118,19 +119,19 @@
       "facts": ["Positioning: pillars strategy, technology, creative design, and data; Toronto", "Voice: primary CTA always \"Book a Call →\""]
     },
     {
-      "id": "17-four-pillars", "format": "x-16x9", "archetype": "four-column cards",
+      "id": "17-four-pillars", "format": "x", "archetype": "four-column cards",
       "headline": "Four pillars. One team. End-to-end delivery.",
       "caption": "Strategy. Technology. Creative design. Data.\n\nFour pillars, one team, end-to-end delivery. dgtlgroup.io",
       "facts": ["Positioning: Full-service digital marketing agency, Toronto. Pillars: strategy, technology, creative design, and data"]
     },
     {
-      "id": "18-crafted-with-precision", "format": "ig-feed-4x5", "archetype": "ghost statement with gold finale",
+      "id": "18-crafted-with-precision", "format": "feed", "archetype": "ghost statement with gold finale",
       "headline": "Branding, websites and digital experiences, crafted with brilliance, attention, precision.",
       "caption": "Branding, websites and digital experiences, crafted with brilliance, attention and precision.\n\ndgtlgroup.io",
       "facts": ["Positioning: tagline \"Branding, websites and digital experiences, crafted with brilliance, attention, precision...\""]
     },
     {
-      "id": "19-product-campaigns", "format": "linkedin-link", "archetype": "two case cards",
+      "id": "19-product-campaigns", "format": "linkedin", "archetype": "two case cards",
       "headline": "Product campaigns, covered.",
       "caption": "Two product campaigns, both covered.\n\nCanon R10: launch content and photography for Canon Canada's mirrorless rollout.\nAnker Nebula projector: multi-asset content across photography, videography and UGC.",
       "facts": ["Case: Canon R10 Launch Campaign (2024): launch content/photography for Canon Canada mirrorless rollout", "Case: Anker Nebula Projector Campaign (2024): multi-asset content — photography, videography, UGC"]

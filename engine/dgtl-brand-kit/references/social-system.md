@@ -14,6 +14,7 @@ Files that implement it:
 | `assets/dgtl-social.css` | social tokens (`--sc-*`) and classes. Load **after** `assets/dgtl-tokens.css`; it reads `--gold`, `--text` etc. from there |
 | `assets/social/pages.json` | the page registry: one entry per Instagram page |
 | `assets/social/specimens.html` | every canvas, the lockup and one worked example per template family, with safe-zone guides |
+| `social/social.css` (repo root) | DGTL's own hand-built post batches (`social/batch-NN/`). It reads the `--sc-*` formats and safe zones from `dgtl-social.css` and declares no sizes of its own |
 
 ## 1. One network, one identity
 
@@ -54,7 +55,10 @@ px ≈ 0.36pt**.
 | `story` | 1080 × 1920 (9:16) | stories | x 72–1008, y 250–1580 |
 | `reel` | 1080 × 1920 (9:16) | text and graphics over reel video | x 72–920, y 220–1460 |
 | `cover` | 1080 × 1920 (9:16) | reel covers | x 72–1008, y 312–1608 |
-| `square` | 1080 × 1080 | cross-posting only (LinkedIn, X) | 72px margin all round |
+| `square` | 1080 × 1080 | square feed posts, when a square is required | 72px margin all round |
+| `linkedin` | 1200 × 627 (1.91:1) | LinkedIn posts and link images | 60px margin all round |
+| `linkedin-square` | 1200 × 1200 | LinkedIn feed | 72px margin all round |
+| `x` | 1600 × 900 (16:9) | X and other landscape slots | 88px margin all round |
 
 Why those lines:
 
@@ -66,10 +70,16 @@ Why those lines:
   audio line and account row.
 - **cover:** the profile grid shows the middle 3:4 of a reel cover (y 240–1680), and a 4:5 crop is
   y 285–1635. Inside y 312–1608 the headline survives both.
+- **linkedin, linkedin-square, x:** no app UI sits over these images, so the margin only keeps text
+  off the edge. The type scale in §3 is set for a 1080 canvas on a phone; a scale for these wider
+  canvases is not set yet.
+
+These eight formats are the only ones. Every surface that makes social graphics reads them from
+`dgtl-social.css`, including `social/social.css` for DGTL's own batches; none declares its own sizes.
 
 These are house rules, set a little wider than Instagram's current UI. Check them against a live
-profile and a live reel once a quarter; if Instagram moves its UI, change `--sc-safe-*` in
-`dgtl-social.css` and nothing else.
+profile and a live reel once a quarter; if Instagram moves its UI, change the safe-zone tokens
+(`--sc-story-*`, `--sc-reel-*`, `--sc-cover-*`) in `dgtl-social.css` and nothing else.
 
 ## 3. Type on a 1080 canvas
 
