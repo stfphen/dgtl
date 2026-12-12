@@ -96,9 +96,9 @@ started · ⛔ blocker.
 | ✅ | Release-gate workflow written and verified by a clean local CI simulation (`ffa2a75`) | B |
 | ✅ | Reconcile local `main` with GitHub `main`: merged (`5de31e0`) and pushed; `feature/dgtl-pass` brought up to date | S approved · B executed |
 | 🟡 | Merge PR #44 so the release gate is green on `main`; then open the passes PR against it | S · B |
-| ⬜ | Mark `Required DGTL Core checkpoint` required on `main` (branch protection is currently off) | S |
+| ✅ | Mark `Required DGTL Core checkpoint` required on `main` (done 2026-12-12) | S |
 | 🟡 | Production advisories at 0: patched in PR #44 (Next 15.5.27, sharp 0.35.5) | B |
-| ⬜ | Self-host or pin the Google fonts the build downloads (build reproducibility) | B |
+| ✅ | Self-host or pin the Google fonts the build downloads (build reproducibility): self-hosted in #70, 2026-12-12 | B |
 | ⬜ | Triage the 12 open PRs with no CI (not blocking, but they hide real failures) | S |
 
 ### B. Build phases (each gate per `13-build-plan.md`)

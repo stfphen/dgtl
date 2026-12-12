@@ -146,7 +146,7 @@ Latest sweep: `docs/audits/2026-07-02-codebase-audit.md` (branch `audit/2026-07-
   optimization, axios, fast-uri, hono, ip-address, qs, sharp/libheif). #44 patches Next 15.5.27 and the
   sharp override 0.35.5 (audit 0), aligns the test with `docs/WEB-APP-BRANDING.md`, and isolates the
   test's JSON store. A stale local `data/app-store.json` tenant claiming `dgtlmag.com` had failed it on
-  dev machines only. **Branch protection on `main` is off**: mark `Required DGTL Core checkpoint` required.
+  dev machines only. **Fixed 2026-12-12:** branch protection on `main` now requires `Required DGTL Core checkpoint`.
 - **Stage 3 is local/test only.** The bounded worker protocol, isolated `pitch.pages` worker library,
   immutable Artifact registry, and preview deployment are implemented, but no continuously operated
   staging worker or production deploy adapter is enabled. Before production: use a fresh snapshot,
@@ -446,9 +446,9 @@ link checker intentionally does not scan templates under `engine/`.
   behind the tested deterministic correlation boundary.
 - **No isolated platform staging target exists.** The current compose and DNS are production-shaped;
   do not reuse them. Follow `docs/operations/dgtl-core-staging-runbook.md` after authorization.
-- **GitHub branch protection must select `Required DGTL Core checkpoint`.** The workflow produces the
-  aggregate check, but a repository admin must make it required before merge bypass is mechanically
-  prevented.
+- **Fixed 2026-12-12.** ~~**GitHub branch protection must select `Required DGTL Core checkpoint`.**~~
+  `main` now requires it (GitHub Actions app only, not strict, force-push and deletion blocked).
+  Admins can still bypass deliberately (`enforce_admins` off); nothing else can merge around it.
 - **Application authorization is primary; PostgreSQL RLS is absent.** Composite team checks were added where practical, but RLS should be designed platform-wide rather than applied only to Stage 2.
 - **Import review UI exposes JSON mapping and candidate decisions, not a polished visual mapper/diff.** The workflow is complete and auditable; drag/drop mapping, per-field merge diffs, bulk decisions, and native large-sheet pagination remain Phase 3 ergonomics.
 - **Stage 4 Worklog bridge has no production configuration.** The dedicated integration account on
