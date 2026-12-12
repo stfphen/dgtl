@@ -19,7 +19,7 @@ Verify before shipping:
 
 ```bash
 npm test                  # expect 356 passed, 0 failed
-npm run build             # verified 2026-08-13; still fetches Google Fonts during build
+npm run build             # fonts are self-hosted (platform/assets/fonts), so no network fetch
 ```
 
 Postgres is optional for local work — with no `DATABASE_URL`, `lib/store.js` falls back to a

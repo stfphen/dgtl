@@ -3,14 +3,14 @@ title: 16 · Design System & Mobile-First
 type: reference
 tags: [architecture, design]
 status: stable
-updated: 2026-12-11
+updated: 2026-12-12
 source: DESIGN.md, docs/prompts/ui-ux-overhaul.md, docs/specs/ui-overhaul-audit.md, docs/specs/ui-overhaul-build-plan.md, docs/specs/mobile-audit.md
 ---
 
 # Design System & Mobile-First
 
 ## Stack additions
-- **Fonts** (`next/font/google`, wired in `app/layout.jsx`): **Geist** (`--font-sans`, body **and** headings) + **Geist Mono** (`--font-mono`, data/numbers/code). One calm technical-premium family for everything; `--font-display` simply **aliases** `--font-sans`. *Never redefine these vars in CSS or they clobber the webfonts.* (Swapped from the earlier Inter/Sora pairing in the Direction C overhaul — see below.)
+- **Fonts** (`next/font/local` from `platform/assets/fonts/<family>/` since 2026-12-12, was `next/font/google`; wired in `app/layout.jsx`, the shared Manrope in `lib/fonts.js`): **Geist** (`--font-sans`, body **and** headings) + **Geist Mono** (`--font-mono`, data/numbers/code). One calm technical-premium family for everything; `--font-display` simply **aliases** `--font-sans`. *Never redefine these vars in CSS or they clobber the webfonts.* (Swapped from the earlier Inter/Sora pairing in the Direction C overhaul — see below.)
 - **Design-direction display fonts** (2026-07-02): Fraunces (`--font-fraunces`), Space Grotesk (`--font-grotesk`), Bricolage Grotesque (`--font-bricolage`), Instrument Serif (`--font-instrument`) — all `preload: false`, so a family only downloads on funnels whose direction references it.
 
 ## Funnel design directions (`--fp-*` token layer, 2026-07-02)
