@@ -32,13 +32,24 @@ Latest sweep: `docs/audits/2026-07-02-codebase-audit.md` (branch `audit/2026-07-
   r/marketing (Reddit answers unauthenticated RSS with 429) ship paused. DMTV: The FADER, HipHopDX
   (410), Complex Music, Exclaim!, BlogTO and four subreddits ship paused. Fix the URLs (or add the
   Reddit API) before relying on them.
-- **DMTV's flyer pack renders in Manrope, not its original fonts.** The DMTV profile keeps its
-  Helvetica/Poppins stacks as config, but only Manrope is vendored, and resvg loads no system fonts.
-  Vendor DMTV's licensed fonts before switching DMTV on for real.
+- **DMTV's brand is a copy of its site's, and does not follow it.** The Culture Engine's DMTV
+  profile, mark and fonts were taken from `stfphen/dmtv-site` at `ff5af00` on 2026-12-11 (the
+  original engine's gold and Helvetica/Poppins were never DMTV's). If the site's palette, type or mark
+  changes, re-read it and update `apps/culture-engine/profiles/dmtv.js`; nothing checks the two agree.
 - **DGTL Group's social handle conflicts between sources.** The platform tenant footer links
   `instagram.com/dgtlgroup.io`, the brand kit records `instagram.com/dgtlgroup`. Graphics print the
   domain `dgtlgroup.io` until the team confirms the handle (`apps/culture-engine/profiles/dgtl-group.js`).
-- **Not ported from the original engine:** YouTube Data API search, image providers / a media library,
+- **Stock photos (added 2026-12-11).** Openverse does not verify licenses: the rights note says to
+  check the source page. Its thumbnailer fails for Wikimedia photos ("Thumbnail unavailable from
+  provider"), so the server falls back to Wikimedia's 330px rendition. A full page still trips
+  Wikimedia's rate limit for a few tiles, which show "No preview" but can still be picked.
+  Anonymous Openverse allows 20 results a page and 12 pages (more returns a 401). **Unsplash is
+  untested against the live API** (no key on this Mac): demo keys allow 50 requests an hour, and
+  production approval depends on following its guidelines. Photos go on posts and carousel covers
+  only; quote cards stay typographic. resvg skips any image it cannot decode without an error, so
+  `fetchPhoto` test-draws each photo and refuses it if nothing draws (JPEG fill bytes are stripped
+  first: that was the one real failure seen).
+- **Not ported from the original engine:** YouTube Data API search, automatic image selection / a media library,
   event-listing adapters, and the social trackers (they stay reference-only sources). The pipeline
   steps use an Anthropic API key or the heuristic; only the Chat tab runs on a Claude subscription
   (Agent SDK, added 2026-12-11).

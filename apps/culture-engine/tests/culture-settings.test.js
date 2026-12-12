@@ -49,7 +49,16 @@ test("DMTV keeps its original engine as config, switched off", () => {
   assert.equal(s.brand.name, "DMTV");
   assert.equal(s.brand.handle, "@dmtv");
   assert.equal(s.brand.watermark, "none", "DGTL's spark is never inherited");
-  assert.equal(s.brand.colors.accent, "#E8C24A");
+  // DMTV's brand is its site's: ink and paper, Bricolage / Space Grotesk / Geist.
+  assert.equal(s.brand.colors.background, "#0A0A0B");
+  assert.equal(s.brand.colors.accent, "#F4F4F2");
+  for (const hex of Object.values(s.brand.colors)) {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    assert.ok(Math.max(r, g, b) - Math.min(r, g, b) <= 2, `no hue in DMTV's palette (${hex})`);
+  }
+  assert.deepEqual([s.brand.fontHeading, s.brand.fontLabel, s.brand.fontBody], ["Bricolage Grotesque", "Space Grotesk", "Geist"]);
+  assert.equal(s.brand.photoFinish, "mono");
+  assert.equal(cultureSettingsForTenant(dgtlGroupTenant).brand.photoFinish, "colour", "DGTL keeps photos in colour");
   assert.equal(s.franchises.length, 8);
   assert.ok(s.franchises.some((f) => f.name === "Who Ran The City"));
   assert.ok(s.dimensions.some((d) => d.kind === "max_of" && d.maxOf.length === 3), "category_fit is the best of three lanes");
@@ -174,5 +183,17 @@ test("the app's own stylesheets carry no hex literals: tokens only", async () =>
   for (const name of ["ui/culture.css", "ui/app.css", "ui/chat.css"]) {
     const css = (await readFile(path.join(root, name), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
     assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b/i, `${name} must reference tokens from ui/dgtl-tokens.css`);
+  }
+});
+
+// A feed item's summary lives on its analysis (item.analysis.summary). Reading
+// item.summary crashed the whole Culture page when a Feed row was expanded
+// (found in local QA, 2026-12-11); there is no JSX renderer in this suite, so
+// the source is checked instead.
+test("the Culture workspace reads a feed item's summary from its analysis", async () => {
+  const src = await readFile(fileURLToPath(new URL("../ui/CultureWorkspace.jsx", import.meta.url)), "utf8");
+  assert.doesNotMatch(src, /\bitem\.summary\b/, "use item.analysis.summary; item.summary is undefined");
+  for (const field of ["why_it_matters", "risk_notes"]) {
+    assert.match(src, new RegExp(`item\\.analysis\\.summary\\.${field}\\b`), `${field} is rendered from item.analysis.summary`);
   }
 });

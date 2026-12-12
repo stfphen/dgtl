@@ -33,6 +33,10 @@ export const TEMPLATES = [
   { key: "dgtl_carousel", name: "Carousel", assetType: "carousel", description: "Cover, 3-6 teaching slides, CTA slide. Built for saves." }
 ];
 
+// Templates that can carry a licensed stock photo (lib/media.js). The quote
+// card and the carousel's inside slides stay typographic.
+export const PHOTO_TEMPLATES = ["dgtl_signal", "dgtl_take", "dgtl_carousel"];
+
 export function templateKeyFor(assetType, format = "") {
   if (assetType === "quote_card") return "dgtl_quote";
   if (assetType === "carousel") return "dgtl_carousel";
@@ -76,10 +80,33 @@ function header(brand, kicker, meta) {
   <rect x="${X}" y="${HEADER_RULE}" width="${CONTENT_W}" height="1" fill="${c.line}"/>`;
 }
 
-function frame(brand, { kicker, meta }, inner) {
+// A photo fills the frame under a scrim in the background colour, heaviest
+// where the text sits, so white type keeps its contrast. No accent colour.
+const SCRIMS = {
+  // Dark behind the header row, clearest through the middle, near-solid under the copy.
+  // The middle never drops below ~0.5, so large white type holds 3:1 even on a near-white photo.
+  bottom: [[0, 0.86], [0.11, 0.74], [0.24, 0.52], [0.42, 0.6], [0.64, 0.88], [1, 0.97]],
+  even: [[0, 0.8], [0.5, 0.78], [1, 0.94]]
+};
+
+function photoLayer(brand, photo, scrim) {
+  const stops = SCRIMS[scrim] || SCRIMS.bottom;
+  return `<defs><linearGradient id="scrim" x1="0" y1="0" x2="0" y2="1">${stops.map(([o, a]) => `<stop offset="${o}" stop-color="${brand.colors.background}" stop-opacity="${a}"/>`).join("")}</linearGradient></defs>
+  <image href="${photo.href}" x="0" y="0" width="${WIDTH}" height="${HEIGHT}" preserveAspectRatio="xMidYMid slice"/>
+  <rect width="${WIDTH}" height="${HEIGHT}" fill="url(#scrim)"/>`;
+}
+
+// The credit runs up the right margin, clear of every text block.
+function photoCreditMark(brand, credit) {
+  const text = credit.length > 56 ? `${credit.slice(0, 55)}…` : credit;
+  return `<text transform="translate(${WIDTH - 38} ${FOOTER_RULE - 24}) rotate(-90)" font-family="${esc(brand.fontBody)}" font-size="17" font-weight="600" letter-spacing="1.4" fill="${brand.colors.textMuted}" fill-opacity="0.85">${esc(upper(text))}</text>`;
+}
+
+function frame(brand, { kicker, meta, photo, scrim }, inner) {
   const c = brand.colors;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">
-  <defs>
+  const ground = photo?.href
+    ? photoLayer(brand, photo, scrim)
+    : `<defs>
     <radialGradient id="vignette" cx="0.15" cy="0.05" r="1.05">
       <stop offset="0" stop-color="${c.surfaceRaised}" stop-opacity="1"/>
       <stop offset="0.55" stop-color="${c.background}" stop-opacity="0"/>
@@ -87,7 +114,11 @@ function frame(brand, { kicker, meta }, inner) {
   </defs>
   <rect width="${WIDTH}" height="${HEIGHT}" fill="${c.background}"/>
   <rect width="${WIDTH}" height="${HEIGHT}" fill="url(#vignette)"/>
-  ${watermark(brand)}
+  ${watermark(brand)}`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">
+  ${photo?.href ? `<rect width="${WIDTH}" height="${HEIGHT}" fill="${c.background}"/>` : ""}
+  ${ground}
+  ${photo?.href && photo.credit ? photoCreditMark(brand, photo.credit) : ""}
   ${header(brand, kicker, meta)}
   ${inner}
   ${footer(brand)}
@@ -137,13 +168,13 @@ export function renderSignal(brand, f) {
   const head = headline(brand, f.headline, { y: 0, sizes, maxLines: 6 });
   const bodySize = 34;
   const gap = 44;
-  const maxBodyLines = Math.max(0, Math.min(5, Math.floor((CONTENT_BOTTOM - 220 - head.height - gap) / 48)));
+  const maxBodyLines = Math.max(0, Math.min(f.photo ? 3 : 5, Math.floor((CONTENT_BOTTOM - 220 - head.height - gap) / 48)));
   const bodyText = body(brand, f.body, { y: 0, maxLines: maxBodyLines, size: bodySize });
   const blockHeight = head.height + (bodyText.height ? gap + bodyText.height : 0);
   const top = Math.max(220, CONTENT_BOTTOM - blockHeight);
   const placedHead = headline(brand, f.headline, { y: top, sizes, maxLines: 6 });
   const placedBody = body(brand, f.body, { y: top + head.height + gap, maxLines: maxBodyLines, size: bodySize });
-  return frame(brand, { kicker: f.kicker, meta: f.date }, `${placedHead.svg}${placedBody.svg}${sourceLine(brand, f.source)}`);
+  return frame(brand, { kicker: f.kicker, meta: f.date, photo: f.photo }, `${placedHead.svg}${placedBody.svg}${sourceLine(brand, f.source)}`);
 }
 
 /** Opinion post: a top-anchored hook, a short rule, then the read. */
@@ -154,7 +185,7 @@ export function renderTake(brand, f) {
   const maxBodyLines = Math.max(0, Math.min(6, Math.floor((CONTENT_BOTTOM - ruleY - 48) / 54)));
   const read = body(brand, f.body, { y: ruleY + 44, size: 38, lineHeight: 54, maxLines: maxBodyLines });
   const rule = `<rect x="${X}" y="${ruleY}" width="72" height="6" rx="3" fill="${brand.colors.kicker}"/>`;
-  return frame(brand, { kicker: f.kicker, meta: f.date }, `${head.svg}${rule}${read.svg}${sourceLine(brand, f.source)}`);
+  return frame(brand, { kicker: f.kicker, meta: f.date, photo: f.photo, scrim: "even" }, `${head.svg}${rule}${read.svg}${sourceLine(brand, f.source)}`);
 }
 
 /**
@@ -194,7 +225,7 @@ export function renderCarousel(brand, f) {
   out.push(
     frame(
       brand,
-      { kicker: f.kicker, meta: `1/${total}` },
+      { kicker: f.kicker, meta: `1/${total}`, photo: f.photo },
       `${headline(brand, f.coverHook, { y: coverTop, sizes: [128, 116, 104, 94, 84, 76, 68], maxLines: 6 }).svg}
       <text x="${X}" y="1112" font-family="${esc(brand.fontBody)}" font-size="28" font-weight="700" fill="${c.textMuted}">Swipe →</text>`
     )
