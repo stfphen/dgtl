@@ -8,10 +8,12 @@
 //   - Host must be 127.0.0.1:<port> or localhost:<port> (blocks DNS rebinding)
 //   - a foreign Origin is refused
 //   - /api needs the per-launch session cookie (HttpOnly, SameSite=Strict) that
-//     only loading the app itself sets
+//     only loading the app itself sets, or the per-launch bearer token the
+//     local MCP server reads from ~/.culture-engine/mcp.json (0600, removed on quit)
 // Feed and link fetches still go through the SSRF guard (lib/vendor/ssrfGuard.js).
 
 import crypto from "node:crypto";
+import { chmodSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import http from "node:http";
 import path from "node:path";
@@ -36,6 +38,9 @@ const { CultureError, LOCAL_TEAM } = store;
 export const PORT = Number(process.env.CULTURE_PORT || 8791);
 const HOST = "127.0.0.1";
 const SESSION = crypto.randomBytes(24).toString("hex");
+// For the local MCP server (mcp/server.mjs): a CLI cannot hold the cookie.
+const MCP_TOKEN = crypto.randomBytes(32).toString("hex");
+const MCP_FILE = () => path.join(dataDir(), "mcp.json");
 // Named per port: browsers share cookies across ports on one host, so two
 // copies open side by side (the app and `npm run dev`) would sign each other out.
 export const cookieName = (port) => `ce_session_${port}`;
@@ -139,8 +144,14 @@ function errorResponse(res, error) {
 
 const allowedHosts = (port) => new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
 
-/** Host, Origin and (for /api) the session cookie. Returns a refusal reason, or null. */
-export function refuse(req, port = PORT, session = SESSION) {
+const sameSecret = (given, secret) => {
+  const a = Buffer.from(String(given || ""));
+  const b = Buffer.from(String(secret || ""));
+  return a.length === b.length && b.length > 0 && crypto.timingSafeEqual(a, b);
+};
+
+/** Host, Origin and (for /api) the session cookie or the MCP token. Returns a refusal reason, or null. */
+export function refuse(req, port = PORT, session = SESSION, token = MCP_TOKEN) {
   const hosts = allowedHosts(port);
   if (!hosts.has(String(req.headers.host || "").toLowerCase())) return [421, "Unknown host."];
   const origin = req.headers.origin;
@@ -152,9 +163,10 @@ export function refuse(req, port = PORT, session = SESSION) {
       .split(";")
       .map((part) => part.trim().split("="))
       .find(([name]) => name === cookieName(port))?.[1];
-    const a = Buffer.from(String(cookie || ""));
-    const b = Buffer.from(session);
-    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return [401, "The app restarted. Reload the window (⌘R)."];
+    const bearer = /^Bearer\s+(\S+)$/i.exec(String(req.headers.authorization || ""))?.[1];
+    if (!sameSecret(cookie, session) && !sameSecret(bearer, token)) {
+      return [401, bearer ? "The MCP token is stale: the app restarted. Call the tool again." : "The app restarted. Reload the window (⌘R)."];
+    }
   }
   return null;
 }
@@ -671,6 +683,12 @@ async function main() {
     if (closing) return;
     closing = true;
     server.close();
+    // Only our own file: another copy may have written it since.
+    try {
+      if (JSON.parse(readFileSync(MCP_FILE(), "utf8")).token === MCP_TOKEN) unlinkSync(MCP_FILE());
+    } catch {
+      // already gone
+    }
     await closeCultureDb(db).catch(() => {});
     process.exit(0);
   };
@@ -688,6 +706,13 @@ async function main() {
   if (hours > 0) setInterval(() => autoPull().catch(() => {}), hours * 3_600_000).unref();
 
   server.listen(PORT, HOST, () => {
+    // Where the MCP server finds this copy: its port and this launch's token, readable by this user only.
+    try {
+      writeFileSync(MCP_FILE(), `${JSON.stringify({ port: PORT, token: MCP_TOKEN, pid: process.pid, startedAt: new Date().toISOString() })}\n`, { mode: 0o600 });
+      chmodSync(MCP_FILE(), 0o600);
+    } catch (error) {
+      console.error(`[culture] could not write ${MCP_FILE()} (the MCP server will not connect): ${error.message}`);
+    }
     console.log(`Culture Engine ready on http://${HOST}:${PORT}  (data: ${dataDir()}, AI: ${aiLabel()}${hours > 0 ? `, pulls every ${hours}h` : ""})`);
   });
 }

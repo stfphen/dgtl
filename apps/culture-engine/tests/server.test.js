@@ -33,6 +33,16 @@ test("the API needs this launch's session cookie; the page itself does not", () 
   assert.equal(refuse(req("/app.js"), PORT, SESSION), null);
 });
 
+test("the MCP server's bearer token opens the API too; a wrong or empty one does not", () => {
+  const TOKEN = "t".repeat(64);
+  const bearer = (value) => ({ authorization: `Bearer ${value}` });
+  assert.equal(refuse(req("/api/desks", bearer(TOKEN)), PORT, SESSION, TOKEN), null);
+  assert.equal(refuse(req("/api/desks", bearer("t".repeat(63))), PORT, SESSION, TOKEN)?.[0], 401);
+  assert.equal(refuse(req("/api/desks", bearer("")), PORT, SESSION, "")?.[0], 401, "no token configured: bearer never passes");
+  assert.equal(refuse(req("/api/desks", { ...bearer(TOKEN), origin: "https://evil.example" }), PORT, SESSION, TOKEN)?.[0], 403, "the origin check still applies");
+  assert.equal(refuse(req("/api/desks", { ...bearer(TOKEN), host: "evil.example:8791" }), PORT, SESSION, TOKEN)?.[0], 421, "and the host check");
+});
+
 test("the settings view carries what the workspace reads, and no more", () => {
   const view = settingsView(cultureSettingsForTenant(dgtlGroupProfile));
   assert.equal(view.enabled, true);

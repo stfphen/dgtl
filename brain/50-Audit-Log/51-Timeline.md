@@ -12,6 +12,20 @@ Chronological history, reconstructed from repo docs + git. **Append newest entri
 Dates are from doc timestamps / commit themes; treat older "status" claims as point-in-time snapshots.
 
 ## 2026-12
+- 2026-12-11 — **Culture Engine 0.2.0: Oction desks, design-system import, source packs and an MCP server**
+  (`claude/mac-app-culture-engine-copy-4fbbc6`, built on PR #53's branch including its photo work). Two new
+  built-in desks in the Oction Agency Signal kit v2.0 (white, ink, Signal Deep, Technor Light, Inter, JetBrains
+  Mono caps, nothing over 500) and the Oction Labs dark/coral look; Technor, Inter and JetBrains Mono vendored
+  with their licences; every template line now uses type roles, and DGTL/DMTV render byte-identical to before.
+  **Settings > Design systems** imports a brand as a desk from token files (CSS, Sass, Less, W3C/Style Dictionary
+  JSON), a copy of a desk, or blank, previews three graphics, and stores it in `culture_desks` (migration 002).
+  Sources moved into a 33-source library of 8 packs (`lib/sourcePacks.js`), adding Forbes, Fast Company, BetaKit,
+  Lyrical Lemonade, OVO Sound, Def Jam, Republic, Atlantic, MBW, XXL, HotNewHipHop, HipHopCanada, CityNews, Narcity,
+  Daily Hive and more; packs are ticked from a desk's lane. `mcp/server.mjs` (22 tools, no dependencies) lets Claude
+  Code drive the running app through a per-launch bearer token. The session cookie is now named per port, so the
+  app and `npm run dev` no longer sign each other out. Verified: `npm test` 81/81, `npm run build:app`, the import
+  flow end to end in the dev copy, and a full MCP stdio session (import, enable, sources, pull: 36 stories, 8
+  packages; view, captions, approve, export, remove).
 - 2026-12-11 — **Culture Engine: licensed stock photos on graphics** (same branch, PR #53). Review gets **Add
   photo**: search Openverse (no key; CC0, Public Domain Mark and CC BY only) or Unsplash (free key in
   `~/.culture-engine/unsplash-key.txt`), and click a photo to place it behind a post or carousel cover. A scrim keeps
