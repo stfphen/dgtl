@@ -35,9 +35,23 @@ scoring, franchises, sources, template pack). Both carried over from the platfor
 |---|---|---|
 | DGTL Group (`profiles/dgtl-group.js`) | on | `dgtl_editorial`, 1080×1350, DGTL tokens |
 | DMTV (`profiles/dmtv.js`) | off | `flyer_square`, 1080×1080, DMTV's original engine |
+| Yang (`profiles/yang.js`) | on | `slash_bar`, 1080×1350, the YANG RAZOR kit: black, volt `#D4FF1F`, slash bar, skewed chips |
 
 The on/off switch in Settings is stored in the database and wins over the file's default. To add a
 desk, add a profile and register it in `profiles/index.js`. `lib/` names no client (a test checks).
+
+Three optional `culture` keys carry a desk's compliance, and every desk without them is unchanged:
+
+- `rules`: hard lines (no coins, no invented numbers…). They are added to the summary, scoring and
+  packaging prompts, and scoring marks `brand_safety` 4 or under for an item that breaks one, which
+  sends it to human review.
+- `signoff`: one line the engine adds to every caption itself (the model is told not to write it).
+- `disclaimer`: `{ text, franchises }`. Printed on every slide of those franchises' graphics and
+  added to their captions.
+
+A desk's `brand.fonts` name its families; a family renders only if its files are in
+`assets/fonts/<family>/`, otherwise it falls back to Manrope. Yang's Anton and Archivo are not
+vendored yet, so its headlines and body run in Manrope; JetBrains Mono is.
 
 ## AI
 
@@ -59,7 +73,7 @@ server-side refusal fallbacks; any failed step falls back to the heuristic for t
 | `lib/vendor/` | copies of platform helpers (SSRF guard, zip, brand kit, brand assets): keep in step by hand |
 | `migrations/` | the schema, applied on every start (idempotent) |
 | `ui/` | the React workspace, bundled by esbuild into `ui/dist` on start when stale |
-| `assets/` | vendored Manrope (OFL) and desk logos |
+| `assets/` | vendored fonts, one folder per family (Manrope, JetBrains Mono; both OFL), and desk logos |
 
 ## Security
 

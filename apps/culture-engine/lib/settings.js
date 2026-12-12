@@ -16,7 +16,7 @@ import { DGTL_TOKENS, ensureContrast, isHex, readableForeground } from "./vendor
 
 export const ASSET_TYPES = ["post", "quote_card", "carousel"];
 export const CAPTION_PLATFORMS = ["instagram", "linkedin", "tiktok", "youtube_shorts", "x", "story"];
-export const TEMPLATE_PACKS = ["dgtl_editorial", "flyer_square"];
+export const TEMPLATE_PACKS = ["dgtl_editorial", "flyer_square", "slash_bar"];
 export const SIGNALS = ["sends", "saves", "comments"];
 
 // Scoring dimension kinds. "keywords" is the general case; the rest are fixed
@@ -226,6 +226,14 @@ export const DEFAULT_CULTURE_SETTINGS = Object.freeze({
   starterSources: DGTL_STARTER_SOURCES,
   templatePack: "dgtl_editorial",
   handle: "",
+  // Desk rules every AI step is told never to break (and brand safety is
+  // scored against). Empty for the default desk: its voice covers it.
+  rules: [],
+  // A line appended to every caption (the desk's one call to action).
+  signoff: "",
+  // A compliance line drawn on the graphic and appended to the captions of
+  // the listed franchises (every franchise when the list is empty).
+  disclaimer: null,
   maxItemsPerSource: 12,
   // Items per run that get AI summaries and scores; the rest of a run is
   // scored by the keyword heuristic, so a big pull stays bounded in cost and
@@ -261,16 +269,24 @@ function safeHex(value, fallback) {
   return isHex(value) ? String(value).trim() : fallback;
 }
 
-// A logo the renderer may embed: a file under public/ (svg or png), never a
-// remote URL (rendering must not fetch).
+// A logo the renderer may embed: a file under the app root (svg or png), never
+// a remote URL (rendering must not fetch).
 function localLogo(value) {
   const logo = String(value || "").trim();
   return /^\/[A-Za-z0-9/_.-]+\.(svg|png)$/i.test(logo) && !logo.includes("..") ? logo : "";
 }
 
+const TEXTURES = ["none", "waves"];
+
 /**
  * The brand a tenant's graphics are drawn in. Precedence:
  *   culture.brand.*  ->  tenant.brand (name, logoText, logo, primaryColor)  ->  DGTL tokens
+ *
+ * Packs read what they use: logo (the full mark), mark (a small one, for a
+ * corner or a CTA), band (the line a slash-bar pack runs across a graphic),
+ * texture (a background field) and three type roles: heading, body, mono (data:
+ * dates, counts, slide numbers). A face that is not vendored falls back to
+ * Manrope when drawn (lib/fonts.js).
  */
 export function resolveCultureBrand(tenant = {}, block = tenant?.culture || {}) {
   const brand = tenant?.brand || {};
@@ -281,7 +297,9 @@ export function resolveCultureBrand(tenant = {}, block = tenant?.culture || {}) 
   // The accent is the brand moment. A tenant's primary colour is its accent
   // unless the culture block names one.
   colors.accent = safeHex(own.colors?.accent, safeHex(brand.primaryColor, DGTL_GRAPHIC_COLORS.accent));
-  colors.onAccent = readableForeground(colors.accent);
+  // The ink on the accent: the brand's own when it names one that reads, else computed.
+  const ownInk = safeHex(own.colors?.onAccent, "");
+  colors.onAccent = ownInk && ensureContrast(ownInk, colors.accent, 4.5) === ownInk ? ownInk : readableForeground(colors.accent);
   colors.kicker = ensureContrast(colors.kicker, colors.background, 4.5);
   colors.textDim = ensureContrast(colors.textDim, colors.background, 4.5);
 
@@ -290,13 +308,17 @@ export function resolveCultureBrand(tenant = {}, block = tenant?.culture || {}) 
     name,
     logoText: String(own.logoText || brand.logoText || name),
     logo: localLogo(own.logo ?? brand.logo),
+    mark: localLogo(own.mark),
+    band: String(own.band || "").trim(),
+    texture: TEXTURES.includes(own.texture) ? own.texture : "none",
     handle: String(block?.handle || own.handle || ""),
     // The DGTL spark as a 5% ghost watermark. Off unless the tenant's block
     // asks for it, so another tenant never inherits DGTL's mark.
     watermark: own.watermark === "spark" ? "spark" : "none",
     colors,
     fontHeading: String(own.fontHeading || CULTURE_FONT_STACK),
-    fontBody: String(own.fontBody || CULTURE_FONT_STACK)
+    fontBody: String(own.fontBody || CULTURE_FONT_STACK),
+    fontMono: String(own.fontMono || own.fontBody || CULTURE_FONT_STACK)
   };
 }
 
@@ -372,6 +394,29 @@ function cleanThresholds(raw = {}, fallback) {
   return { generate: pick("generate"), draft: pick("draft"), watchlist: pick("watchlist") };
 }
 
+function cleanDisclaimer(raw, franchises) {
+  const text = String(raw?.text || "").trim();
+  if (!text) return null;
+  const keys = Array.isArray(raw.franchises) ? raw.franchises.map(String) : [];
+  for (const key of keys) {
+    if (!franchises.some((f) => f.key === key)) throw new CultureConfigError(`The disclaimer names unknown franchise ${key}.`);
+  }
+  return { text, franchises: keys };
+}
+
+/** The desk's hard rules, for any system prompt ("" when the desk has none). */
+export function deskRulesBlock(settings) {
+  if (!settings.rules?.length) return "";
+  return `\nHard rules for this desk (never break one; leave out anything that would):\n${settings.rules.map((r) => `- ${r}`).join("\n")}`;
+}
+
+/** The disclaimer a package in this franchise carries ("" when none applies). */
+export function disclaimerFor(settings, franchiseKey) {
+  const d = settings?.disclaimer;
+  if (!d?.text) return "";
+  return !d.franchises.length || d.franchises.includes(franchiseKey) ? d.text : "";
+}
+
 function intBetween(value, fallback, min, max) {
   const n = Number(value);
   return Number.isInteger(n) && n >= min && n <= max ? n : fallback;
@@ -423,6 +468,9 @@ export function cultureSettingsForTenant(tenant = {}) {
     hashtags,
     starterSources: Array.isArray(block.starterSources) ? block.starterSources : d.starterSources,
     templatePack,
+    rules: list(block.rules, d.rules, { max: 20 }),
+    signoff: String(block.signoff || d.signoff).trim(),
+    disclaimer: cleanDisclaimer(block.disclaimer, franchises),
     maxItemsPerSource: intBetween(block.maxItemsPerSource, d.maxItemsPerSource, 1, 50),
     maxAnalysedPerRun: intBetween(block.maxAnalysedPerRun, d.maxAnalysedPerRun, 0, 500),
     maxPackagesPerRun: intBetween(block.maxPackagesPerRun, d.maxPackagesPerRun, 0, 50),
