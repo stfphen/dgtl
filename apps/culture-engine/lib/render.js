@@ -9,11 +9,13 @@
 import { Resvg } from "@resvg/resvg-js";
 import { cultureFontFiles, renderableText } from "./fonts.js";
 import { photoCredit, photoHref } from "./media.js";
+import { disclaimerFor } from "./settings.js";
 import { shortDate } from "./templates/common.js";
 import * as dgtlEditorial from "./templates/dgtlEditorial.js";
 import * as flyerSquare from "./templates/flyerSquare.js";
+import * as slashBar from "./templates/slashBar.js";
 
-export const PACKS = { dgtl_editorial: dgtlEditorial, flyer_square: flyerSquare };
+export const PACKS = { dgtl_editorial: dgtlEditorial, flyer_square: flyerSquare, slash_bar: slashBar };
 
 export function packFor(settings) {
   return PACKS[settings.templatePack] || dgtlEditorial;
@@ -41,7 +43,7 @@ export function supportsPhoto(asset, settings) {
 }
 
 /** The fields every template reads, built from a stored asset (or a package asset). */
-export function fieldsFor(asset, { item = {}, franchiseName = "" } = {}) {
+export function fieldsFor(asset, { item = {}, franchiseName = "", disclaimer = "" } = {}) {
   const p = asset.payload || asset;
   const t = renderableText;
   return {
@@ -57,7 +59,9 @@ export function fieldsFor(asset, { item = {}, franchiseName = "" } = {}) {
     coverHook: t(p.cover_hook || p.title || ""),
     slides: (p.slides || []).map((slide) => ({ ...slide, heading: t(slide?.heading || ""), body: t(slide?.body || "") })),
     cta: t(p.cta || ""),
-    photo: p.photo ? { href: photoHref(p.photo), credit: t(photoCredit(p.photo)) } : null
+    photo: p.photo ? { href: photoHref(p.photo), credit: t(photoCredit(p.photo)) } : null,
+    // The desk's compliance line for this package's franchise (packs that draw it).
+    disclaimer: t(disclaimer)
   };
 }
 
@@ -65,7 +69,8 @@ export function fieldsFor(asset, { item = {}, franchiseName = "" } = {}) {
 export function renderAsset(asset, { settings, item = {}, franchiseName } = {}) {
   const pack = packFor(settings);
   const templateKey = resolvedTemplateKey(asset, settings);
-  const fields = fieldsFor(asset, { item, franchiseName: franchiseName || asset.payload?.franchise_name });
+  const disclaimer = disclaimerFor(settings, asset.franchise);
+  const fields = fieldsFor(asset, { item, franchiseName: franchiseName || asset.payload?.franchise_name, disclaimer });
   return { templateKey, width: pack.WIDTH, height: pack.HEIGHT, slides: pack.render(templateKey, settings.brand, fields) };
 }
 

@@ -3,7 +3,7 @@ title: 51 · Project Timeline
 type: log
 tags: [audit]
 status: living
-updated: 2026-12-11
+updated: 2026-12-12
 ---
 
 # Project Timeline
@@ -12,6 +12,12 @@ Chronological history, reconstructed from repo docs + git. **Append newest entri
 Dates are from doc timestamps / commit themes; treat older "status" claims as point-in-time snapshots.
 
 ## 2026-12
+- 2026-12-12 — **Yang added as a fifth Culture Engine desk, `apps/culture-engine/profiles/yang.js`, with a new `slash_bar` template pack built from the YANG RAZOR brand kit** (branch `claude/yang-tenant-profile-setup-86a7af`, merged with `main` after Culture Engine 0.2.0). Built from two zips Stephen supplied: the brand kit and the campaign hub (strategy and Brand Blueprint).
+  - **The desk.** Lane, audience, voice and hard rules come from the blueprint. Five franchises map the hub's three worlds: Market Take, Setup Sunday and The Desk; The Court; Fit and Road. Scoring takes the best of the three world dimensions (`max_of`) so a basketball story is not marked down for not being about trading. 23 starter sources of its own: 18 live, 5 paused with dated reasons.
+  - **The look.** `slash_bar` (1080×1350: news, take, quote, carousel) draws the kit's moves: slash bar at −4°, the volt highlight, chips skewed −8°, square corners, graphite waves, one accent per graphic, black text on volt, the wordmark at 120px or more. It reads 0.2.0's type roles (display Anton, body and label Archivo, number JetBrains Mono for data) and adds one export to `lib/fonts.js`, `capHeight`.
+  - **Engine changes, generic.** DGTL and the other desks are unchanged. Optional `rules`, `signoff` and `disclaimer` keys in a desk's `culture` block: rules reach every AI step and feed `brand_safety`; the engine adds the sign-off and disclaimer to captions itself; the disclaimer prints on every slide of the listed franchises. Also: a brand `onAccent` override behind a contrast check; `mark`, `band` and `texture` brand keys; embedded-post markup (`pic.twitter.com…`) never lifted as a quote; trailing inline hashtags moved below the caption tail.
+  - **Test pulls.** Two pulls into a scratch database, heuristic (no API key): 164 items from 17 feeds, second pull 0 new, 1 held for review (an obituary). 13 items packaged, 39 assets and 102 slides rendered, the same before and after the merge. The pulls found three routing faults, fixed: two all-sport feeds swapped for basketball-only ones, a sneaker feed re-tagged, and "dies" / "passed away" added to the risk words.
+  - **Verified:** `npm test` 120/120 after merging `main` through #67.
 - **2026-12-11 — The two social layers are now one: the kit's `--sc-*` tokens, read by `social/`**
   (`claude/xenodochial-jackson-fbf5af`, stacked on PR #64). The kit layer from PR #64 and PR #49's
   `social/` had been merged without being reconciled. They disagreed on story safe zones (the kit's

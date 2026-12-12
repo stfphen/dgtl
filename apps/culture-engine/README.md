@@ -38,6 +38,7 @@ series, sources, template pack). Built-in desks are profiles in `profiles/`, reg
 | DMTV (`profiles/dmtv.js`) | off | `flyer_square`, 1080×1080, DMTV's own brand from `stfphen/dmtv-site` |
 | Oction Agency (`profiles/oction-agency.js`) | off | `dgtl_editorial` in the Signal kit v2.0: white, ink, Signal Deep, Technor Light, Inter, JetBrains Mono caps, nothing over 500 |
 | Oction Labs (`profiles/oction-labs.js`) | off | `dgtl_editorial`, ink ground, coral accent, the same type |
+| Yang (`profiles/yang.js`) | on | `slash_bar`, 1080×1350, the YANG RAZOR kit: black, volt `#D4FF1F`, slash bar, skewed chips, Anton / Archivo / JetBrains Mono |
 
 DMTV's brand is taken from its site, not invented: the DM mark (`dm-logo-white.png`), the monotone
 ink `#0A0A0B` and paper `#F4F4F2` with no other hue, Bricolage Grotesque for headlines, Space Grotesk
@@ -47,6 +48,22 @@ commit it came from. To refresh it, re-read the site; do not restyle the profile
 
 The on/off switch in Settings is stored in the database and wins over the file's default. `lib/`
 names no client (a test checks).
+
+### Rules, sign-off and disclaimer
+
+Three optional `culture` keys carry a desk's compliance. A desk without them is unchanged:
+
+- `rules`: hard lines (no coins, no invented numbers…). They are added to the summary, scoring and
+  packaging prompts, and scoring marks `brand_safety` 4 or under for an item that breaks one, which
+  sends it to human review.
+- `signoff`: one line the engine adds to every caption itself (the model is told not to write it).
+- `disclaimer`: `{ text, franchises }`. Printed on every slide of those franchises' graphics and
+  added to their captions.
+
+Yang uses all three: the free Telegram as the sign-off, and "Not financial advice. Trading
+involves risk of loss." on Market Take, Setup Sunday and The Desk. Its type roles name Anton,
+Archivo and JetBrains Mono; Anton and Archivo are not vendored, so its headlines and body draw in
+Manrope until their files are added (see below), and the mono is Regular only.
 
 ### Importing a design system
 

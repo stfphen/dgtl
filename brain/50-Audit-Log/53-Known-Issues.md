@@ -3,7 +3,7 @@ title: 53 · Known Issues, Risks & Tech Debt
 type: log
 tags: [audit, security]
 status: living
-updated: 2026-12-11
+updated: 2026-12-12
 source: docs/SECURITY_REVIEW.md, docs/audits/2026-07-02-codebase-audit.md, status docs
 ---
 
@@ -28,6 +28,15 @@ Latest sweep: `docs/audits/2026-07-02-codebase-audit.md` (branch `audit/2026-07-
   `engine/dgtl-brand-kit/assets/dgtl-tokens.css` and `platform/app/dgtl-tokens.css`; nothing pins
   the rest, so a fix in one copy must be made in the other by hand.
 - **Scheduled pulls only run while the app is open** (`CULTURE_AUTO_PULL_HOURS`, default off).
+- 🟠 **Heuristic carousels print the desk's internal audience brief.** With no API key, slide 03, "Who it affects", is the desk's `audience` setting word for word, for example "Men roughly 18 to 30 who are competitive…". The last slide always reads "Save this for your next planning session." This holds for every desk, DGTL included (`heuristicPackage` in `lib/package.js`, same on `main`). The first is a targeting note shown to the public. The second is off-voice for any stream that is not a planning stream. Don't approve heuristic carousels as they are. Replace the slide with copy taken from the source, and make the close a per-desk setting.
+- **Yang desk (added 2026-12-11), open items.**
+  - **Fonts.** Anton (display) and Archivo (body) are not vendored, so headlines and body render in Manrope, set heavy, upright and uppercase, with the slant drawn in. Put the OFL files in `~/.culture-engine/fonts` and press Refresh fonts, or vendor them into `assets/fonts/anton/` and `assets/fonts/archivo/`. JetBrains Mono is vendored in Regular only, so the data text draws Regular, not the kit's Bold.
+  - **Heuristic copy.** Without an API key, cards lift source headlines word for word. For example, FXStreet's "Price Forecast: Sellers retain the upper hand" reads like a trade call, which the blueprint bans; reword or reject these in review. Paraphrase cards run long and get ellipsized. Hypebeast's feed text starts with a stray "Summary". AI mode, with the desk rules in the prompts, is the fix.
+  - **Gaps in the risk words.** They miss obituaries that do not say "dies", such as Nice Kicks' "Chi McBride Was One of Us".
+  - **FXStreet dominates Market Take.** It publishes far more than the other Desk feeds.
+  - **Placeholder hashtags.** The base hashtag `#daytrader` stands in until Yang's real tags are set.
+  - **Paused sources.** CoinDesk (429), SLAM (403), HoopsHype (402), GQ Style (404) and the social tracker are paused. Yahoo Finance (404) and Inquirer (403) were left out.
+  - **Proposed franchises.** The Desk, The Court and Fit and Road are proposals until Yang's team confirms the stream names.
 - **Some starter feeds are dead (checked 2026-12-11).** In the source library: BlogTO (no public RSS),
   Toronto Life (403), CBC Toronto (timed out twice) and r/marketing (Reddit answers unauthenticated RSS
   with 429) ship paused. DMTV: HipHopDX (410), Complex Music (404), Exclaim! (404), BlogTO and four

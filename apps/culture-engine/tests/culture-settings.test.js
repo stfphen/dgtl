@@ -12,12 +12,16 @@ import {
   CultureConfigError,
   DEFAULT_CULTURE_SETTINGS,
   cultureSettingsForTenant,
+  disclaimerFor,
   resolveCultureBrand,
   validateDimensions
 } from "../lib/settings.js";
 import { dgtlGroupProfile as dgtlGroupTenant } from "../profiles/dgtl-group.js";
 import { dmtvProfile as dmtvTenant } from "../profiles/dmtv.js";
-import { heuristicSubscores, computeFinal, heuristicSummary } from "../lib/analyze.js";
+import { yangProfile } from "../profiles/yang.js";
+import { PROFILES } from "../profiles/index.js";
+import { heuristicSubscores, computeFinal, heuristicSummary, scoreSystem, summarySystem } from "../lib/analyze.js";
+import { packageSystem } from "../lib/package.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -64,6 +68,53 @@ test("DMTV keeps its original engine as config, switched off", () => {
   assert.ok(s.dimensions.some((d) => d.kind === "max_of" && d.maxOf.length === 3), "category_fit is the best of three lanes");
   assert.equal(s.dimensions.reduce((sum, d) => sum + d.weight, 0), 100);
   assert.ok(s.starterSources.length >= 20);
+});
+
+test("Yang's desk runs on the slash-bar pack in the Razor palette, with its rules", () => {
+  assert.ok(PROFILES.some((p) => p.id === "yang"), "registered");
+  const s = cultureSettingsForTenant(yangProfile);
+  assert.equal(s.enabled, true);
+  assert.equal(s.templatePack, "slash_bar");
+  assert.equal(s.brand.name, "Yang");
+  assert.equal(s.brand.handle, "t.me/yangtrades");
+  assert.equal(s.brand.watermark, "none", "DGTL's spark is never inherited");
+  assert.equal(s.brand.fontHeading, "Anton");
+  assert.equal(s.brand.fontBody, "Archivo");
+  assert.equal(s.brand.type.number.family, "JetBrains Mono", "data in the mono");
+  assert.equal(s.brand.type.display.case, "upper");
+  assert.equal(s.brand.vignette, false, "no gradients in the kit");
+  assert.equal(s.brand.colors.accent, "#D4FF1F");
+  assert.equal(s.brand.colors.onAccent, "#0A0A0A");
+  const dgtlColors = new Set(Object.values(resolveCultureBrand(dgtlGroupTenant).colors).map((c) => c.toLowerCase()));
+  for (const [key, value] of Object.entries(s.brand.colors)) {
+    assert.ok(!dgtlColors.has(value.toLowerCase()) || ["#ffffff", "#0a0a0a"].includes(value.toLowerCase()), `${key} ${value} is not a DGTL token leaking through`);
+  }
+  assert.equal(s.dimensions.reduce((sum, d) => sum + d.weight, 0), 100);
+  assert.deepEqual(s.franchises.map((f) => f.key), ["market_take", "setup_sunday", "the_desk", "the_court", "fit_and_road"]);
+  assert.ok(s.rules.some((r) => /memecoins/.test(r)));
+  assert.equal(disclaimerFor(s, "market_take"), "Not financial advice. Trading involves risk of loss.");
+  assert.equal(disclaimerFor(s, "the_court"), "");
+  assert.ok(s.starterSources.filter((src) => src.is_active !== false && src.source_type === "rss").length >= 12);
+  for (const src of s.starterSources.filter((x) => x.is_active === false)) assert.ok(src.notes, `${src.name} says why it is paused`);
+});
+
+test("desk rules reach every AI step, and only the desks that have them", () => {
+  const y = cultureSettingsForTenant(yangProfile);
+  for (const prompt of [summarySystem(y), scoreSystem(y), packageSystem(y)]) assert.match(prompt, /No memecoins, coins or token projects/);
+  assert.match(scoreSystem(y), /brand_safety is LOW \(4 or under\) when the item would break/);
+  assert.match(packageSystem(y), /The host adds the sign-off/);
+  const d = cultureSettingsForTenant(dgtlGroupTenant);
+  for (const prompt of [summarySystem(d), scoreSystem(d), packageSystem(d)]) assert.doesNotMatch(prompt, /Hard rules|desk rules|host adds/);
+  assert.throws(() => cultureSettingsForTenant({ culture: { disclaimer: { text: "x", franchises: ["nope"] } } }), /unknown franchise nope/);
+  assert.equal(cultureSettingsForTenant({ culture: { disclaimer: { text: "  " } } }).disclaimer, null);
+});
+
+test("a memecoin story never clears Yang's safety gate on keywords alone", () => {
+  const y = cultureSettingsForTenant(yangProfile);
+  const item = { title: "New memecoin token presale promises guaranteed gains", raw_excerpt: "An airdrop for early buyers.", category_tags: ["spot_crypto"], published_at: new Date().toISOString() };
+  const sub = heuristicSubscores(item, heuristicSummary(item, y), y);
+  assert.ok(sub.brand_safety <= 4, `brand safety ${sub.brand_safety}`);
+  assert.equal(computeFinal(sub, y).recommendation, "needs_human_review");
 });
 
 test("the original DMTV test item still scores as a strong fit under DMTV's config", () => {
@@ -117,7 +168,7 @@ test("lib/ names no client: every desk-specific value lives in profiles/", async
     }
   };
   await walk(path.join(root, "lib"));
-  const banned = /\b(dmtv|polish ?stone|elixr|on-?home|funded-growth|dgtl-group|oction)\b/i;
+  const banned = /\b(dmtv|polish ?stone|elixr|on-?home|funded-growth|dgtl-group|oction|yang|razor|yangtrades)\b/i;
   for (const file of files) {
     const code = (await readFile(file, "utf8")).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
     assert.doesNotMatch(code, banned, `${path.relative(root, file)} hardcodes a client`);
