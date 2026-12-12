@@ -1,7 +1,7 @@
 // Culture Engine: graphics and ingestion without a database.
-// Fonts (vendored families only), every template to SVG and PNG, gold rationing
-// on the DGTL pack, DMTV's monotone brand, logo embedding, and RSS / Atom / RDF
-// parsing.
+// Fonts (vendored families only, Manrope the fallback), every template to SVG
+// and PNG, accent rationing on the DGTL and slash-bar packs, DMTV's monotone
+// brand, logo embedding, and RSS / Atom / RDF parsing.
 
 import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
@@ -9,20 +9,21 @@ import path from "node:path";
 import test from "node:test";
 import { Resvg } from "@resvg/resvg-js";
 import { APP_ROOT } from "../lib/paths.js";
-import { cultureFontFiles, fitText, measureText, renderableText, vendoredFamily, wrapText } from "../lib/fonts.js";
+import { capHeight, cultureFontFiles, fitText, hasFamily, measureText, renderableText, resolveFamily, vendoredFamily, wrapText } from "../lib/fonts.js";
 import { PACKS, fieldsFor, listTemplates, renderAsset, svgToPng, templateKeyFor } from "../lib/render.js";
 import { cultureSettingsForTenant } from "../lib/settings.js";
 import { canonicalizeUrl, contentHash, leadSentences, stripHtml, trimBoilerplate } from "../lib/normalize.js";
 import { parseFeed, fetchFeed, fetchManual, stripSiteSuffix } from "../lib/sources.js";
-import { findQuote } from "../lib/package.js";
-import { heuristicPackage } from "../lib/package.js";
+import { findQuote, heuristicPackage, withCompliance } from "../lib/package.js";
 import { heuristicSummary } from "../lib/analyze.js";
 import { loadLogo } from "../lib/templates/common.js";
 import { dgtlGroupProfile as dgtlGroupTenant } from "../profiles/dgtl-group.js";
 import { dmtvProfile as dmtvTenant } from "../profiles/dmtv.js";
+import { yangProfile } from "../profiles/yang.js";
 
 const dgtl = cultureSettingsForTenant(dgtlGroupTenant);
 const dmtv = cultureSettingsForTenant(dmtvTenant);
+const yang = cultureSettingsForTenant(yangProfile);
 
 const FIELDS = {
   kicker: "The Signal",
@@ -86,6 +87,22 @@ test("only vendored fonts are loaded, each family with its licence beside it, an
   // With no fonts there is no text at all: the reason svgToPng refuses to run without them.
   const empty = new Resvg(svg, { font: { fontFiles: [], loadSystemFonts: false } }).getBBox();
   assert.equal(empty, undefined);
+});
+
+test("a family stack resolves to its first loaded face, else Manrope, and the mono measures as drawn", () => {
+  assert.equal(resolveFamily("JetBrains Mono, monospace"), "JetBrains Mono");
+  assert.equal(resolveFamily("Not A Vendored Face, Impact"), "Manrope", "never a system font");
+  assert.equal(hasFamily("Not A Vendored Face"), false);
+  assert.ok(capHeight("JetBrains Mono", 700) > 0.6 && capHeight("JetBrains Mono", 700) < 0.8, "cap height read from the face");
+  assert.equal(capHeight("Not A Vendored Face", 800), capHeight("Manrope", 800), "a missing face measures as Manrope");
+  const mono = measureText("09:30 ET", { size: 40, weight: 700, family: "JetBrains Mono" });
+  const sans = measureText("09:30 ET", { size: 40, weight: 700 });
+  assert.ok(Math.abs(mono - sans) > 5, "the mono is measured with its own advances");
+  // The mono draws in its own face: its measured width matches what resvg lays out.
+  const files = cultureFontFiles();
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="100"><text x="0" y="60" font-family="JetBrains Mono, Manrope" font-size="40" font-weight="700">09:30 ET</text></svg>`;
+  const box = new Resvg(svg, { font: { fontFiles: files, loadSystemFonts: false, defaultFontFamily: "Manrope" } }).getBBox();
+  assert.ok(Math.abs(box.width - mono) < 30, `measured ${mono.toFixed(0)} vs drawn ${box.width.toFixed(0)}`);
 });
 
 test("characters the font cannot draw are dropped before layout, so no tofu boxes", () => {
@@ -188,6 +205,89 @@ test("the DMTV flyer pack renders its six layouts at 1080x1080 in DMTV's monoton
   assert.equal(templateKeyFor(dmtv, "post", "Scene Watch"), "core_scene");
   assert.equal(templateKeyFor(dgtl, "post", "Take"), "dgtl_take");
   assert.equal(templateKeyFor(dgtl, "carousel", "Signal"), "dgtl_carousel");
+});
+
+test("every slash-bar template renders to a valid 1080x1350 PNG in the desk's palette", () => {
+  assert.deepEqual(listTemplates(yang).map((t) => t.key), ["slash_news", "slash_take", "slash_quote", "slash_carousel"]);
+  const fields = { ...FIELDS, disclaimer: "Not financial advice. Trading involves risk of loss." };
+  for (const { key } of listTemplates(yang)) {
+    const slides = PACKS.slash_bar.render(key, yang.brand, fields);
+    assert.equal(slides.length, key === "slash_carousel" ? FIELDS.slides.length + 2 : 1);
+    for (const svg of slides) {
+      assert.match(svg, /^<svg[^>]+width="1080" height="1350"/);
+      assert.deepEqual(pngSize(svgToPng(svg, { width: 1080 })), { width: 1080, height: 1350 }, key);
+      assert.doesNotMatch(svg, /Gradient|filter=|rx=|stdDeviation/, `${key}: no gradients, glows or rounded corners`);
+      assert.doesNotMatch(svg, /#F0CF50|#E8C24A/i, `${key}: no other desk's accent`);
+      assert.match(svg, /font-size="22"[^>]*>Not financial advice\. Trading involves risk of loss\.</, `${key}: the disclaimer on every slide, 22px`);
+    }
+  }
+  assert.equal(templateKeyFor(yang, "post", "Market Take"), "slash_take");
+  assert.equal(templateKeyFor(yang, "post", "News"), "slash_news");
+  assert.equal(templateKeyFor(yang, "quote_card", "News"), "slash_quote");
+});
+
+test("the slash-bar pack spends its accent once per graphic, with dark ink on it", () => {
+  const { accent, onAccent } = yang.brand.colors;
+  const moments = (svg) => (svg.match(new RegExp(`fill="${accent}"`, "g")) || []).length;
+  const cases = [
+    ["slash_news", "direct", [1]],
+    ["slash_take", "direct", [1]],
+    ["slash_quote", "direct", [1]],
+    ["slash_quote", "paraphrase", [0]],
+    ["slash_quote", "house_line", [1]],
+    ["slash_carousel", "direct", [1, 1, 1, 1, 1]]
+  ];
+  for (const [key, quoteKind, expected] of cases) {
+    const slides = PACKS.slash_bar.render(key, yang.brand, { ...FIELDS, quoteKind });
+    assert.deepEqual(slides.map(moments), expected, `${key} (${quoteKind})`);
+  }
+  // Highlight, band, number chip and CTA chip all carry the ink, never white.
+  const [news] = PACKS.slash_bar.render("slash_news", yang.brand, FIELDS);
+  assert.match(news, new RegExp(`fill="${onAccent}">[A-Z]+</tspan>`));
+  assert.equal(onAccent, "#0A0A0A", "the kit's black on volt");
+  const slides = PACKS.slash_bar.render("slash_carousel", yang.brand, FIELDS);
+  assert.match(slides.at(-1), /→ t\.me\/yangtrades/, "the handle keeps its case in the CTA chip");
+  // Without the desk's display face vendored, headlines fall back to Manrope by name.
+  assert.match(news, /font-family="Anton, Manrope"/);
+});
+
+test("the desk's wordmark is drawn at a usable size from its own file", () => {
+  const logo = loadLogo(yang.brand.logo);
+  assert.match(logo.href, /^data:image\/svg\+xml;base64,/);
+  const [svg] = PACKS.slash_bar.render("slash_news", yang.brand, FIELDS);
+  const width = Number(/<image[^>]+width="([\d.]+)"/.exec(svg)[1]);
+  assert.ok(width >= 120, `wordmark ${width}px wide, the kit's minimum is 120`);
+  assert.ok(loadLogo(yang.brand.mark), "the Y mark is a local file too");
+});
+
+test("captions carry the desk's sign-off and, on trading streams only, the disclaimer", () => {
+  const item = { title: "Stocks slip at the open as traders wait on the Fed", raw_text: "The S&P 500 opened lower on Thursday. Traders are waiting on next week's rate decision.", source_name: "MarketWatch", category_tags: ["stocks"], published_at: "2026-12-10T14:00:00Z" };
+  const pkg = heuristicPackage(item, heuristicSummary(item, yang), yang);
+  assert.equal(pkg.franchise_key, "market_take");
+  for (const asset of pkg.assets) {
+    for (const [platform, caption] of Object.entries(asset.captions)) {
+      assert.match(caption, /Not financial advice\. Trading involves risk of loss\./, `${asset.asset_type} ${platform}`);
+      if (platform !== "story") assert.match(caption, /Every trade goes in the free Telegram/, `${asset.asset_type} ${platform}`);
+    }
+    assert.ok(asset.captions.x.length <= 280, `X caption is ${asset.captions.x.length} characters`);
+    assert.match(asset.captions.instagram, /risk of loss\.\n\n#daytrader/, "hashtags stay last");
+    assert.match(asset.captions.tiktok, /risk of loss\.\n\n#daytrader[^\n]*$/, "inline hashtags move below the tail");
+  }
+  const court = withCompliance({ instagram: "Rookie goes off.", story: "Rookie goes off." }, yang, "the_court");
+  assert.doesNotMatch(court.instagram, /financial advice/, "the disclaimer is for trading streams");
+  assert.match(court.instagram, /free Telegram/);
+  assert.equal(court.story, "Rookie goes off.");
+  // A model that writes the lines itself does not get them twice.
+  const twice = withCompliance({ instagram: `Hook.\n\n${yang.signoff}` }, yang, "market_take");
+  assert.equal(twice.instagram.split(yang.signoff).length, 2);
+  // A desk with neither line is left alone.
+  assert.deepEqual(withCompliance({ instagram: "Hook." }, dgtl, "the_signal"), { instagram: "Hook." });
+});
+
+test("an embedded post's markup is never lifted as a quote", () => {
+  const text = `The shot fell at the buzzer. "Keyonte George game-winner pic.twitter.com/Jav50VLPjd — SportsCenter (@SportsCenter) December 11, 2026" Later, the coach said "We would come back here every single year if we could."`;
+  assert.equal(findQuote(text), "We would come back here every single year if we could");
+  assert.equal(findQuote(`"Read the full thread at https://example.com/a/b for more"`), "");
 });
 
 test("DMTV's own faces are what gets drawn, and long copy stays inside the frame", () => {

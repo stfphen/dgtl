@@ -7,6 +7,7 @@
 
 import { runCultureStep } from "./ai.js";
 import { excerpt, leadSentences } from "./normalize.js";
+import { deskRulesBlock } from "./settings.js";
 
 const clamp10 = (n) => Math.max(0, Math.min(10, Math.round(Number(n) || 0)));
 
@@ -45,7 +46,7 @@ export const SUMMARY_SCHEMA = {
 export function summarySystem(settings) {
   return `You are a junior editor on ${settings.brand.name}'s ${settings.desk}. The desk covers: ${settings.lane.join("; ")}. Its audience: ${settings.audience}.
 Summarize ONE item for a social editor: what happened, who is involved, why this audience should care, what could carry a graphic, whether it is time-sensitive, and any risks.
-Be concise and factual. Never invent facts, numbers, names or quotes that are not in the source. quote_candidates are exact lines from the source only (empty if none). Mark uncertainty plainly.`;
+Be concise and factual. Never invent facts, numbers, names or quotes that are not in the source. quote_candidates are exact lines from the source only (empty if none). Mark uncertainty plainly.${deskRulesBlock(settings)}`;
 }
 
 export function heuristicSummary(item, settings) {
@@ -119,7 +120,7 @@ export function scoreSystem(settings) {
 Give each dimension an integer 0-10:
 ${lines}
 brand_safety and rights_safety are 10 when clean and LOW when there is risk (crime, tragedy, allegations, rumours, explicit content, harassment; content the desk could not legally show).
-Do not reward hype. If safety is low, say so plainly in the explanation. The host computes the final score and the recommendation.`;
+Do not reward hype. If safety is low, say so plainly in the explanation. The host computes the final score and the recommendation.${settings.rules?.length ? `\nbrand_safety is LOW (4 or under) when the item would break one of these desk rules:${deskRulesBlock(settings).replace(/^\n[^\n]*/, "")}` : ""}`;
 }
 
 function freshness(item, now) {
