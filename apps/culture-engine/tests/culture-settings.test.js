@@ -185,3 +185,15 @@ test("the app's own stylesheets carry no hex literals: tokens only", async () =>
     assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b/i, `${name} must reference tokens from ui/dgtl-tokens.css`);
   }
 });
+
+// A feed item's summary lives on its analysis (item.analysis.summary). Reading
+// item.summary crashed the whole Culture page when a Feed row was expanded
+// (found in local QA, 2026-12-11); there is no JSX renderer in this suite, so
+// the source is checked instead.
+test("the Culture workspace reads a feed item's summary from its analysis", async () => {
+  const src = await readFile(fileURLToPath(new URL("../ui/CultureWorkspace.jsx", import.meta.url)), "utf8");
+  assert.doesNotMatch(src, /\bitem\.summary\b/, "use item.analysis.summary; item.summary is undefined");
+  for (const field of ["why_it_matters", "risk_notes"]) {
+    assert.match(src, new RegExp(`item\\.analysis\\.summary\\.${field}\\b`), `${field} is rendered from item.analysis.summary`);
+  }
+});

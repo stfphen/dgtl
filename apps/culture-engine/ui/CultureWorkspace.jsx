@@ -610,8 +610,8 @@ function FeedRow({ item, label, tone, expanded, settings, caps, enabled, busy, o
               <div>
                 <p className="culture-label">Summary</p>
                 <p>{item.analysis?.summary?.short_summary || item.raw_excerpt || "Not analysed yet."}</p>
-                {item.analysis?.summary?.why_it_matters ? (<><p className="culture-label">Why it matters</p><p>{item.summary.why_it_matters}</p></>) : null}
-                {item.analysis?.summary?.risk_notes ? (<><p className="culture-label">Risks</p><p>{item.summary.risk_notes}</p></>) : null}
+                {item.analysis?.summary?.why_it_matters ? (<><p className="culture-label">Why it matters</p><p>{item.analysis.summary.why_it_matters}</p></>) : null}
+                {item.analysis?.summary?.risk_notes ? (<><p className="culture-label">Risks</p><p>{item.analysis.summary.risk_notes}</p></>) : null}
                 {item.analysis?.explanation ? (<><p className="culture-label">Score</p><p>{item.analysis?.explanation}</p></>) : null}
                 {item.original_url ? <a className="culture-source" href={item.original_url} target="_blank" rel="noreferrer noopener">Open the original <ExternalLink size={12} aria-hidden /></a> : null}
               </div>
@@ -860,7 +860,7 @@ function Sources({ tenantId, settings, caps, enabled, setNotice, onChanged }) {
       </div>
       {empty ? null : (
         <div className="core-table-wrap">
-          <table className="core-table">
+          <table className="core-table culture-sources">
             <thead><tr><th>Source</th><th>Type</th><th>Lane</th><th>Last checked</th><th aria-label="Actions" /></tr></thead>
             <tbody>
               {sources.map((source) => (
