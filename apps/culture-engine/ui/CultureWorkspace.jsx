@@ -8,10 +8,12 @@
 //   Approved  ready to post: export a ZIP of PNGs + captions
 //   Sources   where the desk reads from
 //   Settings  the desk's lane, scoring and look; switch the engine on/off
+//   Chat      Claude on this Mac's Claude sign-in, briefed on the desk (ChatPanel.jsx)
 //
 // Gold marks the one primary action per tab; states use the functional palette.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import ChatPanel from "./ChatPanel.jsx";
 import { Check, ChevronLeft, ChevronRight, Download, ExternalLink, Image as ImageIcon, Newspaper, RefreshCw, Search, X } from "lucide-react";
 
 const TABS = [
@@ -20,7 +22,8 @@ const TABS = [
   ["review", "Review"],
   ["approved", "Approved"],
   ["sources", "Sources"],
-  ["settings", "Settings"]
+  ["settings", "Settings"],
+  ["chat", "Chat"]
 ];
 
 const RECOMMENDATION = {
@@ -610,8 +613,8 @@ function FeedRow({ item, label, tone, expanded, settings, caps, enabled, busy, o
               <div>
                 <p className="culture-label">Summary</p>
                 <p>{item.analysis?.summary?.short_summary || item.raw_excerpt || "Not analysed yet."}</p>
-                {item.analysis?.summary?.why_it_matters ? (<><p className="culture-label">Why it matters</p><p>{item.summary.why_it_matters}</p></>) : null}
-                {item.analysis?.summary?.risk_notes ? (<><p className="culture-label">Risks</p><p>{item.summary.risk_notes}</p></>) : null}
+                {item.analysis?.summary?.why_it_matters ? (<><p className="culture-label">Why it matters</p><p>{item.analysis.summary.why_it_matters}</p></>) : null}
+                {item.analysis?.summary?.risk_notes ? (<><p className="culture-label">Risks</p><p>{item.analysis.summary.risk_notes}</p></>) : null}
                 {item.analysis?.explanation ? (<><p className="culture-label">Score</p><p>{item.analysis?.explanation}</p></>) : null}
                 {item.original_url ? <a className="culture-source" href={item.original_url} target="_blank" rel="noreferrer noopener">Open the original <ExternalLink size={12} aria-hidden /></a> : null}
               </div>
@@ -860,7 +863,7 @@ function Sources({ tenantId, settings, caps, enabled, setNotice, onChanged }) {
       </div>
       {empty ? null : (
         <div className="core-table-wrap">
-          <table className="core-table">
+          <table className="core-table culture-sources">
             <thead><tr><th>Source</th><th>Type</th><th>Lane</th><th>Last checked</th><th aria-label="Actions" /></tr></thead>
             <tbody>
               {sources.map((source) => (
@@ -1159,6 +1162,8 @@ export default function CultureWorkspace({ tenants: initialTenants, caps, status
         <Queue key={`${tenantId}:approved`} tenantId={tenantId} status="approved" settings={settings} caps={caps} setNotice={setNotice} onChanged={onChanged} onOpen={setView} />
       ) : tab === "sources" ? (
         <Sources key={tenantId} tenantId={tenantId} settings={settings} caps={caps} enabled={enabled} setNotice={setNotice} onChanged={onChanged} />
+      ) : tab === "chat" ? (
+        <ChatPanel key={tenantId} tenantId={tenantId} deskName={tenant?.name || settings.brand?.name || "this"} />
       ) : (
         <Settings tenant={tenant} tenants={tenants} settings={settings} caps={caps} aiMode={desk.aiMode} setNotice={setNotice} onToggled={onToggled} />
       )}

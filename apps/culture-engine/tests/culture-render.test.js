@@ -258,6 +258,16 @@ test("URLs are canonicalized so the same story is caught twice", () => {
   );
   assert.equal(contentHash({ title: "A", canonical_url: "u", raw_excerpt: "e" }), contentHash({ title: "A", canonical_url: "u", raw_excerpt: "e" }));
   assert.equal(stripHtml("<p>One&nbsp;<b>two</b></p>"), "One two");
+  // A removed tag must not leave a space before the punctuation after it
+  // (seen live in Hypebeast and Tubefilter captions: "in Miami .").
+  assert.equal(stripHtml("Even more so when in <a href=\"#\">Miami</a>. If you’ve been"), "Even more so when in Miami. If you’ve been");
+  assert.equal(stripHtml("the top <em>trends of 2026</em>, as it did"), "the top trends of 2026, as it did");
+  assert.equal(stripHtml("<p>It works (<i>mostly</i>)!</p>"), "It works (mostly)!");
+  assert.equal(stripHtml("“<em>Quoted</em>” he said, and ‘<b>this</b>’."), "“Quoted” he said, and ‘this’.");
+  assert.equal(stripHtml("back to the <b>‘90s</b> and the ’90s, rock ’n’ roll"), "back to the ‘90s and the ’90s, rock ’n’ roll", "an apostrophe that starts a word keeps its space");
+  assert.equal(stripHtml("<a href=\"#\">Nike</a>’s new drop and <b>Adidas</b>'s reply"), "Nike’s new drop and Adidas's reply");
+  assert.equal(stripHtml("<a href=\"#\">Canon</a> ‘s second First Cut contest"), "Canon’s second First Cut contest", "a left quote typed as an apostrophe is closed up and corrected");
+  assert.equal(stripHtml("built on <b>the</b> .NET stack, see example .com and a .5 gain"), "built on the .NET stack, see example .com and a .5 gain", "a leading dot that starts a word keeps its space");
   assert.equal(leadSentences("First sentence here. Second one is longer and goes on. Third.", 40), "First sentence here.");
 });
 
