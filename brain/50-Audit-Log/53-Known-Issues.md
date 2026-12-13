@@ -3,7 +3,7 @@ title: 53 · Known Issues, Risks & Tech Debt
 type: log
 tags: [audit, security]
 status: living
-updated: 2026-12-12
+updated: 2026-12-13
 source: docs/SECURITY_REVIEW.md, docs/audits/2026-07-02-codebase-audit.md, status docs
 ---
 
@@ -508,6 +508,16 @@ link checker intentionally does not scan templates under `engine/`.
 | P-8 | Tenant normalisation fills legacy blue | A tenant without `brand.primaryColor` gets `#0071e3`, which then marks its passes | Set the colour when a tenant is created; consider defaulting new tenants to the DGTL token |
 | P-11 | **Fixed 2026-12-12.** `next build` could fail fetching Google Fonts | `next/font` crashes (`loader.js:122`, "reading '1'") when Google returns a font URL with no file extension. Hit CI on #45 and #47 (2026-10-02), then failed every `main` release-gate run from the #53 merge (2026-12-12 03:36Z) on; the VPS Docker build did the same fetch | All seven families are now served from `platform/assets/fonts/` with `next/font/local` (full-character-set woff2 per weight, OFL alongside); `tests/fonts-self-hosted.test.js` rejects any `next/font/google` import. The build makes no font request |
 | ✅ P-12 | The issue form's default start date ignored the tenant's business day | `todayLocal()` in `components/passes/PassesWorkspace.jsx` used the browser's calendar date. With the default 4 am cutoff, a pass issued at 01:00 opened at 04:00 that day, so it scanned "Not valid yet". A browser in another zone than the tenant picked the wrong day outright. Same root cause as the race-test failure fixed 2026-12-11 | **Fixed 2026-12-11** (`claude/clever-kare-024a3f`). The form no longer prefills a date: a blank "Starts" field is sent as no date, and `POST /api/admin/passes` fills it with `defaultStartDate()` (`lib/passes/settings.js`), the tenant's `businessDate` at issue time from its own zone and cutoff. A date staff pick is kept. Pinned in `tests/passes-settings.test.js`: at 01:00 Toronto under a 4 am cutoff the default admits and the browser's date does not; Toronto and Vancouver default to different dates at the same instant |
+
+## Distribution system — open items (2026-12-13)
+Plan: `docs/architecture/distribution-system-plan.md`. D1 (who posts), D2 (both page lists are real) and D4 (ELiXR blog in `sites/elixr/`) were decided on 2026-12-13; see the Decision Log. Still open:
+- **Handles not recorded.** Season 2's Studios hub, Lens, Nights and Build and Oction Agency/Labs have no social handles on file (the Oction desks print their domains). Any DGTL page that also posts outside Instagram needs its other handles too.
+- **D3 — registry home.** Proposed: identity stays in each tenant's kit (DGTL's `pages.json`), operating state (tenant, accounts, niches, slots) moves to ClipVault, joined by a `<tenant>.<page>` id; `tools/content-pack/pages.json` folds into the kit's.
+- **D5 — managed storage root.** Which always-mounted drive holds imported copies, and the outbox on the internal disk.
+- **First-schedule reading to confirm.** Recorded as the three DGTL launch pages plus Oction Agency and Oction Labs.
+- **@dgtlgroup has no slot.** The hub is in `pages.json` but not in the first schedule, and the DGTL Group desk (the most complete producer) would otherwise feed only parked pages. Open: does the hub join the first schedule, and does the desk feed it or @dgtlgrowth?
+- **ELiXR blog domain not recorded.** `sites/elixr/` deploys at its own domain root; which domain is unknown.
+- **ClipVault `assets.captured_at` holds junk values** (`0000-00-00…` and a run of `T`s at the ends). Clean it before recency-based scheduling. It moves to ClipVault's own Known Issues when Phase 1 starts.
 
 ## Social content engine — open items (2026-12-11)
 - **Full handle and domain list not recorded.** `assets/social/pages.json` holds only the handles named so far. `@dgtlto` has no descriptor (what TO stands for is unconfirmed), and `@dgtlreels` and `@dgtltravel` have no link domain yet.
