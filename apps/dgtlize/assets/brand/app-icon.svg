@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- DGTLize: the DGTL black tile with a beat meter; the peak bar is the brand gold. -->
+  <rect x="92.16" y="92.16" width="839.68" height="839.68" rx="187.836" ry="187.836" fill="#000000"/>
+  <g fill="#5a5a56">
+    <rect x="262" y="422" width="64" height="180" rx="32"/>
+    <rect x="362" y="332" width="64" height="360" rx="32" fill="#D0D0D0"/>
+    <rect x="598" y="362" width="64" height="300" rx="32" fill="#D0D0D0"/>
+    <rect x="698" y="452" width="64" height="120" rx="32"/>
+  </g>
+  <rect x="480" y="232" width="64" height="560" rx="32" fill="#F0CF50"/>
+</svg>

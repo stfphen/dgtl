@@ -42,6 +42,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["--prefix", "apps/culture-engine", "run", "dev"],
       "port": 8792
+    },
+    {
+      "name": "dgtlize",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": ["-c", "cd apps/dgtlize && DGTLIZE_DATA_DIR=.dev-data DGTLIZE_EXPORT_DIR=.dev-data/exports exec .venv/bin/python -m dgtlize serve"],
+      "port": 8793
     }
   ]
 }

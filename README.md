@@ -11,7 +11,8 @@ Four surfaces, one identity:
   Journal creator packs, pitch and offer pages, DGTL's own social graphics, deploy runbooks, and the
   tooling that generates them.
 - **`apps/`** — standalone products. `apps/dgtl-os/` is the DGTL OS terminal with its Worker API
-  and Mac-local server; `apps/culture-engine/` is the Culture Engine, a local Mac app.
+  and Mac-local server; `apps/culture-engine/` is the Culture Engine, a local Mac app;
+  `apps/dgtlize/` is DGTLize, a local Mac app that cuts Reels and TikToks to the beat.
 - **`sites/`** — client deliverables that aren't tenant funnels: static client sites and one-off
   client tools.
 
@@ -50,7 +51,8 @@ dgtl/
 │
 ├── apps/                       # standalone products (not platform, not publishing)
 │   ├── dgtl-os/                # terminal.html + api/ (CF Worker) + local/ (Mac server)
-│   └── culture-engine/         # Culture Engine Mac app: native/ window + server/ + lib/ engine
+│   ├── culture-engine/         # Culture Engine Mac app: native/ window + server/ + lib/ engine
+│   └── dgtlize/                # DGTLize Mac app: native/ window + Python beat-sync montage engine
 │
 ├── sites/                      # per-client deliverables that aren't tenant funnels
 │   ├── polishstone/            # 13-page static site, deploys at its own domain root
