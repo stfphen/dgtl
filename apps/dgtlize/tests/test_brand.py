@@ -3,6 +3,7 @@ renderer's gold comes from the same file."""
 
 from __future__ import annotations
 
+import os
 import re
 import unittest
 from pathlib import Path
@@ -10,13 +11,24 @@ from pathlib import Path
 import common
 from dgtlize import brand, paths
 
-PLATFORM_TOKENS = common.APP.parent.parent / "platform" / "app" / "dgtl-tokens.css"
+
+def _dgtl_checkout() -> Path:
+    """Where dgtl's canonical tokens live. DGTL_REPO names a dgtl checkout; without it, the
+    folder two levels up is tried, which is the monorepo when this runs in dgtl's mirror at
+    apps/dgtlize. In a plain clone of stfphen/dgtlize neither exists and the drift test skips."""
+    env = os.environ.get("DGTL_REPO", "").strip()
+    return Path(env).expanduser() if env else common.APP.parent.parent
+
+
+PLATFORM_TOKENS = _dgtl_checkout() / "platform" / "app" / "dgtl-tokens.css"
 
 
 class Brand(unittest.TestCase):
     def test_tokens_are_the_platform_copy(self) -> None:
         if not PLATFORM_TOKENS.is_file():
-            self.skipTest("not inside the dgtl monorepo")
+            if os.environ.get("DGTL_REPO", "").strip():
+                self.fail(f"DGTL_REPO is set but {PLATFORM_TOKENS} does not exist")
+            self.skipTest("no dgtl checkout: set DGTL_REPO to compare ui/dgtl-tokens.css with dgtl's")
         self.assertEqual(paths.TOKENS_CSS.read_text(), PLATFORM_TOKENS.read_text(),
                          "ui/dgtl-tokens.css drifted from platform/app/dgtl-tokens.css: copy it again")
 

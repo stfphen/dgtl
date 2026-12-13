@@ -81,8 +81,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Movies/DGTLize")
     }
 
-    /// apps/dgtlize. DGTLIZE_HOME wins, then the path baked in at build time, then the
-    /// folder the app bundle sits in.
+    /// The DGTLize folder (a clone of stfphen/dgtlize). DGTLIZE_HOME wins, then the path baked
+    /// in at build time, then the folder the app bundle sits in.
     private var appRoot: URL? {
         let fm = FileManager.default
         var candidates: [String] = []
@@ -132,7 +132,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     private func startServer() -> Bool {
         guard let root = appRoot else {
             showSplash("Can't find DGTLize",
-                       detail: "Set DGTLIZE_HOME to the apps/dgtlize folder, or rebuild the app with native/build-app.sh.")
+                       detail: "Set DGTLIZE_HOME to your DGTLize folder, or rebuild the app with native/build-app.sh.")
             return false
         }
         guard let python = python(in: root) else {
