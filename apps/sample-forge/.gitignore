@@ -1,0 +1,6 @@
+node_modules/
+ui/dist/
+# Native window wrapper (build artifact — rebuild with npm run build:app)
+Sample Forge.app/
+# Runtime data lives in ~/.sample-forge; npm run dev keeps its copy here.
+.sample-forge/
