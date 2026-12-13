@@ -8,8 +8,9 @@ This is the DGTL monorepo. It holds **four** surfaces under one brand:
    `social/` (DGTL's own social graphics), `deploy/`, `skill-mods/`, `engine/`.
 3. **`apps/`** — standalone products that are not the platform and not publishing. Currently
    `apps/dgtl-os/` (the terminal, its Cloudflare Worker API, and the Mac-local server),
-   `apps/culture-engine/` (the Culture Engine, a local Mac app) and `apps/dgtlize/` (DGTLize, a
-   local Mac app that cuts Reels and TikToks to the beat).
+   `apps/culture-engine/` (the Culture Engine, a local Mac app), `apps/dgtlize/` (DGTLize, a
+   local Mac app that cuts Reels and TikToks to the beat) and `apps/sample-forge/` (Sample Forge,
+   a local Mac app that generates loopable samples from reference tracks).
 4. **`sites/`** — per-client deliverables that aren't tenant funnels: static client websites and
    one-off client tools. Currently `sites/polishstone/` and `sites/on-home-decor/`.
 
@@ -172,6 +173,9 @@ with a PGlite database in `~/.culture-engine`. It left `platform/` on 2026-12-11
 DGTLize, the same native-window format around a local Python server (stdlib HTTP, numpy, OpenCV,
 ffmpeg). It cuts up to 50 clips to a song in three vibes and writes MP4s plus `.otio`/FCP7 XML
 timelines. Its data lives in `~/.dgtlize` and its exports in `~/Movies/DGTLize`.
+`apps/sample-forge/` is Sample Forge, built like the Culture Engine: a native window around a local Node server,
+with the audio engine in `lib/engine/` running as Web Audio in the page. Its library is
+`~/.sample-forge` and its exports go to `~/Music/Sample Forge`. It has no keys and no network calls.
 
 - **Never commit a key.** DGTL OS reads its key from `api-key.txt`, which is gitignored at the repo
   root (`**/api-key.txt`) *and* by `apps/dgtl-os/local/.gitignore`. Only `.env.example` ships, with
@@ -240,6 +244,7 @@ Report the exact commands you ran and their output. Do not claim a check passed 
 | `platform/` | `cd platform && npm test` (688, 3 of which need `PASSES_PG_TEST_URL`) **and** `npm run build` |
 | `apps/culture-engine/` | `cd apps/culture-engine && npm test` (139), and for a UI or `native/` change `npm run build:app` and open the app |
 | `apps/dgtlize/` | `cd apps/dgtlize && .venv/bin/python -m unittest discover -s tests -t tests` (46, about 2 min; needs ffmpeg), and for a UI or `native/` change `bash native/build-app.sh` and open the app |
+| `apps/sample-forge/` | `cd apps/sample-forge && npm test` (45), and for a UI or `native/` change `npm run build:app` and open the app |
 | `journal/`, `pitches/` | `python3 tools/check-links.py` — must report `missing=0` |
 | `social/` | `python3 social/render.py social/batch-NN` — no `WARN` lines, then look at `dist/contact-sheet.png` |
 | a new pack | the link check, plus confirm `pack.json` exists and the journal index links it |
