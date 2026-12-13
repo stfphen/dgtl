@@ -1,0 +1,5 @@
+# Python environment, built app and local dev data: never committed
+.venv/
+DGTLize.app/
+build/
+.dev-data/

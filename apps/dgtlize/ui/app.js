@@ -1,0 +1,878 @@
+/* DGTLize panel. No framework and no build step: the server's state is long-polled and
+   the DOM is patched in place, so a scrubber in your hand is never redrawn under you.
+   In the native app, file pickers and drops come from Swift as real paths
+   (window.DGTLize.picked / dropped); in a browser they are uploaded instead. */
+"use strict";
+
+const $ = (id) => document.getElementById(id);
+const native = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.dgtlize;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+let S = null;                 // the server's last state
+let view = "clips";
+let song = null;              // beat map for the current song
+let songLoading = null;
+const rows = new Map();       // clip id -> row
+const keep = new Map();       // `${job}-${variation}` -> export it?
+const cards = new Map();      // `${job}-${variation}` -> card
+let songDrag = null;          // song window start while it is in hand
+
+// -- helpers ---------------------------------------------------------------------------
+
+async function api(method, url, body) {
+  const headers = { "X-DGTLize": "1" };
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const r = await fetch(url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || `${r.status} ${r.statusText}`);
+  return data;
+}
+
+function fail(e) { toast(e.message || String(e)); }
+
+let toastTimer = 0;
+function toast(text, ms = 4200) {
+  const t = $("toast");
+  t.textContent = text;
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, ms);
+}
+
+function setText(el, text) { if (el.textContent !== text) el.textContent = text; }
+function setHidden(el, hidden) { if (el.hidden !== hidden) el.hidden = hidden; }
+
+function fmt(t, precise = false) {
+  if (!isFinite(t)) return "–";
+  const m = Math.floor(t / 60);
+  const s = t - m * 60;
+  const ss = precise ? s.toFixed(1).padStart(4, "0") : String(Math.floor(s)).padStart(2, "0");
+  return `${m}:${ss}`;
+}
+
+function css(name) { return getComputedStyle(document.body).getPropertyValue(name).trim(); }
+
+function h(tag, attrs = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") el.className = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v);
+  }
+  for (const kid of kids) el.append(kid);
+  return el;
+}
+
+function svg(markup) {
+  const t = document.createElement("template");
+  t.innerHTML = markup.trim();
+  return t.content.firstChild;
+}
+
+/** object-position that centres a cover-fit image on (cx, cy) of the source. */
+function coverPosition(srcW, srcH, boxW, boxH, cx, cy) {
+  const scale = Math.max(boxW / srcW, boxH / srcH);
+  const W = srcW * scale, H = srcH * scale;
+  const px = W > boxW + 0.5 ? clamp((cx * W - boxW / 2) / (W - boxW), 0, 1) : 0.5;
+  const py = H > boxH + 0.5 ? clamp((cy * H - boxH / 2) / (H - boxH), 0, 1) : 0.5;
+  return `${(px * 100).toFixed(1)}% ${(py * 100).toFixed(1)}%`;
+}
+
+// -- state -----------------------------------------------------------------------------
+
+async function poll() {
+  let since = 0;
+  for (;;) {
+    try {
+      const r = await fetch(`/api/state?since=${since}`, { cache: "no-store" });
+      if (!r.ok) throw new Error(String(r.status));
+      const s = await r.json();
+      since = s.version;
+      apply(s);
+    } catch {
+      setText($("topStatus"), "Reconnecting to DGTLize…");
+      await sleep(1200);
+    }
+  }
+}
+
+function apply(s) {
+  const prev = S;
+  S = s;
+  const jobStarted = s.job && s.job.kind === "draft" && s.job.state === "running" && (!prev || !prev.job || prev.job.id !== s.job.id);
+  renderHeader();
+  renderClips();
+  renderSong();
+  renderVibes();
+  renderLengths();
+  renderControls();
+  renderDrafts();
+  if (jobStarted) setView("drafts");
+  if (prev && prev.job && s.job && prev.job.id === s.job.id && prev.job.state === "running" && s.job.state !== "running") {
+    if (s.job.state === "done" && s.job.kind === "export") toast(`Exported to ${s.job.folder.split("/").pop()}`);
+    if (s.job.state === "cancelled") toast("Cancelled.");
+  }
+}
+
+// -- header ------------------------------------------------------------------------------
+
+function renderHeader() {
+  const ready = S.clips.filter((c) => c.status === "ready").length;
+  const parts = [];
+  if (S.clips.length) parts.push(`${ready} clip${ready === 1 ? "" : "s"} ready`);
+  if (S.audio && S.audio.status === "ready") parts.push(`${S.audio.bpm} BPM`);
+  setText($("topStatus"), parts.length ? parts.join(" · ") : "Reels and TikToks cut to the beat");
+}
+
+// -- clips -----------------------------------------------------------------------------
+
+const CAMERA = {
+  static: ["Locked off", "M2 8h12"], handheld: ["Handheld", "M2 9c2-3 3 3 6 0s4-3 6 0"],
+  "pan-left": ["Pan left", "M13 8H3m4-4L3 8l4 4"], "pan-right": ["Pan right", "M3 8h10m-4-4 4 4-4 4"],
+  "tilt-up": ["Tilt up", "M8 13V3M4 7l4-4 4 4"], "tilt-down": ["Tilt down", "M8 3v10m-4-4 4 4 4-4"],
+  "push-in": ["Push in", "M3 3l4 4M13 3 9 7M3 13l4-4m6 4-4-4"], "pull-out": ["Pull out", "M7 7 3 3m6 4 4-4M7 9l-4 4m6-4 4 4"],
+  roll: ["Roll", "M13 8a5 5 0 1 1-2-4m2-1v3h-3"],
+};
+const SCALE = { close: "Close", medium: "Medium", wide: "Wide" };
+
+function speedLabel(m) { return m < 0.2 ? "Still" : m < 0.45 ? "Moving" : "Fast"; }
+
+function renderClips() {
+  const list = $("clipList");
+  const clips = S.clips;
+  setHidden($("emptyClips"), clips.length > 0);
+  setHidden($("clearClips"), clips.length === 0 || view !== "clips");
+  setText($("clipCount"), `${clips.length} / ${S.limits.clips}`);
+  const seen = new Set();
+  clips.forEach((c, i) => {
+    seen.add(c.id);
+    let r = rows.get(c.id);
+    if (!r) { r = makeRow(c); rows.set(c.id, r); }
+    if (list.children[i] !== r.el) list.insertBefore(r.el, list.children[i] || null);
+    updateRow(r, c);
+  });
+  for (const [id, r] of rows) if (!seen.has(id)) { r.el.remove(); rows.delete(id); }
+}
+
+function makeRow(c) {
+  const r = { id: c.id, data: c, start: c.start, dragging: false, hover: false };
+  r.img = h("img", { alt: "", draggable: "false" });
+  r.thumb = h("div", { class: "thumb" }, r.img);
+  r.name = h("span", { class: "clip-name" });
+  r.facts = h("span", { class: "clip-facts" });
+  r.window = h("span", { class: "clip-window" });
+  r.curve = svg(`<svg class="track-curve" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points=""/></svg>`);
+  r.dimL = h("div", { class: "track-dim left" });
+  r.dimR = h("div", { class: "track-dim right" });
+  r.win = h("div", { class: "track-win", tabindex: "0", role: "slider", "aria-label": `5 second window of ${c.name}` });
+  r.track = h("div", { class: "track" }, r.curve, r.dimL, r.dimR, r.win);
+  r.chips = h("div", { class: "chips" });
+  r.remove = h("button", { class: "icon-btn clip-remove", "aria-label": `Remove ${c.name}`, title: "Remove" }, "×");
+  r.el = h("li", { class: "clip" }, r.thumb,
+    h("div", { class: "clip-main" }, h("div", { class: "clip-line" }, r.name, r.facts, r.window), r.track, r.chips),
+    r.remove);
+  r.remove.addEventListener("click", () => api("DELETE", `/api/clips/${r.id}`).catch(fail));
+  bindScrubber(r);
+  r.el.addEventListener("mouseenter", () => { r.hover = true; previewWindow(r, true); });
+  r.el.addEventListener("mouseleave", () => { r.hover = false; if (!r.dragging) previewWindow(r, false); });
+  return r;
+}
+
+function updateRow(r, c) {
+  r.data = c;
+  const ready = c.status === "ready";
+  r.el.classList.toggle("is-error", c.status === "error");
+  r.el.classList.toggle("is-missing", c.status === "missing");
+  setText(r.name, c.name);
+  setText(r.facts, ready ? `${fmt(c.duration)} · ${c.width}×${c.height} · ${Math.round(c.fps)} fps` : "");
+
+  if (!ready) {
+    if (!r.thumb.querySelector(".spinner") && (c.status === "queued" || c.status === "preparing")) r.thumb.append(h("div", { class: "spinner" }));
+    if (c.status !== "queued" && c.status !== "preparing") r.thumb.querySelector(".spinner")?.remove();
+    r.track.style.backgroundImage = "";
+    r.track.classList.toggle("pulse", c.status === "queued" || c.status === "preparing");
+    setHidden(r.win, true); setHidden(r.dimL, true); setHidden(r.dimR, true);
+    r.chips.replaceChildren(c.status === "error" || c.status === "missing"
+      ? h("span", { class: "clip-error" }, c.error || "Couldn't read this clip.")
+      : h("span", { class: "chip chip-dim" }, c.status === "queued" ? "Waiting" : "Making a proxy and filmstrip…"));
+    setText(r.window, "");
+    return;
+  }
+  r.thumb.querySelector(".spinner")?.remove();
+  r.track.classList.remove("pulse");
+  setHidden(r.win, false); setHidden(r.dimL, false); setHidden(r.dimR, false);
+  const strip = `url("${c.strip}")`;
+  if (r.stripUrl !== c.strip) { r.stripUrl = c.strip; r.track.style.backgroundImage = strip; }
+  if (r.curveFor !== c.id && c.interest && c.interest.length > 1) {
+    r.curveFor = c.id;
+    const n = c.interest.length;
+    r.curve.firstChild.setAttribute("points",
+      c.interest.map((v, i) => `${(i / (n - 1) * 100).toFixed(2)},${(96 - clamp(v, 0, 1) * 62).toFixed(2)}`).join(" "));
+  }
+  if (!r.dragging && !r.pending) r.start = c.start;
+  placeWindow(r);
+  if (!r.hover && !r.dragging) setThumb(r);
+  renderChips(r, c);
+}
+
+function renderChips(r, c) {
+  const key = JSON.stringify([c.read, c.warm]);
+  if (r.chipKey === key) return;
+  r.chipKey = key;
+  if (!c.read) {
+    r.chips.replaceChildren(h("span", { class: "chip chip-dim" }, c.warm === "reading" ? "Reading the window…" : "Queued to read"));
+    return;
+  }
+  const a = c.read;
+  const [label, path] = CAMERA[a.camera] || [a.camera, "M2 8h12"];
+  const out = [
+    h("span", { class: "chip", title: "Camera move" }, svg(`<svg viewBox="0 0 16 16"><path d="${path}"/></svg>`), label),
+    h("span", { class: "chip", title: "Shot size" }, SCALE[a.scale] || a.scale),
+    h("span", { class: "chip", title: "On-screen motion" }, speedLabel(a.motion)),
+  ];
+  if (a.faces) out.push(h("span", { class: "chip", title: "A face is in frame" }, "Face"));
+  if (a.cuts) out.push(h("span", { class: "chip chip-dim", title: "The window crosses an edit in the source" }, "Has a cut"));
+  const score = h("span", { class: "chip chip-score", title: "Sharpness, exposure, composition and stability" }, "Score ");
+  score.append(h("b", {}, String(Math.round(a.quality * 100))));
+  out.push(score);
+  if (c.warm === "ready") out.push(h("span", { class: "chip chip-dim", title: "Cut to 9:16 and cached for drafts" }, "Ready"));
+  r.chips.replaceChildren(...out);
+}
+
+function windowOf(c) { return Math.min(S.limits.window, c.duration || 0); }
+
+function placeWindow(r) {
+  const c = r.data;
+  const dur = c.duration || 1;
+  const win = windowOf(c);
+  const left = (r.start / dur) * 100;
+  const width = (win / dur) * 100;
+  r.win.style.left = `${left}%`;
+  r.win.style.width = `${width}%`;
+  r.dimL.style.width = `${left}%`;
+  r.dimR.style.width = `${Math.max(0, 100 - left - width)}%`;
+  r.track.classList.toggle("is-fixed", dur - win < 0.05);
+  r.win.setAttribute("aria-valuemin", "0");
+  r.win.setAttribute("aria-valuemax", (dur - win).toFixed(1));
+  r.win.setAttribute("aria-valuenow", r.start.toFixed(1));
+  r.win.setAttribute("aria-valuetext", `${fmt(r.start, true)} to ${fmt(r.start + win, true)}`);
+  setText(r.window, `${fmt(r.start, true)} – ${fmt(r.start + win, true)}`);
+}
+
+function setThumb(r) {
+  const c = r.data;
+  const url = `/api/clips/${c.id}/frame?t=${r.start.toFixed(2)}`;
+  if (r.img.dataset.src !== url) { r.img.dataset.src = url; r.img.src = url; }
+  fitThumb(r, r.img);
+}
+
+function fitThumb(r, el) {
+  const c = r.data;
+  if (!c.width || !c.height) return;
+  const cx = c.read ? c.read.crop_x : 0.5, cy = c.read ? c.read.crop_y : 0.5;
+  el.style.objectFit = "cover";
+  el.style.objectPosition = coverPosition(c.width, c.height, 50, 89, cx, cy);
+}
+
+/** Hovering a row plays its window in the thumbnail, looped; leaving puts the still back. */
+function previewWindow(r, on) {
+  if (r.data.status !== "ready") return;
+  if (on) {
+    if (!r.video) {
+      r.video = h("video", { muted: "", playsinline: "", preload: "auto" });
+      r.video.muted = true;
+      r.video.src = r.data.proxy;
+      r.video.addEventListener("timeupdate", () => {
+        if (!r.dragging && r.video.currentTime >= r.start + windowOf(r.data) - 0.05) r.video.currentTime = r.start;
+      });
+      fitThumb(r, r.video);
+      r.thumb.append(r.video);
+      r.img.hidden = true;
+    }
+    r.video.currentTime = r.start;
+    if (!r.dragging) r.video.play().catch(() => {});
+  } else if (r.video) {
+    r.video.pause();
+    r.video.removeAttribute("src");
+    r.video.load();
+    r.video.remove();
+    r.video = null;
+    r.img.hidden = false;
+    setThumb(r);
+  }
+}
+
+function bindScrubber(r) {
+  let grab = 0, rect = null, raf = 0, commitTimer = 0;
+  const startFrom = (clientX) => {
+    const dur = r.data.duration || 1;
+    const win = windowOf(r.data);
+    return clamp(((clientX - rect.left) / rect.width) * dur - grab, 0, Math.max(0, dur - win));
+  };
+  const seek = () => {
+    raf = 0;
+    if (r.video) r.video.currentTime = r.start;
+  };
+  const commit = () => {
+    r.pending = true;
+    api("PATCH", `/api/clips/${r.id}`, { start: Number(r.start.toFixed(2)) })
+      .catch(fail).finally(() => { r.pending = false; });
+  };
+  r.track.addEventListener("pointerdown", (e) => {
+    if (r.data.status !== "ready" || e.button !== 0) return;
+    const dur = r.data.duration || 1;
+    const win = windowOf(r.data);
+    if (dur - win < 0.05) return;
+    rect = r.track.getBoundingClientRect();
+    const at = ((e.clientX - rect.left) / rect.width) * dur;
+    grab = e.target === r.win ? at - r.start : win / 2;
+    r.dragging = true;
+    r.track.classList.add("is-dragging");
+    r.track.setPointerCapture(e.pointerId);
+    previewWindow(r, true);
+    r.video && r.video.pause();
+    r.start = startFrom(e.clientX);
+    placeWindow(r);
+    if (!raf) raf = requestAnimationFrame(seek);
+    e.preventDefault();
+  });
+  r.track.addEventListener("pointermove", (e) => {
+    if (!r.dragging) return;
+    r.start = startFrom(e.clientX);
+    placeWindow(r);
+    if (!raf) raf = requestAnimationFrame(seek);
+  });
+  const end = () => {
+    if (!r.dragging) return;
+    r.dragging = false;
+    r.track.classList.remove("is-dragging");
+    commit();
+    if (r.hover) previewWindow(r, true); else previewWindow(r, false);
+  };
+  r.track.addEventListener("pointerup", end);
+  r.track.addEventListener("pointercancel", end);
+  r.win.addEventListener("keydown", (e) => {
+    const dur = r.data.duration || 1, win = windowOf(r.data);
+    const step = e.shiftKey ? 1 : 0.1;
+    let next = r.start;
+    if (e.key === "ArrowLeft") next -= step;
+    else if (e.key === "ArrowRight") next += step;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = dur - win;
+    else return;
+    e.preventDefault();
+    r.start = clamp(next, 0, Math.max(0, dur - win));
+    placeWindow(r);
+    setThumb(r);
+    clearTimeout(commitTimer);
+    commitTimer = setTimeout(commit, 450);
+  });
+}
+
+// -- song ------------------------------------------------------------------------------
+
+function songStart() {
+  if (songDrag !== null) return songDrag;
+  if (S.settings.audio_start !== null && S.settings.audio_start !== undefined) return S.settings.audio_start;
+  const sug = S.audio && S.audio.suggested;
+  return sug ? sug[String(S.settings.length)] || 0 : 0;
+}
+
+function renderSong() {
+  const a = S.audio;
+  setText($("pickAudio"), a ? "Change" : "Choose song");
+  setHidden($("songEmpty"), !!a);
+  setHidden($("songBody"), !a);
+  if (!a) { song = null; return; }
+  setText($("songName"), a.name);
+  const wave = $("wave");
+  if (a.status === "error") {
+    setText($("songFacts"), a.error || "Couldn't read this file.");
+    setHidden(wave, true); setText($("waveHint"), "");
+    return;
+  }
+  if (a.status !== "ready") {
+    setText($("songFacts"), "Finding the tempo, the beats and the drop…");
+    setHidden(wave, true); setText($("waveHint"), "");
+    return;
+  }
+  setText($("songFacts"), `${a.bpm} BPM · ${fmt(a.duration)} · drop at ${fmt(a.drop, true)}`);
+  setHidden(wave, false);
+  if (!song || song.id !== a.id) {
+    if (songLoading !== a.id) {
+      songLoading = a.id;
+      api("GET", "/api/audio").then((d) => { song = d; songLoading = null; drawSong(); }).catch((e) => { songLoading = null; fail(e); });
+    }
+    return;
+  }
+  drawSong();
+}
+
+function drawSong() {
+  if (!song || !S.audio || S.audio.status !== "ready") return;
+  const canvas = $("waveCanvas");
+  const box = $("wave");
+  const dpr = window.devicePixelRatio || 1;
+  const W = box.clientWidth, H = box.clientHeight;
+  if (!W) return;
+  if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+  }
+  const g = canvas.getContext("2d");
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, H);
+  const dur = song.duration || 1;
+  const len = S.settings.length;
+  const start = songStart();
+  const x0 = (start / dur) * W, x1 = ((start + len) / dur) * W;
+
+  const peaks = song.peaks || [];
+  const step = 3, n = Math.floor(W / step);
+  const dim = css("--text-ghost"), lit = css("--text-primary"), tick = css("--border-strong");
+  for (let i = 0; i < n; i++) {
+    const a = Math.floor((i / n) * peaks.length), b = Math.max(a + 1, Math.floor(((i + 1) / n) * peaks.length));
+    let p = 0;
+    for (let j = a; j < b; j++) p = Math.max(p, peaks[j] || 0);
+    const x = i * step + 1;
+    const hgt = Math.max(1.5, p * (H - 16));
+    g.fillStyle = x >= x0 && x <= x1 ? lit : dim;
+    g.fillRect(x, (H - hgt) / 2, 2, hgt);
+  }
+  g.fillStyle = tick;
+  for (const d of song.downbeats || []) {
+    if (d < start || d > start + len) continue;
+    const x = (d / dur) * W;
+    g.fillRect(x, H - 6, 1, 4);
+  }
+  if (song.drop) {
+    const x = (song.drop / dur) * W;
+    g.fillStyle = css("--text-secondary");
+    g.beginPath(); g.moveTo(x - 4, 2); g.lineTo(x + 4, 2); g.lineTo(x, 8); g.fill();
+  }
+  if (playing) {
+    g.fillStyle = lit;
+    g.fillRect((songAudio().currentTime / dur) * W, 0, 1.5, H);
+  }
+  const win = $("waveWindow");
+  win.style.left = `${(start / dur) * 100}%`;
+  win.style.width = `${Math.min(100, (len / dur) * 100)}%`;
+  win.setAttribute("aria-valuemax", Math.max(0, dur - len).toFixed(1));
+  win.setAttribute("aria-valuenow", start.toFixed(1));
+  win.setAttribute("aria-valuetext", `${fmt(start, true)} to ${fmt(start + len, true)}`);
+
+  const bar = 240 / (song.bpm || 120);
+  const auto = S.settings.audio_start === null || S.settings.audio_start === undefined;
+  const dropIn = song.drop >= start && song.drop < start + len;
+  const hint = [`${fmt(start, true)} – ${fmt(start + len, true)}`, `${Math.round(len / bar)} bars`];
+  hint.push(dropIn ? `drop ${(song.drop - start).toFixed(1)} s in` : "no drop in this section");
+  if (auto && songDrag === null) hint.push("picked for you");
+  setText($("waveHint"), hint.join(" · "));
+}
+
+function nearestDownbeat(t) {
+  const d = (song && song.downbeats) || [];
+  let best = t, gap = Infinity;
+  for (const x of d) { const g = Math.abs(x - t); if (g < gap) { gap = g; best = x; } }
+  return best;
+}
+
+function bindSong() {
+  const box = $("wave"), win = $("waveWindow");
+  let grab = 0, rect = null, dragging = false;
+  const startAt = (clientX) => {
+    const dur = song.duration, len = S.settings.length;
+    return clamp(((clientX - rect.left) / rect.width) * dur - grab, 0, Math.max(0, dur - len));
+  };
+  box.addEventListener("pointerdown", (e) => {
+    if (!song || e.button !== 0) return;
+    rect = box.getBoundingClientRect();
+    const at = ((e.clientX - rect.left) / rect.width) * song.duration;
+    grab = e.target === win ? at - songStart() : S.settings.length / 2;
+    dragging = true;
+    box.classList.add("is-dragging");
+    box.setPointerCapture(e.pointerId);
+    songDrag = startAt(e.clientX);
+    drawSong();
+    e.preventDefault();
+  });
+  box.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    songDrag = startAt(e.clientX);
+    drawSong();
+  });
+  const end = (e) => {
+    if (!dragging) return;
+    dragging = false;
+    box.classList.remove("is-dragging");
+    const len = S.settings.length;
+    let t = e && e.altKey ? songDrag : nearestDownbeat(songDrag);
+    t = clamp(t, 0, Math.max(0, song.duration - len));
+    S.settings.audio_start = t;
+    songDrag = null;
+    drawSong();
+    if (playing) playSong(true);
+    api("PATCH", "/api/settings", { audio_start: Number(t.toFixed(3)) }).catch(fail);
+  };
+  box.addEventListener("pointerup", end);
+  box.addEventListener("pointercancel", () => end(null));
+  win.addEventListener("keydown", (e) => {
+    if (!song) return;
+    const d = song.downbeats || [];
+    const cur = songStart();
+    let next = null;
+    if (e.key === "ArrowRight") next = d.find((x) => x > cur + 0.05);
+    else if (e.key === "ArrowLeft") next = [...d].reverse().find((x) => x < cur - 0.05);
+    else return;
+    e.preventDefault();
+    if (next === undefined || next === null) return;
+    next = clamp(next, 0, Math.max(0, song.duration - S.settings.length));
+    S.settings.audio_start = next;
+    drawSong();
+    api("PATCH", "/api/settings", { audio_start: Number(next.toFixed(3)) }).catch(fail);
+  });
+  window.addEventListener("resize", drawSong);
+}
+
+let playing = false, playRaf = 0;
+function songAudio() { return $("songAudio"); }
+
+function playSong(restart = false) {
+  const el = songAudio();
+  if (playing && !restart) { stopSong(); return; }
+  if (!el.src.endsWith("/api/audio/file") || el.dataset.for !== (S.audio && S.audio.id)) {
+    el.src = "/api/audio/file";
+    el.dataset.for = S.audio.id;
+  }
+  const start = songStart(), end = start + S.settings.length;
+  el.currentTime = start;
+  el.play().then(() => {
+    playing = true;
+    $("songPlay").innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3h3v10H4zM9 3h3v10H9z"/></svg>';
+    $("songPlay").setAttribute("aria-label", "Stop");
+    const tick = () => {
+      if (!playing) return;
+      if (el.currentTime >= end || el.ended) { stopSong(); return; }
+      drawSong();
+      playRaf = requestAnimationFrame(tick);
+    };
+    cancelAnimationFrame(playRaf);
+    playRaf = requestAnimationFrame(tick);
+  }).catch(fail);
+}
+
+function stopSong() {
+  playing = false;
+  cancelAnimationFrame(playRaf);
+  songAudio().pause();
+  $("songPlay").innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>';
+  $("songPlay").setAttribute("aria-label", "Play the selected section");
+  drawSong();
+}
+
+// -- vibe, length, variations ----------------------------------------------------------
+
+const ART = {
+  hype: () => h("div", { class: "art-bars" }, h("i"), h("i"), h("i"), h("i"), h("i")),
+  cinematic: () => { const d = h("div", { class: "art-line" }); d.append(svg('<svg viewBox="0 0 54 54"><path d="M6 30c5 0 6-9 11-9s6 14 11 14 6-17 11-17 6 12 9 12"/></svg>')); return d; },
+  glitch: () => { const d = h("div", { class: "art-scope" }); d.append(svg('<svg viewBox="0 0 54 54"><path d="M5 27h7l3-12 5 24 4-17 3 9 4-6 3 2h15"/></svg>'), h("span", { class: "tear" })); return d; },
+};
+
+function renderVibes() {
+  const box = $("vibes");
+  if (!box.children.length) {
+    for (const v of S.vibes) {
+      const b = h("button", { class: "vibe", role: "radio", "data-vibe": v.key, "aria-checked": "false" },
+        h("div", { class: "vibe-art" }, (ART[v.key] || ART.hype)()),
+        h("div", {}, h("div", { class: "vibe-name" }, v.name), h("div", { class: "vibe-tag" }, v.tagline)));
+      b.addEventListener("click", () => setting({ vibe: v.key }));
+      box.append(b);
+    }
+  }
+  for (const b of box.children) b.setAttribute("aria-checked", String(b.dataset.vibe === S.settings.vibe));
+}
+
+function renderLengths() {
+  const box = $("lengths");
+  if (!box.children.length) {
+    for (const L of S.lengths) {
+      const b = h("button", { role: "radio", "data-length": String(L), "aria-checked": "false" }, `${L}s`);
+      b.addEventListener("click", () => setting({ length: L, audio_start: null }));
+      box.append(b);
+    }
+  }
+  for (const b of box.children) b.setAttribute("aria-checked", String(Number(b.dataset.length) === S.settings.length));
+}
+
+function setting(patch) {
+  Object.assign(S.settings, patch);
+  renderVibes(); renderLengths(); renderControls(); drawSong();
+  api("PATCH", "/api/settings", patch).catch(fail);
+}
+
+// -- go, job ---------------------------------------------------------------------------
+
+function blocker() {
+  const ready = S.clips.filter((c) => c.status === "ready").length;
+  const busy = S.clips.filter((c) => c.status === "queued" || c.status === "preparing").length;
+  if (!S.clips.length) return "Add your clips to start.";
+  if (!S.audio) return "Choose a song.";
+  if (S.audio.status === "error") return "That song couldn't be read. Choose another.";
+  if (S.audio.status !== "ready") return "Finding the beat…";
+  if (busy) return `Preparing ${busy} clip${busy === 1 ? "" : "s"}…`;
+  if (ready < 2) return "Add at least two clips.";
+  return "";
+}
+
+function renderControls() {
+  setText($("varCount"), String(S.settings.variations));
+  $("varLess").disabled = S.settings.variations <= 1;
+  $("varMore").disabled = S.settings.variations >= 5;
+  $("overlay").checked = !!S.settings.overlay;
+
+  const job = S.job;
+  const running = job && job.state === "running";
+  const why = blocker();
+  const go = $("go");
+  go.disabled = !!why || running;
+  const fresh = S.draft && !S.draft.stale;
+  go.classList.toggle("btn-primary", !(view === "drafts" && fresh));
+  setText(go, running && job.kind === "draft" ? "Directing…" : fresh ? "DGTLize again" : "DGTLize");
+  const ready = S.clips.filter((c) => c.status === "ready").length;
+  setText($("goWhy"), running ? "" : why || `${ready} clips · ${S.settings.length}s · ${S.settings.variations} variation${S.settings.variations === 1 ? "" : "s"}`);
+
+  setHidden($("job"), !running);
+  if (running) {
+    $("jobFill").style.width = `${Math.round(job.progress * 100)}%`;
+    setText($("jobLabel"), `${job.label} · ${Math.round(job.progress * 100)}%`);
+  }
+  const err = job && job.state === "error" ? job.error : "";
+  setHidden($("jobError"), !err);
+  setText($("jobError"), err || "");
+  setHidden($("clipActions"), view !== "clips");
+}
+
+async function startDraft() {
+  stopSong();
+  try { await api("POST", "/api/jobs", { kind: "draft" }); } catch (e) { fail(e); }
+}
+
+// -- drafts ----------------------------------------------------------------------------
+
+function draftSource() {
+  const job = S.job;
+  if (job && job.kind === "draft" && (job.state === "running" || (job.state !== "done" && !S.draft))) {
+    return { job: job.id, running: job.state === "running", expected: job.expected, variations: job.variations, vibe: S.settings.vibe, length: S.settings.length };
+  }
+  if (S.draft) return { job: S.draft.job, running: false, expected: S.draft.variations.length, variations: S.draft.variations, vibe: S.draft.vibe, length: S.draft.length, seed: S.draft.seed, stale: S.draft.stale };
+  return null;
+}
+
+function renderDrafts() {
+  const d = draftSource();
+  setHidden($("tabDrafts"), !d);
+  if (!d && view === "drafts") setView("clips");
+  if (!d) return;
+  setText($("draftCount"), String(d.variations.length || d.expected || ""));
+  const vibe = S.vibes.find((v) => v.key === d.vibe);
+  setText($("draftTitle"), `${vibe ? vibe.name : d.vibe} drafts`);
+  const bpm = S.audio && S.audio.bpm ? ` · ${S.audio.bpm} BPM` : "";
+  setText($("draftMeta"), d.running ? "Directing and rendering previews…" : `${d.length}s${bpm} · each a different order and opener · previews are 540×960`);
+  setHidden($("draftStale"), !d.stale);
+
+  const box = $("variations");
+  const want = [];
+  for (let v = 1; v <= Math.max(d.expected, d.variations.length); v++) want.push(v);
+  const byV = new Map(d.variations.map((x) => [x.variation, x]));
+  const keys = new Set();
+  want.forEach((v, i) => {
+    const key = `${d.job}-${v}`;
+    keys.add(key);
+    let card = cards.get(key);
+    if (!card) { card = makeCard(key, v); cards.set(key, card); }
+    if (box.children[i] !== card.el) box.insertBefore(card.el, box.children[i] || null);
+    updateCard(card, byV.get(v));
+  });
+  for (const [key, card] of cards) if (!keys.has(key)) { card.video.pause(); card.el.remove(); cards.delete(key); }
+
+  const chosen = d.variations.filter((x) => keep.get(`${d.job}-${x.variation}`) !== false).map((x) => x.variation);
+  const job = S.job;
+  const running = job && job.state === "running";
+  const exportBtn = $("exportBtn");
+  exportBtn.disabled = d.running || running || !chosen.length || !S.draft;
+  setText(exportBtn, running && job.kind === "export"
+    ? `Exporting… ${Math.round(job.progress * 100)}%`
+    : d.running || !chosen.length ? "Export" : `Export ${chosen.length} at 1080×1920`);
+  exportBtn.classList.toggle("btn-primary", !d.stale);
+  $("shuffle").disabled = running || !!blocker();
+  renderExports();
+}
+
+function makeCard(key, v) {
+  const c = { key, v };
+  c.video = h("video", { playsinline: "", preload: "metadata", loop: "" });
+  c.spinner = h("div", { class: "spinner" });
+  c.media = h("div", { class: "variation-media" }, c.video, c.spinner,
+    svg('<div class="playing-off"><svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z"/></svg></div>'));
+  c.name = h("span", { class: "variation-name" }, `Variation ${v}`);
+  c.check = h("input", { type: "checkbox" });
+  c.check.checked = keep.get(key) !== false;
+  c.check.addEventListener("change", () => { keep.set(key, c.check.checked); renderDrafts(); });
+  c.keepLabel = h("label", { class: "keep" }, c.check, "Export");
+  c.facts = h("p", { class: "variation-facts" }, "Rendering…");
+  c.el = h("div", { class: "variation is-pending" }, c.media, h("div", { class: "variation-head" }, c.name, c.keepLabel), c.facts);
+  c.video.addEventListener("click", () => {
+    if (c.video.paused) {
+      for (const other of cards.values()) if (other !== c) other.video.pause();
+      stopSong();
+      c.video.play().catch(() => {});
+    } else c.video.pause();
+  });
+  c.video.addEventListener("play", () => c.el.classList.add("is-playing"));
+  c.video.addEventListener("pause", () => c.el.classList.remove("is-playing"));
+  return c;
+}
+
+function updateCard(c, v) {
+  c.el.classList.toggle("is-pending", !v);
+  setHidden(c.spinner, !!v);
+  setHidden(c.keepLabel, !v);
+  c.media.querySelector(".playing-off").hidden = !v;
+  if (!v) return;
+  if (c.src !== v.video) {
+    c.src = v.video;
+    c.video.poster = v.poster;
+    c.video.src = v.video;
+  }
+  setText(c.facts, `${v.cuts} cuts · ${v.shots} shots · opens on ${v.opener}${v.drop ? " · hits the drop" : ""}`);
+}
+
+function renderExports() {
+  const box = $("exports");
+  const key = JSON.stringify(S.exports);
+  if (box.dataset.key === key) return;
+  box.dataset.key = key;
+  box.replaceChildren(...S.exports.slice(0, 3).map((e) => {
+    const open = h("button", { class: "link" }, "Show in Finder");
+    open.addEventListener("click", () => api("POST", "/api/reveal", { path: e.folder }).catch(fail));
+    return h("div", { class: "export-row" }, h("span", { class: "ok" }, "Saved"),
+      h("span", { title: e.folder }, `${e.made} · ${e.folder.split("/").pop()} · ${e.files.filter((f) => f.endsWith(".mp4")).length} videos + timelines`), open);
+  }));
+}
+
+async function exportChosen() {
+  const d = draftSource();
+  if (!d) return;
+  const chosen = d.variations.filter((x) => keep.get(`${d.job}-${x.variation}`) !== false).map((x) => x.variation);
+  for (const c of cards.values()) c.video.pause();
+  try { await api("POST", "/api/jobs", { kind: "export", variations: chosen }); } catch (e) { fail(e); }
+}
+
+// -- views -----------------------------------------------------------------------------
+
+function setView(v) {
+  view = v;
+  for (const t of document.querySelectorAll(".tab")) {
+    const on = t.dataset.view === v;
+    t.classList.toggle("is-on", on);
+    t.setAttribute("aria-selected", String(on));
+  }
+  setHidden($("viewClips"), v !== "clips");
+  setHidden($("viewDrafts"), v !== "drafts");
+  if (v !== "drafts") for (const c of cards.values()) c.video.pause();
+  if (S) { renderControls(); renderClips(); }
+}
+
+// -- adding files ----------------------------------------------------------------------
+
+async function addPaths(paths) {
+  if (!paths || !paths.length) return;
+  try {
+    const r = await api("POST", "/api/clips", { paths });
+    const bits = [];
+    if (r.added) bits.push(`Added ${r.added} clip${r.added === 1 ? "" : "s"}`);
+    if (r.audio) bits.push(`song: ${r.audio}`);
+    const why = {};
+    for (const s of r.skipped || []) why[s.why] = (why[s.why] || 0) + 1;
+    for (const [w, n] of Object.entries(why)) bits.push(`${n} skipped (${w})`);
+    if (bits.length) toast(bits.join(" · "));
+    if (r.added) setView("clips");
+  } catch (e) { fail(e); }
+}
+
+async function setAudio(path) {
+  try { stopSong(); await api("POST", "/api/audio", { path }); } catch (e) { fail(e); }
+}
+
+async function upload(files) {
+  const out = [];
+  let i = 0;
+  for (const f of files) {
+    i += 1;
+    toast(`Copying ${i} of ${files.length}: ${f.name}`, 60000);
+    const r = await fetch(`/api/upload?name=${encodeURIComponent(f.name)}`, { method: "PUT", headers: { "X-DGTLize": "1" }, body: f });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) { toast(`${f.name}: ${data.error || r.statusText}`); continue; }
+    out.push(data.path);
+  }
+  $("toast").hidden = true;
+  return out;
+}
+
+function pick(kind) {
+  if (native) native.postMessage({ action: "pick", kind });
+  else (kind === "audio" ? $("fileAudio") : $("fileClips")).click();
+}
+
+window.DGTLize = {
+  picked(kind, paths) {
+    if (!paths || !paths.length) return;
+    if (kind === "audio") setAudio(paths[0]); else addPaths(paths);
+  },
+  dropped(paths) { $("dropzone").hidden = true; addPaths(paths); },
+  dragging(on) { $("dropzone").hidden = !on; },
+};
+
+function bindDrops() {
+  let depth = 0;
+  const hasFiles = (e) => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes("Files");
+  window.addEventListener("dragenter", (e) => { if (!hasFiles(e)) return; depth += 1; $("dropzone").hidden = false; e.preventDefault(); });
+  window.addEventListener("dragover", (e) => { if (hasFiles(e)) e.preventDefault(); });
+  window.addEventListener("dragleave", () => { depth = Math.max(0, depth - 1); if (!depth) $("dropzone").hidden = true; });
+  window.addEventListener("drop", async (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    depth = 0;
+    $("dropzone").hidden = true;
+    const files = Array.from(e.dataTransfer.files || []);
+    if (files.length) addPaths(await upload(files));
+  });
+}
+
+// -- wiring ----------------------------------------------------------------------------
+
+function bind() {
+  for (const b of document.querySelectorAll("[data-pick]")) b.addEventListener("click", () => pick(b.dataset.pick));
+  $("addClips").addEventListener("click", () => pick("clips"));
+  $("clearClips").addEventListener("click", () => {
+    if (confirm(`Remove all ${S.clips.length} clips from DGTLize? The files themselves aren't touched.`)) api("DELETE", "/api/clips").catch(fail);
+  });
+  $("fileClips").addEventListener("change", async (e) => { const f = Array.from(e.target.files); e.target.value = ""; addPaths(await upload(f)); });
+  $("fileAudio").addEventListener("change", async (e) => { const f = Array.from(e.target.files); e.target.value = ""; const p = await upload(f); if (p[0]) setAudio(p[0]); });
+  $("songRemove").addEventListener("click", () => { stopSong(); api("DELETE", "/api/audio").catch(fail); });
+  $("songPlay").addEventListener("click", () => playSong());
+  $("varLess").addEventListener("click", () => setting({ variations: Math.max(1, S.settings.variations - 1) }));
+  $("varMore").addEventListener("click", () => setting({ variations: Math.min(5, S.settings.variations + 1) }));
+  $("overlay").addEventListener("change", (e) => setting({ overlay: e.target.checked }));
+  $("go").addEventListener("click", startDraft);
+  $("shuffle").addEventListener("click", startDraft);
+  $("exportBtn").addEventListener("click", exportChosen);
+  $("jobCancel").addEventListener("click", () => S.job && api("POST", `/api/jobs/${S.job.id}/cancel`).catch(fail));
+  for (const t of document.querySelectorAll(".tab")) t.addEventListener("click", () => setView(t.dataset.view));
+  bindSong();
+  bindDrops();
+}
+
+bind();
+poll();

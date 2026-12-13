@@ -3,7 +3,7 @@ title: 53 · Known Issues, Risks & Tech Debt
 type: log
 tags: [audit, security]
 status: living
-updated: 2026-12-12
+updated: 2026-12-13
 source: docs/SECURITY_REVIEW.md, docs/audits/2026-07-02-codebase-audit.md, status docs
 ---
 
@@ -565,3 +565,23 @@ link checker intentionally does not scan templates under `engine/`.
   kit names https://kit.oction.dev/dgtl-brand-kit/, which returns 404 until the same zip is uploaded
   to Media kit as `dgtl-brand-kit`. Remove the pitch copy afterwards with `oction-publish rm
   dgtl-brand-kit-page --to pitch --yes`. Only the owner's token can do either step.
+
+## DGTLize — open items (2026-12-13)
+- **macOS privacy prompts can stall a job.** Reading clips in `~/Desktop`, `~/Documents` or
+  `~/Downloads` makes macOS ask once for access. Until it is answered, ffmpeg blocks inside `open()`
+  and the job sits at "cut N/M" with no CPU. `DGTLize.app` carries the usage strings, so the prompt
+  names DGTLize. A server started from a shell (browser mode, the dev preview) asks on behalf of
+  the terminal or Python instead, and the prompt is easy to miss. There is no timeout yet.
+- **Half/double-time tempo.** Tempo comes from autocorrelation with a prior centred on 120 BPM. A
+  75 BPM track reads as 150: cuts still land on beats, but the pacing doubles. A tempo override in
+  the Song panel would fix it.
+- **Not in the release gate.** `core-release-gate.yml` doesn't run DGTLize's tests; they need ffmpeg
+  and OpenCV on the runner and take about two minutes.
+- **Timelines carry the cut, not the look.** `.otio`/FCP7 XML place the original clips at their
+  source in-points on the beat; speed ramps, punch-ins, grades and the visualiser exist only in the
+  MP4.
+- **Only tested on the Intel Mac** (macOS 15.7, Python 3.12, ffmpeg 8.0). `build-app.sh` looks in
+  `/opt/homebrew` too, but Apple Silicon hasn't been run. The app is ad-hoc signed and runs the
+  repo's code in place, like the Culture Engine, so it isn't distributable as is.
+- **Face detection is OpenCV's frontal Haar cascade**, so profiles and small faces are missed; the
+  crop then follows saliency.

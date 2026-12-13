@@ -3,7 +3,7 @@ title: 52 · Decision Log
 type: log
 tags: [audit]
 status: living
-updated: 2026-12-12
+updated: 2026-12-13
 ---
 
 # Decision Log
@@ -12,6 +12,10 @@ The "why" behind how things are built. Append new decisions at the top with a da
 
 | Date | Decision | Rationale |
 |---|---|---|
+| 2026-12-13 | **DGTLize does not write CapCut drafts; it hands off an MP4 plus `.otio` and FCP7 XML timelines.** | CapCut has no public editing API, its help pages say it does not import other editors' projects, and its terms (§6, §9) forbid reverse engineering. Every unofficial draft writer (pyJianYingDraft, pyCapCut, VectCutAPI, capcut-mate, capcut-cli) relies on a format that changes between minor versions. OTIO and FCP7 XML import into Resolve and Premiere today. Revisit only as an experimental, off-by-default writer on capcut-cli (`apps/dgtlize/docs/capcut-and-handoff.md`). |
+| 2026-12-13 | **DGTLize was built inside this monorepo at `apps/dgtlize/`, not in a fork or a new repo.** | Creating a GitHub repo is outward-facing and wasn't confirmed. The app imports nothing from `platform/` (its tokens are a pinned copy), so it can be split out later the way the Culture Engine was on 2026-12-12. |
+| 2026-12-13 | **DGTLize's engine is Python on numpy, OpenCV and ffmpeg, with no ML models and no librosa.** | Beat tracking and optical flow are array work; Node has no maintained equivalent of OpenCV's optical flow and cascades. librosa pulls in numba, which wouldn't build here, so the beat tracker is about 300 lines of numpy. Nothing is downloaded at run time and nothing leaves the Mac. |
+| 2026-12-13 | **DGTLize analyses and renders only a 5 s window per clip, chosen automatically and adjustable by drag.** | It's what the owner asked for, and it bounds the work: 50 clips is 250 s of footage to read, not hours. Analyses and 9:16 window caches are keyed by file and window, so a re-shuffle costs only the render. |
 | 2026-12-12 | **`main` requires the single aggregate check `Required DGTL Core checkpoint`, not strict, with admin bypass left on.** | The checkpoint job already fails unless integrity, platform and app jobs all succeed, so one required check covers them and survives job renames. Strict mode would force every open branch to re-merge `main` after each merge; with many parallel sessions that is churn, and the checkpoint already runs on the merge ref. A solo owner needs a deliberate hotfix path, so `enforce_admins` stays off; sessions cannot bypass without `gh pr merge --admin`. |
 | 2026-12-12 | **Yang is a Culture Engine desk (`apps/culture-engine/profiles/yang.js`), not a `platform/lib/tenants/` funnel tenant.** | The request was for content streams: pulls and generations against his strategy, which is the Culture Engine's job. A funnel tenant needs offers, packages and prices, and the campaign hub still lists Yang's paid room name and price as open, so building one would mean inventing claims. |
 | 2026-12-12 | **Compliance lines are added by the engine, not written by the model: a desk's `signoff` goes on every caption, and its `disclaimer` goes on the listed franchises' captions and on every slide of their graphics.** | A trading creator's disclaimer cannot depend on a model remembering it. The engine strips any copy the model wrote, then adds one, so it appears exactly once; X captions are clipped so the total stays at 280 or under. Court and Fit+Road posts are not trading content and get the sign-off only. |

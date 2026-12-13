@@ -1,0 +1,5 @@
+# DGTLize's whole Python dependency list. Installed into .venv by native/build-app.sh.
+# OpenCV stays below 5: 5.x dropped the Haar face cascades the analysis uses, and its
+# replacement detector needs a model file downloaded at runtime.
+numpy==2.5.5
+opencv-python-headless==4.14.0.94
