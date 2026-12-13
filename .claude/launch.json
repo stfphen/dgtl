@@ -42,6 +42,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["--prefix", "apps/culture-engine", "run", "dev"],
       "port": 8792
+    },
+    {
+      "name": "sample-forge",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "apps/sample-forge", "run", "dev"],
+      "port": 8796
     }
   ]
 }
