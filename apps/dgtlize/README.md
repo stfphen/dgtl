@@ -8,17 +8,23 @@ variations, each in a different order with a different opener. Export the ones y
 It is a local Mac app in the ClipVault / Culture Engine format: a native window around a
 local server, with all the work done on this machine. Nothing is uploaded anywhere.
 
+This repository, `stfphen/dgtlize` (private), is DGTLize's home. It was split out of the DGTL
+monorepo (`stfphen/dgtl`) with its history on 2026-12-13; dgtl keeps a read-only mirror at
+`apps/dgtlize`, refreshed from here. Make changes here, never in the mirror.
+
 ## Run it
 
 ```bash
-cd apps/dgtlize
+git clone https://github.com/stfphen/dgtlize.git ~/Code/dgtlize
+cd ~/Code/dgtlize
 bash native/build-app.sh      # creates .venv, installs numpy + OpenCV, builds DGTLize.app
 open DGTLize.app
 ```
 
 Needs the Xcode Command Line Tools (`xcode-select --install`), Python 3.11+ and ffmpeg
 (`brew install python@3.12 ffmpeg`). The app runs this folder's code in place: pull and
-rebuild to update. `DGTLize.app` and `.venv/` are gitignored.
+rebuild to update. `DGTLize.app` and `.venv/` are gitignored. The build bakes this folder's
+absolute path into the app, so rebuild after moving or re-cloning it.
 
 Browser mode, without the native window: `./start.command` (then http://127.0.0.1:8793).
 In a browser, files are copied in through an upload; the app reads them where they are.
@@ -133,11 +139,22 @@ tests/         synthetic fixtures made on the fly; nothing downloaded
 46 tests, about two minutes: beat tracking on known drum loops, camera moves on synthetic
 footage, the director's guarantees (cuts on the beat grid, exact length, no lazy repeats,
 distinct variations), a full draft and export with frame-exact checks and timeline parsing,
-the server's request guard and Range handling, and the brand rules (tokens pinned to
+the server's request guard and Range handling, and the brand rules (tokens pinned to dgtl's
 `platform/app/dgtl-tokens.css`, no hex in the app's CSS).
+
+The token-drift test needs a dgtl checkout. In a plain clone it skips (45 pass, 1 skip); point
+`DGTL_REPO` at dgtl to run it, which you should whenever `ui/dgtl-tokens.css` changes:
+
+```bash
+DGTL_REPO=~/dgtl .venv/bin/python -m unittest discover -s tests -t tests
+```
+
+CI (`.github/workflows/test.yml`) runs the suite on Ubuntu with ffmpeg on every push to `main`
+and every pull request. It does not build the native window.
 
 ## Brand
 
-Black and gold, Manrope, from `ui/dgtl-tokens.css`, an exact copy of
-`platform/app/dgtl-tokens.css` (a test pins it). Gold marks the primary action, the chosen
+Black and gold, Manrope, from `ui/dgtl-tokens.css`, a pinned copy of dgtl's
+`platform/app/dgtl-tokens.css` (a test compares them when `DGTL_REPO` is set). Never import
+from a dgtl checkout; copy the file again when dgtl's tokens change. Gold marks the primary action, the chosen
 vibe, the window in hand and the visualiser; states use the functional palette.

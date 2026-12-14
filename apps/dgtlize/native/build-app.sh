@@ -3,9 +3,10 @@
 #
 #   bash native/build-app.sh
 #
-# Produces DGTLize.app in apps/dgtlize (gitignored). Double-click it: it starts the local
+# Produces DGTLize.app in this folder (gitignored). Double-click it: it starts the local
 # server, shows a real macOS window, and stops the server when you quit. The app runs
-# this folder's code in place, so pull + rebuild to update.
+# this folder's code in place, so pull + rebuild to update. The folder's absolute path is baked
+# into Info.plist: if you move or re-clone it, rebuild (or set DGTLIZE_HOME).
 #
 # Needs: the Xcode Command Line Tools (swiftc), Python 3.11+ and ffmpeg.
 #   xcode-select --install
