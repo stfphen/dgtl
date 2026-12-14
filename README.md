@@ -14,7 +14,10 @@ Four surfaces, one identity:
   and Mac-local server; `apps/culture-engine/` is the Culture Engine, a local Mac app;
   `apps/dgtlize/` mirrors DGTLize, a local Mac app that cuts Reels and TikToks to the beat, whose
   home is `stfphen/dgtlize` (refresh it with `tools/sync-dgtlize.sh`);
-  `apps/sample-forge/` is Sample Forge, a local Mac app that makes loopable samples from reference tracks.
+  `apps/sample-forge/` is Sample Forge, a local Mac app that makes loopable samples from reference tracks;
+  `apps/slate/` mirrors Slate, a local Mac app for content strategy, planning and preproduction (a
+  node canvas, a chat that builds the project, and a bible that keeps characters and sets consistent),
+  whose home is `stfphen/slate` (refresh it with `tools/sync-slate.sh`).
 - **`sites/`** — client deliverables that aren't tenant funnels: static client sites and one-off
   client tools.
 
@@ -55,7 +58,8 @@ dgtl/
 │   ├── dgtl-os/                # terminal.html + api/ (CF Worker) + local/ (Mac server)
 │   ├── culture-engine/         # Culture Engine Mac app: native/ window + server/ + lib/ engine
 │   ├── dgtlize/                # mirror of stfphen/dgtlize (Mac app); never edit here
-│   └── sample-forge/           # Sample Forge Mac app: native/ window + server/ + lib/engine/ (Web Audio)
+│   ├── sample-forge/           # Sample Forge Mac app: native/ window + server/ + lib/engine/ (Web Audio)
+│   └── slate/                  # mirror of stfphen/slate (Mac app); never edit here
 │
 ├── sites/                      # per-client deliverables that aren't tenant funnels
 │   ├── polishstone/            # 13-page static site, deploys at its own domain root
