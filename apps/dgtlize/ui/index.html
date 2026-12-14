@@ -24,6 +24,9 @@
           <button class="tab is-on" role="tab" id="tabClips" aria-selected="true" data-view="clips">
             Clips <span class="tab-count" id="clipCount">0 / 50</span>
           </button>
+          <button class="tab" role="tab" id="tabLibrary" aria-selected="false" data-view="library">
+            ClipVault <span class="tab-count" id="libraryMode"></span>
+          </button>
           <button class="tab" role="tab" id="tabDrafts" aria-selected="false" data-view="drafts" hidden>
             Drafts <span class="tab-count" id="draftCount"></span>
           </button>
@@ -42,10 +45,34 @@
               <h2>Drop up to 50 clips</h2>
               <p>Videos from your phone or camera, and a song if you like. DGTLize places a
                 5&nbsp;second window on the liveliest part of each clip. Drag it to choose your own.</p>
-              <button class="btn" data-pick="clips">Choose clips</button>
+              <div class="empty-actions">
+                <button class="btn" data-pick="clips">Choose clips</button>
+                <button class="btn" data-view-go="library">Browse ClipVault</button>
+              </div>
             </div>
           </div>
           <ol class="clips" id="clipList" aria-label="Clips"></ol>
+        </div>
+
+        <div class="view lib" id="viewLibrary" hidden>
+          <div class="lib-bar">
+            <input class="lib-search" id="libSearch" type="search" placeholder="Search names, summaries and tags"
+                   aria-label="Search ClipVault" autocomplete="off" spellcheck="false">
+            <select class="lib-place" id="libPlace" aria-label="Where to browse"></select>
+            <button class="btn btn-small lib-toggle" id="libConnected" aria-pressed="true"
+                    title="Only clips whose files are on this Mac or a connected drive now">On this Mac</button>
+            <button class="btn btn-small lib-toggle" id="libFav" aria-pressed="false">Favourites</button>
+          </div>
+          <div class="lib-facets" id="libFacets"></div>
+          <p class="lib-note muted" id="libNote"></p>
+          <div class="lib-grid" id="libGrid" aria-label="ClipVault videos"></div>
+          <div class="lib-foot">
+            <span class="muted" id="libCount"></span>
+            <div class="lib-actions">
+              <button class="btn btn-ghost" id="libMore" hidden>Load more</button>
+              <button class="btn btn-primary" id="libAdd" disabled>Add to DGTLize</button>
+            </div>
+          </div>
         </div>
 
         <div class="view" id="viewDrafts" hidden>
@@ -67,8 +94,8 @@
         </div>
       </section>
 
-      <!-- right: the song, the vibe, and go -->
-      <aside class="controls" aria-label="Song and vibe">
+      <!-- right: the song, the pace, and go -->
+      <aside class="controls" aria-label="Song and pace">
         <section class="block">
           <div class="block-head">
             <h3>Song</h3>
@@ -99,8 +126,8 @@
         </section>
 
         <section class="block">
-          <h3>Vibe</h3>
-          <div class="vibes" id="vibes" role="radiogroup" aria-label="Vibe"></div>
+          <h3>Pace</h3>
+          <div class="paces" id="paces" role="radiogroup" aria-label="Pace"></div>
         </section>
 
         <section class="block block-row">
@@ -116,6 +143,14 @@
               <button class="icon-btn" id="varMore" aria-label="More variations">+</button>
             </div>
           </div>
+        </section>
+
+        <section class="block">
+          <h3>Project</h3>
+          <input class="field" id="project" list="projectList" maxlength="80" autocomplete="off" spellcheck="false"
+                 placeholder="None" aria-label="Project folder for exports">
+          <datalist id="projectList"></datalist>
+          <p class="muted field-hint" id="projectHint"></p>
         </section>
 
         <label class="switch">

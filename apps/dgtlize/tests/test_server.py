@@ -99,10 +99,13 @@ class Server(unittest.TestCase):
 
     def test_settings_are_validated(self) -> None:
         self.assertEqual(self.call("PATCH", "/api/settings", {"length": 12})[0], 400)
-        self.assertEqual(self.call("PATCH", "/api/settings", {"vibe": "polka"})[0], 400)
-        s = self.json("PATCH", "/api/settings", {"vibe": "glitch", "variations": 9})
-        self.assertEqual((s["vibe"], s["variations"]), ("glitch", 5))
-        self.json("PATCH", "/api/settings", {"vibe": "hype", "variations": 3})
+        self.assertEqual(self.call("PATCH", "/api/settings", {"pace": "glitch"})[0], 400)
+        s = self.json("PATCH", "/api/settings", {"pace": "slow", "variations": 9})
+        self.assertEqual((s["pace"], s["variations"]), ("slow", 5))
+        s = self.json("PATCH", "/api/settings", {"project": "  Client / A?  "})
+        self.assertEqual(s["project"], "Client  A")
+        s = self.json("PATCH", "/api/settings", {"pace": "drive", "variations": 3, "project": ""})
+        self.assertIsNone(s["project"])
 
     def test_a_draft_needs_clips_and_a_song(self) -> None:
         if self.session.clips:

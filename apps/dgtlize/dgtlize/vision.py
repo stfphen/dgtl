@@ -28,6 +28,7 @@ import numpy as np
 from . import media
 
 AN_FPS = 10
+ANALYSIS_VERSION = 3   # bump when ClipAnalysis gains fields, so cached windows are re-read
 FLOW_LONG = 192
 FACE_LONG = 400
 UI_ZONE_Y = 0.80      # Reels and TikTok put captions and buttons in the bottom fifth
@@ -126,6 +127,7 @@ class _SimilarityFit:
         a[n:, 1], a[n:, 2], a[n:, 3] = 1, y, x
         self.a = a
         self.n = n
+        self.a1 = np.c_[np.ones(n), x, y]
 
     def fit(self, flow: np.ndarray):
         u = flow[self.ys, self.xs, 0].ravel()
@@ -137,9 +139,26 @@ class _SimilarityFit:
         keep = res <= max(2.5 * np.median(res), 0.05)
         if keep.sum() > 8:
             p, *_ = np.linalg.lstsq(self.a[keep], b[keep], rcond=None)
+        else:
+            keep = np.ones(2 * self.n, bool)
         model = self.a @ p
         ru, rv = (b - model)[: self.n], (b - model)[self.n:]
+        p = p.copy()
+        p[3] = self._roll(u, v, keep[: self.n], keep[self.n:])
         return p, ru.reshape(self.xs.shape), rv.reshape(self.xs.shape)
+
+    def _roll(self, u: np.ndarray, v: np.ndarray, ku: np.ndarray, kv: np.ndarray) -> float:
+        """Rotation only where both halves agree. A roll turns horizontal flow with height
+        (du/dy = -r) and vertical flow with width (dv/dx = r). Parallax from a drone
+        orbiting or tracking sideways gives the first alone, near ground sliding faster
+        than the horizon, which the similarity fit would half read as a roll."""
+        if ku.sum() < 8 or kv.sum() < 8:
+            ku = kv = np.ones(self.n, bool)
+        (_, _, du_dy), *_ = np.linalg.lstsq(self.a1[ku], u[ku], rcond=None)
+        (_, dv_dx, _), *_ = np.linalg.lstsq(self.a1[kv], v[kv], rcond=None)
+        if -du_dy * dv_dx <= 0:
+            return 0.0
+        return float(np.sign(dv_dx) * min(abs(du_dy), abs(dv_dx)))
 
 
 def scan_interest(proxy: str, duration: float, pw: int, ph: int,
@@ -334,7 +353,10 @@ def analyze_window(proxy: str, start: float, duration: float, pw: int, ph: int) 
         quality=round(quality, 4), cuts=cuts, signature=[round(float(v), 5) for v in sig],
         curves={"motion": pad(mag), "action": pad(act), "tx": pad(tx), "ty": pad(ty),
                 "zoom": pad(sc), "sharp": [round(float(v), 1) for v in sharp],
-                "luma": [round(v, 3) for v in luma]},
+                "luma": [round(v, 3) for v in luma],
+                # Where the eye is on each frame, inside the 9:16 crop (0..1), for eye-trace cuts.
+                "sx": [round(min(max(0.5 + (x - crop_x) / crop_wf, 0.0), 1.0), 3) for x in sal_x],
+                "sy": [round(min(max(0.5 + (y - crop_y) / crop_hf, 0.0), 1.0), 3) for y in sal_y]},
     )
 
 

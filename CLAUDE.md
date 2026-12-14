@@ -8,9 +8,10 @@ This is the DGTL monorepo. It holds **four** surfaces under one brand:
    `social/` (DGTL's own social graphics), `deploy/`, `skill-mods/`, `engine/`.
 3. **`apps/`** — standalone products that are not the platform and not publishing. Currently
    `apps/dgtl-os/` (the terminal, its Cloudflare Worker API, and the Mac-local server),
-   `apps/culture-engine/` (the Culture Engine, a local Mac app), `apps/dgtlize/` (DGTLize, a
-   local Mac app that cuts Reels and TikToks to the beat) and `apps/sample-forge/` (Sample Forge,
-   a local Mac app that generates loopable samples from reference tracks).
+   `apps/culture-engine/` (the Culture Engine, a local Mac app), `apps/dgtlize/` (a mirror of
+   DGTLize, a local Mac app that cuts Reels and TikToks to the beat, whose home is now
+   `stfphen/dgtlize`) and `apps/sample-forge/` (Sample Forge, a local Mac app that generates
+   loopable samples from reference tracks).
 4. **`sites/`** — per-client deliverables that aren't tenant funnels: static client websites and
    one-off client tools. Currently `sites/polishstone/` and `sites/on-home-decor/`.
 
@@ -171,11 +172,18 @@ instead of committing them.
 is the Culture Engine: a native window (`native/`, built like ClipVault's) around a local Node server
 with a PGlite database in `~/.culture-engine`. It left `platform/` on 2026-12-11. `apps/dgtlize/` is
 DGTLize, the same native-window format around a local Python server (stdlib HTTP, numpy, OpenCV,
-ffmpeg). It cuts up to 50 clips to a song in three vibes and writes MP4s plus `.otio`/FCP7 XML
-timelines. Its data lives in `~/.dgtlize` and its exports in `~/Movies/DGTLize`.
+ffmpeg). It cuts up to 50 clips to a song at one of three paces (Driving, Flowing, Slow burn) and
+writes MP4s plus `.otio`/FCP7 XML timelines. The cut is hard cuts only, chosen from in/out points,
+pacing and camera-move matching; there are no effects or transitions. ClipVault, the owner's local
+footage indexer, is its read-only file library: DGTLize browses and imports from it, and ClipVault's
+tags steer the cut. It uses ClipVault's API while ClipVault is open and opens `index.sqlite` read-only
+when it is closed, and never writes to either. Its data lives in `~/.dgtlize` and its exports in
+`~/Movies/DGTLize` (in a Project subfolder when one is set).
 `apps/sample-forge/` is Sample Forge, built like the Culture Engine: a native window around a local Node server,
 with the audio engine in `lib/engine/` running as Web Audio in the page. Its library is
 `~/.sample-forge` and its exports go to `~/Music/Sample Forge`. It has no keys and no network calls.
+`npm run build:dmg` makes a self-contained DMG (its own universal node, not notarized) to give to
+another Mac, in its gitignored `dist/`.
 
 - **Never commit a key.** DGTL OS reads its key from `api-key.txt`, which is gitignored at the repo
   root (`**/api-key.txt`) *and* by `apps/dgtl-os/local/.gitignore`. Only `.env.example` ships, with
@@ -196,7 +204,21 @@ with the audio engine in `lib/engine/` running as Web Audio in the page. Its lib
   editors' projects, and its terms forbid reverse engineering; the unofficial draft writers depend
   on a format that changes between minor versions. The handoff is the MP4 plus `.otio` and FCP7 XML
   (`apps/dgtlize/docs/capcut-and-handoff.md`). DGTLize's `ui/dgtl-tokens.css` is a hand copy of
-  `platform/app/dgtl-tokens.css`, and its tests pin it.
+  `platform/app/dgtl-tokens.css`; its token-drift test checks it in the mirror, and upstream when
+  `DGTL_REPO` points at a dgtl checkout.
+
+**`apps/dgtlize/` is a mirror.** Since 2026-12-13 DGTLize's home is its own private repository,
+`stfphen/dgtlize`, split from here with its history. Never edit the mirror by hand, because the next
+sync overwrites it. Instead:
+
+1. Change DGTLize in a clone of `stfphen/dgtlize` (`~/Code/dgtlize` on the owner's Mac) and merge it
+   there; its CI runs the test suite.
+2. On a dgtl branch, run `tools/sync-dgtlize.sh [path to the clone]`.
+3. Open a PR here.
+
+The script copies the clone's committed tree and refuses to run over local edits. DGTLize's own
+`CLAUDE.md` restates its rules for sessions working in its repo. Build `DGTLize.app` from the clone,
+not from the mirror: the build bakes its folder's absolute path into the app.
 
 ## `sites/` — client deliverables
 
@@ -243,7 +265,7 @@ Report the exact commands you ran and their output. Do not claim a check passed 
 |---|---|
 | `platform/` | `cd platform && npm test` (688, 3 of which need `PASSES_PG_TEST_URL`) **and** `npm run build` |
 | `apps/culture-engine/` | `cd apps/culture-engine && npm test` (139), and for a UI or `native/` change `npm run build:app` and open the app |
-| `apps/dgtlize/` | `cd apps/dgtlize && .venv/bin/python -m unittest discover -s tests -t tests` (46, about 2 min; needs ffmpeg), and for a UI or `native/` change `bash native/build-app.sh` and open the app |
+| `apps/dgtlize/` | A mirror: work and test in the `stfphen/dgtlize` clone first (its CI must be green). After `tools/sync-dgtlize.sh`, run `cd apps/dgtlize && .venv/bin/python -m unittest discover -s tests -t tests` (85, about 2 min, needs ffmpeg; the token-drift test runs here, unlike upstream). For a UI or `native/` change, also run `bash native/build-app.sh` in the clone and open the app |
 | `apps/sample-forge/` | `cd apps/sample-forge && npm test` (45), and for a UI or `native/` change `npm run build:app` and open the app |
 | `journal/`, `pitches/` | `python3 tools/check-links.py` — must report `missing=0` |
 | `social/` | `python3 social/render.py social/batch-NN` — no `WARN` lines, then look at `dist/contact-sheet.png` |

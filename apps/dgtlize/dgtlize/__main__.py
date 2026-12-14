@@ -4,7 +4,7 @@
     python -m dgtlize job JOB.json                run a draft or export job, JSON lines out
     python -m dgtlize audio SONG.mp3              print the beat map
     python -m dgtlize clip CLIP.mov [START]       print what the analysis sees in a window
-    python -m dgtlize make --audio SONG --vibe hype [--length 15] [--variations 3] CLIPS...
+    python -m dgtlize make --audio SONG --pace drive [--length 15] [--variations 3] CLIPS...
                                                   the whole thing, no UI: drafts then exports
 """
 
@@ -36,7 +36,7 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("start", nargs="?", type=float)
     m = sub.add_parser("make")
     m.add_argument("--audio", required=True)
-    m.add_argument("--vibe", default="hype")
+    m.add_argument("--pace", default="drive", choices=["drive", "flow", "slow"])
     m.add_argument("--length", type=float, default=15.0)
     m.add_argument("--variations", type=int, default=3)
     m.add_argument("--no-overlay", action="store_true")
@@ -88,10 +88,10 @@ def main(argv: list[str] | None = None) -> int:
     pipeline.prep_audio(audio_path)
     with tempfile.TemporaryDirectory() as tmp:
         log = lambda e: print(e.get("label") or e.get("event"), file=sys.stderr)  # noqa: E731
-        draft = pipeline.run_draft({"kind": "draft", "vibe": args.vibe, "audio": audio_path,
+        draft = pipeline.run_draft({"kind": "draft", "pace": args.pace, "audio": audio_path,
                                     "length": args.length, "variations": args.variations,
                                     "overlay": not args.no_overlay, "clips": clips, "out_dir": tmp}, log)
-        done = pipeline.run_export({"kind": "export", "vibe": args.vibe, "audio": audio_path,
+        done = pipeline.run_export({"kind": "export", "pace": args.pace, "audio": audio_path,
                                     "overlay": not args.no_overlay, "clips": clips, "draft_dir": tmp,
                                     "variations": [v["variation"] for v in draft["variations"]]}, log)
     print(json.dumps(done, indent=2))

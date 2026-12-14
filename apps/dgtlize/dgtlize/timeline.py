@@ -7,10 +7,11 @@ at their real source timecode:
     .xml   Final Cut Pro 7 XML (xmeml): Premiere Pro and DaVinci Resolve import it
 
 Both are written by hand from the plan, with no OTIO library needed at runtime. They
-carry the cuts, source in-points and the music bed on a 1080x1920 sequence. Speed
-ramps, stutters, effects and the overlay exist only in the rendered MP4; on the
-timeline each shot runs at 1x from its chosen in-point. CapCut can't import
-either format (it imports media, not projects), so CapCut users take the MP4.
+carry the cuts, source in-points, each shot's speed (a constant retime, so slow motion
+lines up) and the music bed on a 1080x1920 sequence. Every cut is a hard cut, so the
+timeline is the same edit as the MP4; only the optional waveform overlay and the 9:16
+reframe exist in the MP4 alone. CapCut can't import either format (it imports media,
+not projects), so CapCut users take the MP4.
 """
 
 from __future__ import annotations
@@ -47,15 +48,18 @@ def otio(plan: dict, shots: dict[str, Shot], audio_path: str, audio_duration: fl
         sh = shots[s["shot"]]
         rate = _src_rate(sh)
         src_start = (sh.window_start + s["src_in"]) * rate
-        dur = (s["f1"] - s["f0"]) / fps * rate
+        speed = float(s.get("rate", 1.0))
+        dur = (s["f1"] - s["f0"]) / fps * rate * speed
+        effects = [] if abs(speed - 1.0) < 1e-3 else [
+            {"OTIO_SCHEMA": "LinearTimeWarp.1", "name": "speed", "effect_name": "LinearTimeWarp",
+             "time_scalar": speed, "metadata": {}}]
         clips.append({
             "OTIO_SCHEMA": "Clip.1", "name": sh.name, "source_range": _range(round(src_start), round(dur), rate),
             "media_reference": {
                 "OTIO_SCHEMA": "ExternalReference.1", "name": sh.name, "target_url": _url(sh.path),
                 "available_range": _range(0, round(sh.src_duration * rate), rate), "metadata": {}},
-            "effects": [], "markers": [], "enabled": True,
-            "metadata": {"dgtlize": {"segment": s["index"], "mode": s["mode"], "transition": s["transition"],
-                                     "reasons": s["reasons"]}},
+            "effects": effects, "markers": [], "enabled": True,
+            "metadata": {"dgtlize": {"segment": s["index"], "rate": speed, "reasons": s["reasons"]}},
         })
     music = {
         "OTIO_SCHEMA": "Clip.1", "name": Path(audio_path).name,
@@ -72,7 +76,7 @@ def otio(plan: dict, shots: dict[str, Shot], audio_path: str, audio_duration: fl
                 "marked_range": _range(plan["drop"], 0, fps), "metadata": {}}] if plan.get("drop") else []
     return {
         "OTIO_SCHEMA": "Timeline.1", "name": name, "global_start_time": _rt(0, fps),
-        "metadata": {"dgtlize": {"vibe": plan["vibe"], "bpm": plan["bpm"], "width": 1080, "height": 1920}},
+        "metadata": {"dgtlize": {"pace": plan["pace"], "bpm": plan["bpm"], "width": 1080, "height": 1920}},
         "tracks": {"OTIO_SCHEMA": "Stack.1", "name": "tracks", "source_range": None, "effects": [],
                    "markers": markers, "enabled": True, "metadata": {},
                    "children": [track("V1", "Video", clips), track("A1", "Audio", [music])]},
@@ -85,6 +89,22 @@ def _rate_xml(fps: float) -> str:
     return f"<rate><timebase>{base}</timebase><ntsc>{ntsc}</ntsc></rate>"
 
 
+def _speed_xml(speed: float) -> str:
+    """A constant retime, written the way Premiere and Resolve read it from FCP7 XML."""
+    if abs(speed - 1.0) < 1e-3:
+        return ""
+    return ("<filter><effect><name>Time Remap</name><effectid>timeremap</effectid>"
+            "<effectcategory>motion</effectcategory><effecttype>motion</effecttype>"
+            "<mediatype>video</mediatype>"
+            "<parameter><parameterid>variablespeed</parameterid><name>variablespeed</name>"
+            "<valuemin>0</valuemin><valuemax>1</valuemax><value>0</value></parameter>"
+            "<parameter><parameterid>speed</parameterid><name>speed</name>"
+            f"<valuemin>-100000</valuemin><valuemax>100000</valuemax><value>{speed * 100:.2f}</value></parameter>"
+            "<parameter><parameterid>reverse</parameterid><name>reverse</name><value>FALSE</value></parameter>"
+            "<parameter><parameterid>frameblending</parameterid><name>frameblending</name>"
+            "<value>FALSE</value></parameter></effect></filter>")
+
+
 def fcp7_xml(plan: dict, shots: dict[str, Shot], audio_path: str, audio_duration: float,
              name: str) -> str:
     fps = float(plan["fps"])
@@ -95,7 +115,8 @@ def fcp7_xml(plan: dict, shots: dict[str, Shot], audio_path: str, audio_duration
         sh = shots[s["shot"]]
         rate = _src_rate(sh)
         src_in = int(round((sh.window_start + s["src_in"]) * rate))
-        src_out = src_in + int(round((s["f1"] - s["f0"]) / fps * rate))
+        speed = float(s.get("rate", 1.0))
+        src_out = src_in + int(round((s["f1"] - s["f0"]) / fps * rate * speed))
         fid = f"file-{sh.id}"
         if fid in seen:
             file_xml = f'<file id="{fid}"/>'
@@ -110,7 +131,7 @@ def fcp7_xml(plan: dict, shots: dict[str, Shot], audio_path: str, audio_duration
             f'<clipitem id="clipitem-{s["index"] + 1}"><name>{escape(sh.name)}</name>'
             f"<duration>{int(round(sh.src_duration * rate))}</duration>{_rate_xml(rate)}"
             f"<start>{s['f0']}</start><end>{s['f1']}</end><in>{src_in}</in><out>{src_out}</out>"
-            f"{file_xml}</clipitem>")
+            f"{file_xml}{_speed_xml(speed)}</clipitem>")
     a_name = escape(Path(audio_path).name)
     a_in = int(round(plan["start"] * fps))
     audio_item = (

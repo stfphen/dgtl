@@ -2,10 +2,10 @@
 
     prep_clip   on import: probe, 640 px proxy, filmstrip, and a suggested 5 s window
     prep_audio  on import: beats, downbeats, energy, drop, waveform; suggested start
-    draft job   analyse every window -> plan N variations -> cache the used windows at
+    draft job   analyse every window -> plan N variations (hard cuts) -> cache the used windows at
                 540x960 (all-intra, cropped) -> 540x960 previews
     export job  the same plans at 1080x1920, plus .otio, .xml and a manifest, into
-                ~/Movies/DGTLize/<date> <vibe>/
+                ~/Movies/DGTLize/[<project>/]<date> <pace>/
 
 Everything derived is cached under the data dir, keyed on the source's path, size and
 modification time, so re-adding a clip or re-running a draft reuses the work.
@@ -22,7 +22,9 @@ from pathlib import Path
 from typing import Callable
 
 from . import audio as audio_mod
-from . import director, media, paths, render, timeline, vibes, vision
+from . import director, media, pace as pace_mod, paths, render, timeline, vision
+
+PLAN_VERSION = 2   # bump when the plan format changes, so older saved drafts are dropped
 
 Emit = Callable[[dict], None]
 
@@ -89,7 +91,7 @@ def window_for(meta: dict, start: float) -> tuple[float, float]:
 
 def analysis_for(meta: dict, start: float) -> vision.ClipAnalysis:
     start, window = window_for(meta, start)
-    f = clip_dir(meta["id"]) / f"window-{start:.2f}.json"
+    f = clip_dir(meta["id"]) / f"window-v{vision.ANALYSIS_VERSION}-{start:.2f}.json"
     if f.exists():
         return vision.ClipAnalysis.from_dict(json.loads(f.read_text()))
     a = vision.analyze_window(str(clip_dir(meta["id"]) / "proxy.mp4"), start, window,
@@ -117,12 +119,12 @@ def source_for(meta: dict, start: float, a: vision.ClipAnalysis, cached: bool = 
     return src
 
 
-def shot_for(meta: dict, start: float, a: vision.ClipAnalysis) -> director.Shot:
+def shot_for(meta: dict, start: float, a: vision.ClipAnalysis, vault: dict | None = None) -> director.Shot:
     p = meta["probe"]
     start, _ = window_for(meta, start)
     return director.Shot(id=meta["id"], name=meta["name"], path=meta["path"], window_start=start,
                          shot_fps=60.0 if p["fps"] >= 49 else 30.0, src_fps=p["fps"] or 30.0,
-                         src_duration=p["duration"], a=a)
+                         src_duration=p["duration"], a=a, vault=vault)
 
 
 # -- audio ---------------------------------------------------------------------------
@@ -147,7 +149,7 @@ def prep_audio(path: str) -> dict:
         a = audio_mod.analyze(path)
         a.save(npz)
     return {"id": aid, "path": path, "name": Path(path).name, **a.summary(),
-            "suggested": {str(int(L)): a.best_window(L) for L in vibes.LENGTHS}}
+            "suggested": {str(int(L)): a.best_window(L) for L in pace_mod.LENGTHS}}
 
 
 def load_audio(path: str) -> audio_mod.AudioAnalysis:
@@ -182,18 +184,18 @@ def _gather_shots(job: dict, emit: Emit) -> list[tuple[dict, float, vision.ClipA
 
 
 def run_draft(job: dict, emit: Emit) -> dict:
-    vibe = vibes.get(job["vibe"])
+    pace = pace_mod.get(job["pace"])
     a = load_audio(job["audio"])
     length = float(job.get("length") or 15.0)
     start = job.get("start")
     start = a.best_window(length) if start is None else float(start)
     gathered = _gather_shots(job, emit)
-    shots = [shot_for(meta, s, an) for meta, s, an in gathered]
+    shots = [shot_for(meta, s, an, c.get("vault")) for (meta, s, an), c in zip(gathered, job["clips"])]
     by_id = {sh.id: (meta, s, an) for sh, (meta, s, an) in zip(shots, gathered)}
 
     emit({"event": "stage", "stage": "plan", "label": "Directing the cut", "done": 0, "total": 1})
     seed = int(job.get("seed") or int(time.time()) % 100000)
-    plans = director.variations(shots, a, start, length, vibe, int(job.get("variations", 3)),
+    plans = director.variations(shots, a, start, length, pace, int(job.get("variations", 3)),
                                 base_seed=seed)
     emit({"event": "stage", "stage": "plan", "label": "Cut planned", "done": 1, "total": 1})
 
@@ -212,7 +214,7 @@ def run_draft(job: dict, emit: Emit) -> dict:
 
     def one(p: dict, prog) -> dict:
         v = p["variation"]
-        video = render.render(p, sources, job["audio"], a, vibe, out_dir / f"preview-{v}.mp4",
+        video = render.render(p, sources, job["audio"], a, out_dir / f"preview-{v}.mp4",
                               width=DRAFT_W, height=DRAFT_H, overlay=overlay, preview=True,
                               progress=prog)
         render.poster(video, out_dir / f"preview-{v}.jpg", at=min(1.0, p["length"] / 3))
@@ -221,8 +223,8 @@ def run_draft(job: dict, emit: Emit) -> dict:
 
     results = _render_all(plans, one, emit, "render",
                           lambda n: f"Rendering {n} preview{'s' if n > 1 else ''}")
-    return {"kind": "draft", "vibe": vibe.key, "start": start, "length": length, "seed": seed,
-            "variations": results}
+    return {"kind": "draft", "pace": pace.key, "plan_version": PLAN_VERSION, "start": start,
+            "length": length, "seed": seed, "variations": results}
 
 
 def _render_all(plans: list[dict], one, emit: Emit, stage: str, label) -> list[dict]:
@@ -263,7 +265,7 @@ def _summary(p: dict, video: Path, poster: Path) -> dict:
 
 def run_export(job: dict, emit: Emit) -> dict:
     """Render chosen draft plans at full size, with timelines and a manifest."""
-    vibe = vibes.get(job["vibe"])
+    pace = pace_mod.get(job["pace"])
     a = load_audio(job["audio"])
     draft_dir = Path(job["draft_dir"])
     plans = [json.loads((draft_dir / f"plan-{v}.json").read_text()) for v in job["variations"]]
@@ -279,20 +281,21 @@ def run_export(job: dict, emit: Emit) -> dict:
     sources = {sid: source_for(*shots_meta[sid]) for sid in shots_meta}
 
     stamp = time.strftime("%Y-%m-%d %H%M")
-    folder = paths.export_dir() / f"{stamp} {vibe.name}"
+    root = paths.export_dir() / job["project"] if job.get("project") else paths.export_dir()
+    folder = root / f"{stamp} {pace.name}"
     n = 2
     while folder.exists():
-        folder = paths.export_dir() / f"{stamp} {vibe.name} ({n})"
+        folder = root / f"{stamp} {pace.name} ({n})"
         n += 1
     folder.mkdir(parents=True)
-    manifest = {"app": "DGTLize", "vibe": vibe.key, "audio": job["audio"], "bpm": round(a.bpm, 2),
-                "made": stamp, "variations": []}
+    manifest = {"app": "DGTLize", "pace": pace.key, "audio": job["audio"], "bpm": round(a.bpm, 2),
+                "made": stamp, "project": job.get("project"), "variations": []}
     overlay = bool(job.get("overlay", True))
 
     def one(p: dict, prog) -> dict:
         v = p["variation"]
-        name = f"DGTLize {vibe.name} v{v}"
-        video = render.render(p, sources, job["audio"], a, vibe, folder / f"{name}.mp4",
+        name = f"DGTLize {pace.name} v{v}"
+        video = render.render(p, sources, job["audio"], a, folder / f"{name}.mp4",
                               overlay=overlay, progress=prog)
         tl = timeline.write(p, shots, job["audio"], a.duration, folder / name, name)
         return {"variation": v, "file": video.name, "path": str(video),
@@ -301,7 +304,7 @@ def run_export(job: dict, emit: Emit) -> dict:
                 "cuts": [{"at": round(s["f0"] / p["fps"], 3), "shot": s["name"],
                           "source": shots[s["shot"]].path,
                           "source_in": round(shots[s["shot"]].window_start + s["src_in"], 3),
-                          "transition": s["transition"], "mode": s["mode"], "why": s["reasons"]}
+                          "rate": s["rate"], "why": s["reasons"]}
                          for s in p["segments"]]}
 
     done = _render_all(plans, one, emit, "export",

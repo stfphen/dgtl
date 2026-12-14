@@ -3,7 +3,7 @@ title: 53 · Known Issues, Risks & Tech Debt
 type: log
 tags: [audit, security]
 status: living
-updated: 2026-12-13
+updated: 2026-12-14
 source: docs/SECURITY_REVIEW.md, docs/audits/2026-07-02-codebase-audit.md, status docs
 ---
 
@@ -516,6 +516,8 @@ link checker intentionally does not scan templates under `engine/`.
 - **Render time not measured on an unloaded machine.** Every timing so far was taken with a load average of 12–25. In the browser pane a 10 s sample took about 2 s.
 - **Window full screen not checked in the built app.** The full-screen view works as an overlay; it depends on `isElementFullscreenEnabled` (macOS 12.3+) to take the window full screen, and the app hasn't been rebuilt and opened since that change.
 - **Still inside the dgtl monorepo.** Like the Culture Engine before 2026-12-12, it is self-contained and ready to move to its own repo.
+- **The DMG (`npm run build:dmg`, 2026-12-14) isn't notarized.** No Developer ID certificate is on this Mac, so recipients get Gatekeeper's warning once (System Settings ▸ Privacy & Security ▸ Open Anyway on macOS 15+). Notarizing needs an Apple Developer Program membership and a Developer ID Application certificate: sign the app with the hardened runtime and a timestamp (the bundled node already carries the Node.js Foundation's Developer ID signature), then submit with `notarytool` and staple.
+- **The DMG hasn't been run on Apple Silicon.** Both binaries were checked with `lipo` only, because this Mac is Intel. A sample hasn't been generated in the packaged copy either: only the page, the API and the fonts were checked there.
 
 ## Distribution system — open items (2026-12-13)
 Plan: `docs/architecture/distribution-system-plan.md`. D1 (who posts), D2 (both page lists are real) and D4 (ELiXR blog in `sites/elixr/`) were decided on 2026-12-13; see the Decision Log. Still open:
@@ -584,7 +586,15 @@ Plan: `docs/architecture/distribution-system-plan.md`. D1 (who posts), D2 (both 
   to Media kit as `dgtl-brand-kit`. Remove the pitch copy afterwards with `oction-publish rm
   dgtl-brand-kit-page --to pitch --yes`. Only the owner's token can do either step.
 
-## DGTLize — open items (2026-12-13)
+## DGTLize — open items (2026-12-13, updated 2026-12-14)
+
+Since 2026-12-13 DGTLize lives in `stfphen/dgtlize`, and `apps/dgtlize/` is a mirror of it (see the
+Decision Log). File new DGTLize issues there.
+
+- ✅ **Fixed: the owner's `DGTLize.app` no longer runs from the old worktree.** The copy open on
+  2026-12-13 was built in `.claude/worktrees/dgltize-montage-editor-f6c467/apps/dgtlize`. The app in
+  `/Applications` is now built from the clone: on 2026-12-14 its `Info.plist` had
+  `DZAppRoot=/Users/stephenprokopich/Code/dgtlize`, so removing that worktree no longer breaks it.
 - **macOS privacy prompts can stall a job.** Reading clips in `~/Desktop`, `~/Documents` or
   `~/Downloads` makes macOS ask once for access. Until it is answered, ffmpeg blocks inside `open()`
   and the job sits at "cut N/M" with no CPU. `DGTLize.app` carries the usage strings, so the prompt
@@ -593,11 +603,16 @@ Plan: `docs/architecture/distribution-system-plan.md`. D1 (who posts), D2 (both 
 - **Half/double-time tempo.** Tempo comes from autocorrelation with a prior centred on 120 BPM. A
   75 BPM track reads as 150: cuts still land on beats, but the pacing doubles. A tempo override in
   the Song panel would fix it.
-- **Not in the release gate.** `core-release-gate.yml` doesn't run DGTLize's tests; they need ffmpeg
-  and OpenCV on the runner and take about two minutes.
-- **Timelines carry the cut, not the look.** `.otio`/FCP7 XML place the original clips at their
-  source in-points on the beat; speed ramps, punch-ins, grades and the visualiser exist only in the
-  MP4.
+- 🟡 **No CI checks the vendored tokens against dgtl's canonical file.** dgtl's
+  `core-release-gate.yml` doesn't run DGTLize's tests (they need ffmpeg and OpenCV on the runner and
+  take about two minutes). `stfphen/dgtlize`'s own CI runs all 85 on Ubuntu, but its token-drift test
+  skips there because there is no dgtl checkout. Until one gate runs it, run the mirror's tests after
+  every sync (nothing skipped) and `DGTL_REPO=~/dgtl …` upstream when `ui/dgtl-tokens.css` changes.
+- **Timelines carry the cut, but not the reframe or the visualiser.** Since stfphen/dgtlize#1
+  (2026-12-14) every cut is a hard cut and every shot has one constant speed. The `.otio`/FCP7 XML
+  timelines place the original clips at their source in-points with that speed, so slow motion lines
+  up. Only the 9:16 reframe and the optional visualiser exist in the MP4 alone. There are no longer
+  speed ramps, punch-ins or grades to lose.
 - **Only tested on the Intel Mac** (macOS 15.7, Python 3.12, ffmpeg 8.0). `build-app.sh` looks in
   `/opt/homebrew` too, but Apple Silicon hasn't been run. The app is ad-hoc signed and runs the
   repo's code in place, like the Culture Engine, so it isn't distributable as is.
