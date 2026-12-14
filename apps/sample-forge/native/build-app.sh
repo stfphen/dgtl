@@ -7,6 +7,9 @@
 # it: it starts the local server, shows a real macOS window, and stops the server
 # when you quit. The app runs this folder's code in place, so pull + rebuild to
 # update. Needs the Xcode Command Line Tools (swiftc): xcode-select --install
+#
+# To give Sample Forge to someone else, build the DMG instead (native/build-dmg.sh):
+# this app only runs on this Mac, from this folder.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -70,22 +73,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 PLIST
 
 # Icon: rasterise assets/brand/app-icon.svg via QuickLook if it can, otherwise ship without one.
-ICON_SRC="$ROOT/assets/brand/app-icon.svg"
-if [ -f "$ICON_SRC" ] && command -v qlmanage >/dev/null; then
-  TMP="$(mktemp -d)"
-  if qlmanage -t -s 1024 -o "$TMP" "$ICON_SRC" >/dev/null 2>&1 && [ -f "$TMP/app-icon.svg.png" ]; then
-    ICONSET="$TMP/AppIcon.iconset"; mkdir -p "$ICONSET"
-    for size in 16 32 64 128 256 512; do
-      sips -z $size $size "$TMP/app-icon.svg.png" --out "$ICONSET/icon_${size}x${size}.png" >/dev/null 2>&1 || true
-      sips -z $((size*2)) $((size*2)) "$TMP/app-icon.svg.png" --out "$ICONSET/icon_${size}x${size}@2x.png" >/dev/null 2>&1 || true
-    done
-    iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns" 2>/dev/null \
-      && echo "Icon built." || echo "Icon skipped (iconutil declined) — the app still works."
-  else
-    echo "Icon skipped (QuickLook couldn't render the SVG) — the app still works."
-  fi
-  rm -rf "$TMP"
-fi
+bash native/make-icon.sh "$APP/Contents/Resources/AppIcon.icns"
 
 # Ad-hoc signature keeps Gatekeeper quiet for a locally built, unnotarised app.
 codesign --force --deep --sign - "$APP" >/dev/null 2>&1 || true

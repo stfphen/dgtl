@@ -24,6 +24,33 @@ or moving the folder, run `npm run build:app` again.
 Without the app: `./start.command` (or `npm start`) and open http://127.0.0.1:8795.
 For development, `npm run dev` serves on port 8796 with a throwaway library in `.sample-forge/`.
 
+## Give it to someone else
+
+```bash
+npm run build:dmg          # dist/Sample-Forge-<version>.dmg (gitignored), about 50 MB
+```
+
+The app `build:app` makes only works on this Mac, because it runs this folder's code with this
+Mac's `node`. `native/build-dmg.sh` builds a self-contained copy instead and puts it in a disk
+image with an Applications shortcut and an "Open me first.txt" for the person you send it to.
+
+- **What's in the bundle:** the server, `lib/`, the built UI and the fonts in
+  `Contents/Resources/app` (no `node_modules`, no UI sources), and `node` in `Contents/MacOS`. The
+  app tells the server the UI is prebuilt, so it never tries to rebuild inside the signed and
+  possibly read-only bundle.
+- **Intel and Apple Silicon.** The window is compiled for both and joined with `lipo`. The node it
+  ships must be universal, 22.9 or newer, and linked only to macOS's own libraries. The nodejs.org
+  installer's `/usr/local/bin/node` qualifies; nvm's and Homebrew's don't. `SAMPLE_FORGE_NODE`
+  picks another one. Nothing is downloaded.
+- **Not notarized.** That needs a paid Apple Developer ID, which this Mac doesn't have. The app is
+  signed ad hoc, and node keeps the Node.js Foundation's signature. macOS asks the first time it
+  opens: on macOS 15 and later through System Settings ▸ Privacy & Security ▸ Open Anyway, and on
+  12–14 with Control-click ▸ Open. The text file in the DMG walks them through it.
+- The recipient starts with an empty library in their own `~/.sample-forge`. Nothing from yours
+  goes into the DMG.
+
+It's too big for most email. AirDrop it, or share it from Drive or Dropbox.
+
 ## Using it
 
 | | |
@@ -80,7 +107,8 @@ without the session cookie the page gets when it loads.
 ## Layout
 
 ```
-native/        SampleForgeApp.swift (the window) + build-app.sh
+native/        SampleForgeApp.swift (the window), build-app.sh (runs this folder in place),
+               build-dmg.sh (self-contained DMG to give away), make-icon.sh
 server/        server.mjs (HTTP + library API), build-ui.mjs (esbuild)
 lib/           library.js (references, samples, exports), paths.js
 lib/engine/    analysis, recipe, plan, sampler, graph, dsp, fft, rng, wav, spectrum: no DOM, no Node
@@ -96,6 +124,7 @@ tests/         node --test; the render test runs Web Audio in Node via node-web-
 ```bash
 npm test          # 45 tests: engine, visualizer bands, Web Audio render, server, brand
 npm run build:app # then open the app for any UI or native/ change
+npm run build:dmg # then mount it and open the app inside, for a change to what the server loads
 ```
 
 The brand test pins `ui/dgtl-tokens.css` to `platform/app/dgtl-tokens.css` while this folder is in
