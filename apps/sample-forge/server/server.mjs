@@ -13,7 +13,7 @@
 
 import { execFile } from "node:child_process";
 import crypto from "node:crypto";
-import { createReadStream } from "node:fs";
+import { createReadStream, realpathSync } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import http from "node:http";
 import path from "node:path";
@@ -261,7 +261,8 @@ export const sessionCookieForTests = () => `${cookieName(PORT)}=${SESSION}`;
 // ---------------------------------------------------------------------------
 
 async function main() {
-  if (uiIsStale()) {
+  // The packaged app ships a built UI in a signed, often read-only bundle: never rebuild there.
+  if (process.env.SAMPLE_FORGE_PREBUILT_UI !== "1" && uiIsStale()) {
     console.log("[forge] building the interface…");
     await buildUi();
   }
@@ -293,7 +294,16 @@ async function main() {
   });
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(APP_ROOT, "server", "server.mjs")) {
+// Real paths on both sides: macOS runs a downloaded app from a translocated copy
+// under /var/folders (a symlink to /private/var), so the spellings can differ.
+const realpath = (file) => {
+  try {
+    return realpathSync(file);
+  } catch {
+    return path.resolve(file);
+  }
+};
+if (process.argv[1] && realpath(process.argv[1]) === realpath(path.join(APP_ROOT, "server", "server.mjs"))) {
   main().catch((error) => {
     console.error("[forge] failed to start:", error);
     process.exit(1);
