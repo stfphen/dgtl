@@ -172,8 +172,13 @@ instead of committing them.
 is the Culture Engine: a native window (`native/`, built like ClipVault's) around a local Node server
 with a PGlite database in `~/.culture-engine`. It left `platform/` on 2026-12-11. `apps/dgtlize/` is
 DGTLize, the same native-window format around a local Python server (stdlib HTTP, numpy, OpenCV,
-ffmpeg). It cuts up to 50 clips to a song in three vibes and writes MP4s plus `.otio`/FCP7 XML
-timelines. Its data lives in `~/.dgtlize` and its exports in `~/Movies/DGTLize`.
+ffmpeg). It cuts up to 50 clips to a song at one of three paces (Driving, Flowing, Slow burn) and
+writes MP4s plus `.otio`/FCP7 XML timelines. The cut is hard cuts only, chosen from in/out points,
+pacing and camera-move matching; there are no effects or transitions. ClipVault, the owner's local
+footage indexer, is its read-only file library: DGTLize browses and imports from it, and ClipVault's
+tags steer the cut. It uses ClipVault's API while ClipVault is open and opens `index.sqlite` read-only
+when it is closed, and never writes to either. Its data lives in `~/.dgtlize` and its exports in
+`~/Movies/DGTLize` (in a Project subfolder when one is set).
 `apps/sample-forge/` is Sample Forge, built like the Culture Engine: a native window around a local Node server,
 with the audio engine in `lib/engine/` running as Web Audio in the page. Its library is
 `~/.sample-forge` and its exports go to `~/Music/Sample Forge`. It has no keys and no network calls.
@@ -260,7 +265,7 @@ Report the exact commands you ran and their output. Do not claim a check passed 
 |---|---|
 | `platform/` | `cd platform && npm test` (688, 3 of which need `PASSES_PG_TEST_URL`) **and** `npm run build` |
 | `apps/culture-engine/` | `cd apps/culture-engine && npm test` (139), and for a UI or `native/` change `npm run build:app` and open the app |
-| `apps/dgtlize/` | A mirror: work and test in the `stfphen/dgtlize` clone first (its CI must be green). After `tools/sync-dgtlize.sh`, run `cd apps/dgtlize && .venv/bin/python -m unittest discover -s tests -t tests` (46, about 2 min, needs ffmpeg; the token-drift test runs here, unlike upstream). For a UI or `native/` change, also run `bash native/build-app.sh` in the clone and open the app |
+| `apps/dgtlize/` | A mirror: work and test in the `stfphen/dgtlize` clone first (its CI must be green). After `tools/sync-dgtlize.sh`, run `cd apps/dgtlize && .venv/bin/python -m unittest discover -s tests -t tests` (85, about 2 min, needs ffmpeg; the token-drift test runs here, unlike upstream). For a UI or `native/` change, also run `bash native/build-app.sh` in the clone and open the app |
 | `apps/sample-forge/` | `cd apps/sample-forge && npm test` (45), and for a UI or `native/` change `npm run build:app` and open the app |
 | `journal/`, `pitches/` | `python3 tools/check-links.py` — must report `missing=0` |
 | `social/` | `python3 social/render.py social/batch-NN` — no `WARN` lines, then look at `dist/contact-sheet.png` |

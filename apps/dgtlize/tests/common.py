@@ -20,6 +20,10 @@ atexit.register(shutil.rmtree, ROOT, ignore_errors=True)
 # Forced, not defaulted: a developer's own DGTLIZE_DATA_DIR must never receive test files.
 os.environ["DGTLIZE_DATA_DIR"] = str(ROOT / "data")
 os.environ["DGTLIZE_EXPORT_DIR"] = str(ROOT / "exports")
+# Nor may the owner's ClipVault library be read: tests get an empty one and a port
+# nothing listens on, and test_clipvault builds its own.
+os.environ["CLIPVAULT_DATA_DIR"] = str(ROOT / "clipvault")
+os.environ["CLIPVAULT_URL"] = "http://127.0.0.1:9"
 
 import fixtures  # noqa: E402  (after the environment is set)
 

@@ -104,8 +104,9 @@ function apply(s) {
   renderHeader();
   renderClips();
   renderSong();
-  renderVibes();
+  renderPaces();
   renderLengths();
+  renderProject();
   renderControls();
   renderDrafts();
   if (jobStarted) setView("drafts");
@@ -216,12 +217,24 @@ function updateRow(r, c) {
   renderChips(r, c);
 }
 
+function vaultChips(v) {
+  if (!v) return [];
+  const bits = [v.time_of_day, v.setting].filter(Boolean).map((x) => x.replace(/_/g, " "));
+  const title = [v.summary, (v.tags || []).map((x) => x.replace(/_/g, " ")).join(", ")].filter(Boolean).join("\n");
+  const out = [h("span", { class: "chip chip-vault", title: title || "Known to ClipVault" },
+    ["ClipVault", ...bits].join(" · "))];
+  if (v.favorite) out.push(h("span", { class: "chip", title: "A favourite in ClipVault" }, "♥"));
+  if (v.rating) out.push(h("span", { class: "chip", title: "ClipVault rating" }, "★".repeat(v.rating)));
+  for (const f of v.flags || []) out.push(h("span", { class: "chip chip-warn", title: "ClipVault flagged this file; it is used less" }, f.replace(/_/g, " ")));
+  return out;
+}
+
 function renderChips(r, c) {
-  const key = JSON.stringify([c.read, c.warm]);
+  const key = JSON.stringify([c.read, c.warm, c.vault]);
   if (r.chipKey === key) return;
   r.chipKey = key;
   if (!c.read) {
-    r.chips.replaceChildren(h("span", { class: "chip chip-dim" }, c.warm === "reading" ? "Reading the window…" : "Queued to read"));
+    r.chips.replaceChildren(h("span", { class: "chip chip-dim" }, c.warm === "reading" ? "Reading the window…" : "Queued to read"), ...vaultChips(c.vault));
     return;
   }
   const a = c.read;
@@ -237,7 +250,7 @@ function renderChips(r, c) {
   score.append(h("b", {}, String(Math.round(a.quality * 100))));
   out.push(score);
   if (c.warm === "ready") out.push(h("span", { class: "chip chip-dim", title: "Cut to 9:16 and cached for drafts" }, "Ready"));
-  r.chips.replaceChildren(...out);
+  r.chips.replaceChildren(...out, ...vaultChips(c.vault));
 }
 
 function windowOf(c) { return Math.min(S.limits.window, c.duration || 0); }
@@ -571,26 +584,31 @@ function stopSong() {
   drawSong();
 }
 
-// -- vibe, length, variations ----------------------------------------------------------
+// -- pace, length, variations, project -------------------------------------------------
 
-const ART = {
-  hype: () => h("div", { class: "art-bars" }, h("i"), h("i"), h("i"), h("i"), h("i")),
-  cinematic: () => { const d = h("div", { class: "art-line" }); d.append(svg('<svg viewBox="0 0 54 54"><path d="M6 30c5 0 6-9 11-9s6 14 11 14 6-17 11-17 6 12 9 12"/></svg>')); return d; },
-  glitch: () => { const d = h("div", { class: "art-scope" }); d.append(svg('<svg viewBox="0 0 54 54"><path d="M5 27h7l3-12 5 24 4-17 3 9 4-6 3 2h15"/></svg>'), h("span", { class: "tear" })); return d; },
-};
+/** Cut lengths over one stretch of music, drawn as blocks: the pace's rhythm at a glance. */
+const RHYTHM = { drive: [2, 2, 1, 2, 1, 1, 3, 2], flow: [3, 4, 3, 5], slow: [7, 9] };
 
-function renderVibes() {
-  const box = $("vibes");
+function renderPaces() {
+  const box = $("paces");
   if (!box.children.length) {
-    for (const v of S.vibes) {
-      const b = h("button", { class: "vibe", role: "radio", "data-vibe": v.key, "aria-checked": "false" },
-        h("div", { class: "vibe-art" }, (ART[v.key] || ART.hype)()),
-        h("div", {}, h("div", { class: "vibe-name" }, v.name), h("div", { class: "vibe-tag" }, v.tagline)));
-      b.addEventListener("click", () => setting({ vibe: v.key }));
+    for (const p of S.paces) {
+      const art = h("div", { class: "pace-art", "aria-hidden": "true" });
+      for (const w of RHYTHM[p.key] || [3, 3, 3]) { const i = h("i"); i.style.flex = String(w); art.append(i); }
+      const b = h("button", { class: "pace", role: "radio", "data-pace": p.key, "aria-checked": "false" },
+        art, h("div", {}, h("div", { class: "pace-name" }, p.name), h("div", { class: "pace-tag" }, p.tagline)));
+      b.addEventListener("click", () => setting({ pace: p.key }));
       box.append(b);
     }
   }
-  for (const b of box.children) b.setAttribute("aria-checked", String(b.dataset.vibe === S.settings.vibe));
+  for (const b of box.children) b.setAttribute("aria-checked", String(b.dataset.pace === S.settings.pace));
+}
+
+function renderProject() {
+  const input = $("project");
+  if (document.activeElement !== input) input.value = S.settings.project || "";
+  const name = S.settings.project;
+  setText($("projectHint"), name ? `Exports go to ${S.exportDir}/${name}` : `Exports go to ${S.exportDir}`);
 }
 
 function renderLengths() {
@@ -607,7 +625,7 @@ function renderLengths() {
 
 function setting(patch) {
   Object.assign(S.settings, patch);
-  renderVibes(); renderLengths(); renderControls(); drawSong();
+  renderPaces(); renderLengths(); renderProject(); renderControls(); drawSong();
   api("PATCH", "/api/settings", patch).catch(fail);
 }
 
@@ -651,6 +669,7 @@ function renderControls() {
   setHidden($("jobError"), !err);
   setText($("jobError"), err || "");
   setHidden($("clipActions"), view !== "clips");
+  if (view === "library" && lib.opened) refreshLibraryFlags();
 }
 
 async function startDraft() {
@@ -663,9 +682,9 @@ async function startDraft() {
 function draftSource() {
   const job = S.job;
   if (job && job.kind === "draft" && (job.state === "running" || (job.state !== "done" && !S.draft))) {
-    return { job: job.id, running: job.state === "running", expected: job.expected, variations: job.variations, vibe: S.settings.vibe, length: S.settings.length };
+    return { job: job.id, running: job.state === "running", expected: job.expected, variations: job.variations, pace: S.settings.pace, length: S.settings.length };
   }
-  if (S.draft) return { job: S.draft.job, running: false, expected: S.draft.variations.length, variations: S.draft.variations, vibe: S.draft.vibe, length: S.draft.length, seed: S.draft.seed, stale: S.draft.stale };
+  if (S.draft) return { job: S.draft.job, running: false, expected: S.draft.variations.length, variations: S.draft.variations, pace: S.draft.pace, length: S.draft.length, seed: S.draft.seed, stale: S.draft.stale };
   return null;
 }
 
@@ -675,10 +694,10 @@ function renderDrafts() {
   if (!d && view === "drafts") setView("clips");
   if (!d) return;
   setText($("draftCount"), String(d.variations.length || d.expected || ""));
-  const vibe = S.vibes.find((v) => v.key === d.vibe);
-  setText($("draftTitle"), `${vibe ? vibe.name : d.vibe} drafts`);
+  const pace = S.paces.find((p) => p.key === d.pace);
+  setText($("draftTitle"), `${pace ? pace.name : d.pace} drafts`);
   const bpm = S.audio && S.audio.bpm ? ` · ${S.audio.bpm} BPM` : "";
-  setText($("draftMeta"), d.running ? "Directing and rendering previews…" : `${d.length}s${bpm} · each a different order and opener · previews are 540×960`);
+  setText($("draftMeta"), d.running ? "Directing and rendering previews…" : `${d.length}s${bpm} · hard cuts, each a different order and opener · previews are 540×960`);
   setHidden($("draftStale"), !d.stale);
 
   const box = $("variations");
@@ -769,6 +788,212 @@ async function exportChosen() {
   try { await api("POST", "/api/jobs", { kind: "export", variations: chosen }); } catch (e) { fail(e); }
 }
 
+// -- ClipVault library -------------------------------------------------------------------
+// ClipVault's API only answers its own pages, so every call goes through DGTLize's server.
+
+const lib = { opened: false, status: null, places: null, items: [], total: 0, offset: 0, more: false,
+              q: "", tags: new Set(), place: "", fav: false, connected: true, picked: new Map(), seq: 0,
+              loading: false };
+
+async function openLibrary() {
+  if (lib.opened) return refreshLibraryFlags();
+  lib.opened = true;
+  try {
+    lib.status = await api("GET", "/api/clipvault/status");
+  } catch (e) { lib.status = { available: false }; }
+  renderLibMode();
+  if (!lib.status.available) {
+    setText($("libNote"), "ClipVault isn't on this Mac, or its library hasn't been made yet. Open ClipVault, add a folder, then come back.");
+    return;
+  }
+  setText($("libNote"), lib.status.mode === "live" ? "" : "ClipVault is closed, so DGTLize is reading its library directly. Open ClipVault for its search and newest tags.");
+  loadLibrary(true);
+  // ClipVault counts its tags slowly on a big library: let the grid come first.
+  api("GET", "/api/clipvault/places").then((places) => { lib.places = places; renderPlaces(); }).catch(fail);
+  api("GET", "/api/clipvault/facets").then((f) => renderFacets(f.groups || [])).catch(fail);
+}
+
+function renderLibMode() {
+  const s = lib.status;
+  setText($("libraryMode"), !s ? "" : s.mode === "live" ? "live" : s.mode === "index" ? "offline" : "off");
+}
+
+function renderPlaces() {
+  const sel = $("libPlace");
+  const P = lib.places || { projects: [], folders: [] };
+  const opts = [h("option", { value: "" }, "All videos")];
+  if (P.projects.length) {
+    const g = h("optgroup", { label: "Projects" });
+    for (const p of P.projects) {
+      g.append(h("option", { value: `project:${p.id}`, "data-name": p.name }, `${p.name} (${p.count})`));
+      for (const c of p.collections) g.append(h("option", { value: `collection:${c.id}`, "data-name": p.name }, `  ${p.name} / ${c.name} (${c.count})`));
+    }
+    opts.push(g);
+  }
+  if (P.folders.length) {
+    const g = h("optgroup", { label: "Folders" });
+    for (const f of P.folders) g.append(h("option", { value: `folder:${f.root}` }, `${f.label}${f.online ? "" : " (not connected)"}`));
+    opts.push(g);
+  }
+  sel.replaceChildren(...opts);
+  sel.value = lib.place;
+  const list = $("projectList");
+  list.replaceChildren(...P.projects.map((p) => h("option", { value: p.name })));
+  if (!P.projects.length) setText($("libNote"), [$("libNote").textContent,
+    "ClipVault has no projects yet, so browse by folder, tag or search. Projects you make in ClipVault show up here."].filter(Boolean).join(" "));
+}
+
+function renderFacets(groups) {
+  const box = $("libFacets");
+  const order = ["shot_scale", "setting", "time_of_day", "lighting", "subject", "style"];
+  const shown = groups.filter((g) => order.includes(g.id)).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+  const more = h("button", { class: "lib-chip lib-more-btn", "aria-expanded": "false" }, "More filters");
+  more.addEventListener("click", () => {
+    const open = box.classList.toggle("is-open");
+    more.setAttribute("aria-expanded", String(open));
+    setText(more, open ? "Fewer filters" : "More filters");
+  });
+  box.replaceChildren(...shown.map((g, i) => {
+    const wrap = h("div", { class: i >= 3 ? "lib-group is-more" : "lib-group" }, h("b", {}, g.label));
+    for (const o of g.options) {
+      const b = h("button", { class: "lib-chip", "aria-pressed": String(lib.tags.has(o.value)) }, o.label, h("small", {}, String(o.count)));
+      b.addEventListener("click", () => {
+        if (lib.tags.has(o.value)) lib.tags.delete(o.value); else lib.tags.add(o.value);
+        b.setAttribute("aria-pressed", String(lib.tags.has(o.value)));
+        loadLibrary(true);
+      });
+      wrap.append(b);
+    }
+    return wrap;
+  }), ...(shown.length > 3 ? [more] : []));
+}
+
+async function loadLibrary(reset) {
+  const seq = ++lib.seq;
+  if (reset) { lib.offset = 0; lib.items = []; $("libGrid").replaceChildren(); }
+  const q = new URLSearchParams();
+  if (lib.q) q.set("q", lib.q);
+  for (const t of lib.tags) q.append("tag", t);
+  if (lib.fav) q.set("favorite", "1");
+  if (lib.connected) q.set("connected", "1");
+  const [kind, ...rest] = lib.place.split(":");
+  const val = rest.join(":");
+  if (kind && val) q.set(kind, val);
+  q.set("offset", String(lib.offset));
+  lib.loading = true;
+  setText($("libCount"), "Loading…");
+  try {
+    const r = await api("GET", `/api/clipvault/assets?${q}`);
+    if (seq !== lib.seq) return;
+    lib.items.push(...r.items);
+    lib.total = r.total;
+    lib.more = r.has_more;
+    lib.offset += 60;
+    if (r.mode && lib.status && r.mode !== lib.status.mode) { lib.status.mode = r.mode; renderLibMode(); }
+    const grid = $("libGrid");
+    if (reset && r.blocked) {
+      const where = (r.blocked_in || []).join(", ");
+      grid.append(h("p", { class: "muted lib-blocked" },
+        `${r.blocked.toLocaleString()} more ${r.blocked === 1 ? "video is" : "videos are"} hidden because macOS hasn't let DGTLize open ${where || "their folders"}. ` +
+        "Allow DGTLize in System Settings › Privacy & Security › Files and Folders, then reopen this tab."));
+    }
+    for (const it of r.items) grid.append(makeTile(it));
+    if (!lib.items.length) grid.append(h("p", { class: "muted" }, "No videos match."));
+  } catch (e) { if (seq === lib.seq) fail(e); }
+  finally { if (seq === lib.seq) { lib.loading = false; renderLibFoot(); } }
+}
+
+function makeTile(it) {
+  const img = h("div", { class: "tile-img" });
+  if (it.thumb) img.style.backgroundImage = `url("${it.thumb}")`;
+  const tags = (it.tags || []).filter((t) => !["blurry", "low_light", "overexposed"].includes(t)).slice(0, 3).map((t) => t.replace(/_/g, " "));
+  const meta = [it.duration ? fmt(it.duration) : null, it.fps ? `${Math.round(it.fps)} fps` : null, ...tags].filter(Boolean).join(" · ");
+  const el = h("button", { class: "tile", "aria-pressed": String(lib.picked.has(it.id)),
+    title: [it.path, it.summary].filter(Boolean).join("\n") },
+    img, h("div", { class: "tile-body" }, h("span", { class: "tile-name" }, it.name), h("span", { class: "tile-meta" }, meta || " ")));
+  const OFF = { offline: "Drive not connected", missing: "Moved or deleted", blocked: "macOS blocked access" };
+  if (!it.online) { el.classList.add("is-off"); el.append(h("span", { class: "tile-badge off" }, OFF[it.state] || "Can't read")); }
+  else if (it.added) { el.classList.add("is-added"); el.append(h("span", { class: "tile-badge added" }, "Added")); }
+  else {
+    el.append(h("span", { class: "tile-check", "aria-hidden": "true" }));
+    if (it.favorite || it.rating) el.append(h("span", { class: "tile-badge" }, it.favorite ? "♥" : "★".repeat(it.rating)));
+  }
+  el.dataset.path = (it.real || it.path).toLowerCase();
+  el.addEventListener("click", () => {
+    if (!it.online || el.classList.contains("is-added")) return;
+    if (lib.picked.has(it.id)) lib.picked.delete(it.id);
+    else if (S.clips.length + lib.picked.size < S.limits.clips) lib.picked.set(it.id, it);
+    else return toast(`DGTLize takes up to ${S.limits.clips} clips.`);
+    el.setAttribute("aria-pressed", String(lib.picked.has(it.id)));
+    renderLibFoot();
+  });
+  return el;
+}
+
+function refreshLibraryFlags() {
+  const have = new Set(S.clips.map((c) => c.path.toLowerCase()));
+  for (const el of $("libGrid").querySelectorAll(".tile")) {
+    if (have.has(el.dataset.path) && !el.classList.contains("is-added")) {
+      el.classList.add("is-added");
+      el.setAttribute("aria-pressed", "false");
+      el.querySelector(".tile-check")?.remove();
+      el.append(h("span", { class: "tile-badge added" }, "Added"));
+    }
+  }
+}
+
+function renderLibFoot() {
+  const n = lib.picked.size;
+  setText($("libCount"), lib.loading ? "Loading…" : `${lib.items.length} of ${lib.total} video${lib.total === 1 ? "" : "s"}${n ? ` · ${n} selected` : ""}`);
+  setHidden($("libMore"), !lib.more);
+  const add = $("libAdd");
+  add.disabled = !n;
+  setText(add, n ? `Add ${n} to DGTLize` : "Add to DGTLize");
+}
+
+async function importPicked() {
+  const ids = [...lib.picked.keys()];
+  if (!ids.length) return;
+  const btn = $("libAdd");
+  btn.disabled = true;
+  try {
+    const r = await api("POST", "/api/clipvault/import", { ids });
+    lib.picked.clear();
+    const sel = $("libPlace").selectedOptions[0];
+    const project = sel && sel.dataset.name;
+    if (project && !S.settings.project) setting({ project });
+    const bits = [`Added ${r.added} clip${r.added === 1 ? "" : "s"} from ClipVault`];
+    const why = {};
+    for (const s of r.skipped || []) why[s.why] = (why[s.why] || 0) + 1;
+    for (const [w, n] of Object.entries(why)) bits.push(`${n} skipped (${w})`);
+    toast(bits.join(" · "));
+    if (r.added) setView("clips");
+  } catch (e) { fail(e); }
+  finally { renderLibFoot(); }
+}
+
+function bindLibrary() {
+  let timer = 0;
+  $("libSearch").addEventListener("input", (e) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => { lib.q = e.target.value.trim(); loadLibrary(true); }, 280);
+  });
+  $("libPlace").addEventListener("change", (e) => { lib.place = e.target.value; loadLibrary(true); });
+  $("libFav").addEventListener("click", (e) => {
+    lib.fav = !lib.fav;
+    e.currentTarget.setAttribute("aria-pressed", String(lib.fav));
+    loadLibrary(true);
+  });
+  $("libConnected").addEventListener("click", (e) => {
+    lib.connected = !lib.connected;
+    e.currentTarget.setAttribute("aria-pressed", String(lib.connected));
+    loadLibrary(true);
+  });
+  $("libMore").addEventListener("click", () => loadLibrary(false));
+  $("libAdd").addEventListener("click", importPicked);
+  for (const b of document.querySelectorAll("[data-view-go]")) b.addEventListener("click", () => setView(b.dataset.viewGo));
+}
+
 // -- views -----------------------------------------------------------------------------
 
 function setView(v) {
@@ -779,8 +1004,10 @@ function setView(v) {
     t.setAttribute("aria-selected", String(on));
   }
   setHidden($("viewClips"), v !== "clips");
+  setHidden($("viewLibrary"), v !== "library");
   setHidden($("viewDrafts"), v !== "drafts");
   if (v !== "drafts") for (const c of cards.values()) c.video.pause();
+  if (v === "library") openLibrary();
   if (S) { renderControls(); renderClips(); }
 }
 
@@ -865,6 +1092,7 @@ function bind() {
   $("varLess").addEventListener("click", () => setting({ variations: Math.max(1, S.settings.variations - 1) }));
   $("varMore").addEventListener("click", () => setting({ variations: Math.min(5, S.settings.variations + 1) }));
   $("overlay").addEventListener("change", (e) => setting({ overlay: e.target.checked }));
+  $("project").addEventListener("change", (e) => setting({ project: e.target.value.trim() || null }));
   $("go").addEventListener("click", startDraft);
   $("shuffle").addEventListener("click", startDraft);
   $("exportBtn").addEventListener("click", exportChosen);
@@ -872,6 +1100,7 @@ function bind() {
   for (const t of document.querySelectorAll(".tab")) t.addEventListener("click", () => setView(t.dataset.view));
   bindSong();
   bindDrops();
+  bindLibrary();
 }
 
 bind();

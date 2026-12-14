@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import unittest
 
+import numpy as np
+
 import common
 from dgtlize import media, vision
 
@@ -58,3 +60,30 @@ class CameraMoves(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Roll(unittest.TestCase):
+    """The flow fit on exact flow fields: a roll needs both halves of a rotation."""
+
+    def setUp(self) -> None:
+        self.w, self.h = 96, 160
+        self.fit = vision._SimilarityFit(self.w, self.h)
+        ys, xs = np.mgrid[0:self.h, 0:self.w].astype(np.float32)
+        self.x, self.y = xs - self.w / 2.0, ys - self.h / 2.0
+
+    def roll_of(self, u: np.ndarray, v: np.ndarray) -> float:
+        return float(self.fit.fit(np.dstack([u, v]).astype(np.float32))[0][3])
+
+    def test_a_roll_is_a_roll(self) -> None:
+        r = 0.01
+        self.assertAlmostEqual(self.roll_of(-r * self.y, r * self.x), r, places=4)
+        self.assertAlmostEqual(self.roll_of(r * self.y, -r * self.x), -r, places=4)
+
+    def test_parallax_shear_is_not_a_roll(self) -> None:
+        """Near ground sliding faster than the horizon: horizontal flow that grows with height."""
+        k = 0.02
+        self.assertEqual(self.roll_of(1.0 + k * self.y, 0.0 * self.x), 0.0)
+
+    def test_pans_and_zooms_are_not_rolls(self) -> None:
+        self.assertEqual(self.roll_of(np.full_like(self.x, 2.0), np.zeros_like(self.x)), 0.0)
+        self.assertAlmostEqual(self.roll_of(0.01 * self.x, 0.01 * self.y), 0.0, places=6)

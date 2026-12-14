@@ -6,19 +6,20 @@ building on it: CapCut changes quickly and none of the draft tools below are Byt
 
 ## What DGTLize ships today
 
-Every export folder (`~/Movies/DGTLize/<date> <vibe>/`) holds, per variation:
+Every export folder (`~/Movies/DGTLize/[<project>/]<date> <pace>/`) holds, per variation:
 
 | File | For |
 |---|---|
-| `DGTLize <Vibe> vN.mp4` | Posting, or bringing into CapCut. H.264 1080×1920, 30 fps, AAC, capped at 18 Mbps. |
-| `DGTLize <Vibe> vN.otio` | DaVinci Resolve (18.5+), Premiere Pro (26.0.1+), anything with OpenTimelineIO. |
-| `DGTLize <Vibe> vN.xml` | FCP7 XML: Premiere and Resolve import it natively. |
-| `manifest.json` | Every cut: source file, source in-point, transition, speed mode, and the reasons the director chose it. |
+| `DGTLize <Pace> vN.mp4` | Posting, or bringing into CapCut. H.264 1080×1920, 30 fps, AAC, capped at 18 Mbps. |
+| `DGTLize <Pace> vN.otio` | DaVinci Resolve (18.5+), Premiere Pro (26.0.1+), anything with OpenTimelineIO. |
+| `DGTLize <Pace> vN.xml` | FCP7 XML: Premiere and Resolve import it natively. |
+| `manifest.json` | Every cut: source file, source in-point, speed, and the reasons the director chose it. |
 
 The timelines point at the **original** clips at their source in-points, sequence 1080×1920,
-with the song on A1 and a `drop` marker. They carry the cut, not the look: speed ramps,
-punch-ins, flashes, grades and the audio-reactive overlay exist only in the MP4. An editor
-who opens the `.otio` gets an on-the-beat assembly to finish by hand.
+with the song on A1 and a `drop` marker. Since 2026-12-14 the MP4 is hard cuts with one
+constant speed per shot, so the timelines are the same edit: a slow-motion shot carries
+its speed (OTIO `LinearTimeWarp`, FCP7 `timeremap`). Only the 9:16 reframe and the optional
+audio-reactive overlay exist in the MP4 alone.
 
 ## CapCut: no supported way in
 
@@ -85,15 +86,16 @@ If it's ever worth an experiment, build it on capcut-cli and keep it boxed in:
 DGTLize keeps its engine separate from its window, so it can sit inside other software
 without a rewrite:
 
-- **The CLI is already an integration point.** `python -m dgtlize make --audio SONG --vibe hype CLIPS…`
+- **The CLI is already an integration point.** `python -m dgtlize make --audio SONG --pace drive CLIPS…`
   runs import, draft and export with no UI, and `python -m dgtlize job job.json` streams JSON
   progress lines. Any tool that can run a process can drive it.
 - **An MCP server, like Culture Engine's** (`apps/culture-engine/mcp/`): expose `add_clips`,
   `set_song`, `draft`, `export` over the local HTTP API, so Claude can cut a montage from a
   folder on request. The API is already JSON over 127.0.0.1 with the `X-DGTLize` header.
-- **A ClipVault stage.** ClipVault already sorts and tags footage. A "Make a montage" action
-  that posts a selection's paths to DGTLize's `/api/clips` (or shells out to `make`) would
-  turn a ClipVault collection into drafts.
+- **ClipVault (built 2026-12-14, DGTLize side).** DGTLize's ClipVault tab browses ClipVault's
+  library and imports from it, and ClipVault's tags steer the cut (`dgtlize/clipvault.py`). Still
+  open on ClipVault's side: a "Make a montage" action that posts a selection's paths to
+  DGTLize's `/api/clips`, and writing DGTLize's exports back into a ClipVault collection.
 - **Culture Engine.** Culture Engine produces graphics per desk; a desk could hand its
   approved footage and a track to DGTLize to get on-brand video alongside the stills.
 - **Resolve and Premiere** take the `.otio`/`.xml` today. Resolve also has a Python scripting
