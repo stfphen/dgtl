@@ -17,13 +17,21 @@ in a dgtl PR. Never edit the mirror first: the next sync overwrites it.
 ## Rules
 
 - **Nothing leaves the Mac.** Clips are read where they are; nothing is uploaded, and the app has no
-  keys or accounts. Keep it that way: no network calls beyond the local server on 127.0.0.1.
+  keys or accounts. Keep it that way: no network calls beyond 127.0.0.1 (its own server, and
+  ClipVault's API when ClipVault is open).
+- **ClipVault is read-only to DGTLize.** `dgtlize/clipvault.py` makes GET calls to ClipVault's API and
+  opens its `index.sqlite` with `mode=ro`, a fresh connection per query. Never write to either, and never
+  call `GET /api/studio/projects/{slug}`: it creates and deletes symlinks in ClipVault's workspaces. The
+  page can't reach ClipVault (its CORS allows only its own dev UI), so the server proxies every call.
+- **The cut is in the cutting.** Hard cuts and one constant speed per shot; no grades, flashes,
+  transitions or speed ramps. Effects come back one at a time, each with its own reference set, not
+  as a vibe.
 - **Never import from a dgtl checkout.** `ui/dgtl-tokens.css` is a pinned copy of dgtl's
   `platform/app/dgtl-tokens.css`. `tests/test_brand.py` compares the two when `DGTL_REPO` points at a
   dgtl checkout (or in dgtl's mirror) and skips otherwise.
 - **Brand: tokens only.** Black and gold (`#F0CF50`), Manrope (shipped in `ui/fonts/`). The app's own
   stylesheets carry no hex literals, and the renderer's gold is read from the token file; a test
-  enforces both. Gold marks the primary action, the chosen vibe and brand moments; states use the
+  enforces both. Gold marks the primary action, the chosen pace and brand moments; states use the
   functional palette.
 - **OpenCV stays below 5** (`requirements.txt`): 5.x dropped the Haar face cascades the analysis uses.
 - **CapCut draft export was decided against** (dgtl `brain/50-Audit-Log/52-Decision-Log.md`,
@@ -35,7 +43,7 @@ in a dgtl PR. Never edit the mirror first: the next sync overwrites it.
 
 Report the exact commands and their output:
 
-- `.venv/bin/python -m unittest discover -s tests -t tests`, with the pass count (46; the token-drift
+- `.venv/bin/python -m unittest discover -s tests -t tests`, with the pass count (85; the token-drift
   test skips without `DGTL_REPO`). Run `DGTL_REPO=~/dgtl …` when you change `ui/dgtl-tokens.css`.
 - For a UI or `native/` change, also run `bash native/build-app.sh` and open the app.
 - CI (`.github/workflows/test.yml`) runs the same suite on Ubuntu; it must be green before merging.

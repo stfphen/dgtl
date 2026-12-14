@@ -7,7 +7,9 @@ reach it), any Origin, and, on anything that changes state, an `X-DGTLize: 1` he
 cross-site page can't send without a preflight this server never answers.
 
 The session (clips, their 5 s windows, the song, the settings, the last draft) lives in
-~/.dgtlize/session.json. Importing a clip makes its proxy and filmstrip at once; moving
+~/.dgtlize/session.json. Clips come from the Finder or from the ClipVault library
+(/api/clipvault/*, proxied here because ClipVault's own API refuses other origins); any
+clip ClipVault knows carries its tags, rating and flags into the cut. Importing a clip makes its proxy and filmstrip at once; moving
 its window re-reads that window and cuts it to 9:16 in the background, so pressing
 DGTLize mostly finds the work already done. Drafts and exports run as a separate
 `python -m dgtlize job` process: it streams JSON lines, and cancelling kills its group.
@@ -36,14 +38,14 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-from . import __version__, paths, pipeline, vibes
+from . import __version__, clipvault, pace as pace_mod, paths, pipeline
 
 DEFAULT_PORT = 8793
 VIDEO_EXT = {".mov", ".mp4", ".m4v", ".avi", ".mkv", ".webm", ".mts", ".m2ts", ".3gp", ".mxf"}
 AUDIO_EXT = {".mp3", ".wav", ".m4a", ".aac", ".aif", ".aiff", ".flac", ".ogg", ".opus", ".caf"}
 MAX_UPLOAD = 8 * 1024 ** 3
 KEEP_JOBS = 6
-LENGTHS = [int(x) for x in vibes.LENGTHS]
+LENGTHS = [int(x) for x in pace_mod.LENGTHS]
 
 
 def _kind_of(path: str) -> str | None:
@@ -80,8 +82,8 @@ class Session:
         self.file = paths.data_dir() / "session.json"
         self.clips: list[dict] = []
         self.audio: dict | None = None
-        self.settings = {"vibe": "hype", "length": 15, "variations": 3, "overlay": True,
-                         "audio_start": None}
+        self.settings = {"pace": pace_mod.DEFAULT, "length": 15, "variations": 3, "overlay": True,
+                         "audio_start": None, "project": None}
         self.draft: dict | None = None
         self.exports: list[dict] = []
         self.job: Job | None = None
@@ -102,9 +104,13 @@ class Session:
         except (OSError, ValueError):
             return
         self.settings.update({k: v for k, v in (data.get("settings") or {}).items() if k in self.settings})
+        if self.settings["pace"] not in {p["key"] for p in pace_mod.catalogue()}:
+            self.settings["pace"] = pace_mod.DEFAULT
         self.draft = data.get("draft")
         if self.draft and not Path(self.draft.get("dir", "")).is_dir():
             self.draft = None
+        if self.draft and (self.draft.get("result") or {}).get("plan_version") != pipeline.PLAN_VERSION:
+            self.draft = None   # made by an older engine: its plans can't be exported now
         self.exports = [e for e in data.get("exports") or [] if Path(e.get("folder", "")).is_dir()][:10]
         for c in data.get("clips") or []:
             if not Path(c["path"]).is_file():
@@ -123,7 +129,8 @@ class Session:
         with self.lock:
             data = {"settings": self.settings, "draft": self.draft, "exports": self.exports,
                     "clips": [{k: c.get(k) for k in ("id", "path", "name", "start", "suggested_start",
-                                                       "duration", "width", "height", "fps", "interest", "read")}
+                                                       "duration", "width", "height", "fps", "interest", "read",
+                                                       "vault")}
                               for c in self.clips],
                     "audio": {k: self.audio.get(k) for k in ("id", "path", "name")} if self.audio else None}
         tmp = self.file.with_name(f"session.{os.getpid()}.{threading.get_ident()}.tmp")
@@ -148,7 +155,7 @@ class Session:
             return {
                 "version": self.version, "app": "DGTLize", "appVersion": __version__,
                 "limits": {"clips": paths.MAX_CLIPS, "window": paths.WINDOW_SECONDS},
-                "vibes": vibes.catalogue(), "lengths": LENGTHS,
+                "paces": pace_mod.catalogue(), "lengths": LENGTHS,
                 "settings": dict(self.settings),
                 "clips": [self._clip_view(c) for c in self.clips],
                 "audio": self._audio_view(),
@@ -160,7 +167,8 @@ class Session:
 
     def _clip_view(self, c: dict) -> dict:
         v = {k: c.get(k) for k in ("id", "name", "path", "status", "error", "start", "suggested_start",
-                                   "duration", "width", "height", "fps", "interest", "read", "warm")}
+                                   "duration", "width", "height", "fps", "interest", "read", "warm",
+                                   "vault")}
         if c.get("status") == "ready":
             v["strip"] = f"/api/clips/{c['id']}/strip"
             v["proxy"] = f"/api/clips/{c['id']}/proxy"
@@ -180,7 +188,7 @@ class Session:
         if not d:
             return None
         res = d["result"]
-        return {"job": d["job"], "vibe": res["vibe"], "length": res["length"], "start": res["start"],
+        return {"job": d["job"], "pace": res["pace"], "length": res["length"], "start": res["start"],
                 "seed": res["seed"], "stale": d.get("stale", False),
                 "variations": [_variation_view(d["job"], v) for v in res["variations"]]}
 
@@ -192,8 +200,11 @@ class Session:
 
     # clips ---------------------------------------------------------------------
 
-    def add_clips(self, items: list[str]) -> dict:
+    def add_clips(self, items: list[str], vault: dict[str, dict] | None = None) -> dict:
+        """Add files (or the media in folders). `vault` maps a path to what ClipVault
+        knows about it, when the clips came from the library."""
         files = _expand(items)
+        vault = {k.lower(): v for k, v in (vault or {}).items()}
         added, skipped, audio = [], [], None
         with self.lock:
             have = {c["id"] for c in self.clips}
@@ -218,7 +229,7 @@ class Session:
                     continue
                 have.add(cid)
                 c = {"id": cid, "path": os.path.realpath(f), "name": Path(f).name, "status": "queued",
-                     "error": None, "start": None}
+                     "error": None, "start": None, "vault": vault.get(f.lower())}
                 self.clips.append(c)
                 added.append(cid)
                 self.prep.submit(self._prep_clip, cid)
@@ -258,6 +269,39 @@ class Session:
             c["start"], _ = pipeline.window_for(meta, c["start"])
         self.bump(persist=True)
         self.warm(cid, delay=0.0)
+        if c.get("vault") is None:
+            self._vault_lookup(cid, path)
+
+    def _vault_lookup(self, cid: str, path: str) -> None:
+        """Ask ClipVault whether it knows a file added from the Finder. Quiet when
+        ClipVault isn't on this Mac."""
+        try:
+            hit = clipvault.lookup([path]).get(path)
+        except Exception:   # never let the library break an import
+            return
+        if not hit:
+            return
+        with self.lock:
+            try:
+                self.find(cid)["vault"] = clipvault.cut_meta(hit)
+            except ApiError:
+                return
+            self._mark_stale()
+        self.bump(persist=True)
+
+    def import_from_vault(self, ids: list[str]) -> dict:
+        try:
+            items = clipvault.assets(ids)
+        except clipvault.Unavailable as e:
+            raise ApiError(409, str(e))
+        why = {"offline": "its drive isn't connected", "missing": "the file was moved or deleted",
+               "blocked": "macOS hasn't allowed DGTLize into that folder"}
+        online = [it for it in items if it["online"]]
+        res = self.add_clips([it["path"] for it in online],
+                             vault={it["path"]: clipvault.cut_meta(it) for it in online})
+        res["skipped"] += [{"name": it["name"], "why": why.get(it["state"], "it can't be read")}
+                           for it in items if not it["online"]]
+        return res
 
     def set_window(self, cid: str, start: float) -> dict:
         with self.lock:
@@ -379,9 +423,11 @@ class Session:
     def update_settings(self, body: dict) -> dict:
         with self.lock:
             s = self.settings
-            if "vibe" in body:
-                vibes.get(str(body["vibe"]))   # raises on an unknown vibe
-                s["vibe"] = str(body["vibe"])
+            if "pace" in body:
+                pace_mod.get(str(body["pace"]))   # raises on an unknown pace
+                s["pace"] = str(body["pace"])
+            if "project" in body:
+                s["project"] = _project_name(body["project"])
             if "length" in body:
                 if int(body["length"]) not in LENGTHS:
                     raise ApiError(400, f"Length is one of {LENGTHS} seconds.")
@@ -395,7 +441,8 @@ class Session:
                 if v is not None and self.audio and self.audio.get("duration"):
                     v = max(0.0, min(float(v), max(0.0, self.audio["duration"] - s["length"])))
                 s["audio_start"] = None if v is None else round(float(v), 3)
-            self._mark_stale()
+            if set(body) - {"project"}:   # the project only decides where exports go
+                self._mark_stale()
         self.bump(persist=True)
         return dict(self.settings)
 
@@ -417,10 +464,11 @@ class Session:
             if busy:
                 raise ApiError(409, f"Still preparing {len(busy)} clip{'s' if len(busy) > 1 else ''}.")
             s = self.settings
-            job = {"kind": "draft", "vibe": s["vibe"], "audio": self.audio["path"], "length": s["length"],
+            job = {"kind": "draft", "pace": s["pace"], "audio": self.audio["path"], "length": s["length"],
                    "variations": s["variations"], "overlay": s["overlay"], "start": s["audio_start"],
                    "seed": seed or int.from_bytes(os.urandom(3), "big"),
-                   "clips": [{"id": c["id"], "path": c["path"], "start": c["start"]} for c in ready]}
+                   "clips": [{"id": c["id"], "path": c["path"], "start": c["start"], "vault": c.get("vault")}
+                             for c in ready]}
             self.job = Job(self, job)
         self._prune_jobs()
         self.job.start()
@@ -438,9 +486,9 @@ class Session:
             for c in d["clips"]:
                 if not Path(c["path"]).is_file():
                     raise ApiError(409, f"{Path(c['path']).name} has moved since the draft. Re-draft first.")
-            job = {"kind": "export", "vibe": d["result"]["vibe"], "audio": d["audio"],
+            job = {"kind": "export", "pace": d["result"]["pace"], "audio": d["audio"],
                    "overlay": d["overlay"], "clips": d["clips"], "draft_dir": d["dir"],
-                   "variations": chosen}
+                   "variations": chosen, "project": self.settings.get("project")}
             self.job = Job(self, job)
         self.job.start()
         self.bump()
@@ -489,6 +537,14 @@ class Session:
 
 def _message(e: Exception) -> str:
     return str(e) or e.__class__.__name__
+
+
+def _project_name(v) -> str | None:
+    """A project is a folder under the export folder: keep its name to safe characters."""
+    if v is None:
+        return None
+    name = re.sub(r"[^\w .&()+-]", "", str(v)).strip(" .")[:80]
+    return name or None
 
 
 def _read_view(a) -> dict:
@@ -826,6 +882,58 @@ class Handler(BaseHTTPRequestHandler):
         if not out:
             raise ApiError(404, "No frame there.")
         self._send(200, out, "image/jpeg", {"Cache-Control": "private, max-age=86400"})
+
+    # ClipVault ---------------------------------------------------------------------
+
+    def _vault(self, fn, *args, **kw):
+        try:
+            return fn(*args, **kw)
+        except clipvault.Unavailable as e:
+            raise ApiError(409, str(e))
+
+    @route("GET", r"/api/clipvault/status")
+    def vault_status(self) -> None:
+        self._json(clipvault.status())
+
+    @route("GET", r"/api/clipvault/places")
+    def vault_places(self) -> None:
+        self._json(self._vault(clipvault.places))
+
+    @route("GET", r"/api/clipvault/facets")
+    def vault_facets(self) -> None:
+        self._json({"groups": self._vault(clipvault.facets)})
+
+    @route("GET", r"/api/clipvault/assets")
+    def vault_assets(self) -> None:
+        q = self.query
+        one = lambda k, d="": (q.get(k) or [d])[0]   # noqa: E731
+        try:
+            res = self._vault(clipvault.browse, q=one("q")[:200], tags=q.get("tag") or [],
+                              folder=one("folder"), collection=one("collection"), project=one("project"),
+                              favorite=one("favorite") in ("1", "true"), rating=int(one("rating", "0") or 0),
+                              orientation=one("orientation"), connected=one("connected") in ("1", "true"),
+                              offset=int(one("offset", "0") or 0))
+        except ValueError:
+            raise ApiError(400, "rating and offset are numbers.")
+        have = {c["path"].lower() for c in self.session.clips}   # clips are kept by real path
+        for it in res["items"]:
+            it["real"] = os.path.realpath(it["path"])
+            it["added"] = it["real"].lower() in have
+        self._json(res)
+
+    @route("GET", r"/api/clipvault/thumb/([0-9a-f]{32})")
+    def vault_thumb(self, aid: str) -> None:
+        f = clipvault.thumbnail(aid)
+        if not f:
+            raise ApiError(404, "No thumbnail.")
+        self._file(f, "image/jpeg", cache="private, max-age=86400")
+
+    @route("POST", r"/api/clipvault/import")
+    def vault_import(self) -> None:
+        ids = self._body().get("ids") or []
+        if not isinstance(ids, list) or not all(isinstance(i, str) for i in ids):
+            raise ApiError(400, "Send {ids: [...]}.")
+        self._json(self.session.import_from_vault(ids))
 
     @route("POST", r"/api/audio")
     def post_audio(self) -> None:

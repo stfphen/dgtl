@@ -1,8 +1,10 @@
 # DGTLize
 
-A DGTL tool that cuts Reels and TikToks to the beat. Drop in up to 50 clips and a song, pick
-a vibe, and DGTLize reads every clip, plans an edit on the music, and renders a few
-variations, each in a different order with a different opener. Export the ones you like at
+A DGTL tool that cuts Reels and TikToks to the beat. Drop in up to 50 clips (or pick them from
+your ClipVault library) and a song, pick a pace, and DGTLize reads every clip, plans an edit
+on the music, and renders a few variations, each in a different order with a different
+opener. The edit is all in the cutting: where each shot goes in and out, how long it holds,
+and camera moves that carry from one shot into the next. Hard cuts, no effects. Export the ones you like at
 1080×1920, with editable timelines for Resolve and Premiere.
 
 It is a local Mac app in the ClipVault / Culture Engine format: a native window around a
@@ -34,23 +36,42 @@ you add clips from there. Allow it, or clips from those folders can't be read.
 
 ## Using it
 
-1. **Clips.** *Add clips* (⌘O), or drag files or folders onto the window. Each clip gets a
+1. **Clips.** *Add clips* (⌘O), drag files or folders onto the window, or pick them in the
+   **ClipVault** tab (below). Each clip gets a
    proxy and a filmstrip, and a 5 second window is placed on its liveliest stretch. Drag the
    window to choose your own; hover a row to play it. Only that window is analysed and
    rendered, which is what keeps 50 clips fast. Under each clip, chips show what the reader
    saw: the camera move, shot size, speed, a face, a source edit inside the window, and a
-   quality score.
+   quality score, plus what ClipVault knows about the file when it has indexed it.
 2. **Song.** *Choose song* (⇧⌘O), or drop it with the clips. DGTLize finds the tempo, every
    beat and bar, and the drop, and picks the strongest section for the chosen length. Drag
    the section to move it; it snaps to the bar (hold ⌥ to place it freely).
-3. **Vibe.** *Hype* (velocity ramps, punch-ins and flashes on every hit), *Cinematic*
-   (bar-long shots, motion-matched cuts, slow push-ins and a film grade) or *Glitch*
-   (stutters, datamosh slices, RGB tears and echo trails on the bass). Then the length
-   (10/15/30/60 s), how many variations (1–5) and whether to draw the audio-reactive
-   visualiser.
+3. **Pace.** *Driving* (a cut every beat or two, quickening into the drop), *Flowing*
+   (two to four beats a shot, moves carried across cuts, real slow motion from 50 fps+
+   footage) or *Slow burn* (a bar or more per shot, held on the strongest stretch of each
+   take). Then the length (10/15/30/60 s), how many variations (1–5), an optional
+   **Project** (exports go into a folder of that name) and whether to draw the
+   audio-reactive visualiser.
 4. **DGTLize.** Drafts render at 540×960 in seconds. *Shuffle again* re-rolls the edit;
    reading and cropping are cached, so it's quick. Tick the ones to keep and **Export**:
-   full-size renders land in `~/Movies/DGTLize/<date> <vibe>/`.
+   full-size renders land in `~/Movies/DGTLize/[<project>/]<date> <pace>/`.
+
+### The ClipVault library
+
+If ClipVault is on this Mac, the **ClipVault** tab browses its library: search names,
+summaries and tags, filter by shot size, setting, time of day, subject, style and lighting,
+narrow to a ClipVault project, collection or folder, or to favourites, then tick clips and
+*Add to DGTLize*. Clips are read where they are, never copied. Files on a drive that isn't
+plugged in show as such and can't be added. Choosing a ClipVault project fills in the export
+**Project** with its name.
+
+DGTLize asks ClipVault's local API while ClipVault is open, and reads its library file
+(`~/.clipvault/index.sqlite`, read-only) when it's closed. It never writes to ClipVault.
+ClipVault's tags then steer the cut: stars and favourites make a clip more likely to be
+used, files ClipVault flagged as blurry, too dark or blown out less likely, its shot-size
+tag fills in for clips with no face to measure, and cuts that jump between interior and
+exterior or day and night cost more. A clip added from the Finder picks up the same tags
+if ClipVault has indexed it.
 
 ## How it decides
 
@@ -68,32 +89,38 @@ The engine is plain Python on numpy and OpenCV (no ML downloads, nothing in the 
   scored against thirds and away from TikTok's caption and button zones; sharpness,
   exposure, colour, stability and in-window edits feed a quality score; a colour signature
   measures how alike two shots look.
-- **The director** (`dgtlize/director.py`). The vibe sets the pacing: cut lengths shrink as
-  the music gets louder, cuts snap to beats and bars, the drop always gets a cut, and Hype and
-  Glitch break into stutter bursts on half or quarter beats. A beam search then casts the
-  shots: the strongest hook opens, the hero shot takes the drop, high-motion shots go under
-  loud bars, and neighbours are chosen for match cuts (Cinematic: motion continues across
-  the cut), contrast (Hype) or clash (Glitch), with repeats penalised. Each variation is
-  pushed away from the openers and slots of the ones before it, with seeded randomness, so
-  the variations are different edits. Every decision is written to `manifest.json` with its
-  reason.
-- **The render** (`dgtlize/render.py`). Each frame is composited in numpy/OpenCV and piped to
-  ffmpeg. Bass, hits and highs drive the effects, so a punch-in lands on the kick and the
-  visualiser in brand gold moves with the song. Video and audio are cut from the same start,
-  so every file is exactly as long as the music.
+- **The director** (`dgtlize/director.py`), in two passes.
+  - *Rhythm.* Dynamic programming over the beats picks where the cuts go. The pace sets
+    how long a shot wants to be; louder bars shorten it, cuts prefer downbeats and 4-bar
+    phrase lines, the last bars before the drop quicken (down to half beats on *Driving*),
+    and the drop always gets a cut that then holds.
+  - *Casting, with in and out points.* A beam search chooses each slot's shot, its in-point
+    (to a tenth of a second) and its speed together. Inside a shot it prefers to cut in on
+    movement, cut out before the movement dies, stay sharp and not cross an edit in the
+    source. Across a cut it scores the hand-off: a pan carries into a pan the same way,
+    a push into a push, the on-screen speed matches, and the subject lands where the eye
+    already is. Shot size steps rather than jumps, and the same moment of a take is never
+    used twice. Each variation is pushed away from the openers and slots of the ones
+    before it, so the variations are different edits. Every decision is written to
+    `manifest.json` with its reason.
+- **The render** (`dgtlize/render.py`). Each frame is drawn in numpy/OpenCV and piped to
+  ffmpeg: hard cuts, each shot at one constant speed (slow motion from 50 fps+ footage is
+  real frames), no grade or effects. The only thing drawn on top is the optional visualiser
+  in brand gold. Video and audio are cut from the same start, so every file is exactly as
+  long as the music.
 
 ## Handoff to other tools
 
 Each export also writes `.otio` and FCP7 `.xml` timelines against the original clips:
-on-the-beat assemblies for DaVinci Resolve or Premiere to finish. They carry the cut, not the
-effects. CapCut has no supported import, so for CapCut use the MP4. The research behind that,
+the same edit as the MP4, slow motion included, for DaVinci Resolve or Premiere to finish.
+CapCut has no supported import, so for CapCut use the MP4. The research behind that,
 and the ways DGTLize could plug into other tools (an MCP server, ClipVault, Culture Engine),
 is in [docs/capcut-and-handoff.md](docs/capcut-and-handoff.md).
 
 ## The command line
 
 ```bash
-.venv/bin/python -m dgtlize make --audio song.mp3 --vibe glitch --length 15 --variations 3 clips/*.mov
+.venv/bin/python -m dgtlize make --audio song.mp3 --pace flow --length 15 --variations 3 clips/*.mov
 .venv/bin/python -m dgtlize audio song.mp3        # the beat map
 .venv/bin/python -m dgtlize clip IMG_1234.MOV 3.5 # what the reader sees in a window
 .venv/bin/python -m dgtlize serve                 # the server on its own
@@ -108,6 +135,7 @@ is in [docs/capcut-and-handoff.md](docs/capcut-and-handoff.md).
 | `DGTLIZE_DATA_DIR`, `DGTLIZE_EXPORT_DIR` | Move either. |
 | `DGTLIZE_PORT` | Default 8793. |
 | `DGTLIZE_FFMPEG`, `DGTLIZE_FFPROBE` | Use a specific ffmpeg. |
+| `CLIPVAULT_URL` or `CLIPVAULT_PORT`, `CLIPVAULT_DATA_DIR` | Where to find ClipVault's API (default http://127.0.0.1:8000) and library (`~/.clipvault`). |
 
 The server binds 127.0.0.1 only, checks the Host and Origin of every request, and requires an
 `X-DGTLize` header on anything that changes state, so a web page can't drive it.
@@ -118,8 +146,9 @@ The server binds 127.0.0.1 only, checks the Host and Origin of every request, an
 dgtlize/
   audio.py     beats, bars, drop, envelopes
   vision.py    camera move, subject, crop, composition, quality
-  vibes.py     the three vibes
-  director.py  pacing, casting, variations, reasons
+  pace.py      the three paces
+  director.py  rhythm, casting with in/out points, variations, reasons
+  clipvault.py the ClipVault library, read-only
   render.py    compositor and encoder
   timeline.py  .otio and FCP7 .xml
   pipeline.py  caching, drafts and exports
@@ -157,4 +186,4 @@ and every pull request. It does not build the native window.
 Black and gold, Manrope, from `ui/dgtl-tokens.css`, a pinned copy of dgtl's
 `platform/app/dgtl-tokens.css` (a test compares them when `DGTL_REPO` is set). Never import
 from a dgtl checkout; copy the file again when dgtl's tokens change. Gold marks the primary action, the chosen
-vibe, the window in hand and the visualiser; states use the functional palette.
+pace, the window in hand and the visualiser; states use the functional palette.

@@ -286,7 +286,7 @@ def make_window_cache(src: str, dst: Path, p: Probe, start: float, duration: flo
                       fps: float, cx: float, cy: float, out_w: int, out_h: int) -> None:
     """Decode a clip's window once into an all-intra MJPEG at the draft size, already
     cropped to 9:16. Every shot cut from it opens instantly at any frame, and every
-    variation and vibe reuses it."""
+    variation and pace reuses it."""
     sw, sh, x, y = cover_crop(p.width, p.height, cx, cy, out_w, out_h)
     tmp = part(dst)
 
