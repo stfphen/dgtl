@@ -1,0 +1,41 @@
+# DGTLize: Claude Instructions
+
+A local Mac app for one person on one Mac. A native window (`native/DGTLizeApp.swift`) wraps a local
+Python server (`dgtlize/server.py`) that cuts up to 50 clips to a song with numpy, OpenCV and ffmpeg,
+and exports MP4 plus `.otio` and FCP7 XML timelines. Read `README.md` first.
+
+## This repository is DGTLize's home
+
+`stfphen/dgtlize` (private) has been authoritative since 2026-12-13, when it was split out of the
+DGTL monorepo (`stfphen/dgtl`) with its history. dgtl keeps a read-only mirror at `apps/dgtlize`,
+refreshed from here by dgtl's `tools/sync-dgtlize.sh`.
+
+**If you are reading this inside the dgtl monorepo, you are in the mirror.** Make the change in a
+clone of `stfphen/dgtlize` (`~/Code/dgtlize` on the owner's Mac), merge it here, then sync the mirror
+in a dgtl PR. Never edit the mirror first: the next sync overwrites it.
+
+## Rules
+
+- **Nothing leaves the Mac.** Clips are read where they are; nothing is uploaded, and the app has no
+  keys or accounts. Keep it that way: no network calls beyond the local server on 127.0.0.1.
+- **Never import from a dgtl checkout.** `ui/dgtl-tokens.css` is a pinned copy of dgtl's
+  `platform/app/dgtl-tokens.css`. `tests/test_brand.py` compares the two when `DGTL_REPO` points at a
+  dgtl checkout (or in dgtl's mirror) and skips otherwise.
+- **Brand: tokens only.** Black and gold (`#F0CF50`), Manrope (shipped in `ui/fonts/`). The app's own
+  stylesheets carry no hex literals, and the renderer's gold is read from the token file; a test
+  enforces both. Gold marks the primary action, the chosen vibe and brand moments; states use the
+  functional palette.
+- **OpenCV stays below 5** (`requirements.txt`): 5.x dropped the Haar face cascades the analysis uses.
+- **CapCut draft export was decided against** (dgtl `brain/50-Audit-Log/52-Decision-Log.md`,
+  2026-12-13). The handoff is OTIO and FCP7 XML; see `docs/capcut-and-handoff.md`.
+- **`DGTLize.app`, `.venv/` and `.dev-data/` are local and gitignored.** The build bakes this
+  folder's absolute path into `Info.plist`, so rebuild after moving the folder.
+
+## Before marking work complete
+
+Report the exact commands and their output:
+
+- `.venv/bin/python -m unittest discover -s tests -t tests`, with the pass count (46; the token-drift
+  test skips without `DGTL_REPO`). Run `DGTL_REPO=~/dgtl …` when you change `ui/dgtl-tokens.css`.
+- For a UI or `native/` change, also run `bash native/build-app.sh` and open the app.
+- CI (`.github/workflows/test.yml`) runs the same suite on Ubuntu; it must be green before merging.

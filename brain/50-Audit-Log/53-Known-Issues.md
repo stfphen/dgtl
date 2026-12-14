@@ -577,6 +577,14 @@ Plan: `docs/architecture/distribution-system-plan.md`. D1 (who posts), D2 (both 
   dgtl-brand-kit-page --to pitch --yes`. Only the owner's token can do either step.
 
 ## DGTLize — open items (2026-12-13)
+
+Since 2026-12-13 DGTLize lives in `stfphen/dgtlize`, and `apps/dgtlize/` is a mirror of it (see the
+Decision Log). File new DGTLize issues there.
+
+- 🟡 **The owner's `DGTLize.app` still runs from the old worktree.** The copy open on 2026-12-13 was
+  built in `.claude/worktrees/dgltize-montage-editor-f6c467/apps/dgtlize`, and the build bakes that
+  path into the app. Rebuild it from the clone (`cd ~/Code/dgtlize && bash native/build-app.sh`)
+  before that worktree is removed, or the app will report "Can't find DGTLize".
 - **macOS privacy prompts can stall a job.** Reading clips in `~/Desktop`, `~/Documents` or
   `~/Downloads` makes macOS ask once for access. Until it is answered, ffmpeg blocks inside `open()`
   and the job sits at "cut N/M" with no CPU. `DGTLize.app` carries the usage strings, so the prompt
@@ -585,8 +593,11 @@ Plan: `docs/architecture/distribution-system-plan.md`. D1 (who posts), D2 (both 
 - **Half/double-time tempo.** Tempo comes from autocorrelation with a prior centred on 120 BPM. A
   75 BPM track reads as 150: cuts still land on beats, but the pacing doubles. A tempo override in
   the Song panel would fix it.
-- **Not in the release gate.** `core-release-gate.yml` doesn't run DGTLize's tests; they need ffmpeg
-  and OpenCV on the runner and take about two minutes.
+- 🟡 **No CI checks the vendored tokens against dgtl's canonical file.** dgtl's
+  `core-release-gate.yml` doesn't run DGTLize's tests (they need ffmpeg and OpenCV on the runner and
+  take about two minutes). `stfphen/dgtlize`'s own CI runs all 46 on Ubuntu, but its token-drift test
+  skips there because there is no dgtl checkout. Until one gate runs it, run the mirror's tests after
+  every sync (nothing skipped) and `DGTL_REPO=~/dgtl …` upstream when `ui/dgtl-tokens.css` changes.
 - **Timelines carry the cut, not the look.** `.otio`/FCP7 XML place the original clips at their
   source in-points on the beat; speed ramps, punch-ins, grades and the visualiser exist only in the
   MP4.

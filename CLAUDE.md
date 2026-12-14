@@ -8,8 +8,9 @@ This is the DGTL monorepo. It holds **four** surfaces under one brand:
    `social/` (DGTL's own social graphics), `deploy/`, `skill-mods/`, `engine/`.
 3. **`apps/`** — standalone products that are not the platform and not publishing. Currently
    `apps/dgtl-os/` (the terminal, its Cloudflare Worker API, and the Mac-local server),
-   `apps/culture-engine/` (the Culture Engine, a local Mac app) and `apps/dgtlize/` (DGTLize, a
-   local Mac app that cuts Reels and TikToks to the beat).
+   `apps/culture-engine/` (the Culture Engine, a local Mac app) and `apps/dgtlize/` (a mirror of
+   DGTLize, a local Mac app that cuts Reels and TikToks to the beat, whose home is now
+   `stfphen/dgtlize`).
 4. **`sites/`** — per-client deliverables that aren't tenant funnels: static client websites and
    one-off client tools. Currently `sites/polishstone/` and `sites/on-home-decor/`.
 
@@ -192,7 +193,21 @@ timelines. Its data lives in `~/.dgtlize` and its exports in `~/Movies/DGTLize`.
   editors' projects, and its terms forbid reverse engineering; the unofficial draft writers depend
   on a format that changes between minor versions. The handoff is the MP4 plus `.otio` and FCP7 XML
   (`apps/dgtlize/docs/capcut-and-handoff.md`). DGTLize's `ui/dgtl-tokens.css` is a hand copy of
-  `platform/app/dgtl-tokens.css`, and its tests pin it.
+  `platform/app/dgtl-tokens.css`; its token-drift test checks it in the mirror, and upstream when
+  `DGTL_REPO` points at a dgtl checkout.
+
+**`apps/dgtlize/` is a mirror.** Since 2026-12-13 DGTLize's home is its own private repository,
+`stfphen/dgtlize`, split from here with its history. Never edit the mirror by hand, because the next
+sync overwrites it. Instead:
+
+1. Change DGTLize in a clone of `stfphen/dgtlize` (`~/Code/dgtlize` on the owner's Mac) and merge it
+   there; its CI runs the test suite.
+2. On a dgtl branch, run `tools/sync-dgtlize.sh [path to the clone]`.
+3. Open a PR here.
+
+The script copies the clone's committed tree and refuses to run over local edits. DGTLize's own
+`CLAUDE.md` restates its rules for sessions working in its repo. Build `DGTLize.app` from the clone,
+not from the mirror: the build bakes its folder's absolute path into the app.
 
 ## `sites/` — client deliverables
 
@@ -239,7 +254,7 @@ Report the exact commands you ran and their output. Do not claim a check passed 
 |---|---|
 | `platform/` | `cd platform && npm test` (688, 3 of which need `PASSES_PG_TEST_URL`) **and** `npm run build` |
 | `apps/culture-engine/` | `cd apps/culture-engine && npm test` (139), and for a UI or `native/` change `npm run build:app` and open the app |
-| `apps/dgtlize/` | `cd apps/dgtlize && .venv/bin/python -m unittest discover -s tests -t tests` (46, about 2 min; needs ffmpeg), and for a UI or `native/` change `bash native/build-app.sh` and open the app |
+| `apps/dgtlize/` | A mirror: work and test in the `stfphen/dgtlize` clone first (its CI must be green). After `tools/sync-dgtlize.sh`, run `cd apps/dgtlize && .venv/bin/python -m unittest discover -s tests -t tests` (46, about 2 min, needs ffmpeg; the token-drift test runs here, unlike upstream). For a UI or `native/` change, also run `bash native/build-app.sh` in the clone and open the app |
 | `journal/`, `pitches/` | `python3 tools/check-links.py` — must report `missing=0` |
 | `social/` | `python3 social/render.py social/batch-NN` — no `WARN` lines, then look at `dist/contact-sheet.png` |
 | a new pack | the link check, plus confirm `pack.json` exists and the journal index links it |
