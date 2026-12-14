@@ -2,11 +2,13 @@
 // analysis worker into ui/dist with esbuild. The server runs this on start
 // when a source is newer than the bundle, so the app never serves a stale UI;
 // `npm run build:ui` runs it by hand.
+//
+// esbuild is loaded only when a build runs. The packaged app (native/build-dmg.sh)
+// ships the built bundle and no node_modules, and imports this file for DIST.
 
 import { readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { build } from "esbuild";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const UI = path.join(ROOT, "ui");
@@ -30,6 +32,7 @@ export function uiIsStale() {
 }
 
 export async function buildUi() {
+  const { build } = await import("esbuild");
   const common = { bundle: true, minify: true, logLevel: "warning", define: { "process.env.NODE_ENV": '"production"' } };
   await build({
     ...common,

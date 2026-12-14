@@ -63,6 +63,16 @@ after(async () => {
   await store?.closePassesPool();
   const admin = new pg.Client({ connectionString: adminUrl });
   await admin.connect();
+  // pg-pool's end() resolves once it has asked each idle client to close, not
+  // once the server has let them go. A forced drop in that gap terminates a
+  // closing connection, and the pool re-emits that as an 'error' nothing
+  // listens to: an uncaught exception that fails the file. Wait for the server
+  // to see every session leave (up to 5 s), then drop.
+  for (let attempt = 0; attempt < 50; attempt += 1) {
+    const { rows } = await admin.query(`select count(*)::int as n from pg_stat_activity where datname = $1`, [dbName]);
+    if (rows[0].n === 0) break;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
   await admin.query(`drop database if exists ${dbName} with (force)`);
   await admin.end();
 });

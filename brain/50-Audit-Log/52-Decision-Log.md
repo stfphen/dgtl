@@ -3,7 +3,7 @@ title: 52 · Decision Log
 type: log
 tags: [audit]
 status: living
-updated: 2026-12-13
+updated: 2026-12-14
 ---
 
 # Decision Log
@@ -12,6 +12,7 @@ The "why" behind how things are built. Append new decisions at the top with a da
 
 | Date | Decision | Rationale |
 |---|---|---|
+| 2026-12-14 | **Sample Forge goes to other Macs as a self-contained, ad-hoc-signed DMG that carries its own universal node.** | The owner asked for a DMG to send to another Mac user. The in-place build points at a checkout and a node that won't exist there. Shipping node (about 215 MB uncompressed, 51 MB in the image) means the recipient installs nothing. Rewriting the server in Swift would be a much bigger change for no gain to the user. Nothing is downloaded at build time: the script uses a universal node already on the Mac. There's no Developer ID, so it can't be notarized, and the DMG says how to get past Gatekeeper once. |
 | 2026-12-13 | **DGTLize's authoritative home is `stfphen/dgtlize` (private); `apps/dgtlize/` in dgtl is a one-way mirror refreshed by `tools/sync-dgtlize.sh`.** | The owner's original request was to "fork this repository" for it; it was built inside dgtl only because creating a GitHub repo is outward-facing and had not been confirmed. On 2026-12-13 the owner confirmed the name and chose to keep a read-only mirror rather than remove it, the same arrangement as the Culture Engine (2026-12-12): two editable copies drift. The split used `git subtree split` without `--rejoin`, so nothing was written to dgtl's history, and the sync is a plain copy of upstream's committed tree through a normal dgtl PR. The mirror is worth keeping because its token-drift test can compare `ui/dgtl-tokens.css` with `platform/app/dgtl-tokens.css`, which the standalone repo's CI cannot. DGTLize imports nothing from `platform/`, so the split needed no code changes beyond docs, ignore rules and a `DGTL_REPO` override for that test. |
 | 2026-12-13 | **Sample Forge is a local Mac app in `apps/sample-forge/`, built like the Culture Engine and self-contained so it can move to its own repo the same way.** | The request was "same format as ClipVault and the Culture Engine". It shares no code with `platform/` (the tokens are a pinned copy), so splitting it out later is a folder move, as it was for the Culture Engine on 2026-12-12. |
 | 2026-12-13 | **Sample Forge renders in the page with Web Audio; the Node server only stores files and recipes.** | WebKit already decodes every format a Mac plays and has the filters, convolver and compressor the chain needs, so there is no ffmpeg or native DSP to ship. The engine (`lib/engine/`) is pure modules, so the same code runs in the page and in the tests, and the tests render real audio through `node-web-audio-api`. Events are played by a small JS sampler, not one Web Audio node per slice, which made renders about 5× faster. |

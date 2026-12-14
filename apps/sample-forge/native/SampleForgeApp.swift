@@ -13,7 +13,9 @@
 // (the page still starts it from one), and a file dropped outside the drop
 // zones never navigates the window away from the app.
 //
-// Built by native/build-app.sh into "Sample Forge.app" (gitignored).
+// Built by native/build-app.sh into "Sample Forge.app" (gitignored), which runs
+// this checkout in place, or by native/build-dmg.sh into a self-contained app
+// that carries its own code (Contents/Resources/app) and node (Contents/MacOS).
 
 import Cocoa
 import UniformTypeIdentifiers
@@ -46,12 +48,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     }
     private var logURL: URL { dataDir.appendingPathComponent("server.log") }
 
-    /// apps/sample-forge. SAMPLE_FORGE_HOME wins, then the path baked in at
-    /// build time, then the folder the app bundle sits in.
+    /// The copy of the code inside the bundle (Contents/Resources/app), which only
+    /// the portable build (native/build-dmg.sh) ships, with its UI already built.
+    private var bundledRoot: URL? {
+        guard let app = Bundle.main.resourceURL?.appendingPathComponent("app") else { return nil }
+        return FileManager.default.fileExists(atPath: app.appendingPathComponent("server/server.mjs").path) ? app : nil
+    }
+
+    /// apps/sample-forge. SAMPLE_FORGE_HOME wins, then the code inside the
+    /// bundle, then the path baked in at build time, then the folder the app
+    /// bundle sits in.
     private var appRoot: URL? {
         let fm = FileManager.default
         var candidates: [String] = []
         if let home = ProcessInfo.processInfo.environment["SAMPLE_FORGE_HOME"], !home.isEmpty { candidates.append(home) }
+        if let bundled = bundledRoot { candidates.append(bundled.path) }
         if let baked = Bundle.main.object(forInfoDictionaryKey: "SFAppRoot") as? String { candidates.append(baked) }
         candidates.append(Bundle.main.bundleURL.deletingLastPathComponent().path)
         return candidates
@@ -60,10 +71,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     }
 
     /// Apps opened from Finder don't get the shell's PATH (nvm, Homebrew), so
-    /// use the node the app was built with, then the usual install locations.
+    /// use the node inside the bundle (portable build), then the node the app
+    /// was built with, then the usual install locations.
     private var nodeBinary: String? {
         let fm = FileManager.default
         var candidates: [String] = []
+        if let bundled = Bundle.main.url(forAuxiliaryExecutable: "node") { candidates.append(bundled.path) }
         if let baked = Bundle.main.object(forInfoDictionaryKey: "SFNodePath") as? String { candidates.append(baked) }
         candidates += ["/opt/homebrew/bin/node", "/usr/local/bin/node"]
         return candidates.first { fm.isExecutableFile(atPath: $0) }
@@ -97,7 +110,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
                        detail: "Install Node 22 or newer, then rebuild the app with native/build-app.sh.")
             return false
         }
-        guard FileManager.default.fileExists(atPath: root.appendingPathComponent("node_modules").path) else {
+        // The bundled copy has no node_modules: its UI is built and the server needs none.
+        let bundled = root.standardizedFileURL.path == bundledRoot?.standardizedFileURL.path
+        guard bundled || FileManager.default.fileExists(atPath: root.appendingPathComponent("node_modules").path) else {
             showSplash("Dependencies missing", detail: "Run npm install in \(root.path), then reopen the app.")
             return false
         }
@@ -109,6 +124,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         var env = ProcessInfo.processInfo.environment
         env["SAMPLE_FORGE_PORT"] = port
         env["SAMPLE_FORGE_EXIT_ON_STDIN_CLOSE"] = "1"
+        if bundled { env["SAMPLE_FORGE_PREBUILT_UI"] = "1" }   // the bundle is signed and may be read-only
         let nodeDir = URL(fileURLWithPath: node).deletingLastPathComponent().path
         env["PATH"] = "\(nodeDir):/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
 

@@ -3,7 +3,7 @@ title: 53 · Known Issues, Risks & Tech Debt
 type: log
 tags: [audit, security]
 status: living
-updated: 2026-12-13
+updated: 2026-12-14
 source: docs/SECURITY_REVIEW.md, docs/audits/2026-07-02-codebase-audit.md, status docs
 ---
 
@@ -516,6 +516,8 @@ link checker intentionally does not scan templates under `engine/`.
 - **Render time not measured on an unloaded machine.** Every timing so far was taken with a load average of 12–25. In the browser pane a 10 s sample took about 2 s.
 - **Window full screen not checked in the built app.** The full-screen view works as an overlay; it depends on `isElementFullscreenEnabled` (macOS 12.3+) to take the window full screen, and the app hasn't been rebuilt and opened since that change.
 - **Still inside the dgtl monorepo.** Like the Culture Engine before 2026-12-12, it is self-contained and ready to move to its own repo.
+- **The DMG (`npm run build:dmg`, 2026-12-14) isn't notarized.** No Developer ID certificate is on this Mac, so recipients get Gatekeeper's warning once (System Settings ▸ Privacy & Security ▸ Open Anyway on macOS 15+). Notarizing needs an Apple Developer Program membership and a Developer ID Application certificate: sign the app with the hardened runtime and a timestamp (the bundled node already carries the Node.js Foundation's Developer ID signature), then submit with `notarytool` and staple.
+- **The DMG hasn't been run on Apple Silicon.** Both binaries were checked with `lipo` only, because this Mac is Intel. A sample hasn't been generated in the packaged copy either: only the page, the API and the fonts were checked there.
 
 ## Distribution system — open items (2026-12-13)
 Plan: `docs/architecture/distribution-system-plan.md`. D1 (who posts), D2 (both page lists are real) and D4 (ELiXR blog in `sites/elixr/`) were decided on 2026-12-13; see the Decision Log. Still open:

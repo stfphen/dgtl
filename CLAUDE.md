@@ -177,6 +177,8 @@ timelines. Its data lives in `~/.dgtlize` and its exports in `~/Movies/DGTLize`.
 `apps/sample-forge/` is Sample Forge, built like the Culture Engine: a native window around a local Node server,
 with the audio engine in `lib/engine/` running as Web Audio in the page. Its library is
 `~/.sample-forge` and its exports go to `~/Music/Sample Forge`. It has no keys and no network calls.
+`npm run build:dmg` makes a self-contained DMG (its own universal node, not notarized) to give to
+another Mac, in its gitignored `dist/`.
 
 - **Never commit a key.** DGTL OS reads its key from `api-key.txt`, which is gitignored at the repo
   root (`**/api-key.txt`) *and* by `apps/dgtl-os/local/.gitignore`. Only `.env.example` ships, with

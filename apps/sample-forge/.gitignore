@@ -4,3 +4,5 @@ ui/dist/
 Sample Forge.app/
 # Runtime data lives in ~/.sample-forge; npm run dev keeps its copy here.
 .sample-forge/
+# The DMG for sending to someone else (rebuild with npm run build:dmg)
+/dist/
