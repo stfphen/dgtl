@@ -8,6 +8,7 @@
 import { runCultureStep } from "./ai.js";
 import { excerpt, leadSentences } from "./normalize.js";
 import { deskRulesBlock } from "./settings.js";
+import { videoContext, videoFacts } from "./video.js";
 
 const clamp10 = (n) => Math.max(0, Math.min(10, Math.round(Number(n) || 0)));
 
@@ -55,10 +56,8 @@ export function heuristicSummary(item, settings) {
   const cats = (item.category_tags || []).map(humanize);
   return {
     short_summary: body ? `${title}. ${body}`.slice(0, 320) : title,
-    key_points: [title, item.source_name ? `Reported by ${item.source_name}` : "Imported manually", cats.length ? `Lane: ${cats.join(", ")}` : "Untagged"].filter(Boolean),
-    why_it_matters: cats.length
-      ? `A ${cats[0]} story for ${settings.brand.name}'s audience. Read the original before packaging it.`
-      : `Possible fit for ${settings.brand.name}'s lane. Read the original before packaging it.`,
+    key_points: [title, item.video?.platform ? videoContext(item.video, item) : item.source_name ? `Reported by ${item.source_name}` : "Imported manually", cats.length ? `Lane: ${cats.join(", ")}` : "Untagged"].filter(Boolean),
+    why_it_matters: whyItMatters(item, cats, settings),
     visual_notes: "Typographic card in house style. The source's own image is reference only and never published.",
     quote_candidates: [],
     angles: settings.franchises.slice(0, 3).map((f) => f.name),
@@ -67,13 +66,25 @@ export function heuristicSummary(item, settings) {
   };
 }
 
+// Without a model, say what actually ties the story to the desk: the words the
+// advisor matched, not a category name copied from the source's tags.
+function whyItMatters(item, cats, settings) {
+  const terms = (item.gate?.terms || []).slice(0, 3);
+  if (item.gate?.verdict === "pass" && terms.length) {
+    return `Names ${terms.map((t) => `"${t}"`).join(", ")}, which ${settings.brand.name}'s desk covers${cats.length ? ` (${cats.slice(0, 2).join(", ")})` : ""}. Read the original before packaging it.`;
+  }
+  return cats.length
+    ? `A ${cats[0]} story for ${settings.brand.name}'s audience. Read the original before packaging it.`
+    : `Possible fit for ${settings.brand.name}'s lane. Read the original before packaging it.`;
+}
+
 export async function summarizeItem(item, settings, deps = {}) {
   const prompt = `ITEM
 Title: ${item.title || ""}
 Source: ${item.source_name || ""} (${item.source_type || ""})
 URL: ${item.original_url || ""}
 Published: ${item.published_at || "unknown"}
-Categories: ${(item.category_tags || []).join(", ")}
+Categories: ${(item.category_tags || []).join(", ")}${item.video?.platform ? `\nFormat: a video. ${videoFacts(item.video, item)} The body is what its creator wrote under it; what is on screen and what is said in it are not known.` : ""}
 Body:
 ${excerpt(item.raw_text || item.raw_excerpt || "", 2500)}`;
   const result = await runCultureStep({
@@ -109,7 +120,10 @@ export function scoreSchema(settings) {
     required: ["subscores", "explanation"],
     properties: {
       subscores: { type: "object", additionalProperties: false, required: Object.keys(properties), properties },
-      explanation: { type: "string" }
+      explanation: { type: "string" },
+      // The advisor's second opinion (lib/advisor.js applyModelRead): it can only hold a pick back.
+      story_type: { type: "string", enum: ["story", "sponsored", "deal", "roundup", "listing", "housekeeping", "podcast"] },
+      on_lane: { type: "boolean" }
     }
   };
 }
@@ -120,7 +134,8 @@ export function scoreSystem(settings) {
 Give each dimension an integer 0-10:
 ${lines}
 brand_safety and rights_safety are 10 when clean and LOW when there is risk (crime, tragedy, allegations, rumours, explicit content, harassment; content the desk could not legally show).
-Do not reward hype. If safety is low, say so plainly in the explanation. The host computes the final score and the recommendation.${settings.rules?.length ? `\nbrand_safety is LOW (4 or under) when the item would break one of these desk rules:${deskRulesBlock(settings).replace(/^\n[^\n]*/, "")}` : ""}`;
+Do not reward hype. If safety is low, say so plainly in the explanation. The host computes the final score and the recommendation.
+Also say what the item is (story_type): story (news, a feature, an interview), sponsored, deal (a gift guide or shopping pick), roundup (a newsletter or digest), listing (an event or session listing), housekeeping (the publisher's news about itself) or podcast; and on_lane: false when it is not about the desk's lane at all.${settings.rules?.length ? `\nbrand_safety is LOW (4 or under) when the item would break one of these desk rules:${deskRulesBlock(settings).replace(/^\n[^\n]*/, "")}` : ""}`;
 }
 
 function freshness(item, now) {
@@ -201,6 +216,10 @@ Risk notes: ${summary?.risk_notes || ""}`;
     final_score,
     recommendation,
     explanation: String(result.data?.explanation || "Scored from subscores with this desk's weighting."),
-    model: result.model
+    model: result.model,
+    // Only a model's read: the heuristic has nothing to add to the advisor's own.
+    read: result.data && (result.data.story_type || typeof result.data.on_lane === "boolean") && !/heuristic|mock/.test(String(result.model || ""))
+      ? { story_type: result.data.story_type, on_lane: result.data.on_lane, note: "" }
+      : null
   };
 }

@@ -8,7 +8,8 @@ This is the DGTL monorepo. It holds **four** surfaces under one brand:
    `social/` (DGTL's own social graphics), `deploy/`, `skill-mods/`, `engine/`.
 3. **`apps/`** — standalone products that are not the platform and not publishing. Currently
    `apps/dgtl-os/` (the terminal, its Cloudflare Worker API, and the Mac-local server),
-   `apps/culture-engine/` (the Culture Engine, a local Mac app), `apps/dgtlize/` (a mirror of
+   `apps/culture-engine/` (a mirror of the Culture Engine, a local Mac app whose home is now
+   `stfphen/culture-engine`), `apps/dgtlize/` (a mirror of
    DGTLize, a local Mac app that cuts Reels and TikToks to the beat, whose home is now
    `stfphen/dgtlize`), `apps/sample-forge/` (a mirror of Sample Forge, a local Mac app that
    generates loopable samples from reference tracks, whose home is now `stfphen/sample-forge`)
@@ -195,6 +196,18 @@ word, and every image knows whether it still matches its pack. It has no image g
 (`lib/generate.js` is the seam for one). Its data lives in `~/.slate` and its exports in
 `~/Documents/Slate`.
 
+**`apps/culture-engine/` is a mirror.** Since 2026-12-12 the Culture Engine's home is its own private
+repository, `stfphen/culture-engine`, split from here with its history. Never edit the mirror by hand,
+because the next sync overwrites it. Instead:
+
+1. Change the Culture Engine in a clone of `stfphen/culture-engine` (`~/Code/culture-engine` on the
+   owner's Mac).
+2. On a dgtl branch, run `tools/sync-culture-engine.sh [path to the clone]`.
+3. Open a PR here.
+
+The script copies the clone's committed tree and refuses to run over local edits. The Culture
+Engine's own `CLAUDE.md` restates the rules below for sessions working in its repo.
+
 - **Never commit a key.** DGTL OS reads its key from `api-key.txt`, which is gitignored at the repo
   root (`**/api-key.txt`) *and* by `apps/dgtl-os/local/.gitignore`. Only `.env.example` ships, with
   placeholders. The whole point of its three-mode design is that the key never reaches a client-side
@@ -209,7 +222,8 @@ word, and every image knows whether it still matches its pack. It has no image g
 - An app must not import from `platform/`. If they need shared code, that is a conversation, not a
   relative path. The Culture Engine keeps hand-maintained copies in `lib/vendor/` and `ui/`
   (SSRF guard, zip, brand kit, Core CSS, tokens); its tests pin the tokens to the canonical files.
-  Its Unsplash key lives in `~/.culture-engine/unsplash-key.txt` (or a gitignored `.env`), the same rule.
+  Its photo-source keys (Unsplash, Pexels, Pixabay, Smithsonian) live in `~/.culture-engine/<name>-key.txt`
+  (or a gitignored `.env`), the same rule; `*-key.txt` is gitignored upstream.
   Its MCP server (`mcp/`) drives the running app through the per-launch token the app writes to
   `~/.culture-engine/mcp.json` (0600); never copy that file into the repo or an MCP config.
 - **DGTLize does not write CapCut drafts.** CapCut has no public API, does not import other
@@ -288,7 +302,7 @@ Report the exact commands you ran and their output. Do not claim a check passed 
 | Touched | Run |
 |---|---|
 | `platform/` | `cd platform && npm test` (688, 3 of which need `PASSES_PG_TEST_URL`) **and** `npm run build` |
-| `apps/culture-engine/` | `cd apps/culture-engine && npm test` (139), and for a UI or `native/` change `npm run build:app` and open the app |
+| `apps/culture-engine/` | A mirror: work and test in the `stfphen/culture-engine` clone first (its CI must be green). After `tools/sync-culture-engine.sh`, run `cd apps/culture-engine && npm ci && npm test` (262, none skipped: the two token-drift tests run here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |
 | `apps/dgtlize/` | A mirror: work and test in the `stfphen/dgtlize` clone first (its CI must be green). After `tools/sync-dgtlize.sh`, run `cd apps/dgtlize && .venv/bin/python -m unittest discover -s tests -t tests` (85, about 2 min, needs ffmpeg; the token-drift test runs here, unlike upstream). For a UI or `native/` change, also run `bash native/build-app.sh` in the clone and open the app |
 | `apps/sample-forge/` | A mirror: work and test in the `stfphen/sample-forge` clone first (its CI must be green). After `tools/sync-sample-forge.sh`, run `cd apps/sample-forge && npm ci && npm test` (48; the token-drift test runs here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |
 | `apps/slate/` | A mirror: work and test in the `stfphen/slate` clone first (its CI must be green). After `tools/sync-slate.sh`, run `cd apps/slate && npm test` (92; the two stylesheet pins run here, unlike upstream). For a UI or `native/` change, `npm run build:app` in the clone and open the app |

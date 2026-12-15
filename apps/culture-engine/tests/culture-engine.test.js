@@ -11,7 +11,8 @@ import { applySchema } from "../lib/db.js";
 import { cultureSettingsForTenant } from "../lib/settings.js";
 import { dgtlGroupProfile as dgtlGroupTenant } from "../profiles/dgtl-group.js";
 import { dmtvProfile as dmtvTenant } from "../profiles/dmtv.js";
-import { importLink, packageItem, runPull } from "../lib/pipeline.js";
+import { importLink, packageItem, regateItems, runPull } from "../lib/pipeline.js";
+import { keepItem } from "../lib/advisor.js";
 import { generatePackage, heuristicPackage, isStockHeading, verifyQuote, findQuote } from "../lib/package.js";
 import { scoreItem, summarizeItem } from "../lib/analyze.js";
 import { buildExportZip } from "../lib/export.js";
@@ -19,6 +20,7 @@ import {
   __setCultureDbForTests,
   activeRun,
   createRun,
+  createItem,
   createSource,
   getAsset,
   getAssetForTeam,
@@ -29,6 +31,8 @@ import {
   loadStarterSources,
   markExported,
   overview,
+  setItemGate,
+  sourceRecords,
   updateAsset,
   updateSource
 } from "../lib/store.js";
@@ -180,6 +184,15 @@ test("a pull fetches active feeds, dedupes across them, scores everything and pa
   assert.ok(weather.analysis.finalScore < reels.analysis.finalScore);
   assert.equal(weather.assetCount, 0);
 
+  // The advisor read every story before it was scored.
+  assert.equal(weather.gate.verdict, "reject", "off the desk's topics: filtered out");
+  assert.equal(weather.gate.code, "off_lane");
+  assert.equal(reels.gate.verdict, "pass");
+  assert.ok(reels.gate.terms.includes("instagram"));
+  assert.ok(reels.category_tags.includes("social_platforms"), "categories from the story's own words");
+  assert.equal(pullRun.itemsFiltered, items.filter((i) => i.gate.verdict !== "pass").length);
+  assert.deepEqual((await listItems({ ...A, verdict: "reject" })).map((i) => i.id).sort(), items.filter((i) => i.gate.verdict === "reject").map((i) => i.id).sort());
+
   const packaged = items.filter((i) => i.assetCount > 0);
   assert.equal(pullRun.packagesGenerated, packaged.length);
   assert.ok(packaged.length >= 1);
@@ -188,6 +201,51 @@ test("a pull fetches active feeds, dedupes across them, scores everything and pa
   const again = await runPull({ ...A, settings, trigger: "manual", deps });
   assert.equal(again.itemsCreated, 0, "a second pull finds nothing new");
   assert.equal(again.packagesGenerated, 0);
+});
+
+test("checking the feed again keeps a person's call, deletes and archives nothing, and leaves graphics alone", async () => {
+  const before = await listItems(A);
+  const weather = before.find((i) => i.title.startsWith("Local weather"));
+  const original = weather.gate;
+  await setItemGate({ ...A, id: weather.id, gate: keepItem(weather.gate), categoryTags: weather.category_tags });
+  // A story pulled before the advisor existed has no gate: a check reads it.
+  const reels = before.find((i) => i.title.startsWith("Instagram changes"));
+  await db.query("update culture_items set gate = null where id = $1", [reels.id]);
+
+  const counts = await regateItems({ ...A, settings });
+  assert.equal(counts.checked, before.length);
+  assert.equal(counts.kept, 1);
+  assert.equal(counts.pass + counts.hold + counts.reject, before.length);
+
+  const after = await listItems(A);
+  assert.equal(after.length, before.length, "nothing deleted");
+  assert.equal(after.find((i) => i.id === weather.id).gate.verdict, "pass", "the keep stands");
+  assert.equal(after.find((i) => i.id === reels.id).gate.verdict, "pass", "the unchecked story was read");
+  for (const item of after) {
+    const was = before.find((b) => b.id === item.id);
+    assert.equal(item.status, was.status, `${item.title}: status unchanged`);
+    assert.equal(item.assetCount, was.assetCount);
+  }
+  const records = await sourceRecords(A);
+  const wire = (await listSources(A)).find((s) => s.name === "Marketing Wire");
+  assert.ok(records[wire.id].checked >= 4);
+  assert.equal(records[wire.id].unchecked, 0);
+  await setItemGate({ ...A, id: weather.id, gate: original, categoryTags: weather.category_tags });
+});
+
+test("checking the feed never judges finished graphics, and reads an extension capture as a person's pick", async () => {
+  // A finished import from before the advisor (no gate), and a captured social post the gate would call off-lane.
+  const { item: finished } = await createItem({ ...A, item: { source_type: "finished", source_name: "Imported", title: "Paint Up promo, week one", raw_excerpt: "3 finished graphics.", content_hash: "h-finished" } });
+  const { item: captured } = await createItem({ ...A, item: { source_type: "social_tracker", source_name: "@someone", title: "Local weather turns cold this weekend", original_url: "https://www.instagram.com/p/XYZ/", canonical_url: "https://www.instagram.com/p/XYZ/", content_hash: "h-captured" } });
+  await regateItems({ ...A, settings });
+  const after = await listItems(A);
+  const f = after.find((i) => i.id === finished.id);
+  assert.equal(f.gate.verdict, "pass");
+  assert.equal(f.gate.override, true, "marked as kept, never judged");
+  assert.match(f.gate.reasons[0], /finished graphics/);
+  const c = after.find((i) => i.id === captured.id);
+  assert.equal(c.gate.verdict, "pass", "a person's capture is kept like a pasted link");
+  await db.query("delete from culture_items where id = any($1)", [[finished.id, captured.id]]);
 });
 
 test("a package holds every asset its story supports, captioned per platform, in the review queue", async () => {
@@ -355,6 +413,42 @@ test("a run past its AI budget scores the rest with the heuristic", async () => 
     assert.ok(assets.length >= 3);
     assert.ok(assets.every((a) => a.model === "heuristic"));
     assert.ok(calls >= 5);
+  } finally {
+    for (const [env, value] of [["CULTURE_AI", saved.mode], ["ANTHROPIC_API_KEY", saved.key], ["CLAUDE_CODE_OAUTH_TOKEN", saved.oauth]]) {
+      if (value === undefined) delete process.env[env];
+      else process.env[env] = value;
+    }
+  }
+});
+
+test("a model that reads a pick as a roundup holds it for a person; it never promotes a filtered story", async () => {
+  const saved = { mode: process.env.CULTURE_AI, key: process.env.ANTHROPIC_API_KEY, oauth: process.env.CLAUDE_CODE_OAUTH_TOKEN };
+  try {
+    delete process.env.CULTURE_AI;
+    delete process.env.CLAUDE_CODE_OAUTH_TOKEN;
+    process.env.ANTHROPIC_API_KEY = "test-not-a-real-key";
+    const generate = async ({ schema, prompt }) => {
+      if (schema.required.includes("subscores")) {
+        const subscores = Object.fromEntries(Object.keys(schema.properties.subscores.properties).map((k) => [k, 9]));
+        // The model calls everything a story on the lane, except the UGC piece.
+        return { subscores, explanation: "Model score.", story_type: /UGC/.test(prompt) ? "roundup" : "story", on_lane: true };
+      }
+      if (schema.required.includes("short_summary")) {
+        return { short_summary: "Model summary.", key_points: [], why_it_matters: "Model why.", visual_notes: "", quote_candidates: [], angles: [], risk_notes: "", time_sensitive: false };
+      }
+      throw new Error("no package from the fake model");
+    };
+    const D = { teamId: "team_d", tenantId: "tenant_model_read" };
+    await createSource({ ...D, input: { name: "Marketing Wire", source_type: "rss", url: "https://feeds.example.com/marketing.xml" } });
+    const run = await runPull({ ...D, settings, deps: { ...deps, generate } });
+    const items = await listItems(D);
+    const ugc = items.find((i) => i.title.includes("UGC"));
+    assert.equal(ugc.gate.verdict, "hold");
+    assert.equal(ugc.gate.code, "model");
+    assert.equal(ugc.assetCount, 0, "held, so never packaged by a run");
+    const weather = items.find((i) => i.title.startsWith("Local weather"));
+    assert.equal(weather.gate.verdict, "reject", "the model's 'story' does not undo the advisor");
+    assert.equal(run.itemsFiltered, items.filter((i) => i.gate.verdict !== "pass").length);
   } finally {
     for (const [env, value] of [["CULTURE_AI", saved.mode], ["ANTHROPIC_API_KEY", saved.key], ["CLAUDE_CODE_OAUTH_TOKEN", saved.oauth]]) {
       if (value === undefined) delete process.env[env];

@@ -71,7 +71,9 @@ function mapSource(row) {
     isActive: row.is_active,
     lastCheckedAt: iso(row.last_checked_at),
     lastError: row.last_error,
-    createdAt: iso(row.created_at)
+    createdAt: iso(row.created_at),
+    // Who or what it follows (lib/social.js); null for a publication.
+    tracks: row.tracks || null
   };
 }
 
@@ -95,8 +97,13 @@ function mapItem(row) {
     thumbnail_url: row.thumbnail_url,
     category_tags: row.category_tags || [],
     region: row.region,
+    // Set for a story that came from a video link (lib/video.js); null otherwise.
+    video: row.video || null,
     status: row.status,
-    errorMessage: row.error_message
+    errorMessage: row.error_message,
+    // The advisor's call (lib/advisor.js); null for a story pulled before it.
+    gate: row.gate || null,
+    clusterId: row.cluster_id || null
   };
   if (row.final_score !== undefined && row.final_score !== null) {
     item.analysis = {
@@ -136,7 +143,8 @@ function mapAsset(row) {
     model: row.ai_model_used,
     createdAt: iso(row.created_at),
     updatedAt: iso(row.updated_at),
-    ...(row.item_title !== undefined ? { itemTitle: row.item_title, itemUrl: row.item_url, sourceName: row.item_source_name } : {})
+    // itemVideo: the platform, when the story came from a video link (its cover frame can be asked for).
+    ...(row.item_title !== undefined ? { itemTitle: row.item_title, itemUrl: row.item_url, sourceName: row.item_source_name, itemGate: row.item_gate || null, itemVideo: row.item_video || null } : {})
   };
 }
 
@@ -153,6 +161,7 @@ function mapRun(row) {
     itemsCreated: row.items_created,
     itemsScored: row.items_scored,
     packagesGenerated: row.packages_generated,
+    itemsFiltered: row.items_filtered ?? 0,
     errors: row.errors || []
   };
 }
@@ -161,13 +170,28 @@ function mapRun(row) {
 // Sources
 // ---------------------------------------------------------------------------
 
-const SOURCE_TYPES = ["rss", "manual", "social_tracker"];
+const SOURCE_TYPES = ["rss", "instagram", "manual", "social_tracker"];
 const RISK = ["low", "medium", "high"];
 const int10 = (value, fallback) => {
   const n = Number(value);
   return Number.isInteger(n) && n >= 0 && n <= 10 ? n : fallback;
 };
 const tags = (value) => (Array.isArray(value) ? value.map((t) => String(t).trim()).filter(Boolean).slice(0, 20) : []);
+const TRACK_KINDS = ["account", "mentions", "search"];
+
+/** What a following source follows: a person's own account, news that names them, or a news search. */
+function cleanTracks(raw) {
+  if (raw === null || raw === undefined || raw === "") return null;
+  if (typeof raw !== "object" || Array.isArray(raw)) throw new CultureError("invalid_source", "tracks must be an object.", 400, "tracks");
+  const kind = String(raw.kind || "");
+  if (!TRACK_KINDS.includes(kind)) throw new CultureError("invalid_source", `tracks.kind must be one of ${TRACK_KINDS.join(", ")}.`, 400, "tracks");
+  const person = String(raw.person || "").trim().slice(0, 80);
+  const query = String(raw.query || "").trim().slice(0, 200);
+  if (kind !== "search" && person.length < 2) throw new CultureError("invalid_source", "A tracked account or mention search needs the person's name.", 400, "tracks");
+  if (kind === "search" && query.length < 3) throw new CultureError("invalid_source", "A news search needs a phrase.", 400, "tracks");
+  const aliases = tags(raw.aliases).map((a) => a.slice(0, 60)).slice(0, 8);
+  return { kind, ...(person ? { person } : {}), ...(aliases.length ? { aliases } : {}), ...(query ? { query } : {}) };
+}
 
 export function cleanSourceInput(input = {}, { partial = false } = {}) {
   const out = {};
@@ -185,6 +209,7 @@ export function cleanSourceInput(input = {}, { partial = false } = {}) {
     const url = input.url ? String(input.url).trim() : null;
     if (url && !/^https?:\/\//i.test(url)) throw new CultureError("invalid_source", "A source URL must be http(s).", 400, "url");
     if (out.source_type === "rss" && !url) throw new CultureError("invalid_source", "An RSS source needs a feed URL.", 400, "url");
+    if (out.source_type === "instagram" && !/^https:\/\/www\.instagram\.com\/[a-z0-9._]{1,30}\/$/.test(url || "")) throw new CultureError("invalid_source", "An Instagram source is its profile link (https://www.instagram.com/<name>/). Add one from Follow a person.", 400, "url");
     out.url = url;
   }
   if (!partial || "category_tags" in input || "categoryTags" in input) out.category_tags = tags(input.category_tags ?? input.categoryTags);
@@ -199,6 +224,7 @@ export function cleanSourceInput(input = {}, { partial = false } = {}) {
   if (!partial || "default_attribution" in input || "defaultAttribution" in input) out.default_attribution = String(input.default_attribution ?? input.defaultAttribution ?? "").slice(0, 120) || null;
   if (!partial || "notes" in input) out.notes = input.notes ? String(input.notes).slice(0, 1000) : null;
   if (!partial || "is_active" in input || "isActive" in input) out.is_active = (input.is_active ?? input.isActive ?? true) !== false;
+  if (!partial || "tracks" in input) out.tracks = cleanTracks(input.tracks);
   return out;
 }
 
@@ -222,10 +248,10 @@ export async function createSource({ teamId, tenantId, input }) {
   try {
     const { rows } = await query(
       `insert into culture_sources (id, team_id, tenant_id, name, source_type, url, platform, category_tags, region_tags,
-         priority_score, reliability_score, rights_risk_level, default_attribution, notes, is_active)
-       values ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9::jsonb, $10, $11, $12, $13, $14, $15) returning *`,
+         priority_score, reliability_score, rights_risk_level, default_attribution, notes, is_active, tracks)
+       values ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9::jsonb, $10, $11, $12, $13, $14, $15, $16::jsonb) returning *`,
       [newId("csrc"), ...scope(teamId, tenantId), s.name, s.source_type, s.url, s.platform, json(s.category_tags), json(s.region_tags),
-        s.priority_score, s.reliability_score, s.rights_risk_level, s.default_attribution, s.notes, s.is_active]
+        s.priority_score, s.reliability_score, s.rights_risk_level, s.default_attribution, s.notes, s.is_active, s.tracks ? json(s.tracks) : null]
     );
     return mapSource(rows[0]);
   } catch (error) {
@@ -234,13 +260,14 @@ export async function createSource({ teamId, tenantId, input }) {
   }
 }
 
-const SOURCE_COLUMNS = ["name", "source_type", "url", "platform", "category_tags", "region_tags", "priority_score", "reliability_score", "rights_risk_level", "default_attribution", "notes", "is_active", "last_checked_at", "last_error"];
+const SOURCE_COLUMNS = ["name", "source_type", "url", "platform", "category_tags", "region_tags", "priority_score", "reliability_score", "rights_risk_level", "default_attribution", "notes", "is_active", "last_checked_at", "last_error", "tracks"];
 
 export async function updateSource({ teamId, tenantId, id, patch }) {
   const keys = Object.keys(patch).filter((k) => SOURCE_COLUMNS.includes(k));
   if (!keys.length) return getSource({ teamId, tenantId, id });
-  const sets = keys.map((k, i) => `${k} = $${i + 4}${k.endsWith("_tags") ? "::jsonb" : ""}`).join(", ");
-  const values = keys.map((k) => (k.endsWith("_tags") ? json(patch[k]) : patch[k]));
+  const isJson = (k) => k.endsWith("_tags") || k === "tracks";
+  const sets = keys.map((k, i) => `${k} = $${i + 4}${isJson(k) ? "::jsonb" : ""}`).join(", ");
+  const values = keys.map((k) => (isJson(k) ? (patch[k] === null ? null : json(patch[k])) : patch[k]));
   try {
     const { rows } = await query(
       `update culture_sources set ${sets}, updated_at = now() where team_id = $1 and tenant_id = $2 and id = $3 returning *`,
@@ -295,12 +322,13 @@ export async function createItem({ teamId, tenantId, item }) {
   try {
     const { rows } = await query(
       `insert into culture_items (id, team_id, tenant_id, source_id, source_name, source_type, original_url, canonical_url, title,
-         author_or_channel, published_at, raw_excerpt, raw_text, thumbnail_url, category_tags, region, content_hash, status)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15::jsonb, $16, $17, 'fetched') returning *`,
+         author_or_channel, published_at, raw_excerpt, raw_text, thumbnail_url, category_tags, region, content_hash, status, gate, cluster_id, video)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15::jsonb, $16, $17, 'fetched', $18::jsonb, $19, $20::jsonb) returning *`,
       [newId("citm"), ...scope(teamId, tenantId), item.source_id || null, item.source_name || null, item.source_type || null,
         item.original_url || null, item.canonical_url || null, String(item.title || "").slice(0, 500) || null, item.author_or_channel || null,
         item.published_at || null, item.raw_excerpt || null, item.raw_text || null, item.thumbnail_url || null,
-        json(item.category_tags || []), item.region || null, item.content_hash || null]
+        json(item.category_tags || []), item.region || null, item.content_hash || null, item.gate ? json(item.gate) : null, item.cluster_id || null,
+        item.video ? json(item.video) : null]
     );
     return { item: mapItem(rows[0]), duplicate: false };
   } catch (error) {
@@ -323,6 +351,15 @@ export async function getItem({ teamId, tenantId, id }) {
   return mapItem(rows[0]);
 }
 
+/** Replace a story's video record (lib/video.js): the cover frame's file, or whether to draw it. */
+export async function setItemVideo({ teamId, tenantId, id, video }) {
+  const { rows } = await query(
+    `update culture_items set video = $4::jsonb, updated_at = now() where team_id = $1 and tenant_id = $2 and id = $3 returning id`,
+    [...scope(teamId, tenantId), String(id), video ? json(video) : null]
+  );
+  return rows[0] ? getItem({ teamId, tenantId, id }) : null;
+}
+
 export async function setItemStatus({ teamId, tenantId, id, status, error = null }) {
   await query(`update culture_items set status = $4, error_message = $5, updated_at = now() where team_id = $1 and tenant_id = $2 and id = $3`, [
     ...scope(teamId, tenantId),
@@ -332,9 +369,31 @@ export async function setItemStatus({ teamId, tenantId, id, status, error = null
   ]);
 }
 
-export async function listItems({ teamId, tenantId, status, minScore, limit = 100 }) {
+/** How many stories sit under each of the feed's tabs. */
+export async function feedCounts({ teamId, tenantId }) {
+  const { rows } = await query(
+    `select count(*) filter (where gate->>'verdict' = 'pass' and status <> 'archived') as picks,
+            count(*) filter (where gate->>'verdict' = 'hold' and status <> 'archived') as held,
+            count(*) filter (where gate->>'verdict' = 'reject' and status <> 'archived') as filtered,
+            count(*) filter (where gate is null and status <> 'archived') as unchecked,
+            count(*) filter (where status = 'needs_review') as flagged,
+            count(*) filter (where status <> 'archived') as everything,
+            count(*) filter (where status = 'archived') as archived
+       from culture_items where team_id = $1 and tenant_id = $2`,
+    scope(teamId, tenantId)
+  );
+  const r = rows[0] || {};
+  return { picks: Number(r.picks || 0), held: Number(r.held || 0), filtered: Number(r.filtered || 0), unchecked: Number(r.unchecked || 0), flagged: Number(r.flagged || 0), all: Number(r.everything || 0), archived: Number(r.archived || 0) };
+}
+
+export async function listItems({ teamId, tenantId, status, minScore, verdict, limit = 100 }) {
   const params = [...scope(teamId, tenantId)];
   const where = ["i.team_id = $1", "i.tenant_id = $2"];
+  if (verdict === "unchecked") where.push("i.gate is null");
+  else if (verdict) {
+    params.push(String(verdict));
+    where.push(`i.gate->>'verdict' = $${params.length}`);
+  }
   if (status) {
     params.push(String(status));
     where.push(`i.status = $${params.length}`);
@@ -364,6 +423,76 @@ export async function saveAnalysis({ teamId, tenantId, itemId, summary, score, m
        recommendation = excluded.recommendation, scoring_explanation = excluded.scoring_explanation, ai_model_used = excluded.ai_model_used, updated_at = now()`,
     [String(itemId), ...scope(teamId, tenantId), json(summary), json(score.subscores), score.final_score, score.recommendation, score.explanation, model]
   );
+}
+
+/** Store the advisor's call on one story (and the categories it read from the story's own text). */
+export async function setItemGate({ teamId, tenantId, id, gate, categoryTags, clusterId = null }) {
+  await query(
+    `update culture_items set gate = $4::jsonb, cluster_id = $5, category_tags = coalesce($6::jsonb, category_tags), updated_at = now()
+      where team_id = $1 and tenant_id = $2 and id = $3`,
+    [...scope(teamId, tenantId), String(id), json(gate), clusterId, Array.isArray(categoryTags) ? json(categoryTags) : null]
+  );
+}
+
+/** Stories the advisor compares a new headline with: the desk's picks of the last `hours`. */
+export async function recentPicks({ teamId, tenantId, hours = 72, limit = 400 }) {
+  const { rows } = await query(
+    `select id, title, source_name, published_at, discovered_at from culture_items
+      where team_id = $1 and tenant_id = $2 and gate->>'verdict' = 'pass' and cluster_id is null
+        and coalesce(published_at, discovered_at) > now() - ($3 || ' hours')::interval
+      order by discovered_at asc limit $4`,
+    [...scope(teamId, tenantId), String(Math.max(1, Number(hours) || 72)), limit]
+  );
+  return rows.map((r) => ({ id: r.id, title: r.title, source_name: r.source_name, published_at: iso(r.published_at), discoveredAt: iso(r.discovered_at) }));
+}
+
+/** Every story of a desk, oldest first, as the advisor needs it for a re-check. */
+export async function itemsForReview({ teamId, tenantId, limit = 2000 }) {
+  const { rows } = await query(
+    `select i.*, a.final_score, a.recommendation, a.subscores, a.summary, a.scoring_explanation, a.ai_model_used,
+            (select count(*) from culture_assets x where x.item_id = i.id) as asset_count
+       from culture_items i left join culture_item_analyses a on a.item_id = i.id
+      where i.team_id = $1 and i.tenant_id = $2 order by coalesce(i.published_at, i.discovered_at) asc, i.discovered_at asc limit $3`,
+    [...scope(teamId, tenantId), limit]
+  );
+  return rows.map(mapItem);
+}
+
+/**
+ * Each source's record on this desk: what the advisor made of its stories and
+ * what Review made of their graphics. lib/advisor.js auditSource reads it.
+ */
+export async function sourceRecords({ teamId, tenantId }) {
+  const params = scope(teamId, tenantId);
+  const [items, reasons, assets] = await Promise.all([
+    query(
+      `select source_id, count(*) filter (where gate is not null) as checked,
+              count(*) filter (where gate->>'verdict' = 'pass') as passed,
+              count(*) filter (where gate->>'verdict' = 'hold') as held,
+              count(*) filter (where gate->>'verdict' = 'reject') as rejected,
+              count(*) filter (where gate is null) as unchecked
+         from culture_items where team_id = $1 and tenant_id = $2 and source_id is not null group by source_id`,
+      params
+    ),
+    query(
+      `select source_id, gate->>'code' as code, count(*) as n from culture_items
+        where team_id = $1 and tenant_id = $2 and source_id is not null and gate is not null group by source_id, gate->>'code'`,
+      params
+    ),
+    query(
+      `select i.source_id, count(*) filter (where x.status in ('approved', 'exported')) as approved,
+              count(*) filter (where x.status = 'rejected') as declined
+         from culture_assets x join culture_items i on i.id = x.item_id
+        where x.team_id = $1 and x.tenant_id = $2 and i.source_id is not null group by i.source_id`,
+      params
+    )
+  ]);
+  const out = {};
+  const at = (id) => (out[id] ||= { checked: 0, passed: 0, held: 0, rejected: 0, unchecked: 0, reasons: {}, approved: 0, declined: 0 });
+  for (const r of items.rows) Object.assign(at(r.source_id), { checked: Number(r.checked), passed: Number(r.passed), held: Number(r.held), rejected: Number(r.rejected), unchecked: Number(r.unchecked) });
+  for (const r of reasons.rows) at(r.source_id).reasons[r.code || "unknown"] = Number(r.n);
+  for (const r of assets.rows) Object.assign(at(r.source_id), { approved: Number(r.approved), declined: Number(r.declined) });
+  return out;
 }
 
 // ---------------------------------------------------------------------------
@@ -405,7 +534,7 @@ export async function listAssets({ teamId, tenantId, status, itemId, ids, limit 
   }
   params.push(Math.min(Math.max(Number(limit) || 200, 1), 1000));
   const { rows } = await query(
-    `select x.*, i.title as item_title, i.original_url as item_url, i.source_name as item_source_name
+    `select x.*, i.title as item_title, i.original_url as item_url, i.source_name as item_source_name, i.gate as item_gate, i.video->>'platform' as item_video
        from culture_assets x join culture_items i on i.id = x.item_id
       where ${where.join(" and ")}
       order by x.created_at desc, x.package_id, x.idx
@@ -417,7 +546,7 @@ export async function listAssets({ teamId, tenantId, status, itemId, ids, limit 
 
 export async function getAsset({ teamId, tenantId, id }) {
   const { rows } = await query(
-    `select x.*, i.title as item_title, i.original_url as item_url, i.source_name as item_source_name
+    `select x.*, i.title as item_title, i.original_url as item_url, i.source_name as item_source_name, i.gate as item_gate, i.video->>'platform' as item_video
        from culture_assets x join culture_items i on i.id = x.item_id
       where x.team_id = $1 and x.tenant_id = $2 and x.id = $3`,
     [...scope(teamId, tenantId), String(id)]
@@ -457,10 +586,14 @@ export async function updateAsset({ teamId, tenantId, id, status, captions, user
  * Set or clear an asset's photo. The rights note changes with it, and an
  * approved graphic goes back to review: the approval covered the old picture.
  */
+/**
+ * Set (or with photo null, take off) a graphic's photo. Taking it off clears
+ * every frame's photo too; setting the cover's leaves the other frames' as they are.
+ */
 export async function setAssetPhoto({ teamId, tenantId, id, photo, rightsNotes }) {
   const { rows } = await query(
     `update culture_assets
-        set payload = case when $4::jsonb is null then payload - 'photo' else jsonb_set(payload, '{photo}', $4::jsonb) end,
+        set payload = case when $4::jsonb is null then payload - 'photo' - 'slide_photos' else jsonb_set(payload, '{photo}', $4::jsonb) end,
             rights_notes = $5,
             status = case when status = 'approved' then 'needs_review' else status end,
             decided_by = case when status = 'approved' then null else decided_by end,
@@ -469,6 +602,48 @@ export async function setAssetPhoto({ teamId, tenantId, id, photo, rightsNotes }
       where team_id = $1 and tenant_id = $2 and id = $3 and status <> 'exported'
       returning id`,
     [...scope(teamId, tenantId), String(id), photo ? json(photo) : null, rightsNotes || null]
+  );
+  if (!rows[0]) return null;
+  return getAsset({ teamId, tenantId, id });
+}
+
+/**
+ * Set a photo on every frame at once: the cover's (photo, or null for none)
+ * and one per later frame (slidePhotos, null where a frame has none).
+ */
+export async function setAssetFramePhotos({ teamId, tenantId, id, photo, slidePhotos = [], rightsNotes }) {
+  const { rows } = await query(
+    `update culture_assets
+        set payload = jsonb_set(case when $4::jsonb is null then payload - 'photo' else jsonb_set(payload, '{photo}', $4::jsonb) end, '{slide_photos}', $5::jsonb),
+            rights_notes = $6,
+            status = case when status = 'approved' then 'needs_review' else status end,
+            decided_by = case when status = 'approved' then null else decided_by end,
+            decided_at = case when status = 'approved' then null else decided_at end,
+            updated_at = now()
+      where team_id = $1 and tenant_id = $2 and id = $3 and status <> 'exported'
+      returning id`,
+    [...scope(teamId, tenantId), String(id), photo ? json(photo) : null, json(slidePhotos.map((p) => p || null)), rightsNotes || null]
+  );
+  if (!rows[0]) return null;
+  return getAsset({ teamId, tenantId, id });
+}
+
+/**
+ * Choose the layout a graphic draws with (payload.layout: a layout key of its
+ * template, or "auto"). Like a photo change, it sends an approved graphic back
+ * to review: the approval covered the old look. An exported one stays as it is.
+ */
+export async function setAssetLayout({ teamId, tenantId, id, layout }) {
+  const { rows } = await query(
+    `update culture_assets
+        set payload = jsonb_set(payload, '{layout}', to_jsonb($4::text)),
+            status = case when status = 'approved' then 'needs_review' else status end,
+            decided_by = case when status = 'approved' then null else decided_by end,
+            decided_at = case when status = 'approved' then null else decided_at end,
+            updated_at = now()
+      where team_id = $1 and tenant_id = $2 and id = $3 and status <> 'exported'
+      returning id`,
+    [...scope(teamId, tenantId), String(id), String(layout)]
   );
   if (!rows[0]) return null;
   return getAsset({ teamId, tenantId, id });
@@ -499,9 +674,9 @@ export async function createRun({ teamId, tenantId, trigger = "manual" }) {
 export async function finishRun({ teamId, tenantId, id, result }) {
   const { rows } = await query(
     `update culture_runs set status = $4, finished_at = now(), sources_checked = $5, items_found = $6, items_created = $7,
-        items_scored = $8, packages_generated = $9, errors = $10::jsonb
+        items_scored = $8, packages_generated = $9, errors = $10::jsonb, items_filtered = $11
       where team_id = $1 and tenant_id = $2 and id = $3 returning *`,
-    [...scope(teamId, tenantId), String(id), result.status, result.sourcesChecked, result.itemsFound, result.itemsCreated, result.itemsScored, result.packagesGenerated, json(result.errors || [])]
+    [...scope(teamId, tenantId), String(id), result.status, result.sourcesChecked, result.itemsFound, result.itemsCreated, result.itemsScored, result.packagesGenerated, json(result.errors || []), result.itemsFiltered || 0]
   );
   return mapRun(rows[0]);
 }
@@ -533,7 +708,11 @@ export async function overview({ teamId, tenantId }) {
     query(`select count(*) filter (where is_active) as active, count(*) as total from culture_sources where team_id = $1 and tenant_id = $2`, params),
     query(
       `select count(*) as total, count(*) filter (where i.discovered_at > now() - interval '1 day') as today,
-              count(*) filter (where a.recommendation = 'needs_human_review') as flagged
+              count(*) filter (where a.recommendation = 'needs_human_review') as flagged,
+              count(*) filter (where i.gate->>'verdict' = 'pass' and i.status <> 'archived') as picks,
+              count(*) filter (where i.gate->>'verdict' = 'hold' and i.status <> 'archived') as held,
+              count(*) filter (where i.gate->>'verdict' = 'reject' and i.status <> 'archived') as filtered,
+              count(*) filter (where i.gate is null) as unchecked
          from culture_items i left join culture_item_analyses a on a.item_id = i.id where i.team_id = $1 and i.tenant_id = $2`,
       params
     ),
@@ -542,7 +721,15 @@ export async function overview({ teamId, tenantId }) {
   const byStatus = Object.fromEntries(assets.rows.map((r) => [r.status, Number(r.n)]));
   return {
     sources: { active: Number(sources.rows[0]?.active || 0), total: Number(sources.rows[0]?.total || 0) },
-    items: { total: Number(items.rows[0]?.total || 0), today: Number(items.rows[0]?.today || 0), flagged: Number(items.rows[0]?.flagged || 0) },
+    items: {
+      total: Number(items.rows[0]?.total || 0),
+      today: Number(items.rows[0]?.today || 0),
+      flagged: Number(items.rows[0]?.flagged || 0),
+      picks: Number(items.rows[0]?.picks || 0),
+      held: Number(items.rows[0]?.held || 0),
+      filtered: Number(items.rows[0]?.filtered || 0),
+      unchecked: Number(items.rows[0]?.unchecked || 0)
+    },
     assets: { needs_review: byStatus.needs_review || 0, approved: byStatus.approved || 0, rejected: byStatus.rejected || 0, exported: byStatus.exported || 0 }
   };
 }

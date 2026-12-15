@@ -4,7 +4,7 @@
 
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
@@ -45,6 +45,44 @@ before(async () => {
       if (url.pathname === "/api/fonts/refresh") {
         if (req.headers["content-type"] !== "application/json" || raw !== "{}") return send(415, { error: "Send JSON." });
         return send(200, { fonts: [] });
+      }
+      if (url.pathname === "/api/media/providers") {
+        return send(200, { providers: [
+          { key: "openverse", name: "Openverse", kind: "stock", ready: true, auto: true, note: "Free, no key." },
+          { key: "pexels", name: "Pexels", kind: "stock", ready: false, auto: true, note: "Add a key.", link: { href: "https://www.pexels.com", label: "Photos provided by Pexels" } },
+          { key: "met", name: "The Met", kind: "archive", ready: true, auto: false, note: "CC0." }
+        ] });
+      }
+      if (url.pathname === "/api/media/search") {
+        if (url.searchParams.get("provider") === "pexels") return send(409, { error: "Pexels needs a key first (see the README).", code: "media_key_missing" });
+        return send(200, { provider: url.searchParams.get("provider"), page: 1, totalPages: 4, results: [{ id: "436535", thumb: "https://images.metmuseum.org/x.jpg", title: "Wheat Field with Cypresses", creator: "Vincent van Gogh", licenseName: "CC0", width: null, height: null, source: "The Met", pageUrl: "https://www.metmuseum.org/art/collection/search/436535" }] });
+      }
+      const photoAsset = (photo) => ({ id: "cast_1", itemId: "item_1", status: "needs_review", assetType: "post", templateKey: "dgtl_signal", title: "A post", payload: photo ? { photo } : {}, rightsNotes: photo ? "Uses a public-domain image." : "Original typographic graphic." });
+      if (url.pathname === "/api/assets/cast_1/photo/auto" && req.method === "POST") {
+        res.writeHead(200, { "content-type": "application/x-ndjson; charset=utf-8" });
+        res.write(`${JSON.stringify({ type: "progress", stage: "search", label: "Searching Openverse", pct: 5 })}\n`);
+        return res.end(`${JSON.stringify({ type: "done", pct: 100, asset: photoAsset({ provider: "openverse", id: "ov1", title: "Launch" }), pick: { provider: "openverse", id: "ov1", score: 0.8 }, considered: 12, queries: ["rocket launch"], reopened: false, slides: 1, download: "/api/assets/cast_1/download" })}\n`);
+      }
+      if (url.pathname === "/api/assets/cast_2/photo/auto" && req.method === "POST") {
+        res.writeHead(200, { "content-type": "application/x-ndjson; charset=utf-8" });
+        return res.end(`${JSON.stringify({ type: "error", error: "None of this desk's Auto photo sources is ready.", code: "no_photo_source" })}\n`);
+      }
+      if (url.pathname === "/api/assets/cast_1/photo") {
+        if (req.method === "DELETE") return send(200, { asset: photoAsset(null) });
+        const body = JSON.parse(raw || "{}");
+        return send(200, { asset: photoAsset({ provider: body.provider, id: body.photoId, title: "Wheat Field with Cypresses" }) });
+      }
+      if (url.pathname === "/api/finished" && req.method === "POST") {
+        const body = JSON.parse(raw || "{}");
+        const assets = (body.graphics || []).map((g, k) => ({ id: `cast_f${k}`, itemId: "citm_f", status: "needs_review", assetType: g.files.length > 1 ? "carousel" : "post", templateKey: "finished", title: g.title, payload: { finished: { format: g.format, size: "1080x1350", files: g.files.map((f) => ({ name: path.basename(f) })), frames: g.files.map((f) => ({ file: path.basename(f) })) } } }));
+        return send(201, { item: { id: "citm_f", title: body.title, status: "draft_ready", source_name: body.source_name }, assets });
+      }
+      if (url.pathname === "/api/items" && req.method === "POST") {
+        const body = JSON.parse(raw || "{}");
+        const video = { platform: "tiktok", kind: "video", creator: "NASA", handle: "@nasa", duration: 28, stats: { views: 1846894 }, useCover: body.use_cover === true };
+        const photo = body.use_cover ? { provider: "video", id: "tiktok-1", title: "The Moon understood the assignment" } : undefined;
+        const assets = (body.asset_types || ["post", "quote_card"]).map((type, k) => ({ id: `cast_v${k}`, itemId: "citm_v", status: "needs_review", assetType: type, templateKey: `dgtl_${type}`, title: type, payload: type === "post" && photo ? { photo } : {}, rightsNotes: "notes" }));
+        return send(201, { item: { id: "citm_v", title: "The Moon understood the assignment", source_name: "NASA on TikTok", original_url: body.url, status: "draft_ready", video }, duplicate: false, recommendation: "generate", notes: ["A note about the read."], packaged: { franchise: "The Signal", assets } });
       }
       if (url.pathname.endsWith("/render")) {
         res.writeHead(200, { "content-type": "image/png", "x-slide-count": "6" });
@@ -99,6 +137,79 @@ test("a write with no body still sends JSON, and graphics come back as images", 
   assert.equal(view.isError, undefined);
   assert.deepEqual(JSON.parse(view.content[0].text), { id: "cast_1", slide: 2, of: 6, width: 540 });
   assert.deepEqual(view.content[1], { type: "image", mimeType: "image/png", data: PNG.toString("base64") });
+});
+
+test("photo tools: list a desk's sources, search one, set or take off a photo, and let the app pick", async () => {
+  const sources = (await run("culture_photo_sources", {})).data;
+  assert.deepEqual(sources.sources.map((s) => [s.key, s.kind, s.ready, s.auto]), [["openverse", "stock", true, true], ["pexels", "stock", false, true], ["met", "archive", true, false]]);
+  assert.equal(seen.at(-1).query.get("tenantId"), "dgtl-group");
+
+  const found = (await run("culture_find_photos", { source: "met", query: "cypresses", page: 2 })).data;
+  assert.deepEqual(found.photos[0], { id: "436535", title: "Wheat Field with Cypresses", creator: "Vincent van Gogh", licence: "CC0", source: "The Met", page: "https://www.metmuseum.org/art/collection/search/436535" });
+  assert.equal(found.pages, 4);
+  assert.equal(seen.at(-1).query.get("page"), "2");
+  const noKey = await run("culture_find_photos", { source: "pexels", query: "crowd" });
+  assert.equal(noKey.isError, true);
+  assert.match(noKey.text, /needs a key/);
+
+  const set = (await run("culture_set_photo", { id: "cast_1", source: "met", photo_id: "436535" })).data;
+  assert.equal(set.graphic.photo, "met: Wheat Field with Cypresses");
+  assert.deepEqual(JSON.parse(seen.at(-1).raw), { provider: "met", photoId: "436535" });
+  assert.equal((await run("culture_set_photo", { id: "cast_1", remove: true })).data.graphic.photo, undefined);
+  assert.equal(seen.at(-1).method, "DELETE");
+  const half = await run("culture_set_photo", { id: "cast_1", source: "met" });
+  assert.equal(half.isError, true);
+  assert.match(half.text, /photo_id/);
+
+  const auto = (await run("culture_auto_photo", { id: "cast_1" })).data;
+  assert.equal(auto.graphic.photo, "openverse: Launch");
+  assert.deepEqual(auto.queries, ["rocket launch"]);
+  assert.equal(auto.considered, 12);
+  assert.ok(!("download" in auto) && !("type" in auto), "only what a model needs");
+  const none = await run("culture_auto_photo", { id: "cast_2" });
+  assert.equal(none.isError, true);
+  assert.match(none.text, /Auto photo sources/);
+});
+
+test("a video link goes in with the formats asked for and, only when asked, its cover frame", async () => {
+  const tool = TOOLS.find((t) => t.name === "culture_import_link");
+  assert.deepEqual(Object.keys(tool.inputSchema.properties).sort(), ["desk", "formats", "package", "source_name", "text", "title", "url", "use_cover"]);
+  assert.match(tool.description, /never the video file/);
+
+  const plain = await run("culture_import_link", { desk: "dgtl-group", url: "https://www.tiktok.com/@nasa/video/1" });
+  const sent = JSON.parse(seen.at(-1).raw);
+  assert.equal(sent.use_cover, undefined, "the cover is never asked for by default");
+  assert.equal(sent.asset_types, undefined, "no formats named: all of the desk's");
+  assert.equal(plain.data.item.video, "tiktok, 28s, NASA (@nasa), 1846894 views");
+  assert.deepEqual(plain.data.notes, ["A note about the read."]);
+
+  const covered = await run("culture_import_link", { desk: "dgtl-group", url: "https://www.tiktok.com/@nasa/video/1", formats: ["post", "stat_card"], use_cover: true });
+  assert.deepEqual([JSON.parse(seen.at(-1).raw).asset_types, JSON.parse(seen.at(-1).raw).use_cover], [["post", "stat_card"], true]);
+  assert.deepEqual(covered.data.graphics.map((g) => g.type), ["post", "stat_card"]);
+  assert.equal(covered.data.graphics[0].photo, "video: The Moon understood the assignment");
+  assert.match(covered.data.item.video, /cover frame in use$/);
+});
+
+test("finished graphics go in by full path, or from a manifest whose relative paths are read from its own folder", async () => {
+  const folder = path.join(dir, "promo");
+  mkdirSync(path.join(folder, "posts"), { recursive: true });
+  writeFileSync(path.join(folder, "manifest.json"), JSON.stringify({ title: "Paint Up promo", graphics: [{ title: "Slides", format: "carousel", files: ["posts/a-01.png", "posts/a-02.png"] }] }));
+  const result = await run("culture_import_finished", { desk: "dgtl-group", manifest: path.join(folder, "manifest.json"), source_name: "DGTL" });
+  assert.equal(result.isError, undefined, result.text);
+  const sent = JSON.parse(seen.at(-1).raw);
+  assert.equal(seen.at(-1).path, "/api/finished");
+  assert.equal(seen.at(-1).query.get("tenantId"), "dgtl-group");
+  assert.deepEqual(sent.graphics[0].files, [path.join(folder, "posts/a-01.png"), path.join(folder, "posts/a-02.png")]);
+  assert.equal(sent.title, "Paint Up promo");
+  assert.equal(sent.source_name, "DGTL", "an argument wins over the manifest");
+  assert.equal(result.data.imported, 1);
+  assert.equal(result.data.graphics[0].slides, 2);
+  assert.deepEqual(result.data.graphics[0].finished.files, ["a-01.png", "a-02.png"]);
+
+  const relative = await run("culture_import_finished", { desk: "dgtl-group", graphics: [{ files: ["posts/a-01.png"] }] });
+  assert.equal(relative.isError, true);
+  assert.match(relative.text, /full paths/);
+  assert.match((await run("culture_import_finished", { desk: "dgtl-group", manifest: path.join(folder, "nope.json") })).text, /No manifest/);
 });
 
 test("failures come back in-band and say what to do", async () => {

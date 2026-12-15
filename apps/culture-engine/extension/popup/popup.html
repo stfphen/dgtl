@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="color-scheme" content="dark" />
+    <title>Culture Engine Capture</title>
+    <link rel="stylesheet" href="../styles/dgtl-tokens.css" />
+    <link rel="stylesheet" href="../styles/base.css" />
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body class="core-shell ce-popup">
+    <header class="ce-top">
+      <div class="ce-brand">
+        <img src="../icons/icon-48.png" alt="" />
+        <div>
+          <strong>Culture Engine</strong>
+          <div class="ce-status"><span class="ce-dot" id="dot"></span><span id="status">Connecting…</span></div>
+        </div>
+      </div>
+      <button type="button" class="ce-button is-ghost ce-icon-button" id="settings" title="Settings" aria-label="Settings">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+    </header>
+
+    <main class="ce-body">
+      <section id="pair" class="ce-panel" hidden>
+        <p class="ce-eyebrow">Pair with the app</p>
+        <p class="ce-muted">In Culture Engine, open <strong>Settings &gt; Browser extension</strong>, press <strong>Show pairing code</strong>, and paste it here.</p>
+        <form id="pairForm" class="ce-row">
+          <input class="ce-input ce-code" id="pairCode" placeholder="ce1-8791-…" autocomplete="off" spellcheck="false" />
+          <button type="submit" class="ce-button is-primary">Pair</button>
+        </form>
+      </section>
+
+      <div id="notice" class="ce-notice" hidden></div>
+
+      <section id="capture" class="ce-panel" hidden>
+        <div class="ce-kind">
+          <span class="ce-chip" id="kind">Page</span>
+          <span class="ce-dim" id="from"></span>
+        </div>
+
+        <div class="ce-modes" role="tablist" aria-label="What to send">
+          <button type="button" role="tab" data-mode="page" aria-selected="true">Page</button>
+          <button type="button" role="tab" data-mode="selection" id="modeSelection" hidden>Selection</button>
+          <button type="button" role="tab" data-mode="section" id="modeSection" hidden>Section</button>
+          <button type="button" role="tab" data-mode="image" id="modeImage" hidden>Image</button>
+          <button type="button" class="ce-pick" id="pick" title="Alt+Shift+S">Pick a section</button>
+        </div>
+
+        <label class="ce-field"><span>Headline</span><input id="title" maxlength="300" /></label>
+        <label class="ce-field"><span>Source <em>(credited in the caption)</em></span><input id="site" maxlength="120" /></label>
+        <label class="ce-field">
+          <span>Text <em id="count"></em></span>
+          <textarea id="text" rows="6" placeholder="The words the desk works from. Leave empty to let the app read the link."></textarea>
+        </label>
+        <label class="ce-check" id="commentsRow" hidden><input type="checkbox" id="comments" /> <span>Add the top comments to the text</span></label>
+
+        <div class="ce-field" id="imagesRow" hidden>
+          <span>Reference image <em>(kept with the story, never drawn into a graphic)</em></span>
+          <div class="ce-images" id="images" role="radiogroup" aria-label="Reference image"></div>
+        </div>
+
+        <ul class="ce-notes" id="notes"></ul>
+      </section>
+
+      <section id="sendPanel" class="ce-panel ce-send" hidden>
+        <label class="ce-field"><span>Desk</span><select id="desk"></select></label>
+        <div class="ce-field" id="categoriesRow" hidden>
+          <span>Categories <em>(optional)</em></span>
+          <div class="ce-chips" id="categories"></div>
+        </div>
+        <label class="ce-check"><input type="checkbox" id="generate" checked /> <span>Make the graphics straight away</span></label>
+        <button type="button" class="ce-button is-primary ce-wide" id="send">Send to Culture Engine</button>
+      </section>
+
+      <details id="recentPanel" class="ce-recent" hidden>
+        <summary>Recent sends</summary>
+        <ul id="recent"></ul>
+      </details>
+    </main>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

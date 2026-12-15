@@ -20,6 +20,14 @@
 //
 // Cosmos (cosmos.so) is not a provider: it has no public API, and its terms
 // grant no reuse rights in the images people save there.
+//
+// Six more sources live in lib/photoSources.js: Pexels and Pixabay (stock,
+// free keys) and the Smithsonian, the Cleveland Museum of Art, The Met and
+// NASA (public-domain archives). They return the same records, so everything
+// below treats them like the two here.
+//
+// One photo is not stock at all: a video link's cover frame (provider "video",
+// licence "source"). See the section on it below.
 
 import { mkdir, writeFile } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
@@ -28,6 +36,7 @@ import { Resvg } from "@resvg/resvg-js";
 import { APP_ROOT, dataDir } from "./paths.js";
 import { CultureError } from "./store.js";
 import { safeFetch } from "./vendor/ssrfGuard.js";
+import { SOURCES, sourceReady } from "./photoSources.js";
 
 const UA = "CultureEngine/0.1 (local desktop app)";
 const MAX_BYTES = 12 * 1024 * 1024;
@@ -40,6 +49,8 @@ const UNSPLASH = "https://api.unsplash.com";
 export const ALLOWED_LICENSES = ["cc0", "pdm", "by"];
 
 const LICENSE_NAMES = { cc0: "CC0", pdm: "Public Domain", by: "CC BY", unsplash: "Unsplash License" };
+const PROVIDER_KEYS = ["library", "openverse", "unsplash", ...Object.keys(SOURCES)];
+const badProvider = () => new CultureError("invalid_provider", `Provider must be one of ${PROVIDER_KEYS.join(", ")}.`, 400, "provider");
 
 function readKeyFile(file) {
   try {
@@ -61,21 +72,34 @@ export function unsplashKey() {
 const utm = () => `utm_source=${encodeURIComponent(process.env.UNSPLASH_APP_NAME || "culture_engine")}&utm_medium=referral`;
 const withUtm = (url) => (url ? `${url}${url.includes("?") ? "&" : "?"}${utm()}` : null);
 
-/** The picker's sources. A desk with its own library (settings.mediaLibrary) gets it first. */
-export function mediaProviders(library = null) {
+/**
+ * The picker's sources. A desk with its own library (settings.mediaLibrary)
+ * gets it first; then the sources Auto photo searches for this desk (`auto`,
+ * the desk's photoSources), in its order; then the rest. Each says whether it
+ * is ready (a key it needs is set), what kind it is (stock photos or a
+ * public-domain archive) and whether Auto photo uses it.
+ */
+export function mediaProviders(library = null, { auto = null } = {}) {
   const own = library?.items?.length
-    ? [{ key: "library", name: `${library.owner || "Desk"} library`, ready: true, note: `${library.owner || "The desk"}'s own footage. No credit needed, but check who is pictured before using it.` }]
+    ? [{ key: "library", name: `${library.owner || "Desk"} library`, kind: "library", ready: true, auto: false, note: `${library.owner || "The desk"}'s own footage. No credit needed, but check who is pictured before using it.` }]
     : [];
-  return [
-    ...own,
-    { key: "openverse", name: "Openverse", ready: true, note: "Free, no key. CC0, public domain and CC BY only." },
+  const all = [
+    { key: "openverse", name: "Openverse", kind: "stock", ready: true, note: "Free, no key. CC0, public domain and CC BY only." },
     {
       key: "unsplash",
       name: "Unsplash",
+      kind: "stock",
       ready: Boolean(unsplashKey()),
       note: unsplashKey() ? "Free under the Unsplash License." : "Add a free Unsplash access key to turn this on (see the README)."
-    }
+    },
+    ...Object.values(SOURCES).map((source) => {
+      const ready = sourceReady(source);
+      return { key: source.key, name: source.name, kind: source.kind, ready, note: source.note(ready), ...(source.link ? { link: source.link } : {}) };
+    })
   ];
+  const order = Array.isArray(auto) ? auto : [];
+  const rank = (key) => (order.includes(key) ? order.indexOf(key) : order.length + all.findIndex((p) => p.key === key));
+  return [...own, ...all.map((p) => ({ ...p, auto: Array.isArray(auto) ? order.includes(p.key) : p.kind === "stock" })).sort((a, b) => rank(a.key) - rank(b.key))];
 }
 
 async function getJson(url, { headers = {}, ...deps } = {}) {
@@ -167,7 +191,7 @@ function fromUnsplash(p) {
   };
 }
 
-const publicCard = ({ downloadUrl, trackUrl, attribution, tags, likes, category, localFile, ...card }) => card;
+const publicCard = ({ downloadUrl, trackUrl, attribution, tags, likes, category, localFile, large, ...card }) => card;
 
 // ---------------------------------------------------------------------------
 // The desk's own library: files under assets/media/, listed in its profile.
@@ -277,7 +301,13 @@ export async function searchRecords({ provider, query, page = 1, photosOnly = fa
     const results = (data.results || []).filter((p) => !isUnsplashPlus(p)).map(fromUnsplash);
     return { provider, page: pageNo, totalPages: Math.min(Number(data.total_pages) || 1, 20), results };
   }
-  throw new CultureError("invalid_provider", "Provider must be library, openverse or unsplash.", 400, "provider");
+  const source = SOURCES[provider];
+  if (source) {
+    if (!sourceReady(source)) throw new CultureError("media_key_missing", `${source.name} needs a key first (see the README).`, 409);
+    const found = await source.search({ q, page: pageNo, photosOnly, orientation }, deps);
+    return { provider, ...found, results: found.results.filter((p) => p.downloadUrl) };
+  }
+  throw badProvider();
 }
 
 /** The picker's search: the same results as cards, without private URLs. */
@@ -288,6 +318,14 @@ export async function searchPhotos({ provider, query, page = 1 }, deps = {}) {
 
 /** Look a photo up by provider + id, the only thing the page may send. */
 export async function lookupPhoto({ provider, id }, deps = {}) {
+  // A source checks its own id shape (the Smithsonian's ids carry dots).
+  const source = SOURCES[provider];
+  if (source) {
+    const sourceId = String(id || "").trim();
+    if (!source.idPattern.test(sourceId)) throw new CultureError("invalid_photo", "That is not a photo id.", 400, "photoId");
+    if (!sourceReady(source)) throw new CultureError("media_key_missing", `${source.name} needs a key first (see the README).`, 409);
+    return source.lookup(sourceId, deps);
+  }
   const photoId = validId(id);
   if (provider === "library") return libraryPhoto(photoId, deps);
   if (provider === "openverse") {
@@ -302,7 +340,7 @@ export async function lookupPhoto({ provider, id }, deps = {}) {
     if (isUnsplashPlus(raw)) throw new CultureError("license_not_allowed", "That is an Unsplash+ photo: it is not free to use.", 422);
     return fromUnsplash(raw);
   }
-  throw new CultureError("invalid_provider", "Provider must be library, openverse or unsplash.", 400, "provider");
+  throw badProvider();
 }
 
 // ---------------------------------------------------------------------------
@@ -453,13 +491,75 @@ export async function fetchPhoto({ provider, id }, deps = {}) {
     // Unsplash's "a photo was used" ping: required by its API guidelines.
     await getJson(photo.trackUrl, { ...deps, headers: { authorization: `Client-ID ${unsplashKey()}`, "accept-version": "v1" } }).catch(() => {});
   }
-  const { downloadUrl, trackUrl, thumb, tags, likes, category, localFile, ...stored } = photo;
+  const { downloadUrl, trackUrl, thumb, tags, likes, category, localFile, large, ...stored } = photo;
   return { ...stored, file, mime, pickedAt: new Date().toISOString() };
 }
+
+// ---------------------------------------------------------------------------
+// A video link's cover frame (lib/video.js). Not a stock photo: it is the
+// creator's, fetched from the platform's own address for it, and drawn only
+// when the person importing the link asked for it.
+// ---------------------------------------------------------------------------
+
+const COVER_MAX_BYTES = 8 * 1024 * 1024;
+// Covers the server fetched for a preview, by video, so the import that
+// follows does not fetch them again. Never filled from anything the page sends.
+const covers = new Map();
+
+/**
+ * The first of a video's cover addresses that answers with a JPEG or PNG resvg
+ * can draw: { buffer, mime, ext }, or null when none does. `key` names the
+ * video (platform-id) for the cache.
+ */
+export async function fetchVideoCover(key, urls = [], deps = {}) {
+  const cached = covers.get(key);
+  if (cached) return cached;
+  for (const url of urls) {
+    try {
+      const got = await download(url, deps, { max: COVER_MAX_BYTES });
+      const buffer = got.mime === "image/jpeg" ? normalizeJpeg(got.buffer) : got.buffer;
+      if (!drawable(buffer, got.mime)) continue;
+      const cover = { buffer, mime: got.mime, ext: got.ext };
+      covers.set(key, cover);
+      if (covers.size > 24) covers.delete(covers.keys().next().value);
+      return cover;
+    } catch (error) {
+      if (error?.name === "SsrfBlockedError") throw error;
+      // A missing size (YouTube has no maxres still for an old upload) falls through to the next.
+    }
+  }
+  return null;
+}
+
+/** A cover the server already fetched for a preview, by its key; null otherwise. */
+export function previewedCover(key) {
+  return covers.get(String(key || "")) || null;
+}
+
+export function forgetVideoCovers() {
+  covers.clear();
+}
+
+/** Keep a video's cover frame in the media folder: { file, mime }, or null when it cannot be had. */
+export async function saveVideoCover(key, urls = [], deps = {}) {
+  const safe = String(key || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
+  if (!safe) return null;
+  const cover = await fetchVideoCover(key, urls, deps);
+  if (!cover) return null;
+  await mkdir(mediaDir(), { recursive: true });
+  const file = `video-${safe}.${cover.ext}`;
+  await writeFile(path.join(mediaDir(), file), cover.buffer);
+  return { file, mime: cover.mime };
+}
+
+/** Whether a photo's file is in the media folder. */
+export const photoOnDisk = (photo) => Boolean(photo?.file) && existsSync(fileFor(photo));
 
 /** Before a render: put the file back if the media folder lost it. */
 export async function ensurePhotoFile(photo, deps = {}) {
   if (!photo?.file || existsSync(fileFor(photo))) return;
+  // A video's cover frame has no catalogue to look it up in again.
+  if (photo.provider === "video") throw new CultureError("photo_missing", "The video's cover frame is no longer on this Mac. Remove the photo, or choose Use video cover to fetch it again.", 409);
   const again = await fetchPhoto({ provider: photo.provider, id: photo.id }, deps);
   if (again.file !== photo.file) throw new CultureError("photo_missing", "The photo file is missing. Pick the photo again.", 409);
 }
@@ -482,10 +582,32 @@ export function photoHref(photo) {
 /** Short credit drawn on the graphic. The desk's own footage carries none. */
 export function photoCredit(photo) {
   if (!photo || photo.license === "owned") return "";
+  if (SOURCES[photo.provider]) return SOURCES[photo.provider].credit(photo);
   const who = photo.creator || "Unknown";
+  if (photo.provider === "video") return `Video: ${who} / ${photo.source}`;
   if (photo.provider === "unsplash") return `Photo: ${who} / Unsplash`;
   if (photo.license === "pdm" || photo.license === "cc0") return `Photo: ${who} (${photo.licenseName})`;
   return `Photo: ${who}, ${photo.licenseName}`;
+}
+
+/**
+ * Every photo a graphic carries, in slide order, each once: the cover's
+ * (payload.photo) as slide 1, then each frame's own (payload.slide_photos[k]
+ * is slide k+2). Returns [{ slide, photo }].
+ */
+export function assetPhotos(payload = {}) {
+  const out = [];
+  const seen = new Set();
+  const add = (photo, slide) => {
+    if (!photo) return;
+    const key = `${photo.provider}:${photo.id}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({ slide, photo });
+  };
+  add(payload?.photo, 1);
+  (Array.isArray(payload?.slide_photos) ? payload.slide_photos : []).forEach((photo, k) => add(photo, k + 2));
+  return out;
 }
 
 /** Full credit for captions, the manifest and the rights note. */
@@ -497,6 +619,10 @@ export function photoAttribution(photo) {
   if (photo.provider === "unsplash") {
     return `Photo by ${photo.creator || "unknown"} on Unsplash${photo.pageUrl ? ` (${photo.pageUrl})` : ""}. Unsplash License: ${photo.licenseUrl}`;
   }
+  if (photo.provider === "video") {
+    return `Cover frame of ${photo.creator || "the creator"}'s ${photo.source} video${photo.pageUrl ? ` (${photo.pageUrl})` : ""}. Not licensed: it belongs to its creator.`;
+  }
+  if (SOURCES[photo.provider]) return SOURCES[photo.provider].attribution(photo);
   const title = photo.title ? `"${photo.title}"` : "Photo";
   const by = photo.creator ? ` by ${photo.creator}` : "";
   const license = photo.licenseUrl ? `${photo.licenseName} (${photo.licenseUrl})` : photo.licenseName;

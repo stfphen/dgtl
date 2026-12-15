@@ -14,6 +14,7 @@
 import { runCultureStep } from "./ai.js";
 import { leadSentences, sentences, stripHtml, trimBoilerplate } from "./normalize.js";
 import { SIGNALS, deskRulesBlock, disclaimerFor } from "./settings.js";
+import { isSocialVideo, platformName, videoContext, videoFacts, videoViewsStat } from "./video.js";
 
 const QUOTE_KINDS = ["direct", "paraphrase", "house_line"];
 export const SLIDE_KINDS = ["beat", "stat", "quote"];
@@ -478,16 +479,37 @@ function storyParts(item, summary, settings) {
   const pool = sentences(bodyText)
     .map(unlabel)
     .filter((s) => words(s) >= 4 && squash(s) !== squash(title) && !housekeeping(s));
+  // A story from a video link (lib/video.js). A TikTok's caption is often its
+  // whole text and already the headline: the context is then what the platform
+  // reports about the video, not the headline said twice.
+  const video = item.video?.platform ? item.video : null;
+  const ownLead = video && squash(lead) === squash(title) ? "" : finished(lead);
   return {
     title,
     tags: hashtagsFor(item, settings),
     why: summary?.why_it_matters || `Worth a look for ${settings.brand.name}'s audience.`,
-    context: finished(lead) || title,
+    context: ownLead || (video ? videoContext(video, item) : "") || title,
     pool,
     sourceName: item.source_name || "the source",
     quoted: findQuote(bodyText),
-    franchise: routeFranchise(item, settings, { allowOriginal: false })
+    franchise: routeFranchise(item, settings, { allowOriginal: false }),
+    video
   };
+}
+
+/**
+ * A line of the creator's own caption that can stand on a quote card: on a
+ * TikTok or a Reel the caption is what they said about the video, so it is
+ * quoted as theirs. Only the caption as read from the platform counts, never
+ * text the person importing typed over it.
+ */
+function captionQuote(video) {
+  if (!video?.caption || !video.creator || !isSocialVideo(video)) return "";
+  for (const sentence of sentences(video.caption)) {
+    const line = sentence.replace(/[,.]$/, "").trim();
+    if (line.length >= 20 && line.length <= 180 && words(line) >= 4 && !housekeeping(line) && !unbalanced(line) && !/(?:\.\.\.|…)$/.test(line)) return line;
+  }
+  return "";
 }
 
 // Public copy only: a lead line, the source's own words and a closing line.
@@ -518,7 +540,8 @@ const EMPTY = { title: "", hook: "", angle: "", why_this_works: "", quote: "", q
 /** Deterministic package used when no AI is configured (and as the fallback). */
 export function heuristicPackage(item, summary, settings) {
   const parts = storyParts(item, summary, settings);
-  const { title, tags, context, pool, sourceName, quoted, franchise } = parts;
+  const { title, tags, context, pool, sourceName, quoted, franchise, video } = parts;
+  const captionLine = quoted ? "" : captionQuote(video);
   const empty = { ...EMPTY, format: settings.postFormats[0], hashtags: tags };
 
   // A paraphrase card carries one whole sentence that stands on its own,
@@ -532,6 +555,9 @@ export function heuristicPackage(item, summary, settings) {
   // headline ("Creators drive $1B in sales…"): the headline is the source's
   // own sentence, so it can carry the stat card when the body cannot.
   const statSentence = pool.find((s) => s.length <= 220 && standsAlone(s) && findFigure(s)) || (findFigure(title) ? title : "");
+  // A video with no figure in its own words still has one the platform
+  // reports: how many times it has been watched, dated to when it was read.
+  const views = !statSentence && video ? videoViewsStat(video, item) : null;
   const points = pool.filter((s) => s.length <= 140 && words(s) >= 5 && standsAlone(s)).slice(0, 3);
   const slides = carouselSlides(pool, { quoted, sourceName });
 
@@ -550,7 +576,18 @@ export function heuristicPackage(item, summary, settings) {
         lead: hook
       };
     },
-    quote_card: () => (!quoted && !paraphrase) ? null : ({
+    quote_card: () => captionLine ? ({
+      ...empty,
+      asset_type: "quote_card",
+      target_signal: "sends",
+      title: `Line: ${title}`,
+      hook: `“${captionLine}”`,
+      quote: captionLine,
+      quote_kind: "direct",
+      attribution: `${video.creator}, on ${platformName(video.platform)}`,
+      why_this_works: "The creator's own line, credited: easy to DM.",
+      lead: `“${captionLine}”`
+    }) : (!quoted && !paraphrase) ? null : ({
       ...empty,
       asset_type: "quote_card",
       target_signal: "sends",
@@ -583,7 +620,18 @@ export function heuristicPackage(item, summary, settings) {
           },
     stat_card: () =>
       !statSentence
-        ? null
+        ? !views
+          ? null
+          : {
+              ...empty,
+              asset_type: "stat_card",
+              target_signal: "sends",
+              title: `Stat: ${title}`,
+              stat: views.stat,
+              hook: views.sentence,
+              why_this_works: "The reach in one number, dated: built to be shared.",
+              lead: views.sentence
+            }
         : {
             ...empty,
             asset_type: "stat_card",
@@ -631,8 +679,12 @@ export function heuristicPackage(item, summary, settings) {
 // Cleaning what the model returned
 // ---------------------------------------------------------------------------
 
+// What the source said: a quote or a figure is only printed as one when it is
+// in here. For a video that includes the creator's caption and what the
+// platform reported (its counts, its chapters).
 function sourceHaystack(item) {
-  return squash(`${item.title || ""} ${item.raw_excerpt || ""} ${item.raw_text || ""}`);
+  const video = item.video?.platform ? `${item.video.caption || ""} ${videoFacts(item.video, item)}` : "";
+  return squash(`${item.title || ""} ${item.raw_excerpt || ""} ${item.raw_text || ""} ${video}`);
 }
 
 /**
@@ -730,6 +782,17 @@ export function verifyQuote(asset, item) {
   return { ...asset, quote_kind: "paraphrase", quote_unverified: true };
 }
 
+// What a model is told when the item is a video: the platform's own facts, and
+// the limits of what is known (the words under it, never what is on screen).
+function videoBrief(item) {
+  const video = item.video?.platform ? item.video : null;
+  if (!video) return "";
+  return `
+Format: a video. ${videoFacts(video, item)}
+Creator's caption: ${video.caption || "(none read)"}
+Only the text above is known: never describe what is on screen or what is said in the video. A line of the caption may be quoted as the creator's own (quote_kind "direct", attribution = the creator). Credit the creator, not the platform.`;
+}
+
 export async function generatePackage(item, summary, settings, deps = {}) {
   const fallback = heuristicPackage(item, summary, settings);
   const franchise = routeFranchise(item, settings);
@@ -741,7 +804,7 @@ Suggested franchise: ${franchise.key} (${franchise.name}, built for ${franchise.
 Summary: ${summary?.short_summary || ""}
 Why it matters: ${summary?.why_it_matters || ""}
 Key points: ${(summary?.key_points || []).join(" | ")}
-Exact lines from the source: ${(summary?.quote_candidates || []).join(" | ") || "(none)"}`;
+Exact lines from the source: ${(summary?.quote_candidates || []).join(" | ") || "(none)"}${videoBrief(item)}`;
   const result = await runCultureStep({ system: packageSystem(settings), prompt, schema: packageSchema(settings), mock: () => fallback, ...deps });
 
   const raw = result.data || {};

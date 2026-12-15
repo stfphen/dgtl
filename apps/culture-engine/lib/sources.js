@@ -1,10 +1,15 @@
 // Culture Engine — ingestion adapters.
 //
 //   rss             RSS 2.0 / Atom (also podcast feeds and YouTube channel feeds:
-//                   https://www.youtube.com/feeds/videos.xml?channel_id=...)
-//   manual          one pasted public link (title / description / og:image)
-//   social_tracker  never fetched: Instagram and TikTok are login-walled and
-//                   their posts are not ours, so they come in as manual links
+//                   https://www.youtube.com/feeds/videos.xml?channel_id=...;
+//                   Bluesky, Mastodon, Substack and Medium accounts and Google
+//                   News searches, built by lib/social.js)
+//   manual          one pasted public link (title / description / og:image);
+//                   a link to a video is read by lib/video.js instead
+//   instagram       a public Business or Creator account, read through Meta's
+//                   Business Discovery API with the user's own token (lib/instagram.js)
+//   social_tracker  never fetched: a note for accounts with no feed (TikTok, X,
+//                   personal Instagram); their posts come in as manual links
 //
 // Every outbound request goes through the platform SSRF guard: feed URLs and
 // pasted links are user input, and the fetch runs inside our network.
@@ -13,8 +18,8 @@ import { XMLParser } from "fast-xml-parser";
 import { safeFetch } from "./vendor/ssrfGuard.js";
 import { decodeEntities, excerpt, stripHtml } from "./normalize.js";
 
-export const FETCHED_SOURCE_TYPES = ["rss"];
-export const SOURCE_TYPES = ["rss", "manual", "social_tracker"];
+export const FETCHED_SOURCE_TYPES = ["rss", "instagram"];
+export const SOURCE_TYPES = ["rss", "instagram", "manual", "social_tracker"];
 
 const USER_AGENT = "DGTL-Culture-Engine/1.0 (+https://dgtlgroup.io)";
 const MAX_BYTES = 3_000_000;
@@ -28,7 +33,7 @@ export class SourceFetchError extends Error {
 }
 
 /** GET a public URL as text, size- and time-bounded, through the SSRF guard. */
-export async function fetchText(url, { accept = "*/*", fetchImpl, lookup } = {}) {
+export async function fetchText(url, { accept = "*/*", fetchImpl, lookup, maxBytes = MAX_BYTES } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
@@ -39,9 +44,9 @@ export async function fetchText(url, { accept = "*/*", fetchImpl, lookup } = {})
     );
     if (!response.ok) throw new SourceFetchError(`${response.status} from ${new URL(url).hostname}`);
     const declared = Number(response.headers?.get?.("content-length") || 0);
-    if (declared > MAX_BYTES) throw new SourceFetchError("Response too large.");
+    if (declared > maxBytes) throw new SourceFetchError("Response too large.");
     const text = await response.text();
-    if (text.length > MAX_BYTES) throw new SourceFetchError("Response too large.");
+    if (text.length > maxBytes) throw new SourceFetchError("Response too large.");
     return text;
   } catch (error) {
     if (error?.name === "AbortError") throw new SourceFetchError(`Timed out fetching ${url}`);
@@ -97,6 +102,40 @@ function isoDate(value) {
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
+// A post with no title (Bluesky, Mastodon): Mastodon hides most of each link
+// in spans and splits hashtags; put them back together before reading it.
+function postText(html) {
+  return String(html || "")
+    .replace(/<span class="invisible">[^<]*<\/span>/gi, "")
+    .replace(/<span class="ellipsis">([^<]*)<\/span>/gi, "$1…")
+    .replace(/#<span>([^<]*)<\/span>/gi, "#$1")
+    .replace(/<\/?(?:span|a)\b[^>]*>/gi, "")
+    .replace(/\s*\[contains quote post or other embedded content\]/gi, "");
+}
+
+/** A headline for a post that has none: its first sentence, cut at a word. */
+export function headlineFromPost(text, max = 110) {
+  const clean = String(text || "").replace(/\s*\[contains quote post or other embedded content\]\s*/gi, " ").replace(/\s+/g, " ").trim();
+  if (!clean) return "";
+  const sentence = /^(.{20,}?[.!?])(?:\s|$)/.exec(clean)?.[1] || clean;
+  if (sentence.length <= max) return sentence;
+  const cut = sentence.slice(0, max);
+  return `${cut.slice(0, cut.lastIndexOf(" ") > 40 ? cut.lastIndexOf(" ") : max).replace(/[\s,;:–—-]+$/, "")}…`;
+}
+
+/**
+ * A Google News result: the headline carries " - Publisher" and the link is
+ * Google's redirect. Name the publisher as the source, and drop the summary,
+ * which is only the headline again.
+ */
+function newsResult(entry, draft) {
+  const publisher = stripHtml(textOf(entry.source));
+  if (!publisher) return draft;
+  const suffix = ` - ${publisher}`;
+  const title = draft.title.endsWith(suffix) ? draft.title.slice(0, -suffix.length).trim() : draft.title;
+  return { ...draft, title, source_name: publisher, author_or_channel: publisher, raw_excerpt: "", raw_text: "" };
+}
+
 /** Parse an RSS 2.0 or Atom document into raw item drafts. */
 export function parseFeed(xml, { limit = 25, fallbackAuthor = "" } = {}) {
   let doc;
@@ -113,16 +152,21 @@ export function parseFeed(xml, { limit = 25, fallbackAuthor = "" } = {}) {
 
   const drafts = [];
   for (const entry of rssItems) {
-    const body = textOf(entry["content:encoded"]) || textOf(entry.description);
-    drafts.push({
+    const titled = stripHtml(textOf(entry.title));
+    const rawBody = textOf(entry["content:encoded"]) || textOf(entry.description);
+    const body = titled ? rawBody : postText(rawBody);
+    const description = titled ? textOf(entry.description) : postText(textOf(entry.description));
+    const draft = {
       original_url: textOf(asArray(entry.link)[0]) || textOf(entry.guid),
-      title: stripHtml(textOf(entry.title)) || "(untitled)",
+      title: titled || headlineFromPost(stripHtml(body)) || "(untitled)",
       author_or_channel: stripHtml(textOf(entry["dc:creator"]) || textOf(entry.author)) || feedTitle,
       published_at: isoDate(entry.pubDate || entry["dc:date"]),
-      raw_excerpt: excerpt(textOf(entry.description) || body, 400),
+      raw_excerpt: excerpt(description || body, 400),
       raw_text: excerpt(body, 4000),
       thumbnail_url: imageFrom(entry)
-    });
+    };
+    if (!titled) draft.post = true;
+    drafts.push(/^https:\/\/news\.google\.com\//.test(draft.original_url) ? newsResult(entry, draft) : draft);
   }
   for (const entry of atomEntries) {
     const body = textOf(entry.content) || textOf(entry.summary) || textOf(entry["media:group"]?.["media:description"]);
@@ -147,6 +191,10 @@ export async function fetchFeed(source, { limit = 25, fetchImpl, lookup } = {}) 
 
 /** What a source yields on a pull. Manual and tracker sources yield nothing. */
 export async function fetchForSource(source, options = {}) {
+  if (source.source_type === "instagram") {
+    const { fetchInstagram } = await import("./instagram.js");
+    return (await fetchInstagram(source.url, options)).drafts;
+  }
   if (FETCHED_SOURCE_TYPES.includes(source.source_type)) return fetchFeed(source, options);
   return [];
 }
@@ -155,7 +203,7 @@ export async function fetchForSource(source, options = {}) {
 // Manual import
 // ---------------------------------------------------------------------------
 
-function metaContent(html, attr, name) {
+export function metaContent(html, attr, name) {
   const patterns = [
     new RegExp(`<meta[^>]+${attr}=["']${name}["'][^>]*content=["']([^"']*)["']`, "i"),
     new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]*${attr}=["']${name}["']`, "i")
@@ -189,9 +237,11 @@ export function stripSiteSuffix(title, { site = "", url = "" } = {}) {
   return tail && (tail === norm(site) || tail === norm(host)) ? match[1] : value;
 }
 
-export async function fetchManual({ url, title, excerpt: pasted, raw_text, author } = {}, { fetchImpl, lookup } = {}) {
+export async function fetchManual({ url, title, excerpt: pasted, raw_text, author, published_at, thumbnail_url, fetchPage = true } = {}, { fetchImpl, lookup } = {}) {
   const meta = { title: "", description: "", image: null, site: "" };
-  if (url) {
+  // The browser extension (lib/capture.js) sends what the page showed, so the
+  // page is not fetched again when it already sent the text.
+  if (url && fetchPage) {
     try {
       const html = (await fetchText(url, { accept: "text/html,application/xhtml+xml", fetchImpl, lookup })).slice(0, 400_000);
       meta.title = metaContent(html, "property", "og:title") || stripHtml((/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html) || [])[1] || "");
@@ -209,9 +259,9 @@ export async function fetchManual({ url, title, excerpt: pasted, raw_text, autho
     // What the editor typed wins over what the page says about itself.
     title: String(title || "").trim() || stripSiteSuffix(meta.title, { site: meta.site, url }) || url,
     author_or_channel: author || meta.site || null,
-    published_at: new Date().toISOString(),
+    published_at: published_at || new Date().toISOString(),
     raw_excerpt: excerpt(pasted || meta.description || body, 400),
     raw_text: excerpt(body, 4000),
-    thumbnail_url: meta.image && /^https?:\/\//i.test(meta.image) ? meta.image : null
+    thumbnail_url: [thumbnail_url, meta.image].find((image) => image && /^https?:\/\//i.test(image)) || null
   };
 }

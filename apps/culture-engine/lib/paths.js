@@ -14,3 +14,12 @@ export function dataDir() {
   if (dir) return dir.replace(/^~(?=$|\/)/, os.homedir());
   return path.join(os.homedir(), ".culture-engine");
 }
+
+/**
+ * A copy that keeps its data somewhere other than ~/.culture-engine: `npm run dev` (8792), a test,
+ * a second checkout. What reaches it never shows in the everyday app, so the browser extension
+ * warns when it is paired with one.
+ */
+export function isTestCopy() {
+  return path.resolve(dataDir()) !== path.join(os.homedir(), ".culture-engine");
+}

@@ -23,8 +23,22 @@ export const ASSET_TYPES = ["post", "quote_card", "carousel", "stat_card", "brie
 // the brief need layouts a template pack may not have (the flyer pack does not).
 const DEFAULT_ASSET_TYPES = ["post", "quote_card", "carousel"];
 export const CAPTION_PLATFORMS = ["instagram", "linkedin", "tiktok", "youtube_shorts", "x", "story"];
-export const TEMPLATE_PACKS = ["dgtl_editorial", "flyer_square", "atlas_editorial", "slash_bar"];
+export const TEMPLATE_PACKS = ["dgtl_editorial", "flyer_square", "atlas_editorial", "slash_bar", "gallery_wall"];
 export const SIGNALS = ["sends", "saves", "comments"];
+
+// Where a desk's Auto photo looks, in order (the picker opens on the first one
+// that is ready). Every source can still be searched by hand in Add photo;
+// this list only decides what Auto photo searches unasked. Stock first: its
+// photos are made for this. The public-domain archives (a museum's artworks,
+// the Smithsonian's collections, NASA's imagery) only suit some lanes, so a
+// desk gets them when its lane is about art or science, or when its culture
+// block lists them (culture.photoSources).
+export const PHOTO_SOURCES = ["unsplash", "pexels", "pixabay", "openverse", "smithsonian", "cleveland", "met", "nasa"];
+const STOCK_PHOTO_SOURCES = ["unsplash", "pexels", "pixabay", "openverse"];
+const ARCHIVE_LANES = [
+  { pattern: /\b(art|arts|artwork|artworks|gallery|galleries|museum|museums|exhibition|exhibitions|painting|paintings|sculpture|collectors?|auction|art history|fine art)\b/i, sources: ["cleveland", "met", "smithsonian"] },
+  { pattern: /\b(space|spaceflight|astronomy|astronaut|astronauts|nasa|rockets?|planets?|science|scientific|climate|earth science)\b/i, sources: ["nasa", "smithsonian"] }
+];
 
 // Scoring dimension kinds. "keywords" is the general case; the rest are fixed
 // signals every lane needs (how fresh, how safe, how clear the rights are).
@@ -214,10 +228,35 @@ const DGTL_HASHTAGS = {
   }
 };
 
-// The default desk starts from every pack in the source library (lib/sourcePacks.js):
-// marketing, business, tech, music, hip-hop, labels, Toronto, streetwear. A
-// profile or an imported design system names its own packs (culture.sourcePacks).
-const DGTL_SOURCE_PACKS = ["marketing_creator", "business", "tech_ai", "music_industry", "hiphop", "labels", "toronto", "streetwear_design"];
+// The default desk starts from every pack in the source library (lib/sourcePacks.js)
+// but art: marketing, business, tech, music, hip-hop, labels, Toronto,
+// streetwear, newsletters. Art is for art desks (its stories are off DGTL's lane).
+// A profile or an imported design system names its own packs (culture.sourcePacks).
+const DGTL_SOURCE_PACKS = ["marketing_creator", "business", "tech_ai", "music_industry", "hiphop", "labels", "toronto", "streetwear_design", "newsletters"];
+
+// The advisor (lib/advisor.js): the editorial gate a story passes before a run
+// may package it. Brand-free: a desk tunes it in culture.gate.
+//   reject / hold    item formats filtered out, or kept for a person
+//   minFit           how much of the desk's topics the headline and opening
+//                    must name (a headline word counts 2, an opening word 1)
+//   laneTerms        extra words that count as the desk's topics (and words
+//                    the engine treats as generic that this desk does mean)
+//   blockTerms       a story that names one is filtered out
+//   categoryTerms    category -> words that file a story under it
+//   perSourcePerRun  most packages one source may get in one run
+//   clusterHours     how far apart two headlines can be and still be one story
+export const GATE_FORMATS = ["sponsored", "deal", "roundup", "listing", "housekeeping", "podcast"];
+const DEFAULT_GATE = Object.freeze({
+  enabled: true,
+  reject: Object.freeze(["sponsored", "deal", "roundup", "listing", "housekeeping"]),
+  hold: Object.freeze(["podcast"]),
+  minFit: 2,
+  laneTerms: Object.freeze([]),
+  blockTerms: Object.freeze([]),
+  categoryTerms: Object.freeze({}),
+  perSourcePerRun: 2,
+  clusterHours: 72
+});
 
 export const DEFAULT_CULTURE_SETTINGS = Object.freeze({
   enabled: false,
@@ -255,7 +294,8 @@ export const DEFAULT_CULTURE_SETTINGS = Object.freeze({
   // scored by the keyword heuristic, so a big pull stays bounded in cost and
   // time. Packaging is capped separately by maxPackagesPerRun.
   maxAnalysedPerRun: 40,
-  maxPackagesPerRun: 8
+  maxPackagesPerRun: 8,
+  gate: DEFAULT_GATE
 });
 
 // ---------------------------------------------------------------------------
@@ -301,12 +341,16 @@ export const CULTURE_FONT_STACK = "Manrope";
 //   body     reading copy; strong = handle and follow lines
 //   label    kickers, source and attribution lines; quiet = date and credits
 //   number   carousel numbers, the quote mark, the CTA arrow, a text logo
+//   emphasis the face a headline turns to for its closing phrase, and a
+//            quotation's own face (an italic serif, say); packs that have no
+//            such moment ignore it. Defaults to the display face, set italic.
 export const LABEL_CASES = ["upper", "as_is"];
 export const DEFAULT_TYPE = Object.freeze({
   display: Object.freeze({ family: CULTURE_FONT_STACK, weight: 800, tracking: -0.025, leading: 1.06, case: "as_is" }),
   body: Object.freeze({ family: CULTURE_FONT_STACK, weight: 500, strong: 600 }),
   label: Object.freeze({ family: CULTURE_FONT_STACK, weight: 700, quiet: 600, tracking: 0.15, case: "upper" }),
   number: Object.freeze({ family: CULTURE_FONT_STACK, weight: 800 }),
+  emphasis: Object.freeze({ family: CULTURE_FONT_STACK, weight: 800, italic: true, tracking: -0.025 }),
   maxWeight: 900
 });
 
@@ -360,6 +404,20 @@ export function resolveBrandType(own = {}) {
     number: {
       family: familyStack(t.number?.family, displayFamily),
       weight: cap(weightOf(t.number?.weight, d.number.weight))
+    },
+    // Unset, it is the display face at the display weight, italic. Tracking is
+    // tuned per face: another family does not inherit the display face's (a
+    // grotesk's -0.055 runs a serif italic's words together), it gets a light -0.02.
+    emphasis: {
+      family: familyStack(t.emphasis?.family, displayFamily),
+      weight: cap(weightOf(t.emphasis?.weight, weightOf(t.display?.weight, d.display.weight))),
+      italic: t.emphasis?.italic !== false,
+      tracking: numberBetween(
+        t.emphasis?.tracking,
+        familyStack(t.emphasis?.family, displayFamily) === displayFamily ? numberBetween(t.display?.tracking, d.display.tracking, -0.1, 0.3) : -0.02,
+        -0.1,
+        0.3
+      )
     },
     maxWeight
   };
@@ -466,7 +524,7 @@ export function resolveCultureBrand(tenant = {}, block = tenant?.culture || {}) 
 // Validation + merge
 // ---------------------------------------------------------------------------
 
-const KEY = /^[a-z][a-z0-9_]{0,40}$/;
+export const KEY = /^[a-z][a-z0-9_]{0,40}$/;
 
 function list(value, fallback, { max = 60, map = (x) => String(x).trim() } = {}) {
   if (!Array.isArray(value)) return [...fallback];
@@ -474,7 +532,7 @@ function list(value, fallback, { max = 60, map = (x) => String(x).trim() } = {})
   return out.length ? out : [...fallback];
 }
 
-function cleanDimension(raw) {
+export function cleanDimension(raw) {
   if (!raw || !KEY.test(String(raw.key || ""))) return null;
   const kind = DIMENSION_KINDS.includes(raw.kind) ? raw.kind : "keywords";
   const weight = Number(raw.weight ?? 0);
@@ -515,7 +573,7 @@ export function validateDimensions(dimensions) {
   return dimensions;
 }
 
-function cleanFranchise(raw) {
+export function cleanFranchise(raw) {
   if (!raw || !KEY.test(String(raw.key || ""))) return null;
   return {
     key: raw.key,
@@ -533,7 +591,7 @@ function linesBySignal(value, fallback) {
   return Object.fromEntries(SIGNALS.map((signal) => [signal, list(value?.[signal], fallback[signal], { max: 12 })]));
 }
 
-function cleanThresholds(raw = {}, fallback) {
+export function cleanThresholds(raw = {}, fallback) {
   const pick = (key) => {
     const n = Number(raw[key]);
     return Number.isInteger(n) && n >= 0 && n <= 100 ? n : fallback[key];
@@ -564,9 +622,58 @@ export function disclaimerFor(settings, franchiseKey) {
   return !d.franchises.length || d.franchises.includes(franchiseKey) ? d.text : "";
 }
 
+/**
+ * A desk's Auto photo sources: the ones its block lists (unknown names
+ * dropped), else the stock sources plus whichever archives its lane calls for.
+ * The lane words are generic (art, museum, space, science), so no desk is named.
+ */
+export function cleanPhotoSources(raw, { lane = [], audience = "", categories = [] } = {}) {
+  if (Array.isArray(raw)) {
+    const own = [...new Set(raw.map((x) => String(x).trim().toLowerCase()))].filter((k) => PHOTO_SOURCES.includes(k));
+    if (own.length) return own;
+  }
+  // The archives join when the lane is about that subject: its lead line, or
+  // at least two of its lines, categories and audience. One passing mention
+  // ("art, design and the creative scene" on a music desk) is not enough.
+  const lines = [...lane, audience, ...categories].map(String);
+  const out = [...STOCK_PHOTO_SOURCES];
+  for (const { pattern, sources } of ARCHIVE_LANES) {
+    const hits = lines.filter((line) => pattern.test(line)).length;
+    if ((lane[0] && pattern.test(lane[0])) || hits >= 2) for (const key of sources) if (!out.includes(key)) out.push(key);
+  }
+  return out;
+}
+
 function intBetween(value, fallback, min, max) {
   const n = Number(value);
   return Number.isInteger(n) && n >= min && n <= max ? n : fallback;
+}
+
+const terms = (value, max = 200) => (Array.isArray(value) ? value.map((t) => String(t).toLowerCase().replace(/\s+/g, " ").slice(0, 60)).filter((t) => t.trim()).slice(0, max) : []);
+
+/** The desk's advisor settings: anything missing or malformed keeps the default. */
+export function cleanGate(raw, categories) {
+  const d = DEFAULT_GATE;
+  const g = raw && typeof raw === "object" ? raw : {};
+  const formats = (value, fallback) => (Array.isArray(value) ? value.map(String).filter((f) => GATE_FORMATS.includes(f)) : [...fallback]);
+  const reject = formats(g.reject, d.reject);
+  const categoryTerms = {};
+  for (const [cat, list] of Object.entries(g.categoryTerms && typeof g.categoryTerms === "object" ? g.categoryTerms : {})) {
+    if (!categories.includes(cat)) throw new CultureConfigError(`The advisor's category terms name unknown category ${cat}.`);
+    const own = terms(list);
+    if (own.length) categoryTerms[cat] = own;
+  }
+  return {
+    enabled: g.enabled !== false,
+    reject,
+    hold: formats(g.hold, d.hold).filter((f) => !reject.includes(f)),
+    minFit: intBetween(g.minFit, d.minFit, 0, 10),
+    laneTerms: terms(g.laneTerms),
+    blockTerms: terms(g.blockTerms),
+    categoryTerms,
+    perSourcePerRun: intBetween(g.perSourcePerRun, d.perSourcePerRun, 1, 50),
+    clusterHours: intBetween(g.clusterHours, d.clusterHours, 0, 24 * 14)
+  };
 }
 
 /**
@@ -597,14 +704,18 @@ export function cultureSettingsForTenant(tenant = {}) {
     byCategory: { ...(block.hashtags?.byCategory || d.hashtags.byCategory) }
   };
 
+  const lane = list(block.lane, d.lane);
+  const audience = String(block.audience || d.audience);
+  const categories = list(block.categories, d.categories);
+
   return {
     enabled: block.enabled === true,
     desk: String(block.desk || d.desk),
-    lane: list(block.lane, d.lane),
-    audience: String(block.audience || d.audience),
+    lane,
+    audience,
     voice: String(block.voice || d.voice),
     ctaStyle: String(block.ctaStyle || d.ctaStyle),
-    categories: list(block.categories, d.categories),
+    categories,
     dimensions,
     riskKeywords: list(block.riskKeywords, d.riskKeywords, { map: (x) => String(x).toLowerCase().trim() }),
     thresholds: cleanThresholds(block.thresholds, d.thresholds),
@@ -623,6 +734,7 @@ export function cultureSettingsForTenant(tenant = {}) {
     sourcePacks,
     starterSources: Array.isArray(block.starterSources) ? block.starterSources : sourcesForPacks(sourcePacks),
     mediaLibrary: cleanLibrary(block.mediaLibrary, tenant?.brand?.name),
+    photoSources: cleanPhotoSources(block.photoSources, { lane, audience, categories }),
     templatePack,
     rules: list(block.rules, d.rules, { max: 20 }),
     signoff: String(block.signoff || d.signoff).trim(),
@@ -630,6 +742,7 @@ export function cultureSettingsForTenant(tenant = {}) {
     maxItemsPerSource: intBetween(block.maxItemsPerSource, d.maxItemsPerSource, 1, 50),
     maxAnalysedPerRun: intBetween(block.maxAnalysedPerRun, d.maxAnalysedPerRun, 0, 500),
     maxPackagesPerRun: intBetween(block.maxPackagesPerRun, d.maxPackagesPerRun, 0, 50),
+    gate: cleanGate(block.gate, list(block.categories, d.categories)),
     brand: resolveCultureBrand(tenant, block)
   };
 }

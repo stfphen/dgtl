@@ -15,11 +15,14 @@
 // weights above, every weight capped at the brand's maximum, and a brand that
 // rules out gradients turns the vignette off.
 //
-// Seven layouts, so a feed of them does not read as one template repeated:
+// Seven templates, so a feed of them does not read as one template repeated:
 // Signal (news), Take (opinion), Question (open question), Quote, Stat (one
 // figure), Brief (three numbered points) and Carousel, whose value slides
 // change shape with what they carry: a beat (heading and body, or a whole
-// sentence standing as a statement), a stat or a verified quote.
+// sentence standing as a statement), a stat or a verified quote. Signal also
+// comes as a Poster (headline at the top) and a Split (photo above, copy
+// below), Take as a Split, and the Quote and Stat cards as a Backdrop over a
+// photo (LAYOUTS).
 
 import { SPARK_SVG } from "../vendor/brandAssets.js";
 import { fitText, wrapText } from "../fonts.js";
@@ -47,9 +50,31 @@ export const TEMPLATES = [
 ];
 
 // Templates that can carry a licensed stock photo (lib/media.js). The quote
-// card, the question, stat and brief cards and the carousel's inside slides
-// stay typographic.
-export const PHOTO_TEMPLATES = ["dgtl_signal", "dgtl_take", "dgtl_carousel"];
+// and stat cards carry one only in their Backdrop layout; the question and
+// brief cards and the carousel's inside slides stay typographic.
+export const PHOTO_TEMPLATES = ["dgtl_signal", "dgtl_take", "dgtl_quote", "dgtl_stat", "dgtl_carousel"];
+
+// The shapes a template can take (lib/render.js resolveLayout). The first is
+// the template's original look; new graphics rotate among those that fit.
+export const LAYOUTS = {
+  dgtl_signal: [
+    { key: "standard", name: "Standard", photo: "optional", description: "Bottom-anchored headline and context, like a magazine cover line. A photo fills the frame." },
+    { key: "poster", name: "Poster", photo: "optional", description: "The headline set huge at the top, the context at the foot. A photo fills the frame between them." },
+    { key: "split", name: "Split", photo: "required", description: "The photo across the top half, edge to edge; the headline and context on the ground below." }
+  ],
+  dgtl_take: [
+    { key: "standard", name: "Standard", photo: "optional", description: "The hook, a short rule, then the read." },
+    { key: "split", name: "Split", photo: "required", description: "The photo across the top, the hook and the read below it." }
+  ],
+  dgtl_quote: [
+    { key: "standard", name: "Standard", photo: "none", description: "The line on the ground, typographic." },
+    { key: "backdrop", name: "Backdrop", photo: "required", description: "The line over a photo under a deep scrim." }
+  ],
+  dgtl_stat: [
+    { key: "standard", name: "Standard", photo: "none", description: "The figure huge on the ground, typographic." },
+    { key: "backdrop", name: "Backdrop", photo: "required", description: "The figure over a photo under a deep scrim." }
+  ]
+};
 
 export function templateKeyFor(assetType, format = "") {
   if (assetType === "quote_card") return "dgtl_quote";
@@ -111,7 +136,12 @@ const SCRIMS = {
   // Dark behind the header row, clearest through the middle, near-solid under the copy.
   // The middle never drops below ~0.5, so large white type holds 3:1 even on a near-white photo.
   bottom: [[0, 0.86], [0.11, 0.74], [0.24, 0.52], [0.42, 0.6], [0.64, 0.88], [1, 0.97]],
-  even: [[0, 0.8], [0.5, 0.78], [1, 0.94]]
+  even: [[0, 0.8], [0.5, 0.78], [1, 0.94]],
+  // Poster: near-solid under the headline in the top half, the photo clear
+  // through the lower middle, solid again under the context at the foot.
+  top: [[0, 0.92], [0.4, 0.84], [0.52, 0.42], [0.63, 0.28], [0.74, 0.5], [0.82, 0.9], [1, 0.97]],
+  // Backdrop: a quote or a figure set over the frame keeps 3:1 where the type is, lighter below it.
+  deep: [[0, 0.86], [0.5, 0.78], [0.78, 0.62], [1, 0.93]]
 };
 
 function photoLayer(brand, photo, scrim) {
@@ -127,8 +157,36 @@ function photoCreditMark(brand, credit) {
   return `<text transform="translate(${WIDTH - 38} ${FOOTER_RULE - 24}) rotate(-90)" ${font(T(brand).label, T(brand).label.quiet)} font-size="17" letter-spacing="${track(brand, 1.4)}" fill="${brand.colors.textMuted}" fill-opacity="0.85">${esc(labelText(brand, text))}</text>`;
 }
 
+// Split: the photo across the top, edge to edge, ending in a hard edge on the
+// ground. A short scrim keeps the header row readable over it; the credit sits
+// under the photo's edge like a caption.
+const SPLIT_H = 580;
+function splitLayer(brand, photo) {
+  const c = brand.colors;
+  return `<defs><clipPath id="split"><rect x="0" y="0" width="${WIDTH}" height="${SPLIT_H}"/></clipPath>
+    <linearGradient id="splitScrim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.background}" stop-opacity="0.88"/><stop offset="0.3" stop-color="${c.background}" stop-opacity="0.4"/><stop offset="0.62" stop-color="${c.background}" stop-opacity="0"/></linearGradient></defs>
+  <rect width="${WIDTH}" height="${HEIGHT}" fill="${c.background}"/>
+  <image href="${photo.href}" x="0" y="0" width="${WIDTH}" height="${SPLIT_H}" preserveAspectRatio="xMidYMid slice" clip-path="url(#split)"/>
+  <rect width="${WIDTH}" height="${SPLIT_H}" fill="url(#splitScrim)"/>`;
+}
+
+function splitCredit(brand, credit) {
+  if (!credit) return "";
+  const text = credit.length > 72 ? `${credit.slice(0, 71)}…` : credit;
+  return `<text x="${RIGHT}" y="${SPLIT_H + 36}" text-anchor="end" ${font(T(brand).label, T(brand).label.quiet)} font-size="17" letter-spacing="${track(brand, 1.4)}" fill="${brand.colors.textDim}">${esc(labelText(brand, text))}</text>`;
+}
+
 function frame(brand, { kicker, meta, photo, scrim }, inner) {
   const c = brand.colors;
+  if (photo?.href && scrim === "split") {
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">
+  ${splitLayer(brand, photo)}
+  ${splitCredit(brand, photo.credit)}
+  ${header(brand, kicker, meta)}
+  ${inner}
+  ${footer(brand)}
+</svg>`;
+  }
   const ground = photo?.href
     ? photoLayer(brand, photo, scrim)
     : brand.vignette === false
@@ -229,6 +287,57 @@ export function renderSignal(brand, f) {
   return frame(brand, { kicker: f.kicker, meta: f.date, photo: f.photo }, `${placedHead.svg}${placedBody.svg}${sourceLine(brand, f.source)}`);
 }
 
+/** A headline that fits `room` px tall: the largest size whose lines fit, stepping down. */
+function headlineIn(brand, text, { y, sizes, maxLines, room, accent = true }) {
+  let head = null;
+  for (let i = 0; i < sizes.length; i += 1) {
+    head = headline(brand, text, { y, sizes: sizes.slice(i), maxLines, accent });
+    if (head.height <= room) break;
+  }
+  return head;
+}
+
+/**
+ * Poster: the hierarchy flipped. The headline is set huge at the top under
+ * the header, a short rule closes it, and the context sits at the foot. Over
+ * a photo the scrim is heaviest where the type is and clearest between.
+ */
+export function renderPoster(brand, f) {
+  const top = 236;
+  const bodySize = 34;
+  const sized = body(brand, f.body, { y: 0, maxLines: 3, size: bodySize });
+  const bodyTop = CONTENT_BOTTOM - sized.height;
+  // Over a photo the headline keeps to the top half, so the picture shows below it.
+  const room = f.photo?.href ? 640 - top : (sized.height ? bodyTop - 96 : CONTENT_BOTTOM - 40) - top;
+  const head = headlineIn(brand, f.headline, { y: top, sizes: [140, 128, 116, 104, 94, 84, 76, 68], maxLines: 5, room });
+  const placedBody = body(brand, f.body, { y: bodyTop, maxLines: 3, size: bodySize, fill: f.photo?.href ? brand.colors.text : undefined });
+  return frame(brand, { kicker: f.kicker, meta: f.date, photo: f.photo, scrim: "top" }, `${head.svg}${shortRule(brand, top + head.height + 36)}${placedBody.svg}${sourceLine(brand, f.source)}`);
+}
+
+/** Split: the photo across the top, edge to edge; the headline and context on the ground below. */
+export function renderSplitSignal(brand, f) {
+  if (!f.photo?.href) return renderSignal(brand, f);
+  const top = SPLIT_H + 72;
+  // The headline leaves the context room for at least two lines.
+  const head = headlineIn(brand, f.headline, { y: top, sizes: [96, 88, 80, 72, 64, 58, 52], maxLines: 4, room: CONTENT_BOTTOM - top - (f.body ? 36 + 2 * 48 : 0) });
+  const gap = 36;
+  const maxBodyLines = Math.max(0, Math.min(3, Math.floor((CONTENT_BOTTOM - top - head.height - gap) / 48)));
+  const placedBody = body(brand, f.body, { y: top + head.height + gap, maxLines: maxBodyLines });
+  return frame(brand, { kicker: f.kicker, meta: f.date, photo: f.photo, scrim: "split" }, `${head.svg}${placedBody.svg}${sourceLine(brand, f.source)}`);
+}
+
+/** Split take: the photo across the top, then the hook, a short rule and the read. */
+export function renderSplitTake(brand, f) {
+  if (!f.photo?.href) return renderTake(brand, f);
+  const top = SPLIT_H + 72;
+  // A take without its read is a headline: the hook leaves room for three lines of it.
+  const head = headlineIn(brand, f.headline, { y: top, sizes: [92, 84, 76, 68, 60, 54, 50], maxLines: 3, room: CONTENT_BOTTOM - top - (f.body ? 72 + 3 * 48 : 36) });
+  const ruleY = top + head.height + 36;
+  const maxLines = Math.max(0, Math.min(4, Math.floor((CONTENT_BOTTOM - ruleY - 40) / 48)));
+  const read = body(brand, f.body, { y: ruleY + 36, maxLines });
+  return frame(brand, { kicker: f.kicker, meta: f.date, photo: f.photo, scrim: "split" }, `${head.svg}${shortRule(brand, ruleY)}${read.svg}${sourceLine(brand, f.source)}`);
+}
+
 /**
  * Opinion post: a top-anchored hook, a short rule, then the read. The hook
  * gives up lines (and size) until the read has room for three lines: a Take
@@ -285,7 +394,8 @@ export function renderStat(brand, f) {
   const ruleY = Math.round(figure.baseline + 64);
   const room = FOOTER_RULE - 90 - (ruleY + 56);
   const line = statement(brand, f.headline, { y: ruleY + 56, sizes: [72, 66, 60, 54, 48, 42, 38], maxLines: Math.max(2, Math.floor(room / 56)) });
-  return frame(brand, { kicker: f.kicker, meta: f.date }, `${figure.svg}${shortRule(brand, ruleY)}${line.svg}${sourceLine(brand, f.source)}`);
+  // Backdrop layout: the same card over the photo, under a deep scrim.
+  return frame(brand, { kicker: f.kicker, meta: f.date, photo: f.photo, scrim: "deep" }, `${figure.svg}${shortRule(brand, ruleY)}${line.svg}${sourceLine(brand, f.source)}`);
 }
 
 /**
@@ -342,7 +452,8 @@ export function renderQuote(brand, f) {
   }
   // The attribution already names the source: don't credit it twice.
   const credited = f.source && String(f.attribution || "").toLowerCase().includes(String(f.source).toLowerCase());
-  return frame(brand, { kicker: f.kicker, meta: f.date }, `${inner}${credited ? "" : sourceLine(brand, f.source)}`);
+  // Backdrop layout: the same card over the photo, under a deep scrim.
+  return frame(brand, { kicker: f.kicker, meta: f.date, photo: f.photo, scrim: "deep" }, `${inner}${credited ? "" : sourceLine(brand, f.source)}`);
 }
 
 /** Carousel: returns an array of slide SVGs (cover, value slides, CTA). */
@@ -434,20 +545,25 @@ function valueSlide(brand, slide, i) {
 }
 
 export function render(templateKey, brand, fields) {
+  const layout = fields.layout || "standard";
+  // The quote and stat cards draw a photo only in their Backdrop layout.
+  const backdrop = (f) => (layout === "backdrop" ? f : { ...f, photo: null });
   switch (templateKey) {
     case "dgtl_carousel":
       return renderCarousel(brand, fields);
     case "dgtl_quote":
-      return [renderQuote(brand, fields)];
+      return [renderQuote(brand, backdrop(fields))];
     case "dgtl_take":
-      return [renderTake(brand, fields)];
+      return [layout === "split" ? renderSplitTake(brand, fields) : renderTake(brand, fields)];
     case "dgtl_question":
       return [renderQuestion(brand, fields)];
     case "dgtl_stat":
-      return [renderStat(brand, fields)];
+      return [renderStat(brand, backdrop(fields))];
     case "dgtl_brief":
       return [renderBrief(brand, fields)];
     default:
+      if (layout === "poster") return [renderPoster(brand, fields)];
+      if (layout === "split") return [renderSplitSignal(brand, fields)];
       return [renderSignal(brand, fields)];
   }
 }

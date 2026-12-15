@@ -39,6 +39,8 @@ const STATUS_TTL_MS = 10 * 60_000;
 // bearer token outranks the login, a base URL would send the login's token to
 // another host, and the provider switches route to a cloud account.
 const OFF_SUBSCRIPTION = /^(ANTHROPIC_API_KEY|ANTHROPIC_AUTH_TOKEN|ANTHROPIC_BASE_URL|CLAUDE_CODE_USE_[A-Z0-9_]+)$/;
+// Other services' keys the server reads from .env: the chat has no use for them.
+const OTHER_KEYS = /^(INSTAGRAM_ACCESS_TOKEN|UNSPLASH_ACCESS_KEY)$/;
 
 function appVersion() {
   try {
@@ -64,7 +66,7 @@ function readTokenFile(file) {
  */
 export function chatEnv(base = process.env, { tokenFile = path.join(dataDir(), "oauth-token.txt") } = {}) {
   const env = {};
-  for (const [key, value] of Object.entries(base)) if (!OFF_SUBSCRIPTION.test(key)) env[key] = value;
+  for (const [key, value] of Object.entries(base)) if (!OFF_SUBSCRIPTION.test(key) && !OTHER_KEYS.test(key)) env[key] = value;
   if (!env.CLAUDE_CODE_OAUTH_TOKEN) {
     const token = tokenFile ? readTokenFile(tokenFile) : "";
     if (token) env.CLAUDE_CODE_OAUTH_TOKEN = token;

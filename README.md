@@ -11,7 +11,8 @@ Four surfaces, one identity:
   Journal creator packs, pitch and offer pages, DGTL's own social graphics, deploy runbooks, and the
   tooling that generates them.
 - **`apps/`** — standalone products. `apps/dgtl-os/` is the DGTL OS terminal with its Worker API
-  and Mac-local server; `apps/culture-engine/` is the Culture Engine, a local Mac app;
+  and Mac-local server; `apps/culture-engine/` mirrors the Culture Engine, a local Mac app whose home is
+  `stfphen/culture-engine` (refresh it with `tools/sync-culture-engine.sh`);
   `apps/dgtlize/` mirrors DGTLize, a local Mac app that cuts Reels and TikToks to the beat, whose
   home is `stfphen/dgtlize` (refresh it with `tools/sync-dgtlize.sh`);
   `apps/sample-forge/` mirrors Sample Forge, a local Mac app that makes loopable samples from
@@ -57,7 +58,7 @@ dgtl/
 │
 ├── apps/                       # standalone products (not platform, not publishing)
 │   ├── dgtl-os/                # terminal.html + api/ (CF Worker) + local/ (Mac server)
-│   ├── culture-engine/         # Culture Engine Mac app: native/ window + server/ + lib/ engine
+│   ├── culture-engine/         # mirror of stfphen/culture-engine (Mac app); never edit here
 │   ├── dgtlize/                # mirror of stfphen/dgtlize (Mac app); never edit here
 │   ├── sample-forge/           # mirror of stfphen/sample-forge (Mac app); never edit here
 │   └── slate/                  # mirror of stfphen/slate (Mac app); never edit here

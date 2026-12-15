@@ -1,0 +1,55 @@
+/* Culture Engine Capture: the popup. Tokens only (no hex literals). */
+
+html .core-shell.ce-popup { width: 400px; min-height: 200px; }
+/* Opened in a window of its own (when Chrome will not open the popup), it fills it. */
+html .core-shell.ce-popup.is-window { width: auto; }
+
+.ce-top { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--row-line); background: var(--bg); }
+.ce-status { display: flex; align-items: center; gap: 6px; color: var(--text-dim); font-size: 11px; }
+
+.ce-body { display: grid; gap: 12px; padding: 12px 14px 16px; }
+.ce-panel { display: grid; gap: 11px; }
+.ce-panel p { margin: 0; }
+.ce-row { display: flex; gap: 8px; }
+.ce-row .ce-input { flex: 1; }
+
+.ce-kind { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ce-kind .ce-dim { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ce-chip { flex: none; padding: 2px 8px; border: 1px solid var(--accent-line); border-radius: var(--r-pill); color: var(--gold); font-size: 10px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+
+.ce-modes { display: flex; flex-wrap: wrap; gap: 4px; padding: 3px; border: 1px solid var(--border); border-radius: calc(var(--r-control) + 3px); }
+.ce-modes button { min-height: 28px; padding: 0 10px; border: 0; border-radius: var(--r-control); background: transparent; color: var(--text-secondary); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.ce-modes button:hover { color: var(--text-primary); background: var(--surface-2); }
+.ce-modes button[aria-selected="true"] { background: var(--surface-3); color: var(--text-primary); }
+.ce-modes .ce-pick { margin-left: auto; color: var(--text-dim); }
+.ce-modes .ce-pick::before { content: "+ "; }
+
+.ce-check { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); font-size: 12px; cursor: pointer; }
+.ce-check input { width: 15px; height: 15px; margin: 0; accent-color: var(--gold); }
+
+.ce-images { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.ce-images button { position: relative; aspect-ratio: 1; padding: 0; overflow: hidden; border: 1px solid var(--border); border-radius: var(--r-control); background: var(--surface-2); color: var(--text-dim); font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
+.ce-images button img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ce-images button[aria-checked="true"] { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold-ring); }
+.ce-images button[aria-checked="true"]::after { content: "✓"; position: absolute; top: 4px; right: 4px; width: 16px; height: 16px; border-radius: 50%; background: var(--gold); color: var(--on-blue); font-size: 10px; font-weight: 800; line-height: 16px; text-align: center; }
+.ce-images button.is-broken img { display: none; }
+
+.ce-notes { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; color: var(--text-dim); font-size: 11px; line-height: 1.45; }
+.ce-notes:empty { display: none; }
+
+.ce-send { padding-top: 12px; border-top: 1px solid var(--row-line); }
+.ce-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.ce-chips button { min-height: 24px; padding: 0 9px; border: 1px solid var(--border); border-radius: var(--r-pill); background: transparent; color: var(--text-secondary); font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
+.ce-chips button[aria-pressed="true"] { border-color: var(--border-strong); background: var(--surface-3); color: var(--text-primary); }
+.ce-wide { width: 100%; min-height: 40px; }
+
+.ce-recent { border-top: 1px solid var(--row-line); padding-top: 10px; }
+.ce-recent summary { color: var(--text-dim); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
+.ce-recent ul { display: grid; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+.ce-recent li { display: grid; gap: 1px; font-size: 12px; }
+.ce-recent li a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; }
+.ce-recent li span { color: var(--text-dim); font-size: 11px; }
+.ce-recent li[data-tone="warning"] span { color: var(--warning); }
+
+.ce-spin { display: inline-block; width: 12px; height: 12px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: ce-spin 0.8s linear infinite; }
+@keyframes ce-spin { to { transform: rotate(360deg); } }

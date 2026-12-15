@@ -1,0 +1,17 @@
+/* Culture Engine Capture: the options page. Tokens only (no hex literals). */
+
+html .core-shell.ce-options { min-height: 100vh; background: var(--bg-tint), var(--bg); }
+.ce-options main { display: grid; gap: 18px; max-width: 620px; margin: 0 auto; padding: 48px 24px 64px; }
+.ce-options .ce-brand img { width: 40px; height: 40px; }
+.ce-options h1 { margin: 2px 0 0; font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+.ce-options h2 { margin: 0; font-size: 15px; font-weight: 800; }
+.ce-options p { margin: 0; }
+.ce-lede { font-size: 14px; line-height: 1.6; }
+.ce-card { display: grid; gap: 14px; padding: 20px; border: 1px solid var(--border); border-radius: var(--r-card); background: var(--surface); }
+.ce-steps, .ce-how { display: grid; gap: 8px; margin: 0; padding-left: 20px; color: var(--text-secondary); line-height: 1.55; }
+.ce-how { padding-left: 0; list-style: none; }
+.ce-pair { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 10px; }
+.ce-state { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); font-size: 12px; }
+.ce-link { padding: 0; border: 0; background: none; color: var(--text-secondary); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.ce-link:hover { color: var(--text-primary); }
+code { padding: 0 4px; border-radius: 4px; background: var(--surface-3); color: var(--text-primary); font-size: 11px; }

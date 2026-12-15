@@ -6,9 +6,12 @@
 //                     content words (3, then 2, then 1), then its category.
 //                     Photo search matches every word, so news headlines often
 //                     find nothing until the ladder gets broader.
-//   2. search         every provider that is ready: Openverse always (no key),
-//                     Unsplash only when an access key is set. Photographs at
-//                     medium or large size only, so logos and scans stay out.
+//   2. search         the desk's photo sources (settings.photoSources) that
+//                     are ready: by default the stock sources (Openverse with
+//                     no key; Unsplash, Pexels and Pixabay once their keys are
+//                     set), plus the public-domain archives for a desk that
+//                     opts in. Photographs at medium or large size only, so
+//                     logos and scans stay out.
 //   3. rankPhotos     a pure score per candidate: search relevance, words in
 //                     its title and tags, how much of it survives the crop to
 //                     the template's frame, licence and source, scaled down
@@ -24,6 +27,7 @@
 // Saving to the asset and rendering stay in the server, as for a manual pick.
 
 import { fetchPhoto, mediaProviders, searchRecords } from "./media.js";
+import { SOURCES } from "./photoSources.js";
 import { CultureError } from "./store.js";
 
 const MIN_POOL = 12; // enough to rank...
@@ -86,6 +90,17 @@ const JUNK = /\b(logo|logos|icon|diagram|chart|graph|map|screenshot|flag|coat of
 
 const clamp = (n, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, n));
 
+// How curated a candidate's source is: stock libraries vet every upload,
+// museums and NASA publish their own collections, Openverse mixes curated
+// sources with anyone's Flickr uploads.
+const SOURCE_QUALITY = { pexels: 0.92, pixabay: 0.86, smithsonian: 0.86, cleveland: 0.88, met: 0.88, nasa: 0.88 };
+function qualityOf(c) {
+  if (c.provider === "unsplash") return clamp(0.9 + (Number(c.likes) || 0) / 10000);
+  if (c.provider === "pixabay") return clamp(SOURCE_QUALITY.pixabay + (Number(c.likes) || 0) / 20000, 0, 0.95);
+  if (SOURCE_QUALITY[c.provider]) return SOURCE_QUALITY[c.provider];
+  return CURATED.has(String(c.source || "").toLowerCase()) ? 0.9 : 0.75;
+}
+
 /** How much a photo must be scaled to cover the frame ("slice"); Infinity when its size is unknown. */
 export function coverScale(photo, width, height) {
   const w = Number(photo.width) || 0;
@@ -120,7 +135,10 @@ export function rankPhotos(candidates, { terms = [], width = 1080, height = 1350
       const scale = coverScale(c, width, height);
       let fit = 0.5;
       let sharp = 0.6;
-      if (Number.isFinite(scale)) {
+      if (!Number.isFinite(scale) && c.large) {
+        // A museum or NASA original with no size in the record: big, shape unknown.
+        sharp = 0.9;
+      } else if (Number.isFinite(scale)) {
         const aspect = w / h;
         fit = Math.min(aspect, target) / Math.max(aspect, target);
         // Above 1 the photo is blown up to cover the frame and goes soft: 2x is very soft.
@@ -130,13 +148,14 @@ export function rankPhotos(candidates, { terms = [], width = 1080, height = 1350
         else if (scale > 1.5) why.push("small, will soften");
       }
 
-      const licence = ["cc0", "pdm", "unsplash"].includes(c.license) ? 1 : 0.9;
-      const quality = c.provider === "unsplash" ? clamp(0.9 + (Number(c.likes) || 0) / 10000) : CURATED.has(String(c.source || "").toLowerCase()) ? 0.9 : 0.75;
+      const licence = c.license === "by" ? 0.9 : 1; // CC BY needs a credit line; the rest do not
+      const quality = qualityOf(c);
 
       // Softness scales the whole score: a blown-up photo looks worse than a
       // slightly less on-topic sharp one that the same search returned.
       let score = (0.35 * relevance + 0.3 * match + 0.2 * fit + 0.075 * licence + 0.075 * quality) * (0.5 + 0.5 * sharp);
-      if (JUNK.test(haystack)) {
+      // An archive's artwork is a drawing or a painting by nature: only a photo gets this check.
+      if (c.category !== "artwork" && JUNK.test(haystack)) {
         score *= 0.5;
         why.push("may not be a photo");
       }
@@ -155,8 +174,19 @@ const skippable = (error) => SKIPPABLE.has(error?.code) || error?.name === "Ssrf
 // The provider itself is refusing: set it aside and carry on with the others.
 const PROVIDER_DOWN = new Set(["media_rate_limited", "media_unauthorized", "media_unavailable", "media_key_missing"]);
 
-const NAMES = { openverse: "Openverse", unsplash: "Unsplash" };
-const listNames = (keys) => keys.map((k) => NAMES[k] || k).join(" and ");
+const NAMES = { openverse: "Openverse", unsplash: "Unsplash", ...Object.fromEntries(Object.values(SOURCES).map((s) => [s.key, s.name])) };
+const listNames = (keys) => (keys.length > 2 ? `${keys.slice(0, -1).map((k) => NAMES[k] || k).join(", ")} and ${NAMES[keys.at(-1)] || keys.at(-1)}` : keys.map((k) => NAMES[k] || k).join(" and "));
+
+/**
+ * The sources an auto run searches: the ones asked for (a desk's
+ * photoSources), or by default every ready stock source, keeping only those
+ * that are ready now. Never the desk's own library: its frames show named
+ * people, so choosing one stays a person's call.
+ */
+export function autoSources(only) {
+  const providers = mediaProviders(null, Array.isArray(only) ? { auto: only } : {});
+  return providers.filter((p) => p.auto && p.ready && NAMES[p.key]).map((p) => p.key);
+}
 
 /**
  * Find, rank and fetch the best photo for an asset.
@@ -170,7 +200,8 @@ export async function autoPickPhoto({ asset, item = {}, width = 1080, height = 1
   const queries = photoQueries(asset, item);
   if (!queries.length) throw new CultureError("no_photo_query", "This graphic has no words to search photos with. Use Add photo to search by hand.", 422);
   const terms = photoTerms(asset, item);
-  let providers = (only || mediaProviders().filter((p) => p.ready).map((p) => p.key)).filter((k) => NAMES[k]);
+  let providers = autoSources(only);
+  if (!providers.length) throw new CultureError("no_photo_source", "None of this desk's Auto photo sources is ready: add a key for one (see the README), or add Openverse to the desk's photo sources.", 409);
   const orientation = height > width * 1.05 ? "portrait" : width > height * 1.05 ? "landscape" : "squarish";
 
   // Photos already used on this graphic (the current one and earlier auto picks) are passed over.
@@ -264,4 +295,132 @@ export async function autoPickPhoto({ asset, item = {}, width = 1080, height = 1
   const refused = [...down.values()].at(-1);
   if (refused && !ranked.some((c) => !down.has(c.provider))) throw refused;
   throw new CultureError("no_photo_usable", `The top ${attempt} photos for this post could not be downloaded or drawn. Use Add photo to pick one by hand.`, 422);
+}
+
+// ---------------------------------------------------------------------------
+// One photo per frame (a carousel whose pack hangs a photo on every slide)
+// ---------------------------------------------------------------------------
+
+/**
+ * Find, rank and fetch a different photo for every frame of a graphic.
+ * `frames` is what each frame is about, one entry per slide (lib/render.js
+ * photoFramesFor). The story's search ladder runs once to build one pool;
+ * each frame then ranks that pool by its own words first and takes the best
+ * photo no earlier frame took. A frame's own words are searched only when the
+ * pool has nothing left for it. A frame with no usable photo stays without one.
+ *
+ * Returns { photo, slidePhotos, picked, frames, picks, considered, queries }:
+ * photo is the cover's (or null), slidePhotos[k] is slide k+2's (or null).
+ * Throws only when no frame got a photo.
+ */
+export async function autoPickFramePhotos({ asset, item = {}, frames = [], width = 1080, height = 1350 }, { onProgress = () => {}, providers: only, ...deps } = {}) {
+  const emit = (stage, label, pct) => onProgress({ stage, label, pct: Math.round(clamp(pct, 0, 100)) });
+  const total = frames.length;
+  emit("read", `Reading the post: ${total} frame${total === 1 ? "" : "s"} to fill`, 2);
+
+  const queries = photoQueries(asset, item);
+  if (!queries.length) throw new CultureError("no_photo_query", "This graphic has no words to search photos with. Use Add photo to search by hand.", 422);
+  const storyTerms = photoTerms(asset, item);
+  let providers = autoSources(only);
+  if (!providers.length) throw new CultureError("no_photo_source", "None of this desk's Auto photo sources is ready: add a key for one (see the README), or add Openverse to the desk's photo sources.", 409);
+  const orientation = height > width * 1.05 ? "portrait" : width > height * 1.05 ? "landscape" : "squarish";
+
+  // Every photo already on the graphic, and earlier auto picks, are passed over ("Try another").
+  const current = [asset.payload?.photo, ...(Array.isArray(asset.payload?.slide_photos) ? asset.payload.slide_photos : [])].filter(Boolean);
+  const passed = [...new Set(current.flatMap((p) => [...(p.autoPick?.passed || []), `${p.provider}:${p.id}`]))].slice(-MAX_PASSED * 3);
+  const exclude = new Set(passed);
+
+  const down = new Map();
+  const takeDown = (provider, error) => {
+    down.set(provider, error);
+    providers = providers.filter((k) => k !== provider);
+  };
+  const pool = new Map();
+  const used = [];
+  const search = async (query, rung, pct) => {
+    if (!providers.length || used.includes(query)) return;
+    used.push(query);
+    emit("search", `Searching ${listNames(providers)} for “${query}”`, pct);
+    for (const provider of [...providers]) {
+      try {
+        const { results } = await searchRecords({ provider, query, photosOnly: true, orientation }, deps);
+        results.forEach((record, position) => {
+          const key = `${provider}:${record.id}`;
+          if (!exclude.has(key) && !pool.has(key)) pool.set(key, { ...record, rung, position, query });
+        });
+      } catch (error) {
+        if (!PROVIDER_DOWN.has(error?.code)) throw error;
+        takeDown(provider, error);
+      }
+    }
+  };
+
+  // The story's ladder, until the pool holds a few sharp photos for every frame.
+  const wantPool = Math.max(MIN_POOL, total * 3);
+  for (const [rung, query] of queries.entries()) {
+    await search(query, rung, 5 + (30 * rung) / queries.length);
+    const sharpOnes = [...pool.values()].filter((c) => coverScale(c, width, height) <= SHARP_SCALE).length;
+    if (pool.size >= wantPool && sharpOnes >= Math.min(total, MIN_SHARP * 2)) break;
+  }
+  if (!pool.size && down.size && !providers.length) throw down.values().next().value;
+
+  const taken = new Set();
+  const photos = new Array(total).fill(null);
+  const picks = [];
+  for (let k = 0; k < total; k += 1) {
+    const at = 40 + (45 * k) / Math.max(1, total);
+    const ownWords = contentWords(frames[k]);
+    const frameWords = ownWords.map((w) => w.toLowerCase());
+    // The pool has nothing left for this frame: search its own words once.
+    if (![...pool.keys()].some((key) => !taken.has(key)) && ownWords.length) await search(ownWords.slice(0, 3).join(" "), queries.length, at);
+    const terms = [...new Set([...frameWords, ...storyTerms])].slice(0, 16);
+    const ranked = rankPhotos([...pool.values()].filter((c) => !taken.has(`${c.provider}:${c.id}`)), { terms, width, height });
+    emit("rank", `Frame ${k + 1} of ${total}: ranking ${ranked.length} photo${ranked.length === 1 ? "" : "s"}`, at);
+    let attempt = 0;
+    for (const [index, candidate] of ranked.entries()) {
+      if (attempt >= TRY_TOP) break;
+      if (down.has(candidate.provider)) continue;
+      attempt += 1;
+      const key = `${candidate.provider}:${candidate.id}`;
+      const who = candidate.creator ? ` by ${candidate.creator}` : "";
+      emit("download", `Frame ${k + 1} of ${total}: ${attempt === 1 ? "downloading the best match" : `trying the next best (${attempt} of ${TRY_TOP})`}${who}`, at + 2);
+      try {
+        const photo = await fetchPhoto({ provider: candidate.provider, id: candidate.id }, deps);
+        taken.add(key);
+        photos[k] = { ...photo, autoPick: { score: candidate.score, why: candidate.why, query: candidate.query, considered: pool.size, passed, frame: k + 1 } };
+        picks.push({ frame: k + 1, provider: candidate.provider, id: candidate.id, title: candidate.title, creator: candidate.creator, licenseName: candidate.licenseName, score: candidate.score, why: candidate.why, query: candidate.query, rank: index + 1 });
+        break;
+      } catch (error) {
+        if (PROVIDER_DOWN.has(error?.code)) {
+          attempt -= 1;
+          takeDown(candidate.provider, error);
+          emit("download", `${NAMES[candidate.provider]} is refusing requests (${error.code}): trying the other photos`, at + 2);
+          continue;
+        }
+        taken.add(key); // a file that cannot be used is no good for a later frame either
+        if (!skippable(error)) throw error;
+        emit("download", `Frame ${k + 1} of ${total}: passed over a photo that could not be used (${error.code || "blocked"})`, at + 2);
+      }
+    }
+    if (!photos[k]) emit("download", `Frame ${k + 1} of ${total}: no photo left that fits, so it stays typographic`, at + 3);
+  }
+
+  const picked = photos.filter(Boolean).length;
+  if (!picked) {
+    const refused = [...down.values()].at(-1);
+    if (refused && !providers.length) throw refused;
+    if (!pool.size) throw new CultureError("no_photo_found", `No licensed photo matched this post (searched ${used.map((q) => `“${q}”`).join(", ")}). Use Add photo to search by hand.`, 404);
+    throw new CultureError("no_photo_usable", "None of the photos found for this post could be downloaded or drawn. Use Add photo to pick one by hand.", 422);
+  }
+  return {
+    photo: photos[0],
+    slidePhotos: photos.slice(1),
+    picked,
+    frames: total,
+    picks,
+    pick: picks[0],
+    considered: pool.size,
+    queries: used,
+    ...(down.size ? { providersDown: [...down.keys()] } : {})
+  };
 }

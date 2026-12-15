@@ -217,6 +217,12 @@ export function fontFamilies() {
   return [...byFamily.values()].map((entry) => ({ ...entry, weights: entry.weights.sort((a, b) => a - b) })).sort((a, b) => a.family.localeCompare(b.family));
 }
 
+/** True when the family has an italic face on hand (resvg synthesises none: without one, italic draws upright). */
+export function hasItalic(family) {
+  const want = String(family || "").trim().toLowerCase();
+  return Boolean(want) && faces().some((face) => face.italic && face.family.toLowerCase() === want);
+}
+
 export function hasFamily(family) {
   const want = String(family || "").trim().toLowerCase();
   return Boolean(want) && faces().some((face) => face.family.toLowerCase() === want);

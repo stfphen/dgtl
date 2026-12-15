@@ -107,6 +107,13 @@ test("the new sources are in: Forbes, Lyrical Lemonade, the labels and Toronto",
   }
 });
 
+test("art and newsletter packs: an art desk is pointed at the art feeds", () => {
+  assert.ok(sourcesForPacks(["art"]).some((s) => s.name === "Hyperallergic Opportunities"));
+  assert.ok(sourcesForPacks(["newsletters"]).some((s) => s.name === "Garbage Day"));
+  const suggested = suggestPacks({ lane: "Contemporary art: artists, galleries, museum shows and collectors in Toronto", categories: [] }).map((p) => p.key);
+  assert.equal(suggested[0], "art");
+});
+
 test("a set of packs gives each source once, feeds first and the manual entries last", () => {
   const list = sourcesForPacks(["streetwear_design", "business"]);
   const names = list.map((s) => s.name);
@@ -120,7 +127,7 @@ test("the default desk keeps every starter source it had, under the same names",
   for (const name of ["Adweek", "Marketing Dive", "Digiday", "Social Media Today", "Tubefilter", "TechCrunch", "The Verge", "Music Business Worldwide", "Hypebeast", "BetaKit", "BlogTO", "r/marketing", "Manual import", "Instagram / TikTok tracker"]) {
     assert.ok(names.includes(name), `${name} is still a starter (existing desks match it by name)`);
   }
-  assert.deepEqual([...DEFAULT_CULTURE_SETTINGS.sourcePacks].sort(), PACK_KEYS.filter((k) => k !== "basics").sort());
+  assert.deepEqual([...DEFAULT_CULTURE_SETTINGS.sourcePacks].sort(), PACK_KEYS.filter((k) => !["basics", "art"].includes(k)).sort(), "every pack but art, which is off DGTL's lane");
 });
 
 test("a desk's packs become its starter sources; DMTV keeps its own list, with The FADER's feed fixed", () => {

@@ -3,7 +3,7 @@
 #
 #   npm run build:app        (or: bash native/build-app.sh)
 #
-# Produces "Culture Engine.app" in apps/culture-engine (gitignored). Double-click
+# Produces "Culture Engine.app" in this folder (gitignored). Double-click
 # it: it starts the local server, shows a real macOS window, and stops the server
 # when you quit. The app runs this folder's code in place, so pull + rebuild to
 # update. Needs the Xcode Command Line Tools (swiftc): xcode-select --install
