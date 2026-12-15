@@ -7,9 +7,12 @@ This is the DGTL monorepo. It holds **four** surfaces under one brand:
 2. **The publishing operation** — `journal/` (Influence Journal creator packs), `pitches/`,
    `social/` (DGTL's own social graphics), `deploy/`, `skill-mods/`, `engine/`.
 3. **`apps/`** — standalone products that are not the platform and not publishing. Currently
-   `apps/dgtl-os/` (the terminal, its Cloudflare Worker API, and the Mac-local server) and
+   `apps/dgtl-os/` (the terminal, its Cloudflare Worker API, and the Mac-local server),
    `apps/culture-engine/` (a mirror of the Culture Engine, a local Mac app whose home is now
-   `stfphen/culture-engine`).
+   `stfphen/culture-engine`), `apps/dgtlize/` (a mirror of
+   DGTLize, a local Mac app that cuts Reels and TikToks to the beat, whose home is now
+   `stfphen/dgtlize`) and `apps/sample-forge/` (a mirror of Sample Forge, a local Mac app that
+   generates loopable samples from reference tracks, whose home is now `stfphen/sample-forge`).
 4. **`sites/`** — per-client deliverables that aren't tenant funnels: static client websites and
    one-off client tools. Currently `sites/polishstone/` and `sites/on-home-decor/`.
 
@@ -168,7 +171,20 @@ instead of committing them.
 `apps/<product>/`, self-contained, with its own README and deploy instructions. `apps/dgtl-os/` is
 `terminal.html` + `api/` (Cloudflare Worker) + `local/` (Mac-local Node server). `apps/culture-engine/`
 is the Culture Engine: a native window (`native/`, built like ClipVault's) around a local Node server
-with a PGlite database in `~/.culture-engine`. It left `platform/` on 2026-12-11.
+with a PGlite database in `~/.culture-engine`. It left `platform/` on 2026-12-11. `apps/dgtlize/` is
+DGTLize, the same native-window format around a local Python server (stdlib HTTP, numpy, OpenCV,
+ffmpeg). It cuts up to 50 clips to a song at one of three paces (Driving, Flowing, Slow burn) and
+writes MP4s plus `.otio`/FCP7 XML timelines. The cut is hard cuts only, chosen from in/out points,
+pacing and camera-move matching; there are no effects or transitions. ClipVault, the owner's local
+footage indexer, is its read-only file library: DGTLize browses and imports from it, and ClipVault's
+tags steer the cut. It uses ClipVault's API while ClipVault is open and opens `index.sqlite` read-only
+when it is closed, and never writes to either. Its data lives in `~/.dgtlize` and its exports in
+`~/Movies/DGTLize` (in a Project subfolder when one is set).
+`apps/sample-forge/` is Sample Forge, built like the Culture Engine: a native window around a local Node server,
+with the audio engine in `lib/engine/` running as Web Audio in the page. Its library is
+`~/.sample-forge` and its exports go to `~/Music/Sample Forge`. It has no keys and no network calls.
+`npm run build:dmg` makes a self-contained DMG (its own universal node, not notarized) to give to
+another Mac, in its gitignored `dist/`.
 
 **`apps/culture-engine/` is a mirror.** Since 2026-12-12 the Culture Engine's home is its own private
 repository, `stfphen/culture-engine`, split from here with its history. Never edit the mirror by hand,
@@ -194,9 +210,36 @@ Engine's own `CLAUDE.md` restates the rules below for sessions working in its re
 - An app must not import from `platform/`. If they need shared code, that is a conversation, not a
   relative path. The Culture Engine keeps hand-maintained copies in `lib/vendor/` and `ui/`
   (SSRF guard, zip, brand kit, Core CSS, tokens); its tests pin the tokens to the canonical files.
-  Its Unsplash key lives in `~/.culture-engine/unsplash-key.txt` (or a gitignored `.env`), the same rule.
+  Its photo-source keys (Unsplash, Pexels, Pixabay, Smithsonian) live in `~/.culture-engine/<name>-key.txt`
+  (or a gitignored `.env`), the same rule; `*-key.txt` is gitignored upstream.
   Its MCP server (`mcp/`) drives the running app through the per-launch token the app writes to
   `~/.culture-engine/mcp.json` (0600); never copy that file into the repo or an MCP config.
+- **DGTLize does not write CapCut drafts.** CapCut has no public API, does not import other
+  editors' projects, and its terms forbid reverse engineering; the unofficial draft writers depend
+  on a format that changes between minor versions. The handoff is the MP4 plus `.otio` and FCP7 XML
+  (`apps/dgtlize/docs/capcut-and-handoff.md`). DGTLize's `ui/dgtl-tokens.css` is a hand copy of
+  `platform/app/dgtl-tokens.css`; its token-drift test checks it in the mirror, and upstream when
+  `DGTL_REPO` points at a dgtl checkout.
+
+**`apps/dgtlize/` is a mirror.** Since 2026-12-13 DGTLize's home is its own private repository,
+`stfphen/dgtlize`, split from here with its history. Never edit the mirror by hand, because the next
+sync overwrites it. Instead:
+
+1. Change DGTLize in a clone of `stfphen/dgtlize` (`~/Code/dgtlize` on the owner's Mac) and merge it
+   there; its CI runs the test suite.
+2. On a dgtl branch, run `tools/sync-dgtlize.sh [path to the clone]`.
+3. Open a PR here.
+
+The script copies the clone's committed tree and refuses to run over local edits. DGTLize's own
+`CLAUDE.md` restates its rules for sessions working in its repo. Build `DGTLize.app` from the clone,
+not from the mirror: the build bakes its folder's absolute path into the app.
+
+**`apps/sample-forge/` is a mirror too.** Since 2026-12-14 Sample Forge's home is its own private
+repository, `stfphen/sample-forge`, split from here with its history. The same rules apply: change
+it in a clone of `stfphen/sample-forge` (`~/Code/sample-forge` on the owner's Mac) and merge it
+there, then run `tools/sync-sample-forge.sh [path to the clone]` on a dgtl branch and open a PR here.
+Build `Sample Forge.app` from the clone, never from the mirror. Its own `CLAUDE.md` says how to test
+without touching the owner's live library in `~/.sample-forge`.
 
 ## `sites/` — client deliverables
 
@@ -242,7 +285,9 @@ Report the exact commands you ran and their output. Do not claim a check passed 
 | Touched | Run |
 |---|---|
 | `platform/` | `cd platform && npm test` (688, 3 of which need `PASSES_PG_TEST_URL`) **and** `npm run build` |
-| `apps/culture-engine/` | A mirror: work and test in the `stfphen/culture-engine` clone first. After `tools/sync-culture-engine.sh`, run `cd apps/culture-engine && npm test` (139, the token-drift tests included). For a UI or `native/` change, also run `npm run build:app` and open the app |
+| `apps/culture-engine/` | A mirror: work and test in the `stfphen/culture-engine` clone first (its CI must be green). After `tools/sync-culture-engine.sh`, run `cd apps/culture-engine && npm ci && npm test` (COUNT; the two token-drift tests run here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |
+| `apps/dgtlize/` | A mirror: work and test in the `stfphen/dgtlize` clone first (its CI must be green). After `tools/sync-dgtlize.sh`, run `cd apps/dgtlize && .venv/bin/python -m unittest discover -s tests -t tests` (85, about 2 min, needs ffmpeg; the token-drift test runs here, unlike upstream). For a UI or `native/` change, also run `bash native/build-app.sh` in the clone and open the app |
+| `apps/sample-forge/` | A mirror: work and test in the `stfphen/sample-forge` clone first (its CI must be green). After `tools/sync-sample-forge.sh`, run `cd apps/sample-forge && npm ci && npm test` (48; the token-drift test runs here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |
 | `journal/`, `pitches/` | `python3 tools/check-links.py` — must report `missing=0` |
 | `social/` | `python3 social/render.py social/batch-NN` — no `WARN` lines, then look at `dist/contact-sheet.png` |
 | a new pack | the link check, plus confirm `pack.json` exists and the journal index links it |

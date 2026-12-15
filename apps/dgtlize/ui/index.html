@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DGTLize</title>
+  <link rel="stylesheet" href="dgtl-tokens.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body class="core-shell">
+  <div class="app">
+    <header class="top">
+      <div class="mark" aria-label="DGTLize">
+        <img src="brand/dgtl-logo.svg" alt="DGTL" class="mark-logo">
+        <span class="mark-ize">ize</span>
+      </div>
+      <p class="top-status" id="topStatus">Reels and TikToks cut to the beat</p>
+    </header>
+
+    <main class="panel">
+      <!-- left: the clips, or the drafts once there are some -->
+      <section class="stage" aria-label="Clips and drafts">
+        <nav class="tabs" role="tablist">
+          <button class="tab is-on" role="tab" id="tabClips" aria-selected="true" data-view="clips">
+            Clips <span class="tab-count" id="clipCount">0 / 50</span>
+          </button>
+          <button class="tab" role="tab" id="tabLibrary" aria-selected="false" data-view="library">
+            ClipVault <span class="tab-count" id="libraryMode"></span>
+          </button>
+          <button class="tab" role="tab" id="tabDrafts" aria-selected="false" data-view="drafts" hidden>
+            Drafts <span class="tab-count" id="draftCount"></span>
+          </button>
+          <div class="tabs-actions" id="clipActions">
+            <button class="btn btn-ghost" id="clearClips" hidden>Clear all</button>
+            <button class="btn" id="addClips">Add clips</button>
+          </div>
+        </nav>
+
+        <div class="view" id="viewClips">
+          <div class="empty" id="emptyClips">
+            <div class="empty-inner">
+              <div class="empty-glyph" aria-hidden="true">
+                <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+              </div>
+              <h2>Drop up to 50 clips</h2>
+              <p>Videos from your phone or camera, and a song if you like. DGTLize places a
+                5&nbsp;second window on the liveliest part of each clip. Drag it to choose your own.</p>
+              <div class="empty-actions">
+                <button class="btn" data-pick="clips">Choose clips</button>
+                <button class="btn" data-view-go="library">Browse ClipVault</button>
+              </div>
+            </div>
+          </div>
+          <ol class="clips" id="clipList" aria-label="Clips"></ol>
+        </div>
+
+        <div class="view lib" id="viewLibrary" hidden>
+          <div class="lib-bar">
+            <input class="lib-search" id="libSearch" type="search" placeholder="Search names, summaries and tags"
+                   aria-label="Search ClipVault" autocomplete="off" spellcheck="false">
+            <select class="lib-place" id="libPlace" aria-label="Where to browse"></select>
+            <button class="btn btn-small lib-toggle" id="libConnected" aria-pressed="true"
+                    title="Only clips whose files are on this Mac or a connected drive now">On this Mac</button>
+            <button class="btn btn-small lib-toggle" id="libFav" aria-pressed="false">Favourites</button>
+          </div>
+          <div class="lib-facets" id="libFacets"></div>
+          <p class="lib-note muted" id="libNote"></p>
+          <div class="lib-grid" id="libGrid" aria-label="ClipVault videos"></div>
+          <div class="lib-foot">
+            <span class="muted" id="libCount"></span>
+            <div class="lib-actions">
+              <button class="btn btn-ghost" id="libMore" hidden>Load more</button>
+              <button class="btn btn-primary" id="libAdd" disabled>Add to DGTLize</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="view" id="viewDrafts" hidden>
+          <div class="drafts-head">
+            <div>
+              <h2 id="draftTitle">Drafts</h2>
+              <p class="muted" id="draftMeta"></p>
+            </div>
+            <p class="stale" id="draftStale" hidden>Settings changed since this draft. DGTLize again to update it.</p>
+          </div>
+          <div class="variations" id="variations"></div>
+          <div class="drafts-foot">
+            <div class="exports" id="exports"></div>
+            <div class="drafts-actions">
+              <button class="btn" id="shuffle">Shuffle again</button>
+              <button class="btn btn-primary" id="exportBtn">Export</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- right: the song, the pace, and go -->
+      <aside class="controls" aria-label="Song and pace">
+        <section class="block">
+          <div class="block-head">
+            <h3>Song</h3>
+            <button class="btn btn-small" data-pick="audio" id="pickAudio">Choose song</button>
+          </div>
+          <div class="song" id="song">
+            <p class="muted song-empty" id="songEmpty">An mp3, wav, m4a or aiff. DGTLize finds the tempo,
+              every beat and bar, and the drop.</p>
+            <div class="song-body" id="songBody" hidden>
+              <div class="song-title">
+                <button class="play" id="songPlay" aria-label="Play the selected section">
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>
+                </button>
+                <div>
+                  <p class="song-name" id="songName"></p>
+                  <p class="muted song-facts" id="songFacts"></p>
+                </div>
+                <button class="icon-btn" id="songRemove" aria-label="Remove the song">&times;</button>
+              </div>
+              <div class="wave" id="wave">
+                <canvas id="waveCanvas" aria-hidden="true"></canvas>
+                <div class="wave-window" id="waveWindow" tabindex="0" role="slider"
+                     aria-label="Section of the song to cut to" aria-valuemin="0"></div>
+              </div>
+              <p class="muted wave-hint" id="waveHint"></p>
+            </div>
+          </div>
+        </section>
+
+        <section class="block">
+          <h3>Pace</h3>
+          <div class="paces" id="paces" role="radiogroup" aria-label="Pace"></div>
+        </section>
+
+        <section class="block block-row">
+          <div>
+            <h3>Length</h3>
+            <div class="seg" id="lengths" role="radiogroup" aria-label="Length in seconds"></div>
+          </div>
+          <div>
+            <h3>Variations</h3>
+            <div class="stepper">
+              <button class="icon-btn" id="varLess" aria-label="Fewer variations">&minus;</button>
+              <output id="varCount">3</output>
+              <button class="icon-btn" id="varMore" aria-label="More variations">+</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="block">
+          <h3>Project</h3>
+          <input class="field" id="project" list="projectList" maxlength="80" autocomplete="off" spellcheck="false"
+                 placeholder="None" aria-label="Project folder for exports">
+          <datalist id="projectList"></datalist>
+          <p class="muted field-hint" id="projectHint"></p>
+        </section>
+
+        <label class="switch">
+          <input type="checkbox" id="overlay" checked>
+          <span class="switch-track" aria-hidden="true"><span></span></span>
+          <span>Audio-reactive visualiser</span>
+        </label>
+
+        <div class="go">
+          <button class="btn btn-primary btn-go" id="go">DGTLize</button>
+          <p class="go-why muted" id="goWhy"></p>
+          <div class="job" id="job" hidden>
+            <div class="job-bar"><span id="jobFill"></span></div>
+            <div class="job-line">
+              <span id="jobLabel"></span>
+              <button class="link" id="jobCancel">Cancel</button>
+            </div>
+          </div>
+          <p class="job-error" id="jobError" role="alert" hidden></p>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <div class="dropzone" id="dropzone" hidden>
+    <div><strong>Drop to add</strong><span>Videos become clips. A song becomes the soundtrack.</span></div>
+  </div>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <input type="file" id="fileClips" accept="video/*,.mov,.mp4,.m4v" multiple hidden>
+  <input type="file" id="fileAudio" accept="audio/*,.mp3,.wav,.m4a,.aif,.aiff,.flac" hidden>
+  <audio id="songAudio" preload="none"></audio>
+  <script src="app.js"></script>
+</body>
+</html>

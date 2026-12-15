@@ -1,0 +1,15 @@
+node_modules/
+ui/dist/
+# Native window wrapper (build artifact — rebuild with npm run build:app)
+Sample Forge.app/
+# Runtime data lives in ~/.sample-forge; npm run dev keeps its copy here.
+.sample-forge/
+# The DMG for sending to someone else (rebuild with npm run build:dmg)
+/dist/
+# Rules this folder used to inherit from dgtl's root .gitignore
+.DS_Store
+._*
+*.log
+.env
+.env.*
+!.env.example

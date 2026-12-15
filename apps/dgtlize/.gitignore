@@ -1,0 +1,11 @@
+# Python environment, built app and local dev data: never committed
+.venv/
+DGTLize.app/
+build/
+.dev-data/
+
+# Rules this folder used to inherit from the dgtl monorepo's root .gitignore
+__pycache__/
+.DS_Store
+.env
+*.log

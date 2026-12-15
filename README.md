@@ -12,7 +12,11 @@ Four surfaces, one identity:
   tooling that generates them.
 - **`apps/`** — standalone products. `apps/dgtl-os/` is the DGTL OS terminal with its Worker API
   and Mac-local server; `apps/culture-engine/` mirrors the Culture Engine, a local Mac app whose home is
-  `stfphen/culture-engine` (refresh it with `tools/sync-culture-engine.sh`).
+  `stfphen/culture-engine` (refresh it with `tools/sync-culture-engine.sh`);
+  `apps/dgtlize/` mirrors DGTLize, a local Mac app that cuts Reels and TikToks to the beat, whose
+  home is `stfphen/dgtlize` (refresh it with `tools/sync-dgtlize.sh`);
+  `apps/sample-forge/` mirrors Sample Forge, a local Mac app that makes loopable samples from
+  reference tracks, whose home is `stfphen/sample-forge` (refresh it with `tools/sync-sample-forge.sh`).
 - **`sites/`** — client deliverables that aren't tenant funnels: static client sites and one-off
   client tools.
 
@@ -51,7 +55,9 @@ dgtl/
 │
 ├── apps/                       # standalone products (not platform, not publishing)
 │   ├── dgtl-os/                # terminal.html + api/ (CF Worker) + local/ (Mac server)
-│   └── culture-engine/         # mirror of stfphen/culture-engine (Mac app); never edit here
+│   ├── culture-engine/         # mirror of stfphen/culture-engine (Mac app); never edit here
+│   ├── dgtlize/                # mirror of stfphen/dgtlize (Mac app); never edit here
+│   └── sample-forge/           # mirror of stfphen/sample-forge (Mac app); never edit here
 │
 ├── sites/                      # per-client deliverables that aren't tenant funnels
 │   ├── polishstone/            # 13-page static site, deploys at its own domain root

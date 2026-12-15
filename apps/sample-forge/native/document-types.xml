@@ -1,0 +1,27 @@
+  <!-- Audio files Sample Forge takes as references: Finder's Open With, a file dropped on
+       the Dock icon, and another app running "open -b io.dgtl.sample-forge song.wav" all
+       reach application(_:open:) in SampleForgeApp.swift. These are the formats the server
+       accepts (sniffAudio in lib/library.js). Alternate rank lists Sample Forge under Open
+       With without ever making it the default app for these files. Viewer: it copies the
+       file into its library and never writes to it.
+       Inserted into Info.plist by native/build-app.sh and native/build-dmg.sh. -->
+  <key>CFBundleDocumentTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleTypeName</key><string>Audio</string>
+      <key>CFBundleTypeRole</key><string>Viewer</string>
+      <key>LSHandlerRank</key><string>Alternate</string>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>com.microsoft.waveform-audio</string>
+        <string>public.aiff-audio</string>
+        <string>public.aifc-audio</string>
+        <string>public.mp3</string>
+        <string>public.mpeg-4-audio</string>
+        <string>com.apple.m4a-audio</string>
+        <string>public.aac-audio</string>
+        <string>org.xiph.flac</string>
+        <string>com.apple.coreaudio-format</string>
+      </array>
+    </dict>
+  </array>

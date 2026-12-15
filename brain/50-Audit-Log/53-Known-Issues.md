@@ -3,7 +3,7 @@ title: 53 · Known Issues, Risks & Tech Debt
 type: log
 tags: [audit, security]
 status: living
-updated: 2026-12-12
+updated: 2026-12-14
 source: docs/SECURITY_REVIEW.md, docs/audits/2026-07-02-codebase-audit.md, status docs
 ---
 
@@ -518,6 +518,35 @@ link checker intentionally does not scan templates under `engine/`.
 | P-11 | **Fixed 2026-12-12.** `next build` could fail fetching Google Fonts | `next/font` crashes (`loader.js:122`, "reading '1'") when Google returns a font URL with no file extension. Hit CI on #45 and #47 (2026-10-02), then failed every `main` release-gate run from the #53 merge (2026-12-12 03:36Z) on; the VPS Docker build did the same fetch | All seven families are now served from `platform/assets/fonts/` with `next/font/local` (full-character-set woff2 per weight, OFL alongside); `tests/fonts-self-hosted.test.js` rejects any `next/font/google` import. The build makes no font request |
 | ✅ P-12 | The issue form's default start date ignored the tenant's business day | `todayLocal()` in `components/passes/PassesWorkspace.jsx` used the browser's calendar date. With the default 4 am cutoff, a pass issued at 01:00 opened at 04:00 that day, so it scanned "Not valid yet". A browser in another zone than the tenant picked the wrong day outright. Same root cause as the race-test failure fixed 2026-12-11 | **Fixed 2026-12-11** (`claude/clever-kare-024a3f`). The form no longer prefills a date: a blank "Starts" field is sent as no date, and `POST /api/admin/passes` fills it with `defaultStartDate()` (`lib/passes/settings.js`), the tenant's `businessDate` at issue time from its own zone and cutoff. A date staff pick is kept. Pinned in `tests/passes-settings.test.js`: at 01:00 Toronto under a 4 am cutoff the default admits and the browser's date does not; Toronto and Vancouver default to different dates at the same instant |
 
+## Sample Forge (`apps/sample-forge/`) — open items (2026-12-13)
+
+Since 2026-12-14 Sample Forge lives in `stfphen/sample-forge`, and `apps/sample-forge/` is a mirror
+of it (see the Decision Log). File new Sample Forge issues there.
+
+- 🟡 **Several builds share the bundle id `io.dgtl.sample-forge`.** These are the installed app
+  (built from `~/Code/sample-forge-main`), any test build in a `stfphen/sample-forge` clone, and the
+  old 2026-12-13 build still in `~/dgtl-main/apps/sample-forge`. When more than one is running,
+  macOS sends `open -b` and Open With hand-offs (DGTLize's "Open Sample Forge") to whichever it
+  picks. Test builds should use another bundle id, as upstream's `CLAUDE.md` says. Never build or
+  launch the mirror's copy.
+- **Adding files has no automated test above the upload endpoint.** The Add a track panel opens (as a sheet, filtered to audio), but it runs in a separate macOS process that background automation can't drive. The automated run added its tracks through the same upload endpoint. In a fresh library on 2026-12-13 a real AAC track was added by hand and analysed (116 BPM), but the run didn't record whether that went through the panel or a drop. Try a multi-file pick once.
+- 🟡 **No CI checks the vendored tokens against dgtl's canonical file.** dgtl's `core-release-gate.yml` doesn't run `apps/sample-forge` tests (nor the Culture Engine's or DGTLize's). `stfphen/sample-forge`'s own CI runs `npm test` on Ubuntu, but its token-drift test skips there because there is no dgtl checkout. Until one gate runs it, run the mirror's tests after every sync (nothing skipped), and run `DGTL_REPO=~/dgtl-main npm test` upstream when `ui/dgtl-tokens.css` changes.
+- **Key detection can land a fifth off** on bass-heavy mixes (a synthetic F minor track read as C minor). It only affects how layers are pitched against each other.
+- **Render time not measured on an unloaded machine.** Every timing so far was taken with a load average of 12–25. In the browser pane a 10 s sample took about 2 s.
+- **Window full screen not checked in the built app.** The full-screen view works as an overlay; it depends on `isElementFullscreenEnabled` (macOS 12.3+) to take the window full screen, and the app hasn't been rebuilt and opened since that change.
+- **The DMG (`npm run build:dmg`, 2026-12-14) isn't notarized.** No Developer ID certificate is on this Mac, so recipients get Gatekeeper's warning once (System Settings ▸ Privacy & Security ▸ Open Anyway on macOS 15+). Notarizing needs an Apple Developer Program membership and a Developer ID Application certificate: sign the app with the hardened runtime and a timestamp (the bundled node already carries the Node.js Foundation's Developer ID signature), then submit with `notarytool` and staple.
+- **The DMG hasn't been run on Apple Silicon.** Both binaries were checked with `lipo` only, because this Mac is Intel. A sample hasn't been generated in the packaged copy either: only the page, the API and the fonts were checked there.
+
+## Distribution system — open items (2026-12-13)
+Plan: `docs/architecture/distribution-system-plan.md`. D1 (who posts), D2 (both page lists are real) and D4 (ELiXR blog in `sites/elixr/`) were decided on 2026-12-13; see the Decision Log. Still open:
+- **Handles not recorded.** Season 2's Studios hub, Lens, Nights and Build and Oction Agency/Labs have no social handles on file (the Oction desks print their domains). Any DGTL page that also posts outside Instagram needs its other handles too.
+- **D3 — registry home.** Proposed: identity stays in each tenant's kit (DGTL's `pages.json`), operating state (tenant, accounts, niches, slots) moves to ClipVault, joined by a `<tenant>.<page>` id; `tools/content-pack/pages.json` folds into the kit's.
+- **D5 — managed storage root.** Which always-mounted drive holds imported copies, and the outbox on the internal disk.
+- **First-schedule reading to confirm.** Recorded as the three DGTL launch pages plus Oction Agency and Oction Labs.
+- **@dgtlgroup has no slot.** The hub is in `pages.json` but not in the first schedule, and the DGTL Group desk (the most complete producer) would otherwise feed only parked pages. Open: does the hub join the first schedule, and does the desk feed it or @dgtlgrowth?
+- **ELiXR blog domain not recorded.** `sites/elixr/` deploys at its own domain root; which domain is unknown.
+- **ClipVault `assets.captured_at` holds junk values** (`0000-00-00…` and a run of `T`s at the ends). Clean it before recency-based scheduling. It moves to ClipVault's own Known Issues when Phase 1 starts.
+
 ## Social content engine — open items (2026-12-11)
 - **Full handle and domain list not recorded.** `assets/social/pages.json` holds only the handles named so far. `@dgtlto` has no descriptor (what TO stands for is unconfirmed), and `@dgtlreels` and `@dgtltravel` have no link domain yet.
 - **`dgtlmedia.io` ownership contradiction.** `deploy/DGTL-Domain-and-Deploy-Blueprint.md` says the domain is not ours, but CLAUDE.md still gives `pitch.dgtlmedia.io/<slug>/` as the pitch deploy scheme. One of them is wrong.
@@ -574,3 +603,36 @@ link checker intentionally does not scan templates under `engine/`.
   kit names https://kit.oction.dev/dgtl-brand-kit/, which returns 404 until the same zip is uploaded
   to Media kit as `dgtl-brand-kit`. Remove the pitch copy afterwards with `oction-publish rm
   dgtl-brand-kit-page --to pitch --yes`. Only the owner's token can do either step.
+
+## DGTLize — open items (2026-12-13, updated 2026-12-14)
+
+Since 2026-12-13 DGTLize lives in `stfphen/dgtlize`, and `apps/dgtlize/` is a mirror of it (see the
+Decision Log). File new DGTLize issues there.
+
+- ✅ **Fixed: the owner's `DGTLize.app` no longer runs from the old worktree.** The copy open on
+  2026-12-13 was built in `.claude/worktrees/dgltize-montage-editor-f6c467/apps/dgtlize`. The app in
+  `/Applications` is now built from the clone: on 2026-12-14 its `Info.plist` had
+  `DZAppRoot=/Users/stephenprokopich/Code/dgtlize`, so removing that worktree no longer breaks it.
+- **macOS privacy prompts can stall a job.** Reading clips in `~/Desktop`, `~/Documents` or
+  `~/Downloads` makes macOS ask once for access. Until it is answered, ffmpeg blocks inside `open()`
+  and the job sits at "cut N/M" with no CPU. `DGTLize.app` carries the usage strings, so the prompt
+  names DGTLize. A server started from a shell (browser mode, the dev preview) asks on behalf of
+  the terminal or Python instead, and the prompt is easy to miss. There is no timeout yet.
+- **Half/double-time tempo.** Tempo comes from autocorrelation with a prior centred on 120 BPM. A
+  75 BPM track reads as 150: cuts still land on beats, but the pacing doubles. A tempo override in
+  the Song panel would fix it.
+- 🟡 **No CI checks the vendored tokens against dgtl's canonical file.** dgtl's
+  `core-release-gate.yml` doesn't run DGTLize's tests (they need ffmpeg and OpenCV on the runner and
+  take about two minutes). `stfphen/dgtlize`'s own CI runs all 85 on Ubuntu, but its token-drift test
+  skips there because there is no dgtl checkout. Until one gate runs it, run the mirror's tests after
+  every sync (nothing skipped) and `DGTL_REPO=~/dgtl …` upstream when `ui/dgtl-tokens.css` changes.
+- **Timelines carry the cut, but not the reframe or the visualiser.** Since stfphen/dgtlize#1
+  (2026-12-14) every cut is a hard cut and every shot has one constant speed. The `.otio`/FCP7 XML
+  timelines place the original clips at their source in-points with that speed, so slow motion lines
+  up. Only the 9:16 reframe and the optional visualiser exist in the MP4 alone. There are no longer
+  speed ramps, punch-ins or grades to lose.
+- **Only tested on the Intel Mac** (macOS 15.7, Python 3.12, ffmpeg 8.0). `build-app.sh` looks in
+  `/opt/homebrew` too, but Apple Silicon hasn't been run. The app is ad-hoc signed and runs the
+  repo's code in place, like the Culture Engine, so it isn't distributable as is.
+- **Face detection is OpenCV's frontal Haar cascade**, so profiles and small faces are missed; the
+  crop then follows saliency.
