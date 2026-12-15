@@ -54,6 +54,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["--prefix", "apps/sample-forge", "run", "dev"],
       "port": 8796
+    },
+    {
+      "name": "slate",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "apps/slate", "run", "dev"],
+      "port": 8798
     }
   ]
 }

@@ -1,0 +1,31 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    # Everything under test is plain Node, so the suite runs on Ubuntu (macOS minutes cost 10x on a
+    # private repo). No test starts Claude Code: the chat tests use a fake query and a fake SDK.
+    # The native window (native/build-app.sh) is not built here: build it on a Mac.
+    # The two stylesheet pins skip: there is no dgtl checkout here (see README, Checks).
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm audit --omit=dev

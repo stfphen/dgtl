@@ -604,6 +604,32 @@ Plan: `docs/architecture/distribution-system-plan.md`. D1 (who posts), D2 (both 
   to Media kit as `dgtl-brand-kit`. Remove the pitch copy afterwards with `oction-publish rm
   dgtl-brand-kit-page --to pitch --yes`. Only the owner's token can do either step.
 
+## Slate — open items (2026-12-14)
+
+Slate lives in `stfphen/slate`, and `apps/slate/` is a mirror of it (see the Decision Log). File new
+Slate issues there.
+
+- **The built app's native pieces were not driven end to end.** In `Slate.app` the window, canvas,
+  storyboard, library and Claude sign-in were seen rendering, and a real chat turn ran through the
+  app's own server process. The Open panel ("Add images", filtered to images), drag and drop from
+  Finder, paste into a moodboard, the confirm dialogs and the export's Finder reveal were not: the
+  window could not be clicked reliably in the background. Their code is Sample Forge's, with the
+  panel's filter changed to images. The same flows passed in the browser pane.
+- **The chat and the page can collide on one list.** If Claude rewrites a storyboard's shots (or a
+  script's scenes) while the owner is typing in that same list, the page's pending save of the list
+  wins. Other fields and other nodes are safe: saves send only the keys that changed, and a frame is
+  never carried by a text save. A per-shot save would close it.
+- **Undo covers chat turns only, newest first.** The owner's own edits are not undo steps. Undoing a
+  turn after editing puts the whole project back to before that turn; the page asks first, and what
+  was replaced is kept in `undo/replaced/`.
+- **Claude cannot see images.** It finds them by name, tag and recipe prompt and can attach them.
+- **A library belongs to one project.** A recurring character's sheet has to be dropped into each
+  project. A shared library was left out of v1.
+- **Not in dgtl's CI.** `core-release-gate.yml` doesn't run `apps/slate` tests. `stfphen/slate`'s CI
+  runs them on Ubuntu, where the two stylesheet pins skip; run the mirror's tests after every sync.
+- **Only run on the Intel Mac** (macOS 15, Node 22.23). `build-app.sh` looks in `/opt/homebrew` too,
+  but Apple Silicon hasn't been run. The app is ad-hoc signed and runs its folder's code in place.
+
 ## DGTLize — open items (2026-12-13, updated 2026-12-14)
 
 Since 2026-12-13 DGTLize lives in `stfphen/dgtlize`, and `apps/dgtlize/` is a mirror of it (see the
