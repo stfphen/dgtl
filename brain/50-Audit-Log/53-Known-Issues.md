@@ -514,12 +514,12 @@ link checker intentionally does not scan templates under `engine/`.
 Since 2026-12-14 Sample Forge lives in `stfphen/sample-forge`, and `apps/sample-forge/` is a mirror
 of it (see the Decision Log). File new Sample Forge issues there.
 
-- 🟡 **The installed app still runs dgtl's copy.** `/Applications/Sample Forge.app` was built on
-  2026-12-13 from `~/dgtl-main/apps/sample-forge`, which bakes that path into the app. Once that
-  checkout only follows the mirror, it lags upstream until each sync PR merges. Rebuild it from a
-  `stfphen/sample-forge` clone on `main` (`npm run build:app`, then `ditto` it into
-  `/Applications`). `~/Code/sample-forge` was on a feature branch on 2026-12-14, so that waits until
-  it is back on `main`.
+- 🟡 **Several builds share the bundle id `io.dgtl.sample-forge`.** These are the installed app
+  (built from `~/Code/sample-forge-main`), any test build in a `stfphen/sample-forge` clone, and the
+  old 2026-12-13 build still in `~/dgtl-main/apps/sample-forge`. When more than one is running,
+  macOS sends `open -b` and Open With hand-offs (DGTLize's "Open Sample Forge") to whichever it
+  picks. Test builds should use another bundle id, as upstream's `CLAUDE.md` says. Never build or
+  launch the mirror's copy.
 - **Adding files has no automated test above the upload endpoint.** The Add a track panel opens (as a sheet, filtered to audio), but it runs in a separate macOS process that background automation can't drive. The automated run added its tracks through the same upload endpoint. In a fresh library on 2026-12-13 a real AAC track was added by hand and analysed (116 BPM), but the run didn't record whether that went through the panel or a drop. Try a multi-file pick once.
 - 🟡 **No CI checks the vendored tokens against dgtl's canonical file.** dgtl's `core-release-gate.yml` doesn't run `apps/sample-forge` tests (nor the Culture Engine's or DGTLize's). `stfphen/sample-forge`'s own CI runs `npm test` on Ubuntu, but its token-drift test skips there because there is no dgtl checkout. Until one gate runs it, run the mirror's tests after every sync (nothing skipped), and run `DGTL_REPO=~/dgtl-main npm test` upstream when `ui/dgtl-tokens.css` changes.
 - **Key detection can land a fifth off** on bass-heavy mixes (a synthetic F minor track read as C minor). It only affects how layers are pitched against each other.
