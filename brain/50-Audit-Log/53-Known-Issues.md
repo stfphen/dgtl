@@ -526,8 +526,10 @@ of it (see the Decision Log). File new Sample Forge issues there.
 - 🟡 **Several builds share the bundle id `io.dgtl.sample-forge`.** These are the installed app
   (built from `~/Code/sample-forge-main`), any test build in a `stfphen/sample-forge` clone, and the
   old 2026-12-13 build still in `~/dgtl-main/apps/sample-forge`. When more than one is running,
-  macOS sends `open -b` and Open With hand-offs (DGTLize's "Open Sample Forge") to whichever it
-  picks. Test builds should use another bundle id, as upstream's `CLAUDE.md` says. Never build or
+  macOS sends `open -b` and Open With hand-offs to whichever it picks. Since stfphen/dgtlize#4 and
+  stfphen/sample-forge#1 (2026-12-14), DGTLize's "Send this song to Sample Forge" adds the song as a
+  reference, so a song sent while a test build runs can land in that build's library instead of the
+  owner's. Test builds should use another bundle id, as upstream's `CLAUDE.md` says. Never build or
   launch the mirror's copy.
 - **Adding files has no automated test above the upload endpoint.** The Add a track panel opens (as a sheet, filtered to audio), but it runs in a separate macOS process that background automation can't drive. The automated run added its tracks through the same upload endpoint. In a fresh library on 2026-12-13 a real AAC track was added by hand and analysed (116 BPM), but the run didn't record whether that went through the panel or a drop. Try a multi-file pick once.
 - 🟡 **No CI checks the vendored tokens against dgtl's canonical file.** dgtl's `core-release-gate.yml` doesn't run `apps/sample-forge` tests (nor the Culture Engine's or DGTLize's). `stfphen/sample-forge`'s own CI runs `npm test` on Ubuntu, but its token-drift test skips there because there is no dgtl checkout. Until one gate runs it, run the mirror's tests after every sync (nothing skipped), and run `DGTL_REPO=~/dgtl-main npm test` upstream when `ui/dgtl-tokens.css` changes.
@@ -649,14 +651,17 @@ Decision Log). File new DGTLize issues there.
   the Song panel would fix it.
 - 🟡 **No CI checks the vendored tokens against dgtl's canonical file.** dgtl's
   `core-release-gate.yml` doesn't run DGTLize's tests (they need ffmpeg and OpenCV on the runner and
-  take about two minutes). `stfphen/dgtlize`'s own CI runs all 85 on Ubuntu, but its token-drift test
+  take about three minutes). `stfphen/dgtlize`'s own CI runs all 123 on Ubuntu, but its token-drift test
   skips there because there is no dgtl checkout. Until one gate runs it, run the mirror's tests after
   every sync (nothing skipped) and `DGTL_REPO=~/dgtl …` upstream when `ui/dgtl-tokens.css` changes.
 - **Timelines carry the cut, but not the reframe or the visualiser.** Since stfphen/dgtlize#1
   (2026-12-14) every cut is a hard cut and every shot has one constant speed. The `.otio`/FCP7 XML
   timelines place the original clips at their source in-points with that speed, so slow motion lines
   up. Only the 9:16 reframe and the optional visualiser exist in the MP4 alone. There are no longer
-  speed ramps, punch-ins or grades to lose.
+  speed ramps, punch-ins or grades to lose. The Sound controls survive too: the timelines point at
+  the processed song, which an export copies in beside them. The Transition tab's moves
+  (stfphen/dgtlize#3) are the exception by design: each exports as one MP4 with a `.json` of its clips
+  and points, and no timeline.
 - **Only tested on the Intel Mac** (macOS 15.7, Python 3.12, ffmpeg 8.0). `build-app.sh` looks in
   `/opt/homebrew` too, but Apple Silicon hasn't been run. The app is ad-hoc signed and runs the
   repo's code in place, like the Culture Engine, so it isn't distributable as is.
