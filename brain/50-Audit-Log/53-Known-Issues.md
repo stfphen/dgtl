@@ -3,7 +3,7 @@ title: 53 · Known Issues, Risks & Tech Debt
 type: log
 tags: [audit, security]
 status: living
-updated: 2026-12-14
+updated: 2026-12-15
 source: docs/SECURITY_REVIEW.md, docs/audits/2026-07-02-codebase-audit.md, status docs
 ---
 
@@ -71,8 +71,9 @@ mirror of it (see the Decision Log). File new Culture Engine issues there.
     firms') pass the gate: the URL is not part of the scored text.
   - Every post routes to the dark Statement layout. The paper Brief layout only appears for the
     Advisory Note franchise, which no pulled item routed to.
-  - One size (1080×1350). The concept's story (1080×1920), LinkedIn (1200×628), square and landscape
-    formats need multi-size packs, which the engine does not have.
+  - Feed (1080×1350), story and reel only. Story and reel (1080×1920, drawn inside the brand kit's
+    safe zones) arrived with stfphen/culture-engine#15 on 2026-12-15. The concept's LinkedIn
+    (1200×628), square and landscape formats still need sizes the engine does not have.
   - The wordmark is typeset; the official logo has to come from Henley & Partners' own files.
   - No photo layouts in `atlas_editorial` (`PHOTO_TEMPLATES` is empty), so **Add photo** is not offered on Henley graphics. Deliberate for now: the concept uses the globe in place of photography.
   - Platform tenant (`henley-partners`): the display stack names EB Garamond but the platform does not load it, so the page sets in Georgia. Loading it means vendoring its woff2 files under `platform/assets/fonts/` and adding a `next/font/local` family in `platform/lib/fonts.js` (the self-hosted setup from #70, P-11), shared by every tenant.
@@ -116,7 +117,14 @@ mirror of it (see the Decision Log). File new Culture Engine issues there.
   now exists as Auto photo, licensed stock only),
   event-listing adapters, and the social trackers (they stay reference-only sources). The pipeline
   steps use an Anthropic API key or the heuristic; only the Chat tab runs on a Claude subscription
-  (Agent SDK, added 2026-12-11).
+  (Agent SDK, added 2026-12-11). Since stfphen/culture-engine#2 (owner's decision, 2026-12-12) the
+  chat has WebSearch plus seven of the open desk's tools (`lib/chatTools.js`), so it can make graphics
+  and send them to Review, never past it.
+- **Stop during a chat import still lands graphics in Review, but the Review count is stale.** The
+  import is already a request to the app's own API, so it finishes after Stop and its graphics wait
+  in Review. The page refreshes the count only on a turn's `done` event, which a stopped turn never
+  sends, so the count catches up only on the next desk load. A deskChanged refresh after a stopped
+  turn that used a write tool would fix it upstream.
 - **The Chat tab only works where `claude` is signed in to a Claude plan** (or a `claude setup-token`
   token sits in `~/.culture-engine/oauth-token.txt`). An expired login shows as "not signed in" until
   `claude` → /login is run again. Its sessions accumulate in `~/.claude/projects` under the

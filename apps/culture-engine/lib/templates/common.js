@@ -38,6 +38,62 @@ export function textLines(lines, { x, y, lineHeight, size, weight, fill, letterS
 }
 
 // ---------------------------------------------------------------------------
+// Canvases. A pack's layouts are written once, for its own canvas. On a 9:16
+// one (lib/sizes.js: story, reel) the ground fills the whole frame and the
+// layout is set, whole, inside that size's safe zone: scaled down only when
+// its box is wider or taller than the zone, never up, and centred in it. So a
+// story or a reel is the feed graphic's own composition, clear of the app's
+// interface, on a ground that reaches every edge.
+//
+// Every layout function already takes the brand first, so the canvas rides on
+// it as brand.canvas (lib/render.js sets it). A pack reads it only through
+// place().
+// ---------------------------------------------------------------------------
+
+/**
+ * Where a pack's layout sits on the canvas being drawn.
+ *   native  the pack's own { width, height }
+ *   box     { left, top, right, bottom } on that canvas: everything a reader
+ *           has to be able to see (type, marks, credits). This is what lands
+ *           inside the safe zone. Ghost numerals and full-bleed bands are not
+ *           in it: they may run under the interface.
+ * Returns the canvas size, the layout's transform (open / close wrap it; both
+ * are empty on the pack's own canvas, so a feed graphic draws exactly as it
+ * always has), the canvas's edges in the layout's own coordinates (how far a
+ * full-bleed piece must reach), and stop(), which turns a gradient stop
+ * written as a fraction of the pack's canvas into a fraction of this one, so
+ * a scrim stays under the type it was tuned for.
+ */
+export function place(brand, native, box) {
+  const canvas = brand?.canvas;
+  if (!canvas?.safe) {
+    return { tall: false, width: native.width, height: native.height, scale: 1, x: 0, y: 0, left: 0, top: 0, right: native.width, bottom: native.height, open: "", close: "", stop: (offset) => offset };
+  }
+  const zone = { left: canvas.safe.left, top: canvas.safe.top, width: canvas.width - canvas.safe.left - canvas.safe.right, height: canvas.height - canvas.safe.top - canvas.safe.bottom };
+  const boxW = box.right - box.left;
+  const boxH = box.bottom - box.top;
+  // Rounded down, so the transform written out never draws a hair past the zone.
+  const scale = Math.floor(Math.min(1, zone.width / boxW, zone.height / boxH) * 10000) / 10000;
+  const x = Number((zone.left + (zone.width - boxW * scale) / 2 - box.left * scale).toFixed(2));
+  const y = Number((zone.top + (zone.height - boxH * scale) / 2 - box.top * scale).toFixed(2));
+  return {
+    tall: true,
+    width: canvas.width,
+    height: canvas.height,
+    scale,
+    x,
+    y,
+    left: -x / scale,
+    top: -y / scale,
+    right: (canvas.width - x) / scale,
+    bottom: (canvas.height - y) / scale,
+    open: `<g transform="translate(${x} ${y})${scale === 1 ? "" : ` scale(${scale})`}">`,
+    close: "</g>",
+    stop: (offset) => Number(((y + offset * native.height * scale) / canvas.height).toFixed(4))
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Logos: a file under the app root (assets/brand/...) or an imported one under
 // the data dir (data:/brands/...), embedded as a data URI. SVG logos are trimmed
 // to their drawn bounds so a padded artboard does not shrink the mark.

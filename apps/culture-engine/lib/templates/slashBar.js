@@ -1,4 +1,7 @@
 // Culture Engine — the slash-bar template pack (1080 x 1350, 4:5 portrait).
+// On a 9:16 canvas (story, reel) the ground fills the frame and these layouts
+// sit inside its safe zone (common.js place()); the slash bar and the waves
+// still run off both edges.
 //
 // A loud sport-poster system for desks whose brand runs on one hard accent:
 //   - a solid ground and square corners: no gradients, glows, shadows or
@@ -26,7 +29,7 @@
 
 import { capHeight, DEFAULT_FAMILY, hasFamily, measureText, wrapText } from "../fonts.js";
 import { DEFAULT_TYPE } from "../settings.js";
-import { esc, loadLogo, plainSlide, upper } from "./common.js";
+import { esc, loadLogo, place, plainSlide, upper } from "./common.js";
 
 export const WIDTH = 1080;
 export const HEIGHT = 1350;
@@ -37,6 +40,10 @@ const CHIP_TOP = 64;
 const CHIP_H = 46;
 const FOOTER_RULE = 1214;
 const TOP_LIMIT = 220;
+// Everything a reader has to see: the chip row down to the footer mark. The
+// slash bar and the waves are not in it: they are full-bleed.
+export const CONTENT_BOX = { left: X, top: 62, right: RIGHT, bottom: 1332 };
+const placement = (brand) => place(brand, { width: WIDTH, height: HEIGHT }, CONTENT_BOX);
 
 // tan(12deg): the drawn italic of the display face. tan(8deg): the chip lean.
 const SLANT = 0.2126;
@@ -211,15 +218,23 @@ function slashBar(brand, line, { cy, height = 84 }) {
   const unit = `${upper(line).trim()} / `;
   let text = unit;
   const track = displayTrack(brand) * size;
-  while (measureText(text, { size, weight: d.weight, letterSpacing: track, family: d.family }) < WIDTH + 260) text += unit;
+  // From the canvas's left edge to its right, in this layout's coordinates (0 and WIDTH on the pack's own canvas).
+  const p = placement(brand);
+  const from = Math.round(p.left);
+  const span = Math.round(p.right - p.left);
+  while (measureText(text, { size, weight: d.weight, letterSpacing: track, family: d.family }) < span + 260) text += unit;
   const baseline = cy + capHeight(d.family, d.weight) * size * 0.5;
-  return `<g transform="rotate(-4 ${WIDTH / 2} ${cy})"><rect x="-160" y="${fixed(cy - height / 2)}" width="${WIDTH + 320}" height="${height}" fill="${c.accent}"/>
-  <text xml:space="preserve" x="-90" y="${fixed(baseline)}" font-family="${family(d.family)}" font-size="${size}" font-weight="${d.weight}" letter-spacing="${track.toFixed(2)}" fill="${c.onAccent}" transform="${slantAt(baseline)}">${esc(text.trim())}</text></g>`;
+  return `<g transform="rotate(-4 ${WIDTH / 2} ${cy})"><rect x="${from - 160}" y="${fixed(cy - height / 2)}" width="${span + 320}" height="${height}" fill="${c.accent}"/>
+  <text xml:space="preserve" x="${from - 90}" y="${fixed(baseline)}" font-family="${family(d.family)}" font-size="${size}" font-weight="${d.weight}" letter-spacing="${track.toFixed(2)}" fill="${c.onAccent}" transform="${slantAt(baseline)}">${esc(text.trim())}</text></g>`;
 }
 
 /** Thin low-contrast wave lines behind the type (the desk's texture, when it asks for one). */
 function waves(brand, { top = 150, bottom = 640 } = {}) {
   if (brand.texture !== "waves") return "";
+  // Edge to edge of the canvas, in this layout's coordinates, on the same 24px steps (-20 to WIDTH + 20 on the pack's own canvas).
+  const p = placement(brand);
+  const from = Math.floor(p.left / 24) * 24 - 20;
+  const to = p.right + 20;
   const count = 8;
   let paths = "";
   for (let i = 0; i < count; i += 1) {
@@ -227,7 +242,7 @@ function waves(brand, { top = 150, bottom = 640 } = {}) {
     const amp = 14 + i * 2.5;
     const phase = i * 0.55;
     const points = [];
-    for (let x = -20; x <= WIDTH + 20; x += 24) points.push(`${x} ${fixed(base + amp * Math.sin((x / 540) * Math.PI * 2 + phase))}`);
+    for (let x = from; x <= to; x += 24) points.push(`${x} ${fixed(base + amp * Math.sin((x / 540) * Math.PI * 2 + phase))}`);
     paths += `<path d="M${points.join(" L")}" fill="none" stroke="${brand.colors.surfaceRaised}" stroke-width="2"/>`;
   }
   return paths;
@@ -295,13 +310,18 @@ function metaChip(brand, meta) {
   return chip(brand, meta, { x: RIGHT - probe.width, top: CHIP_TOP, fill: c.surface, stroke: c.line, color: c.textMuted, role: n, size: 20, caps: true }).svg;
 }
 
+// The ground is drawn to the canvas; the layout goes inside the placement,
+// which is the identity on this pack's own canvas.
 function frame(brand, { kicker, meta, overPhoto = false }, inner) {
   const c = brand.colors;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">
-  <rect width="${WIDTH}" height="${HEIGHT}" fill="${c.background}"/>
+  const p = placement(brand);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${p.width}" height="${p.height}" viewBox="0 0 ${p.width} ${p.height}">
+  <rect width="${p.width}" height="${p.height}" fill="${c.background}"/>
+  ${p.open}
   ${inner}
   ${overPhoto ? `${header(brand, kicker, "")}${metaChip(brand, meta)}` : header(brand, kicker, meta)}
   ${footer(brand)}
+  ${p.close}
 </svg>`;
 }
 
@@ -440,12 +460,20 @@ const TILT = Math.tan((4 * Math.PI) / 180);
  */
 function splitPhoto(brand, photo) {
   const c = brand.colors;
-  const drop = (WIDTH / 2) * TILT;
-  const edge = `0,0 ${WIDTH},0 ${WIDTH},${fixed(SPLIT_CY - drop)} 0,${fixed(SPLIT_CY + drop)}`;
+  // From the canvas's top and side edges, in this layout's coordinates (0 and
+  // WIDTH on the pack's own canvas; a pixel of overdraw on a 9:16 one hides the
+  // rounding seam), down to the bar's line, which keeps its tilt past both edges.
+  const p = placement(brand);
+  const left = p.tall ? Math.floor(p.left) - 1 : 0;
+  const right = p.tall ? Math.ceil(p.right) + 1 : WIDTH;
+  const top = p.tall ? Math.floor(p.top) - 1 : 0;
+  const cut = (x) => SPLIT_CY + (WIDTH / 2 - x) * TILT;
+  const height = fixed(cut(left) - top);
+  const edge = `${left},${top} ${right},${top} ${right},${fixed(cut(right))} ${left},${fixed(cut(left))}`;
   return `<defs><clipPath id="slashCut"><polygon points="${edge}"/></clipPath>
     <filter id="slashMono" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope="1.25" intercept="-0.12"/><feFuncG type="linear" slope="1.25" intercept="-0.12"/><feFuncB type="linear" slope="1.25" intercept="-0.12"/></feComponentTransfer></filter></defs>
-  <g clip-path="url(#slashCut)"><image href="${photo.href}" x="0" y="0" width="${WIDTH}" height="${fixed(SPLIT_CY + drop)}" preserveAspectRatio="xMidYMid slice" filter="url(#slashMono)"/>
-  <rect width="${WIDTH}" height="${fixed(SPLIT_CY + drop)}" fill="${c.background}" fill-opacity="0.3"/></g>`;
+  <g clip-path="url(#slashCut)"><image href="${photo.href}" x="${left}" y="${top}" width="${right - left}" height="${height}" preserveAspectRatio="xMidYMid slice" filter="url(#slashMono)"/>
+  <rect x="${left}" y="${top}" width="${right - left}" height="${height}" fill="${c.background}" fill-opacity="0.3"/></g>`;
 }
 
 function splitCredit(brand, credit) {

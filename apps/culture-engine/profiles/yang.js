@@ -15,10 +15,11 @@
 //     disclaimer on every trading package
 //
 // Open, and why some of this is a proposal:
-//   - Anton and Archivo are not vendored yet, so headlines and body draw in
-//     Manrope until their files are in assets/fonts (or ~/.culture-engine/fonts,
-//     then Refresh fonts). JetBrains Mono is vendored in Regular only, so the
-//     data text (dates, handle, numbers) draws Regular, not Bold.
+//   - Anton is vendored (assets/fonts/anton/, added for DMTV on 2026-12-14), so
+//     headlines draw in it. Archivo is not vendored yet, so body copy and labels
+//     draw in Manrope until its files are in assets/fonts (or
+//     ~/.culture-engine/fonts, then Refresh fonts). JetBrains Mono is vendored in
+//     Regular only, so the data text (dates, handle, numbers) draws Regular, not Bold.
 //   - Market Take and Setup Sunday are the strategy's own formats (the daily X
 //     market take, the Sunday watchlist stream). The Desk, The Court and Fit
 //     and Road are the three worlds used as news streams: proposals, not series
@@ -81,7 +82,7 @@ export const yangCulture = {
     },
     // Kit section 02: Anton display (uppercase, set straight; the pack slants
     // it), Archivo text, JetBrains Mono for data. Weight 800 asks for the
-    // heaviest cut: Anton has one (400), and Manrope standing in draws 800.
+    // heaviest cut: Anton has one (400), which is what draws.
     type: {
       display: { family: "Anton", weight: 800, tracking: 0, leading: 0.98, case: "upper" },
       body: { family: "Archivo", weight: 500, strong: 800 },

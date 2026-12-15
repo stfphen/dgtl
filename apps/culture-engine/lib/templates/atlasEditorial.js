@@ -1,4 +1,6 @@
 // Culture Engine — the "atlas_editorial" template pack (1080 x 1350, 4:5 portrait).
+// On a 9:16 canvas (story, reel) the ground fills the frame and these layouts
+// sit inside its safe zone (common.js place()).
 //
 // A quiet, private-client editorial look:
 //   - three grounds that alternate by layout: dark (background), mid (surface)
@@ -19,7 +21,7 @@
 //   atlas_carousel   carousel        mid cover, paper value slides, dark close
 
 import { fitText, measureText, wrapText } from "../fonts.js";
-import { esc, loadLogo, plainSlide, upper } from "./common.js";
+import { esc, loadLogo, place, plainSlide, upper } from "./common.js";
 
 export const WIDTH = 1080;
 export const HEIGHT = 1350;
@@ -34,6 +36,12 @@ const FOOT_Y = 1250;
 const SOURCE_Y = FOOT_RULE - 40;
 const CONTENT_BOTTOM = FOOT_RULE - 72;
 const CONTENT_BOTTOM_SOURCED = SOURCE_Y - 60;
+// Everything a reader has to see: the kicker row down to the footer mark, and
+// on a 9:16 canvas the concept tag, which moves in from the corner to sit
+// above the kicker row. The globe is not in it.
+const TAG_Y_TALL = 62;
+export const CONTENT_BOX = { left: X, top: 44, right: RIGHT, bottom: 1264 };
+const placement = (brand) => place(brand, { width: WIDTH, height: HEIGHT }, CONTENT_BOX);
 
 export const TEMPLATES = [
   { key: "atlas_statement", name: "Statement", assetType: "post", description: "News post on the dark ground: kicker, serif headline with an italic accent word, context, source." },
@@ -143,9 +151,11 @@ function footer(brand, g, right) {
   return `<rect x="${X}" y="${FOOT_RULE}" width="${CONTENT_W}" height="2" fill="${g.line}" fill-opacity="${g.lineOpacity}"/>${mark}${side}`;
 }
 
-function tag(brand, g) {
+// In the canvas corner on this pack's own canvas. A 9:16 frame's corner is
+// under the app's interface, so there the tag sits at the right margin.
+function tag(brand, g, tall = false) {
   if (!brand.tag) return "";
-  return `<text x="${WIDTH - 22}" y="34" text-anchor="end" font-family="${esc(brand.fontLabel)}" font-size="15" font-weight="400" letter-spacing="2.1" fill="${g.text}" fill-opacity="0.5">${esc(upper(brand.tag))}</text>`;
+  return `<text x="${tall ? RIGHT : WIDTH - 22}" y="${tall ? TAG_Y_TALL : 34}" text-anchor="end" font-family="${esc(brand.fontLabel)}" font-size="15" font-weight="400" letter-spacing="2.1" fill="${g.text}" fill-opacity="0.5">${esc(upper(brand.tag))}</text>`;
 }
 
 function sourceLine(brand, g, sourceName) {
@@ -222,14 +232,19 @@ function rule(g, y, width = 120) {
   return `<rect x="${X}" y="${y}" width="${width}" height="2" fill="${g.text}" fill-opacity="0.5"/>`;
 }
 
+// The ground is drawn to the canvas; the layout, with its globe, goes inside
+// the placement, which is the identity on this pack's own canvas.
 function frame(brand, g, { kicker: kickerText, meta, footRight, device }, inner) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">
-  <rect width="${WIDTH}" height="${HEIGHT}" fill="${g.fill}"/>
+  const p = placement(brand);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${p.width}" height="${p.height}" viewBox="0 0 ${p.width} ${p.height}">
+  <rect width="${p.width}" height="${p.height}" fill="${g.fill}"/>
+  ${p.open}
   ${device ? globe(brand, g, device) : ""}
   ${kicker(brand, g, kickerText, meta)}
   ${inner}
   ${footer(brand, g, footRight)}
-  ${tag(brand, g)}
+  ${tag(brand, g, p.tall)}
+  ${p.close}
 </svg>`;
 }
 

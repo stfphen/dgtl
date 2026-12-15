@@ -23,20 +23,24 @@ export const ASSET_TYPES = ["post", "quote_card", "carousel", "stat_card", "brie
 // the brief need layouts a template pack may not have (the flyer pack does not).
 const DEFAULT_ASSET_TYPES = ["post", "quote_card", "carousel"];
 export const CAPTION_PLATFORMS = ["instagram", "linkedin", "tiktok", "youtube_shorts", "x", "story"];
-export const TEMPLATE_PACKS = ["dgtl_editorial", "flyer_square", "atlas_editorial", "slash_bar", "gallery_wall"];
+export const TEMPLATE_PACKS = ["dgtl_editorial", "flyer_square", "atlas_editorial", "slash_bar", "gallery_wall", "grain_poster"];
 export const SIGNALS = ["sends", "saves", "comments"];
 
 // Where a desk's Auto photo looks, in order (the picker opens on the first one
 // that is ready). Every source can still be searched by hand in Add photo;
 // this list only decides what Auto photo searches unasked. Stock first: its
-// photos are made for this. The public-domain archives (a museum's artworks,
-// the Smithsonian's collections, NASA's imagery) only suit some lanes, so a
-// desk gets them when its lane is about art or science, or when its culture
-// block lists them (culture.photoSources).
-export const PHOTO_SOURCES = ["unsplash", "pexels", "pixabay", "openverse", "smithsonian", "cleveland", "met", "nasa"];
+// photos are made for this. The archives (a museum's artworks, the
+// Smithsonian's collections, Wellcome Collection's medical history, NASA's
+// imagery) only suit some lanes, so a desk gets them when its lane is about
+// art, health and medicine, or science, or when its culture block lists them
+// (culture.photoSources).
+export const PHOTO_SOURCES = ["unsplash", "pexels", "pixabay", "openverse", "smithsonian", "cleveland", "met", "wellcome", "nasa"];
 const STOCK_PHOTO_SOURCES = ["unsplash", "pexels", "pixabay", "openverse"];
 const ARCHIVE_LANES = [
   { pattern: /\b(art|arts|artwork|artworks|gallery|galleries|museum|museums|exhibition|exhibitions|painting|paintings|sculpture|collectors?|auction|art history|fine art)\b/i, sources: ["cleveland", "met", "smithsonian"] },
+  // Health and medicine, not wellness, fitness or beauty: Wellcome's pictures are
+  // clinical and historical (engravings of surgery, hospital wards, patients).
+  { pattern: /\b(health|healthcare|medicine|medical|medics?|doctors?|nurses?|nursing|hospitals?|patients|clinical|clinics?|surgery|surgeons?|anatomy|pharmacy|pharmaceuticals?|vaccines?|vaccination|epidemics?|pandemics?|diseases?|psychiatry|biomedical)\b/i, sources: ["wellcome"] },
   { pattern: /\b(space|spaceflight|astronomy|astronaut|astronauts|nasa|rockets?|planets?|science|scientific|climate|earth science)\b/i, sources: ["nasa", "smithsonian"] }
 ];
 
@@ -204,6 +208,24 @@ const DEFAULT_CTA_LINES = {
   saves: ["Save this for later.", "Keep this one handy.", "Worth a save.", "Bookmark this one."],
   comments: ["What's your take?", "Where do you stand on this?", "Tell us what you think.", "Agree or not?"]
 };
+
+// How a desk writes its post and carousel-cover hooks: "headline" (the story,
+// in the desk's words) or "question" (one open question to its followers, the
+// story as a line of context). `questions` holds the lines a desk asks when no
+// model is writing, by category with a "default" list; they must stand on their
+// own beside the story line ("Where do you stand on this one?").
+export const HOOK_STYLES = ["headline", "question"];
+
+function cleanQuestions(raw, categories) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const out = {};
+  for (const [key, lines] of Object.entries(raw)) {
+    if (key !== "default" && !categories.includes(key)) continue;
+    const clean = list(lines, [], { max: 12, map: (x) => String(x).trim().slice(0, 90) });
+    if (clean.length) out[key] = clean;
+  }
+  return out;
+}
 
 const DEFAULT_CAPTION_CLOSERS = {
   sends: ["Pass it on.", "Know someone who should see this?", "Worth a share."],
@@ -455,6 +477,8 @@ function localLogo(value) {
 }
 
 const TEXTURES = ["none", "waves"];
+// The textured grounds a poster pack sets type on (assets/textures/, made by scripts/make-textures.mjs).
+export const GROUNDS = ["grain", "denim", "blue_wall"];
 
 /**
  * The brand a tenant's graphics are drawn in. Precedence:
@@ -462,7 +486,8 @@ const TEXTURES = ["none", "waves"];
  *
  * Besides colours and type, a pack may read mark (a small logo, for a corner
  * or a CTA), band (the line a slash-bar pack runs across a graphic) and
- * texture (a background field: "waves").
+ * texture (a background field: "waves") and grounds (the textures a poster pack
+ * rotates through: "grain", "denim", "blue_wall").
  */
 export function resolveCultureBrand(tenant = {}, block = tenant?.culture || {}) {
   const brand = tenant?.brand || {};
@@ -496,6 +521,7 @@ export function resolveCultureBrand(tenant = {}, block = tenant?.culture || {}) 
     mark: localLogo(own.mark),
     band: String(own.band || "").trim().slice(0, 120),
     texture: TEXTURES.includes(own.texture) ? own.texture : "none",
+    grounds: [...new Set((Array.isArray(own.grounds) ? own.grounds : []).filter((g) => GROUNDS.includes(g)))],
     handle: String(block?.handle || own.handle || ""),
     // A ghost device behind the copy: the DGTL spark (dgtl_editorial) or a
     // fine-line globe (atlas_editorial). Off unless the desk's block asks for
@@ -505,6 +531,8 @@ export function resolveCultureBrand(tenant = {}, block = tenant?.culture || {}) 
     tag: String(own.tag || "").slice(0, 60),
     // The button on a closing slide, for packs that draw one. Empty = no button.
     actionLabel: String(own.actionLabel || "").slice(0, 40),
+    // The line under a question headline ("Let us know in the comments"), for packs that draw one. Empty = none.
+    prompt: String(own.prompt || "").trim().slice(0, 60),
     // The soft radial vignette behind the copy. Off for systems that rule out gradients.
     vignette: own.vignette !== false,
     // light or dark ground: tells the import screen and the UI which way the palette runs.
@@ -581,7 +609,9 @@ export function cleanFranchise(raw) {
     signal: SIGNALS.includes(raw.signal) ? raw.signal : "sends",
     original: raw.original === true,
     cats: Array.isArray(raw.cats) ? raw.cats.map(String) : [],
-    blurb: String(raw.blurb || "")
+    blurb: String(raw.blurb || ""),
+    // The series' own logo (e.g. a show's stacked wordmark), for packs that set it under a post. Empty = none.
+    mark: localLogo(raw.mark)
   };
 }
 
@@ -625,7 +655,8 @@ export function disclaimerFor(settings, franchiseKey) {
 /**
  * A desk's Auto photo sources: the ones its block lists (unknown names
  * dropped), else the stock sources plus whichever archives its lane calls for.
- * The lane words are generic (art, museum, space, science), so no desk is named.
+ * The lane words are generic (art, museum, health, medicine, space, science),
+ * so no desk is named.
  */
 export function cleanPhotoSources(raw, { lane = [], audience = "", categories = [] } = {}) {
   if (Array.isArray(raw)) {
@@ -721,6 +752,8 @@ export function cultureSettingsForTenant(tenant = {}) {
     thresholds: cleanThresholds(block.thresholds, d.thresholds),
     franchises,
     postFormats: list(block.postFormats, d.postFormats, { max: 12 }),
+    hookStyle: HOOK_STYLES.includes(block.hookStyle) ? block.hookStyle : "headline",
+    questions: cleanQuestions(block.questions, list(block.categories, d.categories)),
     assetTypes: assetTypes.length ? assetTypes : [...d.assetTypes],
     ctaLines: linesBySignal(block.ctaLines, d.ctaLines),
     captionClosers: linesBySignal(block.captionClosers, d.captionClosers),

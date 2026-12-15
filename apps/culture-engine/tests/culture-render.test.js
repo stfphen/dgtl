@@ -14,7 +14,7 @@ import { PACKS, brandFamilies, fieldsFor, listTemplates, renderAsset, svgToPng, 
 import { cultureSettingsForTenant } from "../lib/settings.js";
 import { canonicalizeUrl, contentHash, leadSentences, stripHtml, trimBoilerplate } from "../lib/normalize.js";
 import { parseFeed, fetchFeed, fetchManual, stripSiteSuffix } from "../lib/sources.js";
-import { findFigure, findQuote, heuristicPackage, isStockHeading, withCompliance } from "../lib/package.js";
+import { findFigure, findQuote, heuristicPackage, isStockHeading, packageSystem, withCompliance } from "../lib/package.js";
 import { heuristicSummary } from "../lib/analyze.js";
 import { loadLogo } from "../lib/templates/common.js";
 import { dgtlGroupProfile as dgtlGroupTenant } from "../profiles/dgtl-group.js";
@@ -70,6 +70,7 @@ test("only vendored fonts are loaded, each family with its licence beside it, an
   assert.deepEqual(
     vendored.map((f) => path.relative(path.join(APP_ROOT, "assets", "fonts"), f)).sort(),
     [
+      "anton/Anton-Regular.ttf",
       "bricolage-grotesque/BricolageGrotesque-400.ttf",
       "bricolage-grotesque/BricolageGrotesque-700.ttf",
       "eb-garamond/EBGaramond_400Regular.ttf",
@@ -213,9 +214,15 @@ test("the desk logo is embedded from the app's assets/, never fetched", () => {
   assert.doesNotMatch(svg, /href="https?:/);
 });
 
-test("the DMTV flyer pack renders its six layouts at 1080x1080 in DMTV's monotone brand", () => {
-  for (const { key } of listTemplates(dmtv)) {
-    for (const svg of PACKS.flyer_square.render(key, dmtv.brand, FIELDS)) {
+// DMTV's brand before its 2026 posts: the flyer pack stays for any desk that wants it.
+const flyerDesk = cultureSettingsForTenant({
+  ...dmtvTenant,
+  culture: { ...dmtvTenant.culture, templatePack: "flyer_square", brand: { ...dmtvTenant.culture.brand, fontHeading: "Bricolage Grotesque", fontLabel: "Space Grotesk", type: undefined, photoFinish: "mono" } }
+});
+
+test("the flyer pack renders its six layouts at 1080x1080 in a monotone brand", () => {
+  for (const { key } of listTemplates(flyerDesk)) {
+    for (const svg of PACKS.flyer_square.render(key, flyerDesk.brand, FIELDS)) {
       assert.deepEqual(pngSize(svgToPng(svg, { width: 1080 })), { width: 1080, height: 1080 }, key);
       // Ink and paper only: every colour is a neutral (r, g and b within 2).
       const colours = hexColours(svg);
@@ -226,14 +233,88 @@ test("the DMTV flyer pack renders its six layouts at 1080x1080 in DMTV's monoton
       assert.match(svg, /<image href="data:image\/png;base64,[^"]+" x="54" y="\d+" width="173"/, `${key}: the DM mark, 16% wide, 5% in`);
     }
   }
-  assert.equal(templateKeyFor(dmtv, "post", "DMTV Take"), "core_take");
-  assert.equal(templateKeyFor(dmtv, "post", "Scene Watch"), "core_scene");
+  assert.equal(templateKeyFor(flyerDesk, "post", "DMTV Take"), "core_take");
+  assert.equal(templateKeyFor(flyerDesk, "post", "Scene Watch"), "core_scene");
   assert.equal(templateKeyFor(dgtl, "post", "Take"), "dgtl_take");
   assert.equal(templateKeyFor(dgtl, "post", "Question"), "dgtl_question");
   assert.equal(templateKeyFor(dgtl, "carousel", "Signal"), "dgtl_carousel");
   assert.equal(templateKeyFor(dgtl, "stat_card", "Signal"), "dgtl_stat");
   assert.equal(templateKeyFor(dgtl, "brief", "Signal"), "dgtl_brief");
-  assert.deepEqual(dmtv.assetTypes, ["post", "quote_card", "carousel"], "the flyer desk keeps its original three assets");
+  assert.deepEqual(dmtv.assetTypes, ["post", "quote_card", "carousel"], "DMTV keeps its original three assets");
+});
+
+test("the DMTV poster pack: 4:5 questions in Anton on owned grounds, FAQ pages, and Follow beside the DM mark", () => {
+  const poster = PACKS.grain_poster;
+  assert.equal(dmtv.templatePack, "grain_poster");
+  assert.deepEqual(listTemplates(dmtv).map((t) => t.key), ["poster_post", "poster_quote", "poster_carousel"]);
+  const question = { ...FIELDS, headline: "Who's had the greatest album rollout of all time?", body: "" };
+  for (const { key } of listTemplates(dmtv)) {
+    for (const svg of poster.render(key, dmtv.brand, key === "poster_post" ? question : FIELDS)) {
+      assert.deepEqual(pngSize(svgToPng(svg, { width: 1080, families: brandFamilies(dmtv.brand) })), { width: 1080, height: 1350 }, key);
+      // The type stays ink and paper: colour comes only from the ground and the photo.
+      for (const [r, g, b] of hexColours(svg)) assert.ok(Math.max(r, g, b) - Math.min(r, g, b) <= 2, `${key}: a hue crept into the type (${r}, ${g}, ${b})`);
+      assert.doesNotMatch(svg, /href="https?:/, "nothing is fetched");
+      assert.doesNotMatch(svg, /font-family="(?!Anton"|Geist")/, `${key}: only Anton and Geist`);
+    }
+  }
+
+  // A question: centred Anton capitals on a textured ground, the desk's prompt and a drawn bubble under it.
+  const [post] = poster.render("poster_post", dmtv.brand, question);
+  assert.match(post, /<image href="data:image\/jpeg;base64,[^"]+" x="0" y="0" width="1080" height="1350"/, "a ground from assets/textures");
+  assert.match(post, /font-family="Anton" font-size="\d+" font-weight="400" text-anchor="middle"><tspan[^>]*>WHO'S HAD/);
+  assert.match(post, />LET US KNOW IN THE COMMENTS<\/text><g><ellipse/, "the bubble is drawn, not an emoji");
+  assert.match(post, /<image href="data:image\/png;base64,[^"]+" x="64" y="64"/, "the DM mark in the corner until DMTV's wordmark arrives");
+  assert.equal(poster.render("poster_post", dmtv.brand, question)[0], post, "the same graphic always gets the same ground");
+  assert.equal(new Set(Array.from({ length: 30 }, (_, i) => poster.groundFor(dmtv.brand, `hook ${i}`))).size, 3, "a feed varies its grounds");
+  assert.equal(poster.groundFor({ grounds: [] }, "x"), "grain", "a desk that names none gets the grain");
+  // A statement takes no prompt; a desk without a prompt line draws none.
+  assert.doesNotMatch(poster.render("poster_post", dmtv.brand, { ...question, headline: "Rebel announces its lineup", cta: "" })[0], /LET US KNOW/);
+  assert.doesNotMatch(poster.render("poster_post", { ...dmtv.brand, prompt: "" }, { ...question, cta: "" })[0], /LET US KNOW|<ellipse/);
+  // The series mark sits under the prompt when the franchise has one.
+  assert.equal((poster.render("poster_post", dmtv.brand, { ...question, seriesMark: dmtv.brand.logo })[0].match(/data:image\/png/g) || []).length, 2);
+
+  // Carousel: the question cover, one FAQ page for four short pairs, then Follow beside the DM mark over the photo.
+  const photo = { href: "data:image/jpeg;base64,AAAA", credit: "" };
+  const faq = [["What is it?", "A private networking night."], ["Who should come?", "Artists, managers and producers."], ["Do I need a ticket?", "Yes, RSVP only."], ["What should I bring?", "Your work."]].map(([heading, body]) => ({ kind: "beat", heading, body }));
+  const slides = poster.render("poster_carousel", dmtv.brand, { ...FIELDS, coverHook: "Who's pulling up on Friday?", slides: faq, photo });
+  assert.equal(slides.length, 3);
+  assert.match(slides[1], />THE SIGNAL</, "the series is the page's title");
+  assert.equal((slides[1].match(/>WHAT IS IT\?<|>WHO SHOULD COME\?<|>DO I NEED A TICKET\?<|>WHAT SHOULD I BRING\?</g) || []).length, 4);
+  // The fixture's stat and quote are taller: two pages, two and two.
+  assert.equal(poster.render("poster_carousel", dmtv.brand, FIELDS).length, 4);
+  assert.match(slides[2], /font-family="Geist" font-size="132" font-weight="500"[^>]*>Follow</);
+  assert.match(slides[2], /<image href="data:image\/jpeg;base64,AAAA"[^>]+preserveAspectRatio="xMidYMid slice"\/>/);
+  assert.doesNotMatch(slides[2], /filter="url\(#mono\)"/, "in colour");
+  assert.match(slides[2], /<image href="data:image\/png;base64,/, "the DM mark");
+  // Six long pairs need more than one page and split evenly, never five and one.
+  const long = Array.from({ length: 6 }, (_, i) => ({ kind: "beat", heading: `Question number ${i + 1} about the night`, body: "A long answer that runs to a second line and then a third line when it is set in capitals." }));
+  const pages = poster.render("poster_carousel", dmtv.brand, { ...FIELDS, slides: long }).slice(1, -1);
+  assert.ok(pages.length > 1);
+  assert.deepEqual(pages.map((p) => (p.match(/QUESTION NUMBER/g) || []).length), pages.map(() => 6 / pages.length));
+});
+
+test("a question-led desk asks: the AI is told to, and the mock asks from the desk's own lines", () => {
+  assert.match(packageSystem(dmtv), /hook = ONE short open question to the desk's followers/);
+  assert.match(packageSystem(dmtv), /cover_hook = ONE short open question/);
+  assert.doesNotMatch(packageSystem(dgtl), /ONE short open question to the desk's followers/, "a headline desk is unchanged");
+  const item = { title: 'NOCTA and Nike revive the Air Max BW in "Black" for spring 2027', raw_text: 'NOCTA and Nike are bringing back the Air Max BW in a "Black" colourway. The pair lands in spring 2027 through Nike SNKRS. It follows the Hot Step 2 run, which sold out in minutes.', source_name: "Hypebeast", category_tags: ["sneakers", "streetwear"] };
+  const pkg = heuristicPackage(item, heuristicSummary(item, dmtv), dmtv);
+  const post = pkg.assets.find((a) => a.asset_type === "post");
+  assert.ok(dmtv.questions.sneakers.includes(post.hook), `"${post.hook}" is one of the desk's sneaker questions`);
+  assert.equal(post.angle, item.title, "the story rides above the question");
+  assert.equal(post.format, "Question");
+  assert.equal(post.target_signal, "comments");
+  const carousel = pkg.assets.find((a) => a.asset_type === "carousel");
+  if (carousel) assert.ok(carousel.cover_hook.endsWith("?"), carousel.cover_hook);
+  const rendered = renderAsset({ assetType: "post", franchise: pkg.franchise_key, payload: post }, { settings: dmtv, item }).slides[0];
+  assert.match(rendered, /LET US KNOW IN THE COMMENTS/);
+  // A desk that writes headlines keeps them.
+  const plain = heuristicPackage(item, heuristicSummary(item, dgtl), dgtl).assets.find((a) => a.asset_type === "post");
+  assert.equal(plain.hook, item.title);
+  // A franchise's own mark reaches the pack.
+  const withMark = cultureSettingsForTenant({ ...dmtvTenant, culture: { ...dmtvTenant.culture, franchises: dmtvTenant.culture.franchises.map((f) => (f.key === "best_bars" ? { ...f, mark: "/assets/brand/dmtv-culture-logo.png" } : f)) } });
+  const marked = renderAsset({ assetType: "post", franchise: "best_bars", payload: { hook: "Who do y'all want to see next?" } }, { settings: withMark }).slides[0];
+  assert.equal((marked.match(/data:image\/png/g) || []).length, 2, "corner mark and series mark");
 });
 
 test("carousel headings come from the story: no stock labels, no desk notes, no two carousels alike", () => {
@@ -402,7 +483,7 @@ test("text is cleaned against the desk's own families, so one glyph never pulls 
   assert.doesNotMatch(renderAsset(dgtlAsset, { settings: dgtl }).slides[0], /₦/, "renderAsset cleans with the desk's families");
   assert.ok(fontFilesFor(brandFamilies(dgtl.brand)).every((f) => f.includes("/manrope/")), "a DGTL render loads only Manrope");
   assert.equal(fontFilesFor(brandFamilies(henley.brand)).length, 10, "Henley loads its two families plus the default");
-  assert.equal(fontFilesFor(brandFamilies(dmtv.brand)).length, 12, "DMTV loads its three families plus the default");
+  assert.equal(fontFilesFor(brandFamilies(dmtv.brand)).length, 9, "DMTV loads Anton and Geist plus the default");
   assert.ok(!fontFilesFor(brandFamilies(dmtv.brand)).some((f) => /garamond|roboto/i.test(f)), "no other desk's faces");
 });
 
@@ -501,11 +582,11 @@ test("the slash-bar pack spends its accent once per graphic, with dark ink on it
   }
   // Highlight, band, number chip and CTA chip all carry the ink, never white.
   const [news] = PACKS.slash_bar.render("slash_news", yang.brand, FIELDS);
-  assert.match(news, new RegExp(`fill="${onAccent}">[A-Z]+</tspan>`));
+  assert.match(news, new RegExp(`fill="${onAccent}">[A-Z-]+</tspan>`));
   assert.equal(onAccent, "#0A0A0A", "the kit's black on volt");
   const slides = PACKS.slash_bar.render("slash_carousel", yang.brand, FIELDS);
   assert.match(slides.at(-1), /→ t\.me\/yangtrades/, "the handle keeps its case in the CTA chip");
-  // Without the desk's display face vendored, headlines fall back to Manrope by name.
+  // The pack names Manrope after the desk's face, so a face that is not vendored still draws.
   assert.match(news, /font-family="Anton, Manrope"/);
 });
 
@@ -558,17 +639,24 @@ test("DMTV's own faces are what gets drawn, and long copy stays inside the frame
     assert.equal(vendoredFamily(family), family, `${family} is vendored`);
     assert.ok(!draw(family).equals(manrope), `${family} is drawn, not Manrope standing in for it`);
   }
-  assert.ok(!draw(dmtv.brand.fontHeading, 400).equals(draw(dmtv.brand.fontHeading, 700)), "static cuts: the weight is honoured");
+  assert.ok(!draw(dmtv.brand.fontBody, 400).equals(draw(dmtv.brand.fontBody, 600)), "static cuts: the weight is honoured");
 
   const long = "Toronto rapper drops a surprise mixtape with a six-city tour attached and a Scarborough listening party nobody saw coming";
   const fields = { ...FIELDS, headline: long, body: `${long}. ${long}.`, coverHook: long, cta: long, quote: `${long}, and that is the whole story.`, source: `exclaim.ca/${"x".repeat(120)}`, slides: [{ heading: long, body: `${long}. ${long}. ${long}.` }] };
+  // Every text drawn by the poster pack stays inside a 48px margin: the frame
+  // with its text and without it differ nowhere outside it.
+  const stripped = (svg) => svg.replace(/<text[\s\S]*?<\/text>/g, "");
+  const outside = (x, y) => x < 48 || x >= 1032 || y < 40 || y >= 1310;
   for (const { key } of listTemplates(dmtv)) {
-    for (const svg of PACKS.flyer_square.render(key, dmtv.brand, fields)) {
-      const { pixels, width, height } = raster(svg);
+    for (const svg of PACKS.grain_poster.render(key, dmtv.brand, fields)) {
+      const withText = raster(svg);
+      const without = raster(stripped(svg)).pixels;
+      const { pixels, width, height } = withText;
       for (let y = 0; y < height; y += 1) {
-        for (let x = 1032; x < width; x += 1) {
+        for (let x = 0; x < width; x += 1) {
+          if (!outside(x, y)) continue;
           const i = (y * width + x) * 4;
-          assert.ok(Math.max(pixels[i], pixels[i + 1], pixels[i + 2]) < 60, `${key}: something is drawn at x=${x}, y=${y}, past the right margin`);
+          assert.ok(pixels[i] === without[i] && pixels[i + 1] === without[i + 1] && pixels[i + 2] === without[i + 2], `${key}: text is drawn at x=${x}, y=${y}, past the margin`);
         }
       }
     }

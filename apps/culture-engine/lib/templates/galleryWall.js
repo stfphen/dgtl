@@ -1,4 +1,6 @@
 // Culture Engine — the "gallery_wall" template pack (1080 x 1350, 4:5 portrait).
+// On a 9:16 canvas (story, reel) the wall fills the frame and these layouts
+// sit inside its safe zone (common.js place()); a photo stays a hung plate.
 //
 // A gallery-wall editorial look, for a desk whose site is a white wall where
 // the work hangs and the type stays out of its way:
@@ -20,7 +22,7 @@
 
 import { fitText, measureText, wrapText } from "../fonts.js";
 import { DEFAULT_TYPE } from "../settings.js";
-import { esc, loadLogo, upper } from "./common.js";
+import { esc, loadLogo, place, upper } from "./common.js";
 
 export const WIDTH = 1080;
 export const HEIGHT = 1350;
@@ -37,6 +39,9 @@ const FOOT_RULE = 1240;
 const FOOT_Y = 1290;
 const CONTENT_BOTTOM = 1184;
 const HAIR = 2;
+// Everything a reader has to see: the masthead down to the footer row.
+export const CONTENT_BOX = { left: X, top: 52, right: RIGHT, bottom: 1298 };
+const placement = (brand) => place(brand, { width: WIDTH, height: HEIGHT }, CONTENT_BOX);
 
 export const TEMPLATES = [
   { key: "gallery_signal", name: "Signal", assetType: "post", description: "News post: masthead, a roman headline closing in the italic serif, context, source. A photo hangs as a captioned plate." },
@@ -281,12 +286,17 @@ function footer(brand, { source }) {
   ${label(brand, handle, { x: RIGHT, y: FOOT_Y, size: 20, anchor: "end" })}`;
 }
 
+// The wall is drawn to the canvas; the layout goes inside the placement, which
+// is the identity on this pack's own canvas.
 function frame(brand, { kicker, meta, source }, inner) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">
-  <rect width="${WIDTH}" height="${HEIGHT}" fill="${brand.colors.background}"/>
+  const p = placement(brand);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${p.width}" height="${p.height}" viewBox="0 0 ${p.width} ${p.height}">
+  <rect width="${p.width}" height="${p.height}" fill="${brand.colors.background}"/>
+  ${p.open}
   ${masthead(brand, { kicker, meta })}
   ${inner}
   ${footer(brand, { source })}
+  ${p.close}
 </svg>`;
 }
 

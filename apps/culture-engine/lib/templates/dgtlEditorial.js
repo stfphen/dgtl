@@ -1,4 +1,6 @@
 // Culture Engine — the DGTL editorial template pack (1080 x 1350, 4:5 portrait).
+// On a 9:16 canvas (story, reel) the ground fills the frame and these layouts
+// sit inside its safe zone (common.js place()).
 //
 // Built from the DGTL brand kit's emphasis hierarchy:
 //   1. one accent moment per graphic: the last word of the headline, the
@@ -27,7 +29,7 @@
 import { SPARK_SVG } from "../vendor/brandAssets.js";
 import { fitText, wrapText } from "../fonts.js";
 import { DEFAULT_TYPE } from "../settings.js";
-import { esc, loadLogo, shortDate, textLines, upper } from "./common.js";
+import { esc, loadLogo, place, shortDate, textLines, upper } from "./common.js";
 
 export const WIDTH = 1080;
 export const HEIGHT = 1350;
@@ -38,6 +40,11 @@ const HEADER_Y = 104;
 const HEADER_RULE = 140;
 const FOOTER_RULE = 1214;
 const CONTENT_BOTTOM = 1120;
+// Everything a reader has to see: the type between the margins, the footer
+// mark and the photo credit up the right margin. The ghost question mark and
+// the watermark are not in it.
+export const CONTENT_BOX = { left: 80, top: 80, right: 1048, bottom: 1300 };
+const placement = (brand) => place(brand, { width: WIDTH, height: HEIGHT }, CONTENT_BOX);
 
 export const TEMPLATES = [
   { key: "dgtl_signal", name: "Signal", assetType: "post", description: "News post: kicker, accent-word headline, context, source." },
@@ -98,12 +105,15 @@ const SPARK = (() => {
   return { x: viewBox[0], y: viewBox[1], width: viewBox[2], height: viewBox[3], d };
 })();
 
-function watermark(brand) {
+// Sized to the canvas height, so it bleeds off the top and bottom of a 9:16
+// frame as it does off this pack's own; its centre line stays where it is.
+function watermark(brand, p) {
   if (brand.watermark !== "spark" || !SPARK.d) return "";
-  const h = 1560;
+  const k = p.height / HEIGHT;
+  const h = 1560 * k;
   const scale = h / SPARK.height;
-  const left = 470;
-  const top = -150;
+  const left = Math.round(470 - (SPARK.width * scale * (1 - 1 / k)) / 2);
+  const top = Math.round(-150 * k);
   const cx = left + (SPARK.width * scale) / 2;
   const cy = top + h / 2;
   return `<g transform="rotate(14 ${cx.toFixed(0)} ${cy.toFixed(0)})"><path transform="translate(${left} ${top}) scale(${scale.toFixed(4)}) translate(${-SPARK.x} ${-SPARK.y})" d="${SPARK.d}" fill="${brand.colors.accent}" fill-opacity="0.05"/></g>`;
@@ -144,11 +154,13 @@ const SCRIMS = {
   deep: [[0, 0.86], [0.5, 0.78], [0.78, 0.62], [1, 0.93]]
 };
 
-function photoLayer(brand, photo, scrim) {
+// The stops are written for this pack's canvas; p.stop() keeps them under the
+// same type on a taller one, where the scrim holds its end values to the edges.
+function photoLayer(brand, photo, scrim, p) {
   const stops = SCRIMS[scrim] || SCRIMS.bottom;
-  return `<defs><linearGradient id="scrim" x1="0" y1="0" x2="0" y2="1">${stops.map(([o, a]) => `<stop offset="${o}" stop-color="${brand.colors.background}" stop-opacity="${a}"/>`).join("")}</linearGradient></defs>
-  <image href="${photo.href}" x="0" y="0" width="${WIDTH}" height="${HEIGHT}" preserveAspectRatio="xMidYMid slice"/>
-  <rect width="${WIDTH}" height="${HEIGHT}" fill="url(#scrim)"/>`;
+  return `<defs><linearGradient id="scrim" x1="0" y1="0" x2="0" y2="1">${stops.map(([o, a]) => `<stop offset="${p.stop(o)}" stop-color="${brand.colors.background}" stop-opacity="${a}"/>`).join("")}</linearGradient></defs>
+  <image href="${photo.href}" x="0" y="0" width="${p.width}" height="${p.height}" preserveAspectRatio="xMidYMid slice"/>
+  <rect width="${p.width}" height="${p.height}" fill="url(#scrim)"/>`;
 }
 
 // The credit runs up the right margin, clear of every text block.
@@ -159,15 +171,23 @@ function photoCreditMark(brand, credit) {
 
 // Split: the photo across the top, edge to edge, ending in a hard edge on the
 // ground. A short scrim keeps the header row readable over it; the credit sits
-// under the photo's edge like a caption.
+// under the photo's edge like a caption. It is drawn inside the placement, in
+// the layout's own coordinates, so on a 9:16 canvas the photo still starts at
+// the frame's top and side edges (p.top, p.left, p.right) and ends on the same
+// line of the layout. A pixel of overdraw there hides the rounding seam.
 const SPLIT_H = 580;
-function splitLayer(brand, photo) {
+function splitLayer(brand, photo, p) {
   const c = brand.colors;
-  return `<defs><clipPath id="split"><rect x="0" y="0" width="${WIDTH}" height="${SPLIT_H}"/></clipPath>
-    <linearGradient id="splitScrim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.background}" stop-opacity="0.88"/><stop offset="0.3" stop-color="${c.background}" stop-opacity="0.4"/><stop offset="0.62" stop-color="${c.background}" stop-opacity="0"/></linearGradient></defs>
-  <rect width="${WIDTH}" height="${HEIGHT}" fill="${c.background}"/>
-  <image href="${photo.href}" x="0" y="0" width="${WIDTH}" height="${SPLIT_H}" preserveAspectRatio="xMidYMid slice" clip-path="url(#split)"/>
-  <rect width="${WIDTH}" height="${SPLIT_H}" fill="url(#splitScrim)"/>`;
+  const left = p.tall ? Math.floor(p.left) - 1 : 0;
+  const top = p.tall ? Math.floor(p.top) - 1 : 0;
+  const width = (p.tall ? Math.ceil(p.right) + 1 : WIDTH) - left;
+  const height = SPLIT_H - top;
+  // The scrim's stops are written for the photo's own 580px; they stay under the header row.
+  const stop = (o) => Number(((o * SPLIT_H - top) / height).toFixed(4));
+  return `<defs><clipPath id="split"><rect x="${left}" y="${top}" width="${width}" height="${height}"/></clipPath>
+    <linearGradient id="splitScrim" x1="0" y1="0" x2="0" y2="1"><stop offset="${stop(0)}" stop-color="${c.background}" stop-opacity="0.88"/><stop offset="${stop(0.3)}" stop-color="${c.background}" stop-opacity="0.4"/><stop offset="${stop(0.62)}" stop-color="${c.background}" stop-opacity="0"/></linearGradient></defs>
+  <image href="${photo.href}" x="${left}" y="${top}" width="${width}" height="${height}" preserveAspectRatio="xMidYMid slice" clip-path="url(#split)"/>
+  <rect x="${left}" y="${top}" width="${width}" height="${height}" fill="url(#splitScrim)"/>`;
 }
 
 function splitCredit(brand, credit) {
@@ -176,38 +196,46 @@ function splitCredit(brand, credit) {
   return `<text x="${RIGHT}" y="${SPLIT_H + 36}" text-anchor="end" ${font(T(brand).label, T(brand).label.quiet)} font-size="17" letter-spacing="${track(brand, 1.4)}" fill="${brand.colors.textDim}">${esc(labelText(brand, text))}</text>`;
 }
 
+// The ground is drawn to the canvas; the layout (credit, header, copy, footer)
+// goes inside the placement, which is the identity on this pack's own canvas.
 function frame(brand, { kicker, meta, photo, scrim }, inner) {
   const c = brand.colors;
+  const p = placement(brand);
   if (photo?.href && scrim === "split") {
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">
-  ${splitLayer(brand, photo)}
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${p.width}" height="${p.height}" viewBox="0 0 ${p.width} ${p.height}">
+  <rect width="${p.width}" height="${p.height}" fill="${c.background}"/>
+  ${p.open}
+  ${splitLayer(brand, photo, p)}
   ${splitCredit(brand, photo.credit)}
   ${header(brand, kicker, meta)}
   ${inner}
   ${footer(brand)}
+  ${p.close}
 </svg>`;
   }
   const ground = photo?.href
-    ? photoLayer(brand, photo, scrim)
+    ? photoLayer(brand, photo, scrim, p)
     : brand.vignette === false
-      ? `<rect width="${WIDTH}" height="${HEIGHT}" fill="${c.background}"/>
-  ${watermark(brand)}`
+      ? `<rect width="${p.width}" height="${p.height}" fill="${c.background}"/>
+  ${watermark(brand, p)}`
       : `<defs>
     <radialGradient id="vignette" cx="0.15" cy="0.05" r="1.05">
       <stop offset="0" stop-color="${c.surfaceRaised}" stop-opacity="1"/>
       <stop offset="0.55" stop-color="${c.background}" stop-opacity="0"/>
     </radialGradient>
   </defs>
-  <rect width="${WIDTH}" height="${HEIGHT}" fill="${c.background}"/>
-  <rect width="${WIDTH}" height="${HEIGHT}" fill="url(#vignette)"/>
-  ${watermark(brand)}`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">
-  ${photo?.href ? `<rect width="${WIDTH}" height="${HEIGHT}" fill="${c.background}"/>` : ""}
+  <rect width="${p.width}" height="${p.height}" fill="${c.background}"/>
+  <rect width="${p.width}" height="${p.height}" fill="url(#vignette)"/>
+  ${watermark(brand, p)}`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${p.width}" height="${p.height}" viewBox="0 0 ${p.width} ${p.height}">
+  ${photo?.href ? `<rect width="${p.width}" height="${p.height}" fill="${c.background}"/>` : ""}
   ${ground}
+  ${p.open}
   ${photo?.href && photo.credit ? photoCreditMark(brand, photo.credit) : ""}
   ${header(brand, kicker, meta)}
   ${inner}
   ${footer(brand)}
+  ${p.close}
 </svg>`;
 }
 

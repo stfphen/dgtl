@@ -8,7 +8,7 @@
 //   Approved  ready to post: export a ZIP of PNGs + captions
 //   Sources   where the desk reads from
 //   Settings  the desk's lane, scoring and look; switch the engine on/off
-//   Chat      Claude on this Mac's Claude sign-in, briefed on the desk (ChatPanel.jsx)
+//   Chat      Claude on this Mac's Claude sign-in, briefed on the desk; can make graphics for Review (ChatPanel.jsx)
 //
 // Gold marks the one primary action per tab; states use the functional palette.
 
@@ -41,6 +41,8 @@ const ASSET_LABEL = { post: "Post", quote_card: "Quote card", carousel: "Carouse
 
 const when = (value) => (value ? new Date(value).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "Never");
 const human = (value) => String(value || "").replaceAll("_", " ");
+// "feed", "feed and story", "feed, story and reel".
+const listOf = (words) => (words.length < 3 ? words.join(" and ") : `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`);
 // A finished graphic (imported as made, lib/finished.js) pages through its own frames: images, or a video.
 const finishedFrames = (asset) => asset.payload?.finished?.frames || [];
 const isFinished = (asset) => asset.templateKey === "finished" && Boolean(asset.payload?.finished);
@@ -57,10 +59,20 @@ function downloadLabel(asset) {
   if (frames.length !== 1 || frames[0].poster) return "ZIP";
   return (frames[0].file.split(".").pop() || "file").toUpperCase();
 }
-const renderUrl = (asset, { slide = 1, width, download } = {}) =>
-  `/api/assets/${encodeURIComponent(asset.id)}/render?${q({ slide, width, download: download ? 1 : undefined, v: asset.updatedAt })}`;
-// The graphic as a file, not exported: its PNG, or a carousel's slides + captions as a ZIP.
-const downloadUrl = (asset) => `/api/assets/${encodeURIComponent(asset.id)}/download?${q({ v: asset.updatedAt })}`;
+// A drawn graphic comes in every size the desk lists (settings.sizes: feed, story, reel). Feed is the
+// default, so it is left off the address; a finished graphic has only the size it was made in.
+const sizeParam = (asset, size) => (size && size !== "feed" && !isFinished(asset) ? size : undefined);
+const sizeOf = (sizes, key) => (sizes || []).find((s) => s.key === key) || null;
+// Taller than the desk's feed canvas: a story or a reel.
+const isTall = (sizes, key) => {
+  const feed = sizeOf(sizes, "feed");
+  const size = sizeOf(sizes, key);
+  return Boolean(feed && size && size.height / size.width > feed.height / feed.width);
+};
+const renderUrl = (asset, { slide = 1, width, download, size } = {}) =>
+  `/api/assets/${encodeURIComponent(asset.id)}/render?${q({ slide, width, size: sizeParam(asset, size), download: download ? 1 : undefined, v: asset.updatedAt })}`;
+// The graphic as a file, not exported: its PNG, or a carousel's slides + captions as a ZIP, in the size asked for.
+const downloadUrl = (asset, size) => `/api/assets/${encodeURIComponent(asset.id)}/download?${q({ size: sizeParam(asset, size), v: asset.updatedAt })}`;
 
 /** Hand a blob to the browser (or the Mac app, which saves it to ~/Downloads). */
 function saveBlob(blob, name) {
@@ -144,9 +156,27 @@ function Score({ value, thresholds, flagged }) {
 // Graphic preview: a thumbnail, slide pager and a full-size view.
 // ---------------------------------------------------------------------------
 
-function Graphic({ asset, width = 432, onOpen }) {
+/** Feed, Story, Reel: which canvas a drawn graphic is shown and saved on. Nothing for a desk with one size. */
+function SizeSwitch({ sizes, value, onChange }) {
+  if (!sizes || sizes.length < 2) return null;
+  return (
+    <div className="culture-sizes" role="group" aria-label="Size">
+      {sizes.map((s) => (
+        <button key={s.key} type="button" className={s.key === value ? "is-on" : ""} aria-pressed={s.key === value} onClick={() => onChange(s.key)} title={`${s.width} × ${s.height}${s.ratio ? ` (${s.ratio})` : ""}. ${s.use}`}>
+          {s.name}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Graphic({ asset, width = 432, onOpen, sizes, size = "feed", onSize }) {
   const [slide, setSlide] = useState(1);
   const total = slideCount(asset);
+  const drawn = !isFinished(asset);
+  // A story or reel is shown whole inside the feed frame, so switching size never moves the card's text.
+  const feed = sizeOf(sizes, "feed");
+  const tall = drawn && isTall(sizes, size);
   return (
     <div className="culture-graphic">
       {frameAt(asset, slide)?.kind === "video" ? (
@@ -155,11 +185,12 @@ function Graphic({ asset, width = 432, onOpen }) {
           <video key={`${asset.id}-${slide}`} src={fileUrl(asset, frameAt(asset, slide).file)} poster={frameAt(asset, slide).poster ? renderUrl(asset, { slide, width }) : undefined} controls playsInline preload="metadata" aria-label={`Video: ${asset.hook || asset.title || ""}`} />
         </div>
       ) : (
-        <button type="button" className="culture-graphic__frame" onClick={() => onOpen?.(asset, slide)} aria-label="Open full size">
+        <button type="button" className={`culture-graphic__frame${tall ? " is-tall" : ""}`} style={tall ? { aspectRatio: `${feed.width} / ${feed.height}` } : undefined} onClick={() => onOpen?.(asset, slide)} aria-label="Open full size">
           {/* Rendered on demand from the asset's copy and the tenant's brand; a finished graphic's own image. */}
-          <img src={renderUrl(asset, { slide, width })} alt={`${ASSET_LABEL[asset.assetType] || asset.assetType}: ${asset.hook || asset.title || ""}`} loading="lazy" />
+          <img src={renderUrl(asset, { slide, width, size })} alt={`${ASSET_LABEL[asset.assetType] || asset.assetType}${tall ? `, ${sizeOf(sizes, size).name.toLowerCase()} size` : ""}: ${asset.hook || asset.title || ""}`} loading="lazy" />
         </button>
       )}
+      {drawn && onSize ? <SizeSwitch sizes={sizes} value={size} onChange={onSize} /> : null}
       {total > 1 ? (
         <div className="culture-pager">
           <button type="button" className="core-icon-button" onClick={() => setSlide((s) => Math.max(1, s - 1))} disabled={slide === 1} aria-label="Previous slide">
@@ -177,7 +208,11 @@ function Graphic({ asset, width = 432, onOpen }) {
 
 function Lightbox({ view, onClose }) {
   const [slide, setSlide] = useState(view?.slide || 1);
-  useEffect(() => setSlide(view?.slide || 1), [view]);
+  const [size, setSize] = useState(view?.size || "feed");
+  useEffect(() => {
+    setSlide(view?.slide || 1);
+    setSize(view?.size || "feed");
+  }, [view]);
   useEffect(() => {
     if (!view) return undefined;
     const onKey = (event) => {
@@ -189,18 +224,20 @@ function Lightbox({ view, onClose }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [view, onClose]);
   if (!view) return null;
-  const { asset } = view;
+  const { asset, sizes } = view;
   const total = slideCount(asset);
+  const tall = !isFinished(asset) && isTall(sizes, size);
   return (
     <div className="culture-lightbox" role="dialog" aria-modal="true" aria-label="Graphic preview" onClick={onClose}>
       <div className="culture-lightbox__panel" onClick={(event) => event.stopPropagation()}>
         <header>
           <span>{asset.payload?.franchise_name || human(asset.franchise)} · {ASSET_LABEL[asset.assetType]}{total > 1 ? ` · ${slide}/${total}` : ""}</span>
           <div className="core-actions">
+            {isFinished(asset) ? null : <SizeSwitch sizes={sizes} value={size} onChange={setSize} />}
             {frameAt(asset, slide) ? (
               <a className="core-button" href={fileUrl(asset, frameAt(asset, slide).file, { download: true })}><Download size={15} /> {(frameAt(asset, slide).file.split(".").pop() || "file").toUpperCase()}</a>
             ) : (
-              <a className="core-button" href={renderUrl(asset, { slide, download: true })}><Download size={15} /> PNG</a>
+              <a className="core-button" href={renderUrl(asset, { slide, size, download: true })}><Download size={15} /> PNG</a>
             )}
             <button type="button" className="core-icon-button" onClick={onClose} aria-label="Close"><X size={18} /></button>
           </div>
@@ -208,7 +245,7 @@ function Lightbox({ view, onClose }) {
         {frameAt(asset, slide)?.kind === "video" ? (
           <video key={`${asset.id}-${slide}`} src={fileUrl(asset, frameAt(asset, slide).file)} controls autoPlay playsInline />
         ) : (
-          <img src={renderUrl(asset, { slide, width: 1080 })} alt="" />
+          <img className={tall ? "is-tall" : undefined} src={renderUrl(asset, { slide, size, width: 1080 })} alt="" />
         )}
         {total > 1 ? (
           <div className="culture-pager">
@@ -296,12 +333,16 @@ function AutoProgress({ run }) {
   );
 }
 
-function AssetCard({ asset, platforms, caps, selected, onSelect, onDecide, onSaveCaptions, onOpen, onPhoto, onRemovePhoto, onAutoPhoto, onVideoCover, onLayout, run, busy }) {
+function AssetCard({ asset, platforms, sizes, size = "feed", onSize, caps, selected, onSelect, onDecide, onSaveCaptions, onOpen, onPhoto, onRemovePhoto, onAutoPhoto, onVideoCover, onLayout, run, busy }) {
   const p = asset.payload || {};
   const running = run?.status === "running";
+  // The size this card shows; its Download saves the same one. Nothing is stored: every size is always there.
+  // The queue holds the choice, so it outlasts the reload after a photo or layout change.
+  const setSize = (next) => onSize?.(asset.id, next);
+  const sized = !isFinished(asset) && size !== "feed" ? sizeOf(sizes, size) : null;
   return (
     <article className={`culture-asset${selected ? " is-selected" : ""}`}>
-      <Graphic asset={asset} onOpen={onOpen} />
+      <Graphic asset={asset} sizes={sizes} size={size} onSize={setSize} onOpen={(a, slide) => onOpen?.(a, slide, size)} />
       <div className="culture-asset__body">
         <div className="culture-asset__meta">
           {onSelect ? (
@@ -389,8 +430,8 @@ function AssetCard({ asset, platforms, caps, selected, onSelect, onDecide, onSav
             ) : caps.write && asset.status !== "exported" ? (
               <button type="button" className="core-button is-ghost" disabled={busy} onClick={() => onDecide(asset, "needs_review")}>Back to review</button>
             ) : null}
-            <a className="core-button is-ghost" href={downloadUrl(asset)} title={downloadLabel(asset) === "ZIP" ? "Every file plus captions, as a ZIP. Not marked exported." : `The graphic as a ${downloadLabel(asset)}. Not marked exported.`}>
-              <Download size={15} /> {downloadLabel(asset)}
+            <a className="core-button is-ghost" href={downloadUrl(asset, size)} title={`${downloadLabel(asset) === "ZIP" ? "Every file plus captions, as a ZIP" : `The graphic as a ${downloadLabel(asset)}`}${sized ? `, in ${sized.name.toLowerCase()} size (${sized.width} × ${sized.height})` : ""}. Not marked exported.`}>
+              <Download size={15} /> {sized ? `${sized.name} ` : ""}{downloadLabel(asset)}
             </a>
           </div>
         ) : null}
@@ -473,11 +514,11 @@ function PhotoPicker({ tenantId, asset, onClose, onPicked }) {
           <button type="button" className="core-icon-button" onClick={onClose} aria-label="Close"><X size={18} /></button>
         </header>
         <div className="culture-picker__bar">
-          {/* Stock (and the desk's own library) first, then the public-domain archives. */}
+          {/* Stock (and the desk's own library) first, then the archives (public domain, and Wellcome's CC BY). */}
           <div className="culture-picker__sources">
             {[
               { label: "Photo source", list: providers.filter((p) => p.kind !== "archive") },
-              { label: "Public-domain archives", list: providers.filter((p) => p.kind === "archive") }
+              { label: "Archives", list: providers.filter((p) => p.kind === "archive") }
             ].filter((group) => group.list.length).map((group, g) => (
               <div key={group.label} className="culture-filters" role="tablist" aria-label={group.label}>
                 {g ? <span className="culture-picker__group" aria-hidden="true">Archives</span> : null}
@@ -1020,6 +1061,11 @@ function Queue({ tenantId, status, settings, caps, setNotice, onChanged, onOpen,
   const [picker, setPicker] = useState(null);
   const [runs, setRuns] = useState({}); // asset id -> auto-photo run
   const [bulkRun, setBulkRun] = useState(null);
+  // The sizes an export writes each drawn graphic in. Feed alone is the ZIP it always was.
+  const [exportSizes, setExportSizes] = useState(["feed"]);
+  // The size each card is showing, by graphic. Not stored: a view, kept while the tab is open.
+  const [cardSizes, setCardSizes] = useState({});
+  const sizes = settings.sizes || [];
   const review = status === "needs_review";
   const setRun = useCallback((id, patch) => setRuns((prev) => {
     const next = { ...prev };
@@ -1234,12 +1280,13 @@ function Queue({ tenantId, status, settings, caps, setNotice, onChanged, onOpen,
       const response = await fetch("/api/export", {
         method: "POST",
         headers: { Accept: "application/zip, application/json", "Content-Type": "application/json" },
-        body: JSON.stringify({ tenantId, ...(selected.size ? { ids: [...selected] } : {}) })
+        body: JSON.stringify({ tenantId, ...(selected.size ? { ids: [...selected] } : {}), ...(sizes.length ? { sizes: exportSizes } : {}) })
       });
       if (!response.ok) throw await failure(response, "Export failed");
       const name = filenameOf(response, "culture-export.zip");
       saveBlob(await response.blob(), name);
-      setNotice({ tone: "success", text: `Exported ${response.headers.get("x-export-count") || ""} graphics to ${name}. They are marked exported.` });
+      const inSizes = exportSizes.length > 1 || exportSizes[0] !== "feed" ? ` in ${listOf(exportSizes.map((key) => sizeOf(sizes, key)?.name.toLowerCase() || key))} size${exportSizes.length > 1 ? "s" : ""}` : "";
+      setNotice({ tone: "success", text: `Exported ${response.headers.get("x-export-count") || ""} graphics${inSizes} to ${name}. They are marked exported.` });
       await Promise.all([load(), onChanged()]);
     } catch (error) {
       setNotice({ tone: "error", text: error.message });
@@ -1271,9 +1318,20 @@ function Queue({ tenantId, status, settings, caps, setNotice, onChanged, onOpen,
             </>
           ) : (
             <>
+              {caps.write && sizes.length > 1 ? (
+                <div className="culture-chips is-inline" role="group" aria-label="Sizes to export">
+                  <span className="culture-dim">Sizes</span>
+                  {sizes.map((s) => (
+                    <label key={s.key} className={exportSizes.includes(s.key) ? "is-on" : ""} title={`${s.width} × ${s.height}${s.ratio ? ` (${s.ratio})` : ""}. ${s.use}`}>
+                      <input type="checkbox" checked={exportSizes.includes(s.key)} onChange={(e) => setExportSizes(sizes.map((x) => x.key).filter((key) => (key === s.key ? e.target.checked : exportSizes.includes(key))))} />
+                      {s.name}
+                    </label>
+                  ))}
+                </div>
+              ) : null}
               {caps.write ? <button type="button" className="core-button is-ghost" disabled={busy || !selected.size} onClick={() => bulk("reset")}>Back to review</button> : null}
               {caps.write ? (
-                <button type="button" className="core-button is-primary" disabled={busy || !assets.length} onClick={exportZip}>
+                <button type="button" className="core-button is-primary" disabled={busy || !assets.length || !exportSizes.length} onClick={exportZip} title={exportSizes.length ? undefined : "Pick at least one size to export"}>
                   <Download size={15} /> {selected.size ? `Export ${selected.size}` : "Export all"} (ZIP)
                 </button>
               ) : null}
@@ -1295,12 +1353,15 @@ function Queue({ tenantId, status, settings, caps, setNotice, onChanged, onOpen,
               key={asset.id}
               asset={asset}
               platforms={settings.captionPlatforms}
+              sizes={sizes}
+              size={cardSizes[asset.id]}
+              onSize={(id, next) => setCardSizes((all) => ({ ...all, [id]: next }))}
               caps={caps}
               selected={selected.has(asset.id)}
               onSelect={select}
               onDecide={decide}
               onSaveCaptions={saveCaptions}
-              onOpen={(a, slide) => onOpen({ asset: a, slide })}
+              onOpen={(a, slide, size) => onOpen({ asset: a, slide, size, sizes })}
               onPhoto={setPicker}
               onRemovePhoto={removePhoto}
               onAutoPhoto={autoPhoto}
@@ -1597,6 +1658,7 @@ function Settings({ tenant, tenants, settings, caps, aiMode, setNotice, onToggle
             <div><dt>Thresholds</dt><dd>Package at {settings.thresholds.draft}+ (priority {settings.thresholds.generate}+) · watch at {settings.thresholds.watchlist}+</dd></div>
             <div><dt>Per run</dt><dd>{settings.maxItemsPerSource} per source · {settings.maxAnalysedPerRun} AI-scored · {settings.maxPackagesPerRun} packaged</dd></div>
             <div className="is-wide"><dt>Captions</dt><dd>{settings.captionPlatforms.map(human).join(", ")} · {settings.hashtags.base.join(" ")}</dd></div>
+            {settings.sizes?.length ? <div className="is-wide"><dt>Sizes</dt><dd>{settings.sizes.map((s) => `${s.name} ${s.width} × ${s.height}`).join(" · ")}</dd></div> : null}
           </dl>
         </div>
       </section>
@@ -1836,7 +1898,7 @@ export default function CultureWorkspace({ tenants: initialTenants, caps, status
       ) : tab === "sources" ? (
         <Sources key={tenantId} tenantId={tenantId} settings={settings} caps={caps} enabled={enabled} setNotice={setNotice} onChanged={onChanged} />
       ) : tab === "chat" ? (
-        <ChatPanel key={tenantId} tenantId={tenantId} deskName={tenant?.name || settings.brand?.name || "this"} />
+        <ChatPanel key={tenantId} tenantId={tenantId} deskName={tenant?.name || settings.brand?.name || "this"} onOpenReview={() => setTab("review")} onDeskChanged={onChanged} />
       ) : (
         <Settings tenant={tenant} tenants={tenants} settings={settings} caps={caps} aiMode={desk.aiMode} setNotice={setNotice} onToggled={onToggled} onDesksChanged={onDesksChanged} />
       )}
