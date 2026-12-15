@@ -1,11 +1,13 @@
 """Command line, and the worker the server runs for each job.
 
     python -m dgtlize serve                       the app's local server
-    python -m dgtlize job JOB.json                run a draft or export job, JSON lines out
+    python -m dgtlize job JOB.json                run a draft, export or transition job, JSON lines out
     python -m dgtlize audio SONG.mp3              print the beat map
     python -m dgtlize clip CLIP.mov [START]       print what the analysis sees in a window
     python -m dgtlize make --audio SONG --pace drive [--length 15] [--variations 3] CLIPS...
                                                   the whole thing, no UI: drafts then exports
+    python -m dgtlize transition A B --style xray --out OUT.mp4 [--a-out S] [--b-in S]
+                                                  one clip into another through a designed move
 """
 
 from __future__ import annotations
@@ -41,18 +43,46 @@ def main(argv: list[str] | None = None) -> int:
     m.add_argument("--variations", type=int, default=3)
     m.add_argument("--no-overlay", action="store_true")
     m.add_argument("clips", nargs="+")
+    t = sub.add_parser("transition")
+    t.add_argument("a", help="the clip going out")
+    t.add_argument("b", help="the clip coming in")
+    t.add_argument("--style", default="xray", choices=["xray", "ramp", "mosh"])
+    t.add_argument("--a-out", type=float, help="source seconds A is cut at (default: its end)")
+    t.add_argument("--b-in", type=float, default=0.0, help="source seconds B enters at")
+    t.add_argument("--lead", type=float, default=1.5, help="seconds of A before the cut")
+    t.add_argument("--tail", type=float, default=1.5, help="seconds of B after it")
+    t.add_argument("--format", default="9:16", choices=["9:16", "4:5", "1:1", "16:9"])
+    t.add_argument("--preview", action="store_true", help="half size, fast encode")
+    t.add_argument("--no-audio", action="store_true")
+    t.add_argument("--out", required=True)
     args = ap.parse_args(argv)
 
     if args.cmd == "serve":
         from . import server
         return server.main()
 
+    if args.cmd == "transition":
+        from . import media, transition
+        a = transition.Side(str(Path(args.a).resolve()), 0.0).load()
+        a.point = a.probe.duration if args.a_out is None else args.a_out
+        b = transition.Side(str(Path(args.b).resolve()), args.b_in).load()
+        w, h = transition.FORMATS[args.format]
+        if args.preview:
+            w, h = media.even(w / 2), media.even(h / 2)
+        spec = transition.Spec(a, b, style=args.style, lead=args.lead, tail=args.tail, size=(w, h),
+                               audio=not args.no_audio, preview=args.preview)
+        print(json.dumps(transition.render(spec, Path(args.out)), indent=2))
+        return 0
+
     from . import pipeline
 
     if args.cmd == "job":
         job = json.loads(Path(args.file).read_text())
         try:
-            fn = pipeline.run_export if job["kind"] == "export" else pipeline.run_draft
+            if job["kind"] == "transition":
+                from .transition import run_job as fn
+            else:
+                fn = pipeline.run_export if job["kind"] == "export" else pipeline.run_draft
             _emit({"event": "done", "result": fn(job, _emit)})
             return 0
         except Exception as e:   # the server shows this line to the user

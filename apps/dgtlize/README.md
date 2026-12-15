@@ -7,6 +7,9 @@ opener. The edit is all in the cutting: where each shot goes in and out, how lon
 and camera moves that carry from one shot into the next. Hard cuts, no effects. Export the ones you like at
 1080×1920, with editable timelines for Resolve and Premiere.
 
+Its **Transition** tab is a separate tool: two clips, one designed move between them (an
+x-ray flash, a speed ramp or a datamosh), exported as a single clip.
+
 It is a local Mac app in the ClipVault / Culture Engine format: a native window around a
 local server, with all the work done on this machine. Nothing is uploaded anywhere.
 
@@ -45,7 +48,9 @@ you add clips from there. Allow it, or clips from those folders can't be read.
    quality score, plus what ClipVault knows about the file when it has indexed it.
 2. **Song.** *Choose song* (⇧⌘O), or drop it with the clips. DGTLize finds the tempo, every
    beat and bar, and the drop, and picks the strongest section for the chosen length. Drag
-   the section to move it; it snaps to the bar (hold ⌥ to place it freely).
+   the section to move it; it snaps to the bar (hold ⌥ to place it freely). **Sound** under
+   the song shapes it with Sample Forge's controls (below), and **Sample Forge** lists the
+   loops Sample Forge has exported.
 3. **Pace.** *Driving* (a cut every beat or two, quickening into the drop), *Flowing*
    (two to four beats a shot, moves carried across cuts, real slow motion from 50 fps+
    footage) or *Slow burn* (a bar or more per shot, held on the strongest stretch of each
@@ -55,6 +60,30 @@ you add clips from there. Allow it, or clips from those folders can't be read.
 4. **DGTLize.** Drafts render at 540×960 in seconds. *Shuffle again* re-rolls the edit;
    reading and cropping are cached, so it's quick. Tick the ones to keep and **Export**:
    full-size renders land in `~/Movies/DGTLize/[<project>/]<date> <pace>/`.
+
+### Transitions
+
+The **Transition** tab makes one designed move from one clip into another and exports it as
+a single clip. Choose the clip going out (A) and the clip coming in (B) from your clips, drag
+the white marks to where A is cut and where B comes in, pick a move, and press *Preview*
+(540×960, a few seconds). *Export* renders it at full size into
+`~/Movies/DGTLize/[<project>/]Transitions/`, with a `.json` beside it recording the clips and
+points.
+
+- **X-ray flash.** A overexposes and bleaches toward white, strobes through a negative x-ray
+  of itself and a white flash, and B bursts out of the light with a short shake, then
+  settles. Made for music videos.
+- **Speed ramp.** A accelerates to 12× into the cut; B lands fast and eases back to real
+  time. Each sped-up frame is a real shutter (the source frames it covers, averaged in linear
+  light), with a zoom punch and radial blur peaking on the cut. A ramp reads several seconds
+  of each clip to fill a second and a half; the filmstrip shows how much.
+- **Datamosh.** B's motion, measured per macroblock, moves A's last frame the way a decoder
+  does when B's keyframe goes missing, with B's own changes riding on top; then B resolves
+  block by block. If B is still, A's own motion keeps pushing its pixels (a bloom).
+
+*Handles* set how much of A plays before the cut and of B after it (1 to 3 s each); the
+format is 9:16, 4:5, 1:1 or 16:9. Both clips' sound hands over at the cut, or leave it out.
+These are the only effects in DGTLize: the montage engine still cuts clean.
 
 ### The ClipVault library
 
@@ -72,6 +101,27 @@ used, files ClipVault flagged as blurry, too dark or blown out less likely, its 
 tag fills in for clips with no face to measure, and cuts that jump between interior and
 exterior or day and night cost more. A clip added from the Finder picks up the same tags
 if ClipVault has indexed it.
+
+### Sound, and Sample Forge
+
+The **Sound** controls under the song are Sample Forge's post controls, with its names,
+ranges and formulas, run on the song by ffmpeg: **pitch** (−12 to +12 semitones, varispeed
+like a record, so the tempo moves with it), **tone** (darker to brighter), **space**
+(reverb), **echo** (a stereo echo on the beat), **drive**, **crush** and **width**.
+*Sped up* and *Slowed + reverb* are starting points. The song is processed once per
+setting, and that one file is what the cut is planned on, what plays in the preview, what
+the MP4 carries and what the timelines point at (an export copies it in beside them as
+`<song> (DGTLize sound).wav`). Pitch moves every beat, so the beat map is moved with it
+rather than detected again, and the chosen section stays on the same moment of the song.
+
+**Sample Forge** (beside *Choose song*) lists the loops Sample Forge has exported to
+`~/Music/Sample Forge`, with the tempo, mood and key from its library. A loop is repeated
+to fill the longest cut and cut on its recipe's exact beat grid, from 0 s. DGTLize only
+reads Sample Forge's folders. *Send this song to Sample Forge* goes the other way: it opens
+Sample Forge with the song you chose (not the processed copy), and Sample Forge adds it as
+a reference to make loops from, or says why it can't (three references already, a
+duplicate, not audio). That needs a Sample Forge from stfphen/sample-forge#1 or later; an
+older one just comes forward.
 
 ## How it decides
 
@@ -123,6 +173,7 @@ is in [docs/capcut-and-handoff.md](docs/capcut-and-handoff.md).
 .venv/bin/python -m dgtlize make --audio song.mp3 --pace flow --length 15 --variations 3 clips/*.mov
 .venv/bin/python -m dgtlize audio song.mp3        # the beat map
 .venv/bin/python -m dgtlize clip IMG_1234.MOV 3.5 # what the reader sees in a window
+.venv/bin/python -m dgtlize transition A.mov B.mov --style ramp --a-out 6.2 --b-in 1 --out ramp.mp4
 .venv/bin/python -m dgtlize serve                 # the server on its own
 ```
 
@@ -131,11 +182,13 @@ is in [docs/capcut-and-handoff.md](docs/capcut-and-handoff.md).
 | | |
 |---|---|
 | `~/.dgtlize/` | Session, caches (proxies, filmstrips, analyses, 9:16 window caches), job folders, `server.log`. Safe to delete; it rebuilds. |
-| `~/Movies/DGTLize/` | Exports. |
+| `~/Movies/DGTLize/` | Exports; transitions in `Transitions/` (inside the project's folder when there is one). |
 | `DGTLIZE_DATA_DIR`, `DGTLIZE_EXPORT_DIR` | Move either. |
 | `DGTLIZE_PORT` | Default 8793. |
 | `DGTLIZE_FFMPEG`, `DGTLIZE_FFPROBE` | Use a specific ffmpeg. |
 | `CLIPVAULT_URL` or `CLIPVAULT_PORT`, `CLIPVAULT_DATA_DIR` | Where to find ClipVault's API (default http://127.0.0.1:8000) and library (`~/.clipvault`). |
+| `SAMPLE_FORGE_EXPORT_DIR`, `SAMPLE_FORGE_DATA_DIR` | Where Sample Forge writes its loops (`~/Music/Sample Forge`) and keeps its library (`~/.sample-forge`); the same variables Sample Forge reads. |
+| `SAMPLE_FORGE_BUNDLE_ID` | Which app *Send this song to Sample Forge* opens (default `io.dgtl.sample-forge`): set it to a relabelled test build to try the hand-off without reaching your own Sample Forge. |
 
 The server binds 127.0.0.1 only, checks the Host and Origin of every request, and requires an
 `X-DGTLize` header on anything that changes state, so a web page can't drive it.
@@ -149,12 +202,15 @@ dgtlize/
   pace.py      the three paces
   director.py  rhythm, casting with in/out points, variations, reasons
   clipvault.py the ClipVault library, read-only
+  sound.py     Sample Forge's post controls as an ffmpeg graph; moving the beat map with them
+  sampleforge.py Sample Forge's exported loops, read-only
   render.py    compositor and encoder
+  transition.py the Transition tab's three moves, their audio and the job
   timeline.py  .otio and FCP7 .xml
   pipeline.py  caching, drafts and exports
   server.py    local HTTP server and job runner
   media.py     ffmpeg plumbing
-ui/            the panel: index.html, app.js, app.css, tokens and Manrope
+ui/            the panel: index.html, app.js, app.css, transition.js/.css, tokens and Manrope
 native/        DGTLizeApp.swift and build-app.sh
 tests/         synthetic fixtures made on the fly; nothing downloaded
 ```
@@ -165,13 +221,18 @@ tests/         synthetic fixtures made on the fly; nothing downloaded
 .venv/bin/python -m unittest discover -s tests -t tests
 ```
 
-46 tests, about two minutes: beat tracking on known drum loops, camera moves on synthetic
-footage, the director's guarantees (cuts on the beat grid, exact length, no lazy repeats,
-distinct variations), a full draft and export with frame-exact checks and timeline parsing,
-the server's request guard and Range handling, and the brand rules (tokens pinned to dgtl's
-`platform/app/dgtl-tokens.css`, no hex in the app's CSS).
+123 tests, about three and a half minutes: beat tracking on known drum loops, camera moves on
+synthetic footage, the director's guarantees (cuts on the beat grid, exact length, no lazy
+repeats, distinct variations), a full draft and export with frame-exact checks and timeline
+parsing, the ClipVault library against a fixture index, every Sound control run through
+ffmpeg and measured (brightness, tails, crest factor, stereo width), the beat map moved with
+pitch and looping, Sample Forge's folders left unwritten, the song sent to Sample Forge as
+one `open` argument and only past the request guard, each transition (exact length, the
+clips untouched outside the move, the move itself, the sound hand-over, the app's preview and
+export), the server's request guard and Range handling, and the brand rules (tokens pinned to
+dgtl's `platform/app/dgtl-tokens.css`, no hex in the app's CSS).
 
-The token-drift test needs a dgtl checkout. In a plain clone it skips (45 pass, 1 skip); point
+The token-drift test needs a dgtl checkout. In a plain clone it skips (122 pass, 1 skip); point
 `DGTL_REPO` at dgtl to run it, which you should whenever `ui/dgtl-tokens.css` changes:
 
 ```bash
@@ -186,4 +247,4 @@ and every pull request. It does not build the native window.
 Black and gold, Manrope, from `ui/dgtl-tokens.css`, a pinned copy of dgtl's
 `platform/app/dgtl-tokens.css` (a test compares them when `DGTL_REPO` is set). Never import
 from a dgtl checkout; copy the file again when dgtl's tokens change. Gold marks the primary action, the chosen
-pace, the window in hand and the visualiser; states use the functional palette.
+pace or move, the window or mark in hand and the visualiser; states use the functional palette.

@@ -6,6 +6,7 @@
   <title>DGTLize</title>
   <link rel="stylesheet" href="dgtl-tokens.css">
   <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="transition.css">
 </head>
 <body class="core-shell">
   <div class="app">
@@ -26,6 +27,9 @@
           </button>
           <button class="tab" role="tab" id="tabLibrary" aria-selected="false" data-view="library">
             ClipVault <span class="tab-count" id="libraryMode"></span>
+          </button>
+          <button class="tab" role="tab" id="tabTransition" aria-selected="false" data-view="transition">
+            Transition
           </button>
           <button class="tab" role="tab" id="tabDrafts" aria-selected="false" data-view="drafts" hidden>
             Drafts <span class="tab-count" id="draftCount"></span>
@@ -92,14 +96,57 @@
             </div>
           </div>
         </div>
+
+        <!-- one clip into another through one designed move (transition.js) -->
+        <div class="view tx" id="viewTransition" hidden>
+          <div class="tx-main">
+            <div class="tx-head">
+              <h2>Transition</h2>
+              <p class="muted">One clip into another through one designed move, exported as a single clip.
+                Drag the white marks to choose where A is cut and where B comes in.</p>
+            </div>
+            <div class="tx-side" id="txSideA"></div>
+            <div class="tx-swap-row"><button class="btn btn-small btn-ghost" id="txSwap">Swap A and B</button></div>
+            <div class="tx-side" id="txSideB"></div>
+            <div class="tx-empty" id="txEmpty" hidden>
+              <p class="muted">A transition needs two clips. Add them here or in the Clips tab.</p>
+              <div class="empty-actions">
+                <button class="btn" data-pick="clips">Choose clips</button>
+                <button class="btn" data-view-go="library">Browse ClipVault</button>
+              </div>
+            </div>
+            <div class="exports" id="txExports"></div>
+          </div>
+          <div class="tx-player" id="txPlayer">
+            <div class="tx-media" id="txMedia">
+              <video id="txVideo" playsinline loop controls preload="metadata" hidden></video>
+              <div class="spinner" id="txSpin" hidden></div>
+              <p class="tx-media-empty muted" id="txMediaEmpty">Press Preview to see the move.</p>
+            </div>
+            <p class="variation-facts" id="txFacts"></p>
+            <p class="stale" id="txStale" hidden>Changed since this preview.</p>
+            <p class="tx-notes muted" id="txNotes"></p>
+          </div>
+        </div>
       </section>
 
       <!-- right: the song, the pace, and go -->
-      <aside class="controls" aria-label="Song and pace">
+      <aside class="controls" id="montageControls" aria-label="Song and pace">
         <section class="block">
           <div class="block-head">
             <h3>Song</h3>
-            <button class="btn btn-small" data-pick="audio" id="pickAudio">Choose song</button>
+            <div class="block-actions">
+              <button class="btn btn-small" id="forgeToggle" aria-expanded="false" aria-controls="forge">Sample Forge</button>
+              <button class="btn btn-small" data-pick="audio" id="pickAudio">Choose song</button>
+            </div>
+          </div>
+          <div class="forge" id="forge" hidden>
+            <p class="muted forge-note" id="forgeNote"></p>
+            <div class="forge-list" id="forgeList" role="list"></div>
+            <div class="forge-foot">
+              <button class="link" id="forgeOpen">Open Sample Forge</button>
+              <span class="muted" id="forgeOpenHint">as a reference to make loops from</span>
+            </div>
           </div>
           <div class="song" id="song">
             <p class="muted song-empty" id="songEmpty">An mp3, wav, m4a or aiff. DGTLize finds the tempo,
@@ -121,6 +168,19 @@
                      aria-label="Section of the song to cut to" aria-valuemin="0"></div>
               </div>
               <p class="muted wave-hint" id="waveHint"></p>
+              <div class="sound" id="sound">
+                <div class="sound-head">
+                  <h4>Sound</h4>
+                  <div class="sound-presets">
+                    <button class="link" data-preset="sped">Sped up</button>
+                    <button class="link" data-preset="slowed">Slowed + reverb</button>
+                    <button class="link" id="soundReset">Reset</button>
+                  </div>
+                </div>
+                <div class="sound-grid" id="soundGrid"></div>
+                <p class="muted sound-note">Sample Forge's controls, run on the song itself. Pitch is
+                  varispeed, so the tempo moves with it.</p>
+              </div>
             </div>
           </div>
         </section>
@@ -172,6 +232,47 @@
           <p class="job-error" id="jobError" role="alert" hidden></p>
         </div>
       </aside>
+
+      <!-- right, on the Transition tab: the move, its handles, and go -->
+      <aside class="controls" id="txControls" aria-label="Transition" hidden>
+        <section class="block">
+          <h3>Move</h3>
+          <div class="paces" id="txStyles" role="radiogroup" aria-label="Transition"></div>
+        </section>
+
+        <section class="block">
+          <h3>Handles</h3>
+          <div class="tx-handle"><span>A before the cut</span>
+            <div class="seg" id="txLead" role="radiogroup" aria-label="Seconds of A before the cut"></div></div>
+          <div class="tx-handle"><span>B after it</span>
+            <div class="seg" id="txTail" role="radiogroup" aria-label="Seconds of B after the cut"></div></div>
+        </section>
+
+        <section class="block">
+          <h3>Format</h3>
+          <div class="seg" id="txFormat" role="radiogroup" aria-label="Format"></div>
+        </section>
+
+        <label class="switch">
+          <input type="checkbox" id="txAudio" checked>
+          <span class="switch-track" aria-hidden="true"><span></span></span>
+          <span>Keep both clips' sound</span>
+        </label>
+
+        <div class="go">
+          <button class="btn btn-primary btn-go" id="txPreview">Preview</button>
+          <button class="btn" id="txExport">Export</button>
+          <p class="go-why muted" id="txWhy"></p>
+          <div class="job" id="txJob" hidden>
+            <div class="job-bar"><span id="txJobFill"></span></div>
+            <div class="job-line">
+              <span id="txJobLabel"></span>
+              <button class="link" id="txJobCancel">Cancel</button>
+            </div>
+          </div>
+          <p class="job-error" id="txError" role="alert" hidden></p>
+        </div>
+      </aside>
     </main>
   </div>
 
@@ -183,5 +284,6 @@
   <input type="file" id="fileAudio" accept="audio/*,.mp3,.wav,.m4a,.aif,.aiff,.flac" hidden>
   <audio id="songAudio" preload="none"></audio>
   <script src="app.js"></script>
+  <script src="transition.js"></script>
 </body>
 </html>

@@ -16,13 +16,14 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import shutil
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Callable
 
 from . import audio as audio_mod
-from . import director, media, pace as pace_mod, paths, render, timeline, vision
+from . import director, media, pace as pace_mod, paths, render, sound as sound_mod, timeline, vision
 
 PLAN_VERSION = 2   # bump when the plan format changes, so older saved drafts are dropped
 
@@ -135,20 +136,44 @@ def audio_dir(aid: str) -> Path:
     return d
 
 
-def prep_audio(path: str) -> dict:
-    path = os.path.realpath(path)
-    aid = file_id(path)
-    d = audio_dir(aid)
-    npz = d / "analysis.npz"
+def _analysis(path: str) -> audio_mod.AudioAnalysis:
+    """The song's own beat map, made once and cached by file."""
+    npz = audio_dir(file_id(path)) / "analysis.npz"
     if npz.exists() and npz.with_suffix(".json").exists():
-        a = audio_mod.AudioAnalysis.load(npz)
-    else:
-        p = media.probe(path)
-        if not p.has_audio:
-            raise media.MediaError(f"{Path(path).name} has no audio.")
-        a = audio_mod.analyze(path)
+        return audio_mod.AudioAnalysis.load(npz)
+    p = media.probe(path)
+    if not p.has_audio:
+        raise media.MediaError(f"{Path(path).name} has no audio.")
+    a = audio_mod.analyze(path)
+    a.save(npz)
+    return a
+
+
+def prep_audio(path: str, sound: dict | None = None, loop: dict | None = None) -> dict:
+    """Ready a song to cut to. With a sound or a loop (a Sample Forge export), the song is
+    processed into one WAV that every later stage uses, with the beat map moved to match:
+    `path` in the result is that file, `source` the song as chosen."""
+    path = os.path.realpath(path)
+    base = _analysis(path)
+    s = sound_mod.sanitize(sound)
+    if sound_mod.is_neutral(s) and not loop:
+        return _audio_info(path, path, base, s, looped=False)
+    grid = sound_mod.on_grid(base, loop.get("tempo"), loop.get("beats")) if loop else base
+    loops = sound_mod.loops_for(base.duration, s, max(pace_mod.LENGTHS)) if loop else 1
+    a = sound_mod.retime(grid, loops=loops, speed=sound_mod.rate(s))
+    out = audio_dir(file_id(path)) / f"sound-{sound_mod.cache_key(s, loops)}.wav"
+    if not out.exists():
+        sound_mod.render_song(path, out, s, bpm=a.bpm, loops=loops,
+                              loop_len=base.duration if loops > 1 else None)
+    npz = audio_dir(file_id(str(out))) / "analysis.npz"
+    if not (npz.exists() and npz.with_suffix(".json").exists()):
         a.save(npz)
-    return {"id": aid, "path": path, "name": Path(path).name, **a.summary(),
+    return _audio_info(str(out), path, a, s, looped=loops > 1)
+
+
+def _audio_info(path: str, source: str, a: audio_mod.AudioAnalysis, s: dict, looped: bool) -> dict:
+    return {"id": file_id(path), "path": path, "source": source, "name": Path(source).name,
+            "sound": s, "looped": looped, **a.summary(),
             "suggested": {str(int(L)): a.best_window(L) for L in pace_mod.LENGTHS}}
 
 
@@ -288,8 +313,17 @@ def run_export(job: dict, emit: Emit) -> dict:
         folder = root / f"{stamp} {pace.name} ({n})"
         n += 1
     folder.mkdir(parents=True)
-    manifest = {"app": "DGTLize", "pace": pace.key, "audio": job["audio"], "bpm": round(a.bpm, 2),
+    source = job.get("source") or job["audio"]
+    song = job["audio"]
+    if os.path.realpath(song) != os.path.realpath(source):
+        # The processed song lives in the cache; the timelines need a copy that lasts.
+        song = str(folder / f"{Path(source).stem} (DGTLize sound).wav")
+        shutil.copyfile(job["audio"], song)
+    manifest = {"app": "DGTLize", "pace": pace.key, "audio": source, "bpm": round(a.bpm, 2),
                 "made": stamp, "project": job.get("project"), "variations": []}
+    if song != job["audio"] or job.get("sound"):
+        manifest["song_file"] = Path(song).name if song != job["audio"] else None
+        manifest["sound"] = sound_mod.sanitize(job.get("sound"))
     overlay = bool(job.get("overlay", True))
 
     def one(p: dict, prog) -> dict:
@@ -297,7 +331,7 @@ def run_export(job: dict, emit: Emit) -> dict:
         name = f"DGTLize {pace.name} v{v}"
         video = render.render(p, sources, job["audio"], a, folder / f"{name}.mp4",
                               overlay=overlay, progress=prog)
-        tl = timeline.write(p, shots, job["audio"], a.duration, folder / name, name)
+        tl = timeline.write(p, shots, song, a.duration, folder / name, name)
         return {"variation": v, "file": video.name, "path": str(video),
                 "timelines": [t.name for t in tl], "seed": p["seed"], "start": p["start"],
                 "length": p["length"],
@@ -311,5 +345,7 @@ def run_export(job: dict, emit: Emit) -> dict:
                        lambda n: f"Exporting {n} at 1080x1920")
     manifest["variations"] = done
     files = [str(folder / f) for d in done for f in [d["file"], *d["timelines"]]]
+    if song != job["audio"]:
+        files.append(song)
     (folder / "manifest.json").write_text(json.dumps(manifest, indent=2))
     return {"kind": "export", "folder": str(folder), "files": files}

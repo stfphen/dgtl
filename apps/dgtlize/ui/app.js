@@ -109,6 +109,7 @@ function apply(s) {
   renderProject();
   renderControls();
   renderDrafts();
+  if (window.Transition) window.Transition.render(prev, s);
   if (jobStarted) setView("drafts");
   if (prev && prev.job && s.job && prev.job.id === s.job.id && prev.job.state === "running" && s.job.state !== "running") {
     if (s.job.state === "done" && s.job.kind === "export") toast(`Exported to ${s.job.folder.split("/").pop()}`);
@@ -397,6 +398,7 @@ function renderSong() {
   setText($("pickAudio"), a ? "Change" : "Choose song");
   setHidden($("songEmpty"), !!a);
   setHidden($("songBody"), !a);
+  renderForge();
   if (!a) { song = null; return; }
   setText($("songName"), a.name);
   const wave = $("wave");
@@ -405,12 +407,20 @@ function renderSong() {
     setHidden(wave, true); setText($("waveHint"), "");
     return;
   }
+  setHidden($("sound"), a.status === "error");
+  renderSound();
   if (a.status !== "ready") {
+    if (a.bpm && song) {   // a new sound is being made: keep the old one on screen meanwhile
+      setText($("songFacts"), "Making the new sound…");
+      return;
+    }
     setText($("songFacts"), "Finding the tempo, the beats and the drop…");
     setHidden(wave, true); setText($("waveHint"), "");
     return;
   }
-  setText($("songFacts"), `${a.bpm} BPM · ${fmt(a.duration)} · drop at ${fmt(a.drop, true)}`);
+  setText($("songFacts"), a.looped
+    ? `${a.bpm} BPM · Sample Forge loop, repeated to ${fmt(a.duration)}`
+    : `${a.bpm} BPM · ${fmt(a.duration)} · drop at ${fmt(a.drop, true)}`);
   setHidden(wave, false);
   if (!song || song.id !== a.id) {
     if (songLoading !== a.id) {
@@ -584,6 +594,133 @@ function stopSong() {
   drawSong();
 }
 
+// -- sound: Sample Forge's post controls, run on the song --------------------------------
+
+const pct = (v) => (v ? `${Math.round(v * 100)}%` : "off");
+const SOUND = [
+  { key: "pitch", label: "Pitch", min: -12, max: 12, step: 1,
+    show: (v) => (v === 0 ? "as recorded" : `${v > 0 ? "+" : "−"}${Math.abs(v)} st · ${(2 ** (v / 12)).toFixed(2)}× speed`) },
+  { key: "tone", label: "Tone", min: -1, max: 1, step: 0.05,
+    show: (v) => (v === 0 ? "flat" : `${v < 0 ? "darker" : "brighter"} ${Math.round(Math.abs(v) * 100)}%`) },
+  { key: "space", label: "Space", min: 0, max: 1, step: 0.05, show: pct },
+  { key: "echo", label: "Echo", min: 0, max: 1, step: 0.05, show: pct },
+  { key: "drive", label: "Drive", min: 0, max: 1, step: 0.05, show: pct },
+  { key: "crush", label: "Crush", min: 0, max: 1, step: 0.05, show: pct },
+  { key: "width", label: "Width", min: 0, max: 2, step: 0.05, show: (v) => (v === 1 ? "as recorded" : `${Math.round(v * 100)}%`) },
+];
+const SOUND_NEUTRAL = { pitch: 0, tone: 0, space: 0, echo: 0, drive: 0, crush: 0, width: 1 };
+const SOUND_PRESETS = { sped: { ...SOUND_NEUTRAL, pitch: 3 }, slowed: { ...SOUND_NEUTRAL, pitch: -3, space: 0.35 } };
+let soundDraft = null, soundTimer = 0;
+
+function soundNow() { return soundDraft || S.settings.sound || SOUND_NEUTRAL; }
+
+function renderSound() {
+  const grid = $("soundGrid");
+  if (!grid.children.length) {
+    for (const c of SOUND) {
+      const input = h("input", { type: "range", min: String(c.min), max: String(c.max), step: String(c.step),
+        id: `sound-${c.key}`, "data-sound": c.key, "aria-describedby": `sound-${c.key}-v` });
+      input.addEventListener("input", () => {
+        soundDraft = { ...soundNow(), [c.key]: Number(input.value) };
+        renderSound();
+        clearTimeout(soundTimer);
+        soundTimer = setTimeout(commitSound, 450);
+      });
+      grid.append(h("label", { class: "sound-row", for: `sound-${c.key}` },
+        h("span", { class: "sound-label" }, c.label), input,
+        h("output", { class: "sound-value", id: `sound-${c.key}-v` })));
+    }
+  }
+  const s = soundNow();
+  for (const c of SOUND) {
+    const input = $(`sound-${c.key}`);
+    const v = Number(s[c.key] ?? SOUND_NEUTRAL[c.key]);
+    if (document.activeElement !== input && Number(input.value) !== v) input.value = String(v);
+    setText($(`sound-${c.key}-v`), c.show(v));
+    input.closest(".sound-row").classList.toggle("is-set", v !== SOUND_NEUTRAL[c.key]);
+  }
+  const neutral = SOUND.every((c) => Number(s[c.key]) === SOUND_NEUTRAL[c.key]);
+  setHidden($("soundReset"), neutral);
+}
+
+function commitSound() {
+  clearTimeout(soundTimer);
+  if (!soundDraft) return;
+  const next = soundDraft;
+  S.settings.sound = next;
+  soundDraft = null;
+  api("PATCH", "/api/settings", { sound: next }).catch(fail);
+}
+
+function setSound(next) {
+  soundDraft = { ...next };
+  renderSound();
+  commitSound();
+}
+
+// -- Sample Forge: its exported loops as songs (read-only) ----------------------------
+
+const forge = { open: false, items: null, available: true, loading: false };
+
+async function loadForge() {
+  forge.loading = true;
+  renderForge();
+  try {
+    const r = await api("GET", "/api/sampleforge");
+    forge.items = r.exports || [];
+    forge.available = r.available;
+  } catch (e) { fail(e); }
+  forge.loading = false;
+  renderForge();
+}
+
+function renderForge() {
+  $("forgeToggle").setAttribute("aria-expanded", String(forge.open));
+  setHidden($("forge"), !forge.open);
+  if (!forge.open) return;
+  const list = $("forgeList");
+  let note = "Its exported loops. DGTLize repeats a loop to fill the cut and cuts on its exact tempo.";
+  if (forge.loading && !forge.items) note = "Looking in Sample Forge's export folder…";
+  else if (!forge.available) note = "Sample Forge hasn't exported anything on this Mac yet. Export a loop in Sample Forge, then come back.";
+  else if (forge.items && !forge.items.length) note = "No exported loops yet. Export one in Sample Forge, then come back.";
+  setText($("forgeNote"), note);
+  const current = S.audio && S.audio.source;
+  const key = (forge.items || []).map((it) => it.path).join("|") + "#" + current;
+  if (list.dataset.key !== key) {
+    list.dataset.key = key;
+    list.replaceChildren(...(forge.items || []).map((it) => {
+      const facts = [it.tempo ? `${it.tempo} BPM` : "", it.mood, it.key, it.seconds ? `${it.seconds} s loop` : ""]
+        .filter(Boolean).join(" · ");
+      const b = h("button", { class: "forge-item", role: "listitem", title: it.file },
+        h("span", { class: "forge-name" }, it.name), h("span", { class: "forge-facts muted" }, facts));
+      if (current === it.path) b.setAttribute("aria-current", "true");
+      b.addEventListener("click", () => {
+        api("POST", "/api/sampleforge/use", { file: it.file }).then(() => { forge.open = false; renderForge(); }).catch(fail);
+      });
+      return b;
+    }));
+  }
+  setText($("forgeOpen"), S.audio ? "Send this song to Sample Forge" : "Open Sample Forge");
+  setHidden($("forgeOpenHint"), !S.audio);
+}
+
+function bindSound() {
+  for (const b of document.querySelectorAll("[data-preset]")) {
+    b.addEventListener("click", () => setSound(SOUND_PRESETS[b.dataset.preset]));
+  }
+  $("soundReset").addEventListener("click", () => setSound(SOUND_NEUTRAL));
+  $("forgeToggle").addEventListener("click", () => {
+    forge.open = !forge.open;
+    if (forge.open) loadForge();
+    renderForge();
+  });
+  $("forgeOpen").addEventListener("click", () => {
+    api("POST", "/api/sampleforge/open")
+      .then((r) => toast(r.sent ? "Sent to Sample Forge as a reference. If it can't take it, Sample Forge says why." : "Sample Forge is open."))
+      .catch(fail);
+  });
+}
+
 // -- pace, length, variations, project -------------------------------------------------
 
 /** Cut lengths over one stretch of music, drawn as blocks: the pace's rhythm at a glance. */
@@ -665,7 +802,7 @@ function renderControls() {
     $("jobFill").style.width = `${Math.round(job.progress * 100)}%`;
     setText($("jobLabel"), `${job.label} · ${Math.round(job.progress * 100)}%`);
   }
-  const err = job && job.state === "error" ? job.error : "";
+  const err = job && job.state === "error" && job.kind !== "transition" ? job.error : "";
   setHidden($("jobError"), !err);
   setText($("jobError"), err || "");
   setHidden($("clipActions"), view !== "clips");
@@ -1006,6 +1143,10 @@ function setView(v) {
   setHidden($("viewClips"), v !== "clips");
   setHidden($("viewLibrary"), v !== "library");
   setHidden($("viewDrafts"), v !== "drafts");
+  setHidden($("viewTransition"), v !== "transition");
+  setHidden($("montageControls"), v === "transition");
+  setHidden($("txControls"), v !== "transition");
+  if (window.Transition) window.Transition.shown(v === "transition");
   if (v !== "drafts") for (const c of cards.values()) c.video.pause();
   if (v === "library") openLibrary();
   if (S) { renderControls(); renderClips(); }
@@ -1024,7 +1165,7 @@ async function addPaths(paths) {
     for (const s of r.skipped || []) why[s.why] = (why[s.why] || 0) + 1;
     for (const [w, n] of Object.entries(why)) bits.push(`${n} skipped (${w})`);
     if (bits.length) toast(bits.join(" · "));
-    if (r.added) setView("clips");
+    if (r.added && view !== "transition") setView("clips");
   } catch (e) { fail(e); }
 }
 
@@ -1099,6 +1240,7 @@ function bind() {
   $("jobCancel").addEventListener("click", () => S.job && api("POST", `/api/jobs/${S.job.id}/cancel`).catch(fail));
   for (const t of document.querySelectorAll(".tab")) t.addEventListener("click", () => setView(t.dataset.view));
   bindSong();
+  bindSound();
   bindDrops();
   bindLibrary();
 }

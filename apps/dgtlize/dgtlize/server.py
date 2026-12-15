@@ -14,6 +14,10 @@ its window re-reads that window and cuts it to 9:16 in the background, so pressi
 DGTLize mostly finds the work already done. Drafts and exports run as a separate
 `python -m dgtlize job` process: it streams JSON lines, and cancelling kills its group.
 
+The Transition tab (/api/transition) takes two of the session's clips, an out point on
+the first and an in point on the second, and renders one designed move between them
+(transition.py) as a preview in the job folder or an export under Transitions/.
+
 DGTLIZE_EXIT_ON_STDIN_CLOSE=1 makes the server quit when its stdin closes, which is how
 the native app takes it down with it.
 """
@@ -38,7 +42,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-from . import __version__, clipvault, pace as pace_mod, paths, pipeline
+from . import __version__, clipvault, pace as pace_mod, paths, pipeline, sampleforge, transition
+from . import sound as sound_mod
 
 DEFAULT_PORT = 8793
 VIDEO_EXT = {".mov", ".mp4", ".m4v", ".avi", ".mkv", ".webm", ".mts", ".m2ts", ".3gp", ".mxf"}
@@ -46,6 +51,8 @@ AUDIO_EXT = {".mp3", ".wav", ".m4a", ".aac", ".aif", ".aiff", ".flac", ".ogg", "
 MAX_UPLOAD = 8 * 1024 ** 3
 KEEP_JOBS = 6
 LENGTHS = [int(x) for x in pace_mod.LENGTHS]
+TX_DEFAULTS = {"a": None, "b": None, "a_out": None, "b_in": None, "style": transition.DEFAULT,
+               "lead": 1.5, "tail": 1.5, "format": "9:16", "audio": True}
 
 
 def _kind_of(path: str) -> str | None:
@@ -83,9 +90,13 @@ class Session:
         self.clips: list[dict] = []
         self.audio: dict | None = None
         self.settings = {"pace": pace_mod.DEFAULT, "length": 15, "variations": 3, "overlay": True,
-                         "audio_start": None, "project": None}
+                         "audio_start": None, "project": None, "sound": dict(sound_mod.NEUTRAL)}
+        self.audio_gen = 0
         self.draft: dict | None = None
         self.exports: list[dict] = []
+        self.tx = dict(TX_DEFAULTS)
+        self.tx_preview: dict | None = None
+        self.tx_exports: list[dict] = []
         self.job: Job | None = None
         self.prep = ThreadPoolExecutor(max_workers=3, thread_name_prefix="prep")
         self.warmer = ThreadPoolExecutor(max_workers=1, thread_name_prefix="warm")
@@ -106,6 +117,7 @@ class Session:
         self.settings.update({k: v for k, v in (data.get("settings") or {}).items() if k in self.settings})
         if self.settings["pace"] not in {p["key"] for p in pace_mod.catalogue()}:
             self.settings["pace"] = pace_mod.DEFAULT
+        self.settings["sound"] = sound_mod.sanitize(self.settings.get("sound"))
         self.draft = data.get("draft")
         if self.draft and not Path(self.draft.get("dir", "")).is_dir():
             self.draft = None
@@ -121,18 +133,32 @@ class Session:
             self.clips.append(c)
             self.prep.submit(self._prep_clip, c["id"])
         a = data.get("audio")
-        if a and Path(a["path"]).is_file():
-            self.audio = {**a, "status": "queued", "error": None}
-            self.audio_worker.submit(self._prep_audio, a["path"])
+        src = (a or {}).get("source") or (a or {}).get("path")
+        if src and Path(src).is_file():
+            self.audio = {"id": None, "path": src, "source": src, "name": Path(src).name,
+                          "status": "queued", "error": None, "forge": sampleforge.info_for(src)}
+            self.audio_worker.submit(self._prep_audio, src, self.audio_gen)
+        # The Transition tab's clips are ids into the clip list, so it loads after it.
+        tx = data.get("transition") or {}
+        try:
+            self.update_transition(tx.get("settings") or {}, loading=True)
+        except (ApiError, KeyError, TypeError, ValueError):
+            self.tx = dict(TX_DEFAULTS)
+        pv = tx.get("preview")
+        if pv and (paths.jobs_dir() / pv.get("job", "-") / "preview-0.mp4").is_file():
+            self.tx_preview = pv
+        self.tx_exports = [e for e in tx.get("exports") or [] if Path(e.get("file", "")).is_file()][:10]
 
     def save(self) -> None:
         with self.lock:
             data = {"settings": self.settings, "draft": self.draft, "exports": self.exports,
+                    "transition": {"settings": self.tx, "preview": self.tx_preview, "exports": self.tx_exports},
                     "clips": [{k: c.get(k) for k in ("id", "path", "name", "start", "suggested_start",
                                                        "duration", "width", "height", "fps", "interest", "read",
                                                        "vault")}
                               for c in self.clips],
-                    "audio": {k: self.audio.get(k) for k in ("id", "path", "name")} if self.audio else None}
+                    "audio": {k: self.audio.get(k) for k in ("id", "path", "name", "source")}
+                    if self.audio else None}
         tmp = self.file.with_name(f"session.{os.getpid()}.{threading.get_ident()}.tmp")
         tmp.write_text(json.dumps(data))
         tmp.replace(self.file)
@@ -163,6 +189,7 @@ class Session:
                 "draft": self._draft_view(),
                 "exports": self.exports[:5],
                 "exportDir": str(paths.export_dir()),
+                "transition": self._tx_view(),
             }
 
     def _clip_view(self, c: dict) -> dict:
@@ -191,6 +218,25 @@ class Session:
         return {"job": d["job"], "pace": res["pace"], "length": res["length"], "start": res["start"],
                 "seed": res["seed"], "stale": d.get("stale", False),
                 "variations": [_variation_view(d["job"], v) for v in res["variations"]]}
+
+    def _tx_view(self) -> dict:
+        t = self.tx
+        clips = {c["id"]: c for c in self.clips}
+        a, b = clips.get(t["a"]), clips.get(t["b"])
+        need_a, need_b = transition.source_need(t["style"], t["lead"], t["tail"],
+                                                (a or {}).get("fps") or 30.0, (b or {}).get("fps") or 30.0)
+        pv = None
+        if self.tx_preview:
+            jid, res = self.tx_preview["job"], self.tx_preview["result"]
+            pv = {"job": jid, "video": f"/api/jobs/{jid}/files/preview-0.mp4",
+                  "poster": f"/api/jobs/{jid}/files/preview-0.jpg" if res.get("poster") else None,
+                  "stale": self.tx_preview.get("key") != self._tx_key(),
+                  **{k: res.get(k) for k in ("style", "length", "cut", "a_out", "b_in", "fps", "seconds", "notes")}}
+        return {"styles": transition.catalogue(),
+                "formats": [{"key": k, "size": list(v)} for k, v in transition.FORMATS.items()],
+                "handles": list(transition.HANDLES), "settings": dict(t),
+                "need": {"a": need_a, "b": need_b}, "preview": pv, "exports": self.tx_exports[:3],
+                "blocker": self._tx_blocker()}
 
     def find(self, cid: str) -> dict:
         for c in self.clips:
@@ -322,6 +368,9 @@ class Session:
             self.clips.remove(c)
             self.warm_gen.pop(cid, None)
             self._mark_stale()
+            for side in ("a", "b"):
+                if self.tx[side] == cid:
+                    self.tx[side] = None
         self.bump(persist=True)
 
     def clear_clips(self) -> None:
@@ -329,6 +378,7 @@ class Session:
             self.clips.clear()
             self.warm_gen.clear()
             self._mark_stale()
+            self.tx["a"] = self.tx["b"] = None
         self.bump(persist=True)
 
     def warm(self, cid: str, delay: float = 0.6) -> None:
@@ -378,41 +428,64 @@ class Session:
         if _kind_of(path) not in ("audio", "video"):
             raise ApiError(400, "Pick an audio file (mp3, wav, m4a, aiff, flac).")
         with self.lock:
-            self.audio = {"id": None, "path": path, "name": Path(path).name, "status": "queued", "error": None}
+            self.audio_gen += 1
+            self.audio = {"id": None, "path": path, "source": path, "name": Path(path).name,
+                          "status": "queued", "error": None, "forge": sampleforge.info_for(path)}
             self.settings["audio_start"] = None
             self._mark_stale()
+            gen = self.audio_gen
         self.bump(persist=True)
-        self.audio_worker.submit(self._prep_audio, path)
+        self.audio_worker.submit(self._prep_audio, path, gen)
 
-    def _prep_audio(self, path: str) -> None:
+    def _current(self, source: str, gen: int) -> bool:
+        return bool(self.audio) and self.audio.get("source") == source and self.audio_gen == gen
+
+    def _prep_audio(self, source: str, gen: int) -> None:
+        """Ready the song at the current sound. A newer song or sound supersedes it."""
         with self.lock:
-            if not self.audio or self.audio["path"] != path:
+            if not self._current(source, gen):
                 return
             self.audio["status"] = "preparing"
+            sound = dict(self.settings["sound"])
+            forge = self.audio.get("forge")
         self.bump()
         try:
-            info = pipeline.prep_audio(path)
+            info = pipeline.prep_audio(source, sound=sound, loop=forge)
         except Exception as e:
             with self.lock:
-                if self.audio and self.audio["path"] == path:
+                if self._current(source, gen):
                     self.audio.update(status="error", error=_message(e))
             self.bump(persist=True)
             return
         with self.lock:
-            if not self.audio or self.audio["path"] != path:
+            if not self._current(source, gen):
                 return
-            self.audio = {**info, "status": "ready", "error": None, "beat_count": len(info["beats"])}
+            self.audio = {**info, "status": "ready", "error": None, "beat_count": len(info["beats"]),
+                          "forge": forge}
+            s = self.settings
+            if s["audio_start"] is not None:   # keep the chosen section inside the song
+                s["audio_start"] = round(max(0.0, min(s["audio_start"], info["duration"] - s["length"])), 3)
         self.bump(persist=True)
+
+    def _requeue_audio(self) -> None:
+        """Make the song again after the sound changed. Call with the lock held."""
+        if not self.audio:
+            return
+        self.audio_gen += 1
+        self.audio["status"] = "queued"
+        self.audio_worker.submit(self._prep_audio, self.audio["source"], self.audio_gen)
 
     def audio_detail(self) -> dict:
         with self.lock:
             if not self.audio or self.audio.get("status") != "ready":
                 raise ApiError(409, "No song is ready yet.")
-            keep = ("id", "name", "duration", "bpm", "drop", "beats", "downbeats", "peaks", "energy", "suggested")
+            keep = ("id", "name", "duration", "bpm", "drop", "beats", "downbeats", "peaks", "energy", "suggested",
+                    "looped")
             return {k: self.audio.get(k) for k in keep}
 
     def remove_audio(self) -> None:
         with self.lock:
+            self.audio_gen += 1
             self.audio = None
             self.settings["audio_start"] = None
             self._mark_stale()
@@ -436,6 +509,17 @@ class Session:
                 s["variations"] = max(1, min(5, int(body["variations"])))
             if "overlay" in body:
                 s["overlay"] = bool(body["overlay"])
+            if "sound" in body:
+                if not isinstance(body["sound"], dict):
+                    raise ApiError(400, "Send sound as {pitch, tone, space, echo, drive, crush, width}.")
+                old = s["sound"]
+                new = sound_mod.sanitize({**old, **body["sound"]})
+                if new != old:
+                    if s["audio_start"] is not None:
+                        # Pitch moves every beat: keep the same moment of the song chosen.
+                        s["audio_start"] = round(s["audio_start"] * sound_mod.rate(old) / sound_mod.rate(new), 3)
+                    s["sound"] = new
+                    self._requeue_audio()
             if "audio_start" in body:
                 v = body["audio_start"]
                 if v is not None and self.audio and self.audio.get("duration"):
@@ -446,6 +530,114 @@ class Session:
         self.bump(persist=True)
         return dict(self.settings)
 
+    # transition --------------------------------------------------------------
+
+    def _tx_point(self, c: dict, side: str) -> float:
+        """Where a clip enters the transition before anyone moves it: A is cut 3.5 s into
+        its window, the liveliest stretch; B comes in at the start of its window."""
+        dur = float(c.get("duration") or 0.0)
+        start = float(c.get("start") if c.get("start") is not None else c.get("suggested_start") or 0.0)
+        return round(min(dur, start + min(3.5, dur)) if side == "a" else min(start, dur), 3)
+
+    def update_transition(self, body: dict, loading: bool = False) -> dict:
+        with self.lock:
+            t = self.tx
+            clips = {c["id"]: c for c in self.clips}
+            if body.get("swap"):
+                t["a"], t["b"] = t["b"], t["a"]
+                for side, key in (("a", "a_out"), ("b", "b_in")):
+                    t[key] = self._tx_point(clips[t[side]], side) if t[side] in clips else None
+            for side, key in (("a", "a_out"), ("b", "b_in")):
+                if side not in body:
+                    continue
+                cid = body[side]
+                if cid is not None and cid not in clips:
+                    if loading:
+                        continue
+                    raise ApiError(404, "That clip isn't in DGTLize any more.")
+                other = "b" if side == "a" else "a"
+                if cid is not None and cid == t[other]:          # picking the other slot's clip swaps them
+                    t[other] = t[side]
+                    okey = "b_in" if other == "b" else "a_out"
+                    t[okey] = self._tx_point(clips[t[other]], other) if t[other] in clips else None
+                if cid != t[side] or loading:
+                    t[side] = cid
+                    if not loading:
+                        t[key] = self._tx_point(clips[cid], side) if cid is not None else None
+            for key, side in (("a_out", "a"), ("b_in", "b")):
+                if key in body and body[key] is not None:
+                    c = clips.get(t[side])
+                    dur = float((c or {}).get("duration") or 1e9)
+                    t[key] = round(max(0.0, min(float(body[key]), dur)), 3)
+            if "style" in body:
+                if body["style"] not in transition.STYLES:
+                    raise ApiError(400, f"Style is one of {list(transition.STYLES)}.")
+                t["style"] = body["style"]
+            for key in ("lead", "tail"):
+                if key in body:
+                    v = float(body[key])
+                    if v not in transition.HANDLES:
+                        raise ApiError(400, f"{key.title()} is one of {list(transition.HANDLES)} seconds.")
+                    t[key] = v
+            if "format" in body:
+                if body["format"] not in transition.FORMATS:
+                    raise ApiError(400, f"Format is one of {list(transition.FORMATS)}.")
+                t["format"] = body["format"]
+            if "audio" in body:
+                t["audio"] = bool(body["audio"])
+        if not loading:
+            self.bump(persist=True)
+        return dict(self.tx)
+
+    def _tx_clips(self) -> tuple[dict | None, dict | None]:
+        clips = {c["id"]: c for c in self.clips if c.get("status") == "ready"}
+        return clips.get(self.tx["a"]), clips.get(self.tx["b"])
+
+    def _tx_blocker(self) -> str:
+        ready = [c for c in self.clips if c.get("status") == "ready"]
+        if len(ready) < 2:
+            busy = any(c.get("status") in ("queued", "preparing") for c in self.clips)
+            return "Preparing clips…" if busy else "Add two clips to make a transition."
+        a, b = self._tx_clips()
+        if not a or not b:
+            return "Choose the clip going out (A) and the clip coming in (B)."
+        return ""
+
+    def _tx_key(self) -> str:
+        """What a preview depends on: when any of it changes, the preview is out of date."""
+        t = self.tx
+        a, b = self._tx_clips()
+        return json.dumps([a and a["path"], b and b["path"], t["a_out"], t["b_in"], t["style"],
+                           t["lead"], t["tail"], t["format"], t["audio"]])
+
+    def start_transition(self, preview: bool) -> dict:
+        with self.lock:
+            self._no_job_running()
+            why = self._tx_blocker()
+            if why:
+                raise ApiError(409, why)
+            a, b = self._tx_clips()
+            for c in (a, b):
+                if not Path(c["path"]).is_file():
+                    raise ApiError(409, f"{c['name']} has moved or been deleted.")
+            t = self.tx
+
+            def side(c: dict, point: float | None, key: str) -> dict:
+                read = c.get("read") or {}
+                return {"path": c["path"], "name": c["name"],
+                        "point": point if point is not None else self._tx_point(c, key),
+                        "cx": read.get("crop_x", 0.5), "cy": read.get("crop_y", 0.5)}
+
+            job = {"kind": "transition", "preview": bool(preview), "style": t["style"], "lead": t["lead"],
+                   "tail": t["tail"], "format": t["format"], "audio": t["audio"],
+                   "a": side(a, t["a_out"], "a"), "b": side(b, t["b_in"], "b"),
+                   "project": self.settings.get("project"), "key": self._tx_key()}
+            self.job = Job(self, job)
+        self._prune_jobs()
+        self.job.start()
+        self.bump()
+        return self.job.view()
+
     def _mark_stale(self) -> None:
         if self.draft:
             self.draft["stale"] = True
@@ -455,6 +647,8 @@ class Session:
     def start_draft(self, seed: int | None = None) -> dict:
         with self.lock:
             self._no_job_running()
+            if self.audio and self.audio.get("status") in ("queued", "preparing"):
+                raise ApiError(409, "The song is still being made. Try again in a moment.")
             if not self.audio or self.audio.get("status") != "ready":
                 raise ApiError(409, "Add a song first.")
             ready = [c for c in self.clips if c.get("status") == "ready"]
@@ -464,7 +658,9 @@ class Session:
             if busy:
                 raise ApiError(409, f"Still preparing {len(busy)} clip{'s' if len(busy) > 1 else ''}.")
             s = self.settings
-            job = {"kind": "draft", "pace": s["pace"], "audio": self.audio["path"], "length": s["length"],
+            job = {"kind": "draft", "pace": s["pace"], "audio": self.audio["path"],
+                   "source": self.audio.get("source") or self.audio["path"], "sound": dict(s["sound"]),
+                   "length": s["length"],
                    "variations": s["variations"], "overlay": s["overlay"], "start": s["audio_start"],
                    "seed": seed or int.from_bytes(os.urandom(3), "big"),
                    "clips": [{"id": c["id"], "path": c["path"], "start": c["start"], "vault": c.get("vault")}
@@ -487,6 +683,7 @@ class Session:
                 if not Path(c["path"]).is_file():
                     raise ApiError(409, f"{Path(c['path']).name} has moved since the draft. Re-draft first.")
             job = {"kind": "export", "pace": d["result"]["pace"], "audio": d["audio"],
+                   "source": d.get("source") or d["audio"], "sound": d.get("sound"),
                    "overlay": d["overlay"], "clips": d["clips"], "draft_dir": d["dir"],
                    "variations": chosen, "project": self.settings.get("project")}
             self.job = Job(self, job)
@@ -501,8 +698,17 @@ class Session:
     def job_finished(self, job: "Job") -> None:
         with self.lock:
             if job.state == "done" and job.result:
-                if job.result["kind"] == "draft":
+                if job.result["kind"] == "transition":
+                    if job.result.get("preview"):
+                        self.tx_preview = {"job": job.id, "key": job.spec.get("key"), "result": job.result}
+                    else:
+                        self.tx_exports.insert(0, {"job": job.id, "file": job.result["video"],
+                                                   "folder": job.result["folder"], "style": job.result["style"],
+                                                   "made": time.strftime("%H:%M")})
+                        self.tx_exports = self.tx_exports[:10]
+                elif job.result["kind"] == "draft":
                     self.draft = {"job": job.id, "dir": str(job.dir), "audio": job.spec["audio"],
+                                  "source": job.spec.get("source"), "sound": job.spec.get("sound"),
                                   "overlay": job.spec["overlay"], "clips": job.spec["clips"],
                                   "result": job.result, "stale": False}
                 else:
@@ -517,6 +723,8 @@ class Session:
         """Keep the last few job folders; drafts are cheap to remake."""
         root = paths.jobs_dir()
         keep = {self.draft["job"]} if self.draft else set()
+        if self.tx_preview:
+            keep.add(self.tx_preview["job"])
         dirs = sorted((d for d in root.iterdir() if d.is_dir()), key=lambda d: d.stat().st_mtime, reverse=True)
         for d in dirs[KEEP_JOBS:]:
             if d.name not in keep:
@@ -567,7 +775,8 @@ def _variation_view(jid: str, v: dict) -> dict:
 
 STAGE_SPAN = {"draft": {"analyze": (0.0, 0.12), "plan": (0.12, 0.15), "cut": (0.15, 0.35),
                         "render": (0.35, 1.0)},
-              "export": {"export": (0.0, 1.0)}}
+              "export": {"export": (0.0, 1.0)},
+              "transition": {"render": (0.0, 1.0)}}
 
 
 class Job:
@@ -577,7 +786,7 @@ class Job:
         self.kind = spec["kind"]
         self.dir = paths.jobs_dir() / self.id
         self.dir.mkdir(parents=True)
-        spec = {**spec, "out_dir": str(self.dir)} if self.kind == "draft" else spec
+        spec = {**spec, "out_dir": str(self.dir)} if self.kind in ("draft", "transition") else spec
         self.spec = spec
         self.state = "running"
         self.stage, self.label, self.done, self.total = "start", "Starting", 0, 1
@@ -602,6 +811,10 @@ class Job:
             v["expected"] = len(self.spec.get("variations") or [])
         if self.kind == "export" and self.result:
             v["folder"] = self.result["folder"]
+        if self.kind == "transition":
+            v["preview"] = bool(self.spec.get("preview"))
+            if self.result and not v["preview"]:
+                v["file"], v["folder"] = self.result["video"], self.result["folder"]
         return v
 
     def start(self) -> None:
@@ -626,7 +839,7 @@ class Job:
             if kind == "stage":
                 self.stage, self.label = ev.get("stage", self.stage), ev.get("label", self.label)
                 self.done, self.total = int(ev.get("done", 0)), max(1, int(ev.get("total", 1)))
-                lo, hi = STAGE_SPAN[self.kind].get(self.stage, (self.progress, self.progress))
+                lo, hi = STAGE_SPAN.get(self.kind, {}).get(self.stage, (self.progress, self.progress))
                 self.progress = max(self.progress, lo + (hi - lo) * self.done / self.total)
                 self.session.bump(throttle=True)
             elif kind == "variation" and self.kind == "draft":
@@ -959,6 +1172,30 @@ class Handler(BaseHTTPRequestHandler):
             raise ApiError(404, "No song.")
         self._file(Path(a["path"]))
 
+    @route("GET", r"/api/sampleforge")
+    def forge_list(self) -> None:
+        """Sample Forge's exported loops, to use as the song. Read-only."""
+        self._json({"available": sampleforge.available(), "folder": str(sampleforge.export_dir()),
+                    "exports": sampleforge.exports()})
+
+    @route("POST", r"/api/sampleforge/use")
+    def forge_use(self) -> None:
+        p = sampleforge.resolve(self._body().get("file"))
+        if not p:
+            raise ApiError(404, "That loop isn't in Sample Forge's export folder.")
+        self.session.set_audio(str(p))
+        self._json({"ok": True})
+
+    @route("POST", r"/api/sampleforge/open")
+    def forge_open(self) -> None:
+        """Open Sample Forge and send it the current song, as chosen (not the processed
+        copy), to add as a reference. Sample Forge reports a refusal itself."""
+        a = self.session.audio
+        song = a.get("source") if a else None
+        if not sampleforge.open_app(song):
+            raise ApiError(404, "Sample Forge isn't installed on this Mac.")
+        self._json({"ok": True, "sent": bool(song)})
+
     @route("PUT", r"/api/upload")
     def upload(self) -> None:
         """The browser fallback: a dropped or picked file arrives as the body. The native
@@ -993,13 +1230,23 @@ class Handler(BaseHTTPRequestHandler):
     @route("POST", r"/api/jobs")
     def post_job(self) -> None:
         body = self._body()
-        if body.get("kind") == "export":
+        if body.get("kind") == "transition":
+            self._json(self.session.start_transition(bool(body.get("preview"))))
+        elif body.get("kind") == "export":
             vs = body.get("variations") or []
             if not isinstance(vs, list):
                 raise ApiError(400, "Send {variations: [1, 2]}.")
             self._json(self.session.start_export(vs))
         else:
             self._json(self.session.start_draft())
+
+    @route("PATCH", r"/api/transition")
+    def patch_transition(self) -> None:
+        try:
+            self.session.update_transition(self._body())
+        except (KeyError, ValueError, TypeError) as e:
+            raise ApiError(400, _message(e))
+        self._json(self.session.state()["transition"])
 
     @route("POST", r"/api/jobs/([0-9a-f]{12})/cancel")
     def cancel_job(self, jid: str) -> None:
