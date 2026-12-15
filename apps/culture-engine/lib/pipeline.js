@@ -52,9 +52,17 @@ export function rightsNotesFor(item, asset, photo = asset?.photo, slidePhotos = 
   }
   const stock = all.filter((x) => x.photo.license !== "owned" && x.photo.license !== "source");
   // A museum's or NASA's image is public domain, not stock: say which it is.
+  // An archive image under CC BY (Wellcome's) is licensed, not public domain.
   const archive = (p) => SOURCES[p.provider]?.kind === "archive";
-  const kinds = new Set(stock.map((x) => (archive(x.photo) ? "archive" : "stock")));
-  const noun = kinds.size === 2 ? ["licensed or public-domain image", "licensed and public-domain images"] : kinds.has("archive") ? ["public-domain image", "public-domain images"] : ["licensed stock photo", "licensed stock photos"];
+  const kinds = new Set(stock.map((x) => (!archive(x.photo) ? "stock" : x.photo.license === "by" ? "licensed" : "archive")));
+  const noun =
+    kinds.has("archive") && kinds.size > 1
+      ? ["licensed or public-domain image", "licensed and public-domain images"]
+      : kinds.has("archive")
+        ? ["public-domain image", "public-domain images"]
+        : kinds.has("licensed")
+          ? ["licensed image", "licensed images"]
+          : ["licensed stock photo", "licensed stock photos"];
   if (stock.length === 1 && !several) notes.push(`Uses a ${noun[0]}. Credit it when you post: ${photoAttribution(stock[0].photo)}`);
   else if (stock.length) {
     notes.push(`Uses ${stock.length} ${noun[stock.length === 1 ? 0 : 1]}, each on its own slide. Credit every one when you post: ${stock.map(({ slide, photo: p }) => `slide ${slide}: ${photoAttribution(p)}`).join(" ")}`);
@@ -62,7 +70,14 @@ export function rightsNotesFor(item, asset, photo = asset?.photo, slidePhotos = 
   const from = (...keys) => stock.some((x) => keys.includes(x.photo.provider));
   if (from("openverse")) notes.push("Openverse does not verify licences: check each photo's source page before publishing.");
   if (from("pexels", "pixabay")) notes.push("Pexels and Pixabay photos: never show a recognisable person in a bad light or as if they endorse the post, and keep any brand or logo in the frame from looking like a sponsor.");
-  if (from("smithsonian", "cleveland", "met")) notes.push("A museum image shows a historical artwork, object or record: never let it pass for the work, place or person the story is about.");
+  if (from("smithsonian", "cleveland", "met", "wellcome")) notes.push("A museum image shows a historical artwork, object or record: never let it pass for the work, place or person the story is about.");
+  if (from("wellcome")) {
+    const ccBy = stock.some((x) => x.photo.provider === "wellcome" && x.photo.license === "by");
+    notes.push(
+      "Wellcome Collection images can show real patients, bodies and medical procedures, and some carry the attitudes of their time: never let a patient stand for someone else's illness or story, keep anyone identifiable out of anything promotional, and read the work's catalogue page before posting." +
+        (ccBy ? " Its CC BY images must carry their credit wherever they are posted: that is a condition of the licence." : "")
+    );
+  }
   if (from("nasa")) notes.push("NASA imagery: never imply NASA endorses the post, and keep NASA's logos and identifiable NASA staff out of anything promotional.");
   if (stock.length) notes.push(`${kinds.has("stock") ? "A stock photo" : "An archive image"} is matched by keywords: check that no one pictured passes for a person the story names.`);
   if (item.source_name) notes.push(`Attribute ${item.source_name} in the caption.`);

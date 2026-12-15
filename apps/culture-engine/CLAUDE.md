@@ -24,8 +24,12 @@ first: the next sync overwrites it.
 - **A Claude subscription stays personal and local.** The Chat tab runs on the owner's own Claude
   sign-in through the Agent SDK (`lib/chat.js`). Anthropic does not allow third-party products to
   offer claude.ai login or its usage limits. So this path never moves to a hosted server, a
-  tenant-facing product or the DGTL platform. It must keep stripping every API-key variable and
-  stay limited to web search; `tests/chat.test.js` pins both.
+  tenant-facing product or the DGTL platform. It must keep stripping every API-key variable, and
+  its tools stay WebSearch plus the open desk's tools in `lib/chatTools.js`: pinned to that desk,
+  able to make graphics and send them to Review, never to approve, export, post, or change sources,
+  desks or files. Captions change only on graphics still in Review. Widening that list is the
+  owner's decision; `tests/chat.test.js` pins all of it (the web-search-only rule it replaces was
+  changed at the owner's request on 2026-12-12).
 - **The MCP server (`mcp/`) drives the running app through a per-launch token.** The app writes it to
   `~/.culture-engine/mcp.json` (mode 0600). Never copy that file into the repo or into an MCP config.
 - **The browser extension (`extension/`) has its own token, and it opens two routes only.** The
@@ -46,7 +50,19 @@ first: the next sync overwrites it.
   platform and brand-kit files: the SSRF guard, zip, brand kit, Core CSS and tokens. Never import
   from a dgtl checkout. The two token-drift tests in `tests/culture-settings.test.js` compare the
   copies with the canonical files. They run when `DGTL_REPO` points at a dgtl checkout, or in the
-  mirror, and skip otherwise.
+  mirror, and skip otherwise. The story and reel safe zones in `lib/sizes.js` are the same kind of
+  copy, of the brand kit's `dgtl-social.css`, with their own drift test in
+  `tests/culture-sizes.test.js`.
+- **A size is an output, not a graphic (`lib/sizes.js`).** Feed, story and reel are drawn from the
+  same stored copy, so no size is stored and a new one never needs a migration. A pack's layouts are
+  written once, for its own canvas: on a 9:16 canvas the ground fills the frame and the layout goes
+  inside the safe zone through `place()` in `lib/templates/common.js`. A feed graphic must draw
+  exactly as it did before any change to a pack. A new piece that a reader has to see goes inside
+  the pack's `CONTENT_BOX`; a piece that fills the frame (a ground, a photo band) is drawn to the
+  canvas's own edges (`p.width`, `p.height`, or `p.left`, `p.top` and `p.right` in the layout's
+  coordinates). A new pack exports `CONTENT_BOX` and joins `DESKS` in `tests/culture-sizes.test.js`,
+  whose pixel test covers every layout and fails when type, a mark or a credit lands under the
+  app's interface.
 - **Brand: tokens only.** Black and gold (`#F0CF50`), Manrope. The app's own stylesheets carry no
   hex literals: they reference `ui/dgtl-tokens.css`, and a test enforces this.
 - **Desks are config, and the engine's defaults stay brand-free.** A desk is a module in
@@ -59,6 +75,7 @@ first: the next sync overwrites it.
 
 Report the exact commands and their output:
 
-- `npm test`, with the pass count. The two token-drift tests skip unless `DGTL_REPO` is set; run
-  `DGTL_REPO=~/dgtl npm test` when you change `lib/vendor/` or `ui/dgtl-tokens.css`.
+- `npm test`, with the pass count. The three drift tests (two for the tokens, one for the story and
+  reel safe zones) skip unless `DGTL_REPO` is set; run `DGTL_REPO=~/dgtl npm test` when you change
+  `lib/vendor/`, `ui/dgtl-tokens.css` or `lib/sizes.js`.
 - For a UI or `native/` change, also run `npm run build:app` and open the app.

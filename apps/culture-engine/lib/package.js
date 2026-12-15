@@ -168,10 +168,16 @@ export function packageSystem(settings) {
     .map((f) => `- ${f.key} = "${f.name}" (${f.signal}${f.original ? ", the desk's own read" : ""}): ${f.blurb}`)
     .join("\n");
   const formats = settings.postFormats.join(", ");
+  const asks = settings.hookStyle === "question";
+  // A question-led desk asks its followers something on every post and cover; the story rides above it as one line.
+  const askRule = (field) =>
+    `${field} = ONE short open question to the desk's followers about this item (max 12 words), asked the way the Voice asks, that they can answer from their own taste or experience (good faith, never bait, never a yes/no about a rumour). angle = the story itself in one line (max 14 words), printed above the question so it makes sense on its own.`;
   const perType = {
-    post: `- post: format is one of ${formats}. hook = the on-graphic headline (max 12 words). angle = one or two sentences of context or the take. A "Take" format is the desk's own read; a "Question" format makes hook ONE open question the audience can answer from their own work (good faith, never bait) and angle the context they need to answer it.`,
+    post: asks
+      ? `- post: format is one of ${formats}. ${askRule("hook")}`
+      : `- post: format is one of ${formats}. hook = the on-graphic headline (max 12 words). angle = one or two sentences of context or the take. A "Take" format is the desk's own read; a "Question" format makes hook ONE open question the audience can answer from their own work (good faith, never bait) and angle the context they need to answer it.`,
     quote_card: `- quote_card: quote is EITHER an exact line from the source (quote_kind "direct", attribution = who said it) OR a line in the desk's own voice (quote_kind "house_line", attribution = "${settings.brand.name}"). Never put words in a real person's mouth. Use "paraphrase" only when restating a named source's point, and attribute it.`,
-    carousel: `- carousel: cover_hook max 10 words; 3-6 slides of {kind, heading, body} that teach something specific to THIS item, and a cta (one line). Every heading is a specific statement about this item (a fact, a figure, a named move), max 8 words. Never a stock section label ("What happened", "The detail", "Who it affects", "Why it matters", "Key takeaway", "Read the source" or the like), and no two headings alike. kind "stat": heading is one figure exactly as written in the source, body says what it counts. kind "quote": heading is an exact line from the source, body says who said it or where it was reported. Otherwise kind "beat". Shape the arc to the franchise and the story, not to a fixed outline.`,
+    carousel: `- carousel: ${asks ? `${askRule("cover_hook")} Then` : "cover_hook max 10 words;"} 3-6 slides of {kind, heading, body} that teach something specific to THIS item, and a cta (one line). Every heading is a specific statement about this item (a fact, a figure, a named move), max 8 words. Never a stock section label ("What happened", "The detail", "Who it affects", "Why it matters", "Key takeaway", "Read the source" or the like), and no two headings alike. kind "stat": heading is one figure exactly as written in the source, body says what it counts. kind "quote": heading is an exact line from the source, body says who said it or where it was reported. Otherwise kind "beat". Shape the arc to the franchise and the story, not to a fixed outline.`,
     stat_card: `- stat_card: stat = ONE figure exactly as written in the source ("400", "73%", "$4.2 billion"); hook = the sentence that gives it meaning (max 20 words). If the item holds no real figure, stat is "" and the card is dropped. Never compute, round or invent a figure.`,
     brief: `- brief: hook = a short title (max 10 words); points = exactly 3 self-contained points about this item, max 18 words each, each a different fact, in the order a reader needs them.`
   };
@@ -253,10 +259,13 @@ function hashtagsFor(item, settings) {
 }
 
 // The news layout: the first format, or one the franchise or the item names.
-// Never a Take or a Question: those need writing, which only a model does.
+// Never a Take, and a Question only for a question-led desk, whose questions
+// come from its own lines (questionFor).
 function pickPostFormat(franchise, item, settings) {
   const formats = settings.postFormats;
   const lower = formats.map((f) => f.toLowerCase());
+  const question = lower.findIndex((f) => f.includes("question"));
+  if (settings.hookStyle === "question" && question >= 0) return formats[question];
   const byName = lower.indexOf(franchise.name.toLowerCase());
   if (byName >= 0 && !/take|question/.test(lower[byName])) return formats[byName];
   const cats = item.category_tags || [];
@@ -280,6 +289,17 @@ function hash(text) {
 function lineFor(lines, seed, offset = 0) {
   if (!Array.isArray(lines) || !lines.length) return "";
   return lines[(hash(seed) + offset) % lines.length];
+}
+
+/**
+ * A question-led desk's question for a story when no model is writing: a line
+ * from its own list for the story's first category that has one, else its
+ * default list. Empty when the desk has none (the hook stays the headline).
+ */
+function questionFor(item, settings, offset = 0) {
+  const lists = settings.questions || {};
+  const cat = (item.category_tags || []).find((c) => lists[c]?.length);
+  return lineFor(cat ? lists[cat] : lists.default, item.title || item.url || "", offset);
 }
 
 function clip(text, max) {
@@ -561,17 +581,19 @@ export function heuristicPackage(item, summary, settings) {
   const points = pool.filter((s) => s.length <= 140 && words(s) >= 5 && standsAlone(s)).slice(0, 3);
   const slides = carouselSlides(pool, { quoted, sourceName });
 
+  // A question-led desk asks; the story becomes the line above the question.
+  const asks = settings.hookStyle === "question" ? questionFor(item, settings) : "";
   const make = {
     post: () => {
-      const hook = clip(title, 120);
+      const hook = asks || clip(title, 120);
       return {
         ...empty,
         asset_type: "post",
         format: pickPostFormat(franchise, item, settings),
-        target_signal: franchise.signal === "saves" ? "sends" : franchise.signal,
+        target_signal: asks ? "comments" : franchise.signal === "saves" ? "sends" : franchise.signal,
         title: `${franchise.name}: ${title}`,
         hook,
-        angle: context,
+        angle: asks ? clip(title, 110) : context,
         why_this_works: "Fast and clear: first on the update, in house style.",
         lead: hook
       };
@@ -610,7 +632,8 @@ export function heuristicPackage(item, summary, settings) {
             asset_type: "carousel",
             target_signal: "saves",
             title: `Breakdown: ${title}`,
-            cover_hook: clip(title, 90),
+            cover_hook: asks ? questionFor(item, settings, 1) : clip(title, 90),
+            ...(asks ? { angle: clip(title, 110) } : {}),
             slides,
             // The series' own job sets the last line: a Signal carousel asks
             // for a share, a Take carousel for a reply.

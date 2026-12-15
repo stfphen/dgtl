@@ -21,6 +21,7 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d49484452", "hex");
 const dir = mkdtempSync(path.join(os.tmpdir(), "culture-mcp-"));
 const seen = [];
 let server;
+const exportBodies = []; // what culture_export sent the stand-in app
 
 const DESKS = [
   { id: "dgtl-group", name: "DGTL Group", enabled: true, imported: false },
@@ -85,8 +86,16 @@ before(async () => {
         return send(201, { item: { id: "citm_v", title: "The Moon understood the assignment", source_name: "NASA on TikTok", original_url: body.url, status: "draft_ready", video }, duplicate: false, recommendation: "generate", notes: ["A note about the read."], packaged: { franchise: "The Signal", assets } });
       }
       if (url.pathname.endsWith("/render")) {
-        res.writeHead(200, { "content-type": "image/png", "x-slide-count": "6" });
+        const size = url.searchParams.get("size");
+        if (size && !["feed", "story", "reel"].includes(size)) return send(400, { error: `Sizes are feed, story, reel. "${size}" is not one of them.`, code: "invalid_size" });
+        res.writeHead(200, { "content-type": "image/png", "x-slide-count": "6", ...(size ? { "x-graphic-size": `${size} 1080x1920` } : {}) });
         return res.end(PNG);
+      }
+      if (url.pathname === "/api/export" && req.method === "POST") {
+        const body = JSON.parse(raw || "{}");
+        exportBodies.push(body);
+        res.writeHead(200, { "content-type": "application/zip", "content-disposition": 'attachment; filename="culture-dgtl-group-2026-12-14.zip"', "x-export-count": "2", "x-export-sizes": (body.sizes || ["feed"]).join(",") });
+        return res.end(Buffer.from("PK"));
       }
       return send(404, { error: "No such endpoint.", code: "not_found" });
     });
@@ -137,6 +146,26 @@ test("a write with no body still sends JSON, and graphics come back as images", 
   assert.equal(view.isError, undefined);
   assert.deepEqual(JSON.parse(view.content[0].text), { id: "cast_1", slide: 2, of: 6, width: 540 });
   assert.deepEqual(view.content[1], { type: "image", mimeType: "image/png", data: PNG.toString("base64") });
+});
+
+test("a graphic can be seen and exported in story and reel sizes; with none asked for it is the feed size", async () => {
+  const story = await callTool("culture_view_graphic", { id: "cast_1", size: "story", save_dir: path.join(dir, "views") });
+  const seen = JSON.parse(story.content[0].text);
+  assert.deepEqual({ size: seen.size, pixels: seen.pixels, of: seen.of }, { size: "story", pixels: "1080x1920", of: 6 });
+  assert.equal(path.basename(seen.saved), "culture-cast_1-story-1.png", "a saved story does not overwrite the feed copy");
+  const bad = await callTool("culture_view_graphic", { id: "cast_1", size: "banner" });
+  assert.equal(bad.isError, true);
+  assert.match(bad.content[0].text, /Sizes are feed, story, reel/, "the app's refusal comes back in words the model can act on");
+
+  const out = path.join(dir, "exports");
+  const plain = (await run("culture_export", { desk: "dgtl-group", out_dir: out })).data;
+  assert.deepEqual(plain.sizes, ["feed"]);
+  assert.equal(exportBodies.at(-1).sizes, undefined, "no sizes asked for, none sent: the app's default stands");
+  const sized = (await run("culture_export", { desk: "dgtl-group", sizes: ["feed", "reel"], out_dir: out })).data;
+  assert.deepEqual(sized.sizes, ["feed", "reel"]);
+  assert.deepEqual(exportBodies.at(-1).sizes, ["feed", "reel"]);
+  assert.equal(sized.exported, 2);
+  assert.match(path.basename(sized.file), /^culture-dgtl-group-2026-12-14-2\.zip$/, "a second export the same day does not overwrite the first");
 });
 
 test("photo tools: list a desk's sources, search one, set or take off a photo, and let the app pick", async () => {

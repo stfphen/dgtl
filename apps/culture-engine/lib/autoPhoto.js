@@ -93,7 +93,7 @@ const clamp = (n, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, n));
 // How curated a candidate's source is: stock libraries vet every upload,
 // museums and NASA publish their own collections, Openverse mixes curated
 // sources with anyone's Flickr uploads.
-const SOURCE_QUALITY = { pexels: 0.92, pixabay: 0.86, smithsonian: 0.86, cleveland: 0.88, met: 0.88, nasa: 0.88 };
+const SOURCE_QUALITY = { pexels: 0.92, pixabay: 0.86, smithsonian: 0.86, cleveland: 0.88, met: 0.88, wellcome: 0.86, nasa: 0.88 };
 function qualityOf(c) {
   if (c.provider === "unsplash") return clamp(0.9 + (Number(c.likes) || 0) / 10000);
   if (c.provider === "pixabay") return clamp(SOURCE_QUALITY.pixabay + (Number(c.likes) || 0) / 20000, 0, 0.95);

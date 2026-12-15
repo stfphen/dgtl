@@ -52,25 +52,55 @@ test("DGTL graphics take every colour from the DGTL tokens, never a second palet
 test("DMTV keeps its original engine as config, switched off", () => {
   const s = cultureSettingsForTenant(dmtvTenant);
   assert.equal(s.enabled, false);
-  assert.equal(s.templatePack, "flyer_square");
+  assert.equal(s.templatePack, "grain_poster");
   assert.equal(s.brand.name, "DMTV");
   assert.equal(s.brand.handle, "@dmtv");
   assert.equal(s.brand.watermark, "none", "DGTL's spark is never inherited");
-  // DMTV's brand is its site's: ink and paper, Bricolage / Space Grotesk / Geist.
+  // DMTV's palette is its site's ink and paper; its type is its 2026 posts': Anton capitals, Geist.
   assert.equal(s.brand.colors.background, "#0A0A0B");
   assert.equal(s.brand.colors.accent, "#F4F4F2");
   for (const hex of Object.values(s.brand.colors)) {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
     assert.ok(Math.max(r, g, b) - Math.min(r, g, b) <= 2, `no hue in DMTV's palette (${hex})`);
   }
-  assert.deepEqual([s.brand.fontHeading, s.brand.fontLabel, s.brand.fontBody], ["Bricolage Grotesque", "Space Grotesk", "Geist"]);
-  assert.equal(s.brand.photoFinish, "mono");
-  assert.equal(cultureSettingsForTenant(dgtlGroupTenant).brand.photoFinish, "colour", "DGTL keeps photos in colour");
+  assert.deepEqual([s.brand.fontHeading, s.brand.fontLabel, s.brand.fontBody], ["Anton", "Anton", "Geist"]);
+  assert.equal(s.brand.photoFinish, "colour", "the posts use full-colour photos");
+  assert.deepEqual(s.brand.grounds, ["grain", "denim", "blue_wall"]);
+  assert.equal(s.brand.prompt, "Let us know in the comments");
+  assert.equal(s.brand.actionLabel, "Follow");
+  assert.equal(s.brand.mark, "", "the corner wordmark waits for DMTV's own file");
+  // Question-led: every post and cover asks, and the mock has lines to ask with.
+  assert.equal(s.hookStyle, "question");
+  assert.ok(s.postFormats.includes("Question"));
+  assert.ok(s.questions.default.length >= 3 && s.questions.sneakers.every((q) => q.endsWith("?")));
   assert.equal(s.franchises.length, 8);
   assert.ok(s.franchises.some((f) => f.name === "Who Ran The City"));
   assert.ok(s.dimensions.some((d) => d.kind === "max_of" && d.maxOf.length === 3), "category_fit is the best of three lanes");
   assert.equal(s.dimensions.reduce((sum, d) => sum + d.weight, 0), 100);
   assert.ok(s.starterSources.length >= 20);
+});
+
+test("hook style, question lines, grounds and a series mark are cleaned, and default to nothing", () => {
+  const dgtl = cultureSettingsForTenant(dgtlGroupTenant);
+  assert.equal(dgtl.hookStyle, "headline", "a desk writes headlines unless it asks for questions");
+  assert.deepEqual(dgtl.questions, {});
+  assert.deepEqual(dgtl.brand.grounds, []);
+  assert.equal(dgtl.brand.prompt, "");
+  assert.ok(dgtl.franchises.every((f) => f.mark === ""));
+  const odd = cultureSettingsForTenant({
+    ...dmtvTenant,
+    culture: {
+      ...dmtvTenant.culture,
+      hookStyle: "shout",
+      questions: { default: ["Why?", "", 7], not_a_category: ["Nope?"], sneakers: "Cop?" },
+      brand: { ...dmtvTenant.culture.brand, grounds: ["grain", "lava", "grain"] },
+      franchises: [{ key: "a", name: "A", mark: "https://example.com/x.png" }, { key: "b", name: "B", mark: "/assets/brand/../../package.json" }, { key: "c", name: "C", mark: "/assets/brand/show.svg" }]
+    }
+  });
+  assert.equal(odd.hookStyle, "headline");
+  assert.deepEqual(odd.questions, { default: ["Why?", "7"] }, "known categories only, empty lines dropped");
+  assert.deepEqual(odd.brand.grounds, ["grain"], "known grounds, once each");
+  assert.deepEqual(odd.franchises.map((f) => f.mark), ["", "", "/assets/brand/show.svg"], "a local file or nothing");
 });
 
 test("Yang's desk runs on the slash-bar pack in the Razor palette, with its rules", () => {

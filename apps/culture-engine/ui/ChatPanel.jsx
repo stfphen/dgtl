@@ -1,6 +1,8 @@
 // Culture Engine — the Chat tab: a terminal-style chat with Claude on this
 // Mac's own Claude sign-in (lib/chat.js). Chats belong to the desk that is
-// open; the desk's lane, audience and voice go along as the brief.
+// open; the desk's lane, audience and voice go along as the brief, and Claude
+// can work that desk with its own tools (lib/chatTools.js): bring in a link,
+// make graphics, rewrite captions. Everything it makes waits in Review.
 //
 //   Enter sends · Shift+Enter new line · ↑ recalls the last message · Esc stops
 //   /new starts a fresh chat · /help lists these
@@ -26,8 +28,32 @@ const WINDOW = { five_hour: "5-hour", seven_day: "weekly", seven_day_opus: "week
 const HELP = [
   "Enter sends, Shift+Enter adds a line, ↑ brings back your last message, Esc stops an answer.",
   "/new starts a fresh chat. Anything else, slashes included, goes to Claude as written.",
-  "Claude can search the web. It can't open files or run anything on this Mac."
+  "Claude can search the web and work this desk: bring in a link, make graphics, rewrite captions in Review.",
+  "Everything it makes waits in Review: only you approve and export. It can't open files or run anything on this Mac."
 ];
+
+// What each desk tool did, for the log. The names are the MCP server's (mcp/tools.mjs).
+const DESK_ACTIONS = {
+  culture_desk: "read the desk",
+  culture_items: "read the desk's stories",
+  culture_graphics: "read the graphics",
+  culture_view_graphic: "looked at a graphic",
+  culture_import_link: "brought in a link",
+  culture_package_item: "made graphics for a story",
+  culture_edit_captions: "rewrote captions"
+};
+const DESK_WRITES = new Set(["culture_import_link", "culture_package_item", "culture_edit_captions"]);
+
+/** Did this answer make or change graphics? Read from its tools, so a reopened chat shows it too. */
+const changedDesk = (message) => (message.tools || []).some((t) => t.desk && t.ok && DESK_WRITES.has(t.name));
+
+function ToolLine({ tool, running }) {
+  if (!tool.desk) return <div className="term-line is-dim">⌕ searched the web{tool.query ? `: ${tool.query}` : ""}</div>;
+  const action = `▸ ${DESK_ACTIONS[tool.name] || tool.name}${tool.query ? `: ${tool.query}` : ""}`;
+  if (tool.ok === false) return <div className="term-line is-err">{action} · {tool.result || "it failed"}</div>;
+  if (tool.ok) return <div className={`term-line ${DESK_WRITES.has(tool.name) ? "is-ok" : "is-dim"}`}>{action}{tool.result ? ` · ${tool.result}` : ""}</div>;
+  return <div className="term-line is-dim">{action}{running ? " …" : ""}</div>;
+}
 
 function limitLine(event) {
   const window = WINDOW[event.window] || "usage";
@@ -68,7 +94,7 @@ function Linked({ text }) {
   return parts;
 }
 
-function Message({ message }) {
+function Message({ message, onOpenReview }) {
   if (message.role === "user") {
     return (
       <div className="term-echo">
@@ -80,10 +106,14 @@ function Message({ message }) {
   const meta = [message.model, seconds(message.durationMs)].filter(Boolean).join(" · ");
   return (
     <div className="ce-chat__answer">
-      {(message.tools || []).map((tool, i) => (
-        <div key={i} className="term-line is-dim">⌕ searched the web{tool.query ? `: ${tool.query}` : ""}</div>
-      ))}
+      {(message.tools || []).map((tool, i) => <ToolLine key={i} tool={tool} running={message.pending} />)}
       {message.text ? <div className="term-line"><Linked text={message.text} /></div> : null}
+      {!message.pending && changedDesk(message) && onOpenReview ? (
+        <div className="term-line is-dim ce-chat__review">
+          Sent to Review: only you approve and export.
+          <button type="button" className="core-button ce-chat__review-button" onClick={onOpenReview}>Open Review</button>
+        </div>
+      ) : null}
       {message.limit ? <div className="term-line is-warn">{message.limit}</div> : null}
       {message.status === "stopped" ? <div className="term-line is-dim">(stopped)</div> : null}
       {message.status === "error" && message.error ? <div className="term-line is-err">{message.error}</div> : null}
@@ -95,7 +125,7 @@ function Message({ message }) {
   );
 }
 
-export default function ChatPanel({ tenantId, deskName }) {
+export default function ChatPanel({ tenantId, deskName, onOpenReview, onDeskChanged }) {
   const [status, setStatus] = useState(null);
   const [checking, setChecking] = useState(false);
   const [threads, setThreads] = useState([]);
@@ -243,11 +273,14 @@ export default function ChatPanel({ tenantId, deskName }) {
           } else if (event.type === "text") {
             patch((l) => ({ ...l, text: l.text + event.text }));
           } else if (event.type === "tool") {
-            patch((l) => ({ ...l, tools: [...l.tools, { name: event.name, query: event.query }] }));
+            patch((l) => ({ ...l, tools: [...l.tools, { name: event.name, query: event.query, desk: event.desk || undefined }] }));
+          } else if (event.type === "tool_result") {
+            patch((l) => ({ ...l, tools: l.tools.map((t, i) => (i === event.index ? { ...t, ok: event.ok, result: event.result || undefined } : t)) }));
           } else if (event.type === "limit") {
             patch((l) => ({ ...l, limit: limitLine(event) }));
           } else if (event.type === "done") {
             patch((l) => ({ ...event.message, limit: l.limit }));
+            if (event.deskChanged) onDeskChanged?.();
             finished = true;
           } else if (event.type === "error") {
             patch((l) => ({ ...l, pending: false, status: "error", error: event.error }));
@@ -329,13 +362,13 @@ export default function ChatPanel({ tenantId, deskName }) {
           ) : null}
           {!lines.length && ready ? (
             <>
-              <div className="term-line is-dim">Chat with Claude on your {status.account?.plan || "Claude"} plan. It knows the {deskName} desk&apos;s lane, audience and voice.</div>
+              <div className="term-line is-dim">Chat with Claude on your {status.account?.plan || "Claude"} plan. It knows the {deskName} desk&apos;s lane, audience and voice, and can make graphics for it.</div>
               {HELP.map((line) => <div key={line} className="term-line is-dim">{line}</div>)}
             </>
           ) : null}
           {lines.map((line) => line.role === "note"
             ? <div key={line.id} className={`term-line is-${line.tone}`}>{line.text}</div>
-            : <Message key={line.id} message={line} />)}
+            : <Message key={line.id} message={line} onOpenReview={onOpenReview} />)}
         </div>
 
         <form className="term-input" onSubmit={(e) => { e.preventDefault(); send(draft); }}>
@@ -348,7 +381,7 @@ export default function ChatPanel({ tenantId, deskName }) {
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={onKeyDown}
-              placeholder={ready ? "Ask about a story, a trend, a caption…" : "Sign in to Claude Code to chat"}
+              placeholder={ready ? "Ask about a story, or paste a link to make graphics…" : "Sign in to Claude Code to chat"}
               aria-label="Message"
               autoFocus
             />
@@ -358,7 +391,7 @@ export default function ChatPanel({ tenantId, deskName }) {
               <button type="submit" className="core-button is-primary" disabled={!draft.trim()}>Send</button>
             )}
           </div>
-          <p className="term-hint">Runs on your Claude plan, not an API key · web search only · /help</p>
+          <p className="term-hint">Runs on your Claude plan, not an API key · web search and this desk · nothing posts · /help</p>
         </form>
       </section>
     </div>

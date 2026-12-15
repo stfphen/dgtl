@@ -189,4 +189,7 @@ test("download and export hand over the original files with their captions", asy
   const manifest = JSON.parse(exported[files.find((n) => n.endsWith("manifest.json"))].toString("utf8"));
   const entries = manifest.assets || manifest;
   assert.ok(entries.some((e) => e.template === "finished" && e.format === "reel"), "the manifest says what came in finished");
+  // A finished graphic is never redrawn: asking for more sizes adds no files for it.
+  const sized = unzip(buildExportZip(assets, { settings, tenantSlug: "dgtl-group", exportedAt: new Date("2026-12-14T12:00:00Z"), sizes: ["feed", "story", "reel"] }).buffer);
+  assert.deepEqual(Object.keys(sized).sort(), [...files].sort());
 });

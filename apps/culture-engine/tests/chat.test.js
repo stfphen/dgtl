@@ -4,6 +4,7 @@
 
 import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync } from "node:fs";
+import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import test, { after } from "node:test";
@@ -12,6 +13,7 @@ import { applySchema } from "../lib/db.js";
 import {
   CHAT_TOOLS,
   __resetChatStatusForTests,
+  chatAllowedTools,
   chatEnv,
   chatOptions,
   chatStatus,
@@ -19,6 +21,8 @@ import {
   isSubscription,
   runChatTurn
 } from "../lib/chat.js";
+import { CHAT_DESK_TOOLS, CHAT_WRITE_TOOLS, DESK_SERVER, DESK_TOOL_TIMEOUT_MS, callDeskTool, deskMcpServer, deskToolName, deskTools } from "../lib/chatTools.js";
+import { TOOLS } from "../mcp/tools.mjs";
 import { cultureSettingsForTenant } from "../lib/settings.js";
 import * as store from "../lib/store.js";
 import { dgtlGroupProfile } from "../profiles/dgtl-group.js";
@@ -120,7 +124,7 @@ test("isSubscription: a Claude plan yes; an API key, a cloud provider or nothing
 // Locked down: conversation and web search, nothing on this Mac
 // ---------------------------------------------------------------------------
 
-test("a turn runs with web search only, no permission bypass, no settings, hooks, skills or MCP, prompts verbatim", () => {
+test("without a desk, a turn has web search only: no permission bypass, no settings, hooks, skills or MCP, prompts verbatim", () => {
   const options = chatOptions({ systemPrompt: "x", env: {}, cwd: scratch });
   assert.deepEqual(CHAT_TOOLS, ["WebSearch"]);
   assert.deepEqual(options.tools, ["WebSearch"]);
@@ -347,3 +351,225 @@ test("a long first message makes a short title", () => {
   assert.equal(store.chatTitle("x".repeat(100)).length, 60);
   assert.equal(store.chatTitle("   "), "New chat");
 });
+
+// ---------------------------------------------------------------------------
+// Desk tools: make graphics and send them to Review, never past it
+// ---------------------------------------------------------------------------
+
+const REVIEW_GATE = ["culture_review", "culture_export"];
+const NEVER_FROM_CHAT = [
+  ...REVIEW_GATE,
+  "culture_set_desk_enabled",
+  "culture_add_sources",
+  "culture_update_source",
+  "culture_import_design_system",
+  "culture_preview_design_system",
+  "culture_design_system_draft",
+  "culture_remove_design_system",
+  "culture_refresh_fonts",
+  "culture_pull"
+];
+
+test("with a desk, a turn adds exactly the desk tools: no approve, export, sources, design systems or pull", () => {
+  const fakeServer = { type: "sdk", name: DESK_SERVER, instance: {} };
+  const options = chatOptions({ systemPrompt: "x", env: {}, cwd: scratch, deskServer: fakeServer });
+  assert.deepEqual(options.tools, ["WebSearch"], "Claude Code's own tools stay WebSearch only");
+  assert.deepEqual(options.allowedTools, ["WebSearch", ...CHAT_DESK_TOOLS.map(deskToolName)]);
+  assert.deepEqual(Object.keys(options.mcpServers), [DESK_SERVER]);
+  assert.equal(options.mcpServers[DESK_SERVER], fakeServer);
+  assert.equal(options.strictMcpConfig, true);
+  assert.equal(options.permissionMode, "dontAsk");
+  assert.deepEqual(chatAllowedTools(), ["WebSearch"]);
+  for (const name of NEVER_FROM_CHAT) assert.ok(!CHAT_DESK_TOOLS.includes(name), `${name} stays out of the chat`);
+  for (const name of CHAT_DESK_TOOLS) assert.ok(TOOLS.some((t) => t.name === name), `${name} is an MCP server tool`);
+  assert.deepEqual([...CHAT_WRITE_TOOLS].sort(), ["culture_edit_captions", "culture_import_link", "culture_package_item"]);
+});
+
+test("the desk server loads its tools up front and outlasts a slow import", () => {
+  const sdk = fakeDeskSdk();
+  const server = deskMcpServer(sdk, "dgtl-group");
+  assert.equal(sdk.server.name, DESK_SERVER);
+  assert.equal(sdk.server.alwaysLoad, true, "no tool search in the chat to find deferred tools");
+  assert.ok(server.timeout >= 300_000 && server.timeout === DESK_TOOL_TIMEOUT_MS);
+  assert.deepEqual(sdk.server.tools.map((t) => t.name), [...CHAT_DESK_TOOLS]);
+  for (const t of sdk.server.tools) {
+    assert.ok(!("desk" in t.shape), `${t.name} takes no desk: it is pinned`);
+  }
+  assert.ok(!("save_dir" in sdk.server.tools.find((t) => t.name === "culture_view_graphic").shape), "a graphic is never written to a folder from the chat");
+});
+
+function fakeDeskSdk() {
+  const sdk = {
+    createSdkMcpServer: (options) => {
+      sdk.server = options;
+      return { type: "sdk", name: options.name, instance: {} };
+    },
+    tool: (name, description, shape, handler) => ({ name, description, shape, handler })
+  };
+  return sdk;
+}
+
+/** A stand-in for the app's API, reached the way the tools reach the real one: <data dir>/mcp.json and the bearer token. */
+async function fakeApp() {
+  const token = "t".repeat(40);
+  const calls = [];
+  const assets = {
+    "dgtl-group": [
+      { id: "a-review", itemId: "i1", status: "needs_review", assetType: "post", title: "In review", captions: { instagram: "old" } },
+      { id: "a-approved", itemId: "i1", status: "approved", assetType: "post", title: "Approved", captions: { instagram: "signed off" } }
+    ],
+    dmtv: [{ id: "a-dmtv", itemId: "i9", status: "needs_review", assetType: "post", title: "Another desk" }]
+  };
+  const server = http.createServer(async (req, res) => {
+    let body = "";
+    for await (const chunk of req) body += chunk;
+    const url = new URL(req.url, "http://127.0.0.1");
+    calls.push({ method: req.method, path: url.pathname, tenantId: url.searchParams.get("tenantId"), auth: req.headers.authorization, body: body ? JSON.parse(body) : undefined });
+    const send = (status, data) => {
+      res.writeHead(status, { "content-type": "application/json" });
+      res.end(JSON.stringify(data));
+    };
+    if (req.headers.authorization !== `Bearer ${token}`) return send(401, { error: "no" });
+    const tenant = url.searchParams.get("tenantId");
+    if (req.method === "GET" && url.pathname === "/api/desks") {
+      return send(200, { desks: [{ id: "dgtl-group", name: "DGTL Group", enabled: true }, { id: "dmtv", name: "DMTV", enabled: true }] });
+    }
+    if (req.method === "GET" && url.pathname === "/api/assets") return send(200, { assets: assets[tenant] || [] });
+    if (req.method === "POST" && url.pathname === "/api/items") {
+      return send(201, { recommendation: "package", item: { id: "i2", title: "Imported", status: "draft_ready" }, packaged: { franchise: "Signal", assets: [{ id: "n1", status: "needs_review", assetType: "post" }, { id: "n2", status: "needs_review", assetType: "carousel" }] } });
+    }
+    const patch = /^\/api\/assets\/([^/]+)$/.exec(url.pathname);
+    if (req.method === "PATCH" && patch) return send(200, { asset: { ...assets[tenant].find((a) => a.id === patch[1]), captions: JSON.parse(body).captions } });
+    const render = /^\/api\/assets\/([^/]+)\/render$/.exec(url.pathname);
+    if (req.method === "GET" && render) {
+      res.writeHead(200, { "content-type": "image/png", "x-slide-count": "1" });
+      return res.end(Buffer.from("png"));
+    }
+    return send(404, { error: `no route ${req.method} ${url.pathname}` });
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  writeFileSync(path.join(scratch, "mcp.json"), JSON.stringify({ port: server.address().port, token }));
+  return { calls, close: () => new Promise((resolve) => server.close(resolve)) };
+}
+
+const byName = (tenantId) => Object.fromEntries(deskTools(tenantId).map((t) => [t.name, t]));
+
+test("desk tools are pinned: every call goes to the chat's desk, whatever desk Claude names", async () => {
+  const app = await fakeApp();
+  try {
+    const tools = byName("dgtl-group");
+    const result = await callDeskTool(tools.culture_import_link, { url: "https://example.com/story", desk: "dmtv" });
+    assert.ok(!result.isError, result.content[0].text);
+    const imported = JSON.parse(result.content[0].text);
+    assert.equal(imported.desk, "dgtl-group");
+    assert.equal(imported.graphics.length, 2);
+    const post = app.calls.find((c) => c.method === "POST" && c.path === "/api/items");
+    assert.equal(post.tenantId, "dgtl-group");
+    assert.equal(post.body.url, "https://example.com/story");
+    assert.ok(app.calls.every((c) => c.auth === `Bearer ${"t".repeat(40)}`), "through the app's API with its token");
+    assert.ok(!app.calls.some((c) => c.tenantId === "dmtv"), "never the other desk");
+  } finally {
+    await app.close();
+  }
+});
+
+test("captions change only on a graphic still in Review, and only on this desk", async () => {
+  const app = await fakeApp();
+  try {
+    const tools = byName("dgtl-group");
+    const approved = await callDeskTool(tools.culture_edit_captions, { id: "a-approved", captions: { instagram: "sneaky" } });
+    assert.equal(approved.isError, true);
+    assert.match(approved.content[0].text, /approved/);
+    const foreign = await callDeskTool(tools.culture_edit_captions, { id: "a-dmtv", captions: { instagram: "x" } });
+    assert.equal(foreign.isError, true);
+    assert.match(foreign.content[0].text, /not on this desk/);
+    assert.ok(!app.calls.some((c) => c.method === "PATCH"), "nothing was written");
+
+    const ok = await callDeskTool(tools.culture_edit_captions, { id: "a-review", captions: { instagram: "new" } });
+    assert.ok(!ok.isError, ok.content[0].text);
+    const write = app.calls.find((c) => c.method === "PATCH");
+    assert.equal(write.path, "/api/assets/a-review");
+    assert.equal(write.tenantId, "dgtl-group");
+    assert.deepEqual(write.body, { captions: { instagram: "new" } });
+  } finally {
+    await app.close();
+  }
+});
+
+test("Claude can look at this desk's graphics, not another desk's, and never saves them to disk", async () => {
+  const app = await fakeApp();
+  try {
+    const tools = byName("dgtl-group");
+    const foreign = await callDeskTool(tools.culture_view_graphic, { id: "a-dmtv" });
+    assert.equal(foreign.isError, true);
+    assert.ok(!app.calls.some((c) => c.path.endsWith("/render")));
+    const seen = await callDeskTool(tools.culture_view_graphic, { id: "a-review", save_dir: scratch });
+    assert.ok(!seen.isError, seen.content[0].text);
+    assert.equal(seen.content[1].type, "image");
+    assert.equal(JSON.parse(seen.content[0].text).saved, undefined, "save_dir is dropped");
+  } finally {
+    await app.close();
+  }
+});
+
+const deskInit = (fields = {}) => init({ tools: ["WebSearch", ...CHAT_DESK_TOOLS.map(deskToolName)], mcp_servers: [{ name: DESK_SERVER, status: "connected" }], ...fields });
+
+test("a turn with a desk: Claude imports a link, the log shows it, and done says the desk changed", async () => {
+  const sdk = fakeDeskSdk();
+  const query = fakeQuery([
+    deskInit(),
+    { type: "assistant", parent_tool_use_id: null, message: { content: [{ type: "tool_use", id: "u1", name: deskToolName("culture_import_link"), input: { url: "https://example.com/story" } }] } },
+    { type: "user", parent_tool_use_id: null, message: { role: "user", content: [{ type: "tool_result", tool_use_id: "u1", content: [{ type: "text", text: JSON.stringify({ desk: "dgtl-group", graphics: [{ id: "n1" }, { id: "n2" }] }) }] }] } },
+    blockStart(),
+    delta("Made two graphics. They are waiting in Review."),
+    success()
+  ]);
+  const events = await collect(runChatTurn({ prompt: "make posts from https://example.com/story", settings, tenantId: "dgtl-group", query, sdk }));
+
+  const [call] = query.calls;
+  assert.deepEqual(Object.keys(call.options.mcpServers), [DESK_SERVER]);
+  assert.deepEqual(call.options.allowedTools, ["WebSearch", ...CHAT_DESK_TOOLS.map(deskToolName)]);
+  assert.match(call.options.systemPrompt, /waits in Review/);
+  assert.match(call.options.systemPrompt, /cannot approve, reject, export or post/);
+  assert.ok(call.options.maxTurns >= 16, "room for search, import, look and edit in one turn");
+
+  const tool = events.find((e) => e.type === "tool");
+  assert.deepEqual(tool, { type: "tool", name: "culture_import_link", desk: true, query: "https://example.com/story" });
+  const result = events.find((e) => e.type === "tool_result");
+  assert.deepEqual(result, { type: "tool_result", index: 0, ok: true, result: "2 graphics waiting in Review" });
+  const done = events.at(-1);
+  assert.equal(done.ok, true);
+  assert.equal(done.deskChanged, true);
+  assert.deepEqual(done.tools, [{ name: "culture_import_link", desk: true, query: "https://example.com/story", ok: true, result: "2 graphics waiting in Review" }]);
+});
+
+test("a desk tool that fails is shown as failed and changes nothing", async () => {
+  const query = fakeQuery([
+    deskInit(),
+    { type: "assistant", parent_tool_use_id: null, message: { content: [{ type: "tool_use", id: "u1", name: deskToolName("culture_edit_captions"), input: { id: "a-approved", captions: { x: "y" } } }] } },
+    { type: "user", parent_tool_use_id: null, message: { role: "user", content: [{ type: "tool_result", tool_use_id: "u1", is_error: true, content: "That graphic is approved. From the chat, captions only change on graphics still in Review." }] } },
+    success()
+  ]);
+  const events = await collect(runChatTurn({ prompt: "fix the caption", tenantId: "dgtl-group", query, sdk: fakeDeskSdk() }));
+  const result = events.find((e) => e.type === "tool_result");
+  assert.equal(result.ok, false);
+  assert.match(result.result, /approved/);
+  assert.equal(events.at(-1).deskChanged, false);
+});
+
+test("if Claude Code offers any other tool or MCP server, the turn stops before it answers", async () => {
+  for (const extra of [{ tools: ["WebSearch", ...CHAT_DESK_TOOLS.map(deskToolName), "Bash"] }, { mcp_servers: [{ name: DESK_SERVER, status: "connected" }, { name: "github", status: "connected" }] }, { tools: ["WebSearch", deskToolName("culture_export")] }]) {
+    const query = fakeQuery([deskInit(extra), delta("should never show"), success()]);
+    const events = await collect(runChatTurn({ prompt: "hi", tenantId: "dgtl-group", query, sdk: fakeDeskSdk() }));
+    const done = events.at(-1);
+    assert.equal(done.ok, false);
+    assert.match(done.error, /does not allow/);
+    assert.ok(!events.some((e) => e.type === "text"));
+    assert.equal(query.closed, 1);
+  }
+  // Without a desk, even the desk tools are strays.
+  const query = fakeQuery([deskInit(), delta("no"), success()]);
+  const events = await collect(runChatTurn({ prompt: "hi", query }));
+  assert.match(events.at(-1).error, /does not allow/);
+});
+
