@@ -572,4 +572,3 @@ test("if Claude Code offers any other tool or MCP server, the turn stops before 
   const events = await collect(runChatTurn({ prompt: "hi", query }));
   assert.match(events.at(-1).error, /does not allow/);
 });
-
