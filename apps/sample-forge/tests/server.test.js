@@ -220,3 +220,32 @@ test("removing a reference deletes its file and the library survives a reload fr
   assert.deepEqual(onDisk.references.map((r) => r.id), references.slice(1).map((r) => r.id));
   assert.equal((await call("GET", `/api/references/${target.id}/audio`)).status, 404);
 });
+
+// ---------------------------------------------------------------------------
+// Files handed over by the Mac app (native/SampleForgeApp.swift)
+// ---------------------------------------------------------------------------
+
+/** What the window's headerSafe() does: UTF-8, percent-encoded down to ASCII letters, digits and -._~ */
+const nativeEncode = (name) =>
+  [...Buffer.from(name.normalize("NFC"), "utf8")].map((b) => (/[A-Za-z0-9\-._~]/.test(String.fromCharCode(b)) ? String.fromCharCode(b) : `%${b.toString(16).toUpperCase().padStart(2, "0")}`)).join("");
+
+test("the window's upload of an opened file: the page's cookie and no Origin pass, nothing else does", async () => {
+  const before = (await call("GET", "/api/state")).json.references.length;
+  assert.ok(before < 3, "a free slot for this test");
+  const name = "Café Señal (ünïcode) ✓.wav";
+  const headers = { "content-type": "application/octet-stream", accept: "application/json", "x-filename": nativeEncode(name) };
+  assert.match(headers["x-filename"], /^[\x21-\x7e]+$/, "the header stays printable ASCII");
+  const bytes = Buffer.from(track(110, "A min").wav);
+
+  // A web page can't send this: its browser adds an Origin, and it has no cookie for this port.
+  assert.equal((await call("POST", "/api/references", { headers: { ...headers, origin: "https://evil.example" }, body: bytes })).status, 403);
+  assert.equal((await call("POST", "/api/references", { headers: { ...headers, origin: "null" }, body: bytes })).status, 403);
+  assert.equal((await call("POST", "/api/references", { headers, body: bytes, cookie: false })).status, 401);
+  assert.equal((await call("GET", "/api/state")).json.references.length, before, "refused uploads add nothing");
+
+  const sent = await call("POST", "/api/references", { headers, body: bytes });
+  assert.equal(sent.status, 201);
+  assert.equal(sent.json.reference.name, "Café Señal (ünïcode) ✓");
+  assert.equal(sent.json.duplicate, false);
+  assert.equal((await call("GET", "/api/state")).json.references.length, before + 1);
+});

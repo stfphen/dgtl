@@ -3,7 +3,7 @@
 #
 #   npm run build:app        (or: bash native/build-app.sh)
 #
-# Produces "Sample Forge.app" in apps/sample-forge (gitignored). Double-click
+# Produces "Sample Forge.app" in this folder (gitignored). Double-click
 # it: it starts the local server, shows a real macOS window, and stops the server
 # when you quit. The app runs this folder's code in place, so pull + rebuild to
 # update. Needs the Xcode Command Line Tools (swiftc): xcode-select --install
@@ -47,6 +47,9 @@ swiftc -O \
 xml() { printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
 VERSION="$("$NODE" -p 'require("./package.json").version')"
 
+# The audio files it opens (Open With, `open -b`), shared with the other build.
+DOC_TYPES="$(cat native/document-types.xml)"
+
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -68,6 +71,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <!-- Where the code and node live; read by SampleForgeApp.swift. -->
   <key>SFAppRoot</key><string>$(xml "$ROOT")</string>
   <key>SFNodePath</key><string>$(xml "$NODE")</string>
+$DOC_TYPES
 </dict>
 </plist>
 PLIST

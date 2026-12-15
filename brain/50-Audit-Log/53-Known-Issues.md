@@ -510,12 +510,21 @@ link checker intentionally does not scan templates under `engine/`.
 | ✅ P-12 | The issue form's default start date ignored the tenant's business day | `todayLocal()` in `components/passes/PassesWorkspace.jsx` used the browser's calendar date. With the default 4 am cutoff, a pass issued at 01:00 opened at 04:00 that day, so it scanned "Not valid yet". A browser in another zone than the tenant picked the wrong day outright. Same root cause as the race-test failure fixed 2026-12-11 | **Fixed 2026-12-11** (`claude/clever-kare-024a3f`). The form no longer prefills a date: a blank "Starts" field is sent as no date, and `POST /api/admin/passes` fills it with `defaultStartDate()` (`lib/passes/settings.js`), the tenant's `businessDate` at issue time from its own zone and cutoff. A date staff pick is kept. Pinned in `tests/passes-settings.test.js`: at 01:00 Toronto under a 4 am cutoff the default admits and the browser's date does not; Toronto and Vancouver default to different dates at the same instant |
 
 ## Sample Forge (`apps/sample-forge/`) — open items (2026-12-13)
+
+Since 2026-12-14 Sample Forge lives in `stfphen/sample-forge`, and `apps/sample-forge/` is a mirror
+of it (see the Decision Log). File new Sample Forge issues there.
+
+- 🟡 **The installed app still runs dgtl's copy.** `/Applications/Sample Forge.app` was built on
+  2026-12-13 from `~/dgtl-main/apps/sample-forge`, which bakes that path into the app. Once that
+  checkout only follows the mirror, it lags upstream until each sync PR merges. Rebuild it from a
+  `stfphen/sample-forge` clone on `main` (`npm run build:app`, then `ditto` it into
+  `/Applications`). `~/Code/sample-forge` was on a feature branch on 2026-12-14, so that waits until
+  it is back on `main`.
 - **Adding files has no automated test above the upload endpoint.** The Add a track panel opens (as a sheet, filtered to audio), but it runs in a separate macOS process that background automation can't drive. The automated run added its tracks through the same upload endpoint. In a fresh library on 2026-12-13 a real AAC track was added by hand and analysed (116 BPM), but the run didn't record whether that went through the panel or a drop. Try a multi-file pick once.
-- **Not in CI.** `core-release-gate.yml` doesn't run `apps/sample-forge` tests (the Culture Engine's aren't run there either). They run locally with `npm test`.
+- 🟡 **No CI checks the vendored tokens against dgtl's canonical file.** dgtl's `core-release-gate.yml` doesn't run `apps/sample-forge` tests (nor the Culture Engine's or DGTLize's). `stfphen/sample-forge`'s own CI runs `npm test` on Ubuntu, but its token-drift test skips there because there is no dgtl checkout. Until one gate runs it, run the mirror's tests after every sync (nothing skipped), and run `DGTL_REPO=~/dgtl-main npm test` upstream when `ui/dgtl-tokens.css` changes.
 - **Key detection can land a fifth off** on bass-heavy mixes (a synthetic F minor track read as C minor). It only affects how layers are pitched against each other.
 - **Render time not measured on an unloaded machine.** Every timing so far was taken with a load average of 12–25. In the browser pane a 10 s sample took about 2 s.
 - **Window full screen not checked in the built app.** The full-screen view works as an overlay; it depends on `isElementFullscreenEnabled` (macOS 12.3+) to take the window full screen, and the app hasn't been rebuilt and opened since that change.
-- **Still inside the dgtl monorepo.** Like the Culture Engine before 2026-12-12, it is self-contained and ready to move to its own repo.
 - **The DMG (`npm run build:dmg`, 2026-12-14) isn't notarized.** No Developer ID certificate is on this Mac, so recipients get Gatekeeper's warning once (System Settings ▸ Privacy & Security ▸ Open Anyway on macOS 15+). Notarizing needs an Apple Developer Program membership and a Developer ID Application certificate: sign the app with the hardened runtime and a timestamp (the bundled node already carries the Node.js Foundation's Developer ID signature), then submit with `notarytool` and staple.
 - **The DMG hasn't been run on Apple Silicon.** Both binaries were checked with `lipo` only, because this Mac is Intel. A sample hasn't been generated in the packaged copy either: only the page, the API and the fonts were checked there.
 

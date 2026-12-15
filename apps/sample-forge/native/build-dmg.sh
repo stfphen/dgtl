@@ -121,6 +121,9 @@ for arch in arm64 x86_64; do
 done
 lipo -create "$STAGE/SampleForge-arm64" "$STAGE/SampleForge-x86_64" -output "$APP/Contents/MacOS/SampleForge"
 
+# The audio files it opens (Open With, `open -b`), shared with the other build.
+DOC_TYPES="$(cat native/document-types.xml)"
+
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -142,6 +145,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>NSAppTransportSecurity</key>
   <dict><key>NSAllowsLocalNetworking</key><true/></dict>
   <!-- No SFAppRoot or SFNodePath: the code and node are inside this bundle. -->
+$DOC_TYPES
 </dict>
 </plist>
 PLIST
