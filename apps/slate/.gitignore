@@ -1,0 +1,14 @@
+node_modules/
+ui/dist/
+# Native window wrapper (build artifact — rebuild with npm run build:app)
+Slate.app/
+# Runtime data lives in ~/.slate; npm run dev keeps its copy here.
+.slate/
+# Slate has no keys. These rules are here so one can never be committed by accident:
+# a Claude Code token from `claude setup-token`, an API key file, an env file.
+oauth-token.txt
+api-key.txt
+.env
+.env.*
+!.env.example
+.DS_Store

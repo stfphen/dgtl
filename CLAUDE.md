@@ -10,8 +10,10 @@ This is the DGTL monorepo. It holds **four** surfaces under one brand:
    `apps/dgtl-os/` (the terminal, its Cloudflare Worker API, and the Mac-local server),
    `apps/culture-engine/` (the Culture Engine, a local Mac app), `apps/dgtlize/` (a mirror of
    DGTLize, a local Mac app that cuts Reels and TikToks to the beat, whose home is now
-   `stfphen/dgtlize`) and `apps/sample-forge/` (a mirror of Sample Forge, a local Mac app that
-   generates loopable samples from reference tracks, whose home is now `stfphen/sample-forge`).
+   `stfphen/dgtlize`), `apps/sample-forge/` (a mirror of Sample Forge, a local Mac app that
+   generates loopable samples from reference tracks, whose home is now `stfphen/sample-forge`)
+   and `apps/slate/` (a mirror of Slate, a local Mac app for content strategy, planning and
+   preproduction, whose home is `stfphen/slate`).
 4. **`sites/`** — per-client deliverables that aren't tenant funnels: static client websites and
    one-off client tools. Currently `sites/polishstone/` and `sites/on-home-decor/`.
 
@@ -184,6 +186,14 @@ with the audio engine in `lib/engine/` running as Web Audio in the page. Its lib
 `~/.sample-forge` and its exports go to `~/Music/Sample Forge`. It has no keys and no network calls.
 `npm run build:dmg` makes a self-contained DMG (its own universal node, not notarized) to give to
 another Mac, in its gitignored `dist/`.
+`apps/slate/` is Slate, built like Sample Forge: a native window around a local Node server and a
+React page. A project is a canvas of nodes in four stages (Plan, Write, Bible, Board) that takes an
+idea from a brain dump to a strategy, treatment, script, character and set bible, moodboards and
+storyboards. A chat dock runs Claude on the owner's own sign-in and writes into the open project;
+each turn is one undo step. Prompt packs are compiled from the bible, with each look reused word for
+word, and every image knows whether it still matches its pack. It has no image generator and no keys
+(`lib/generate.js` is the seam for one). Its data lives in `~/.slate` and its exports in
+`~/Documents/Slate`.
 
 - **Never commit a key.** DGTL OS reads its key from `api-key.txt`, which is gitignored at the repo
   root (`**/api-key.txt`) *and* by `apps/dgtl-os/local/.gitignore`. Only `.env.example` ships, with
@@ -193,7 +203,9 @@ another Mac, in its gitignored `dist/`.
   owner's own Claude sign-in through the Agent SDK (`lib/chat.js`). Anthropic does not allow
   third-party products to offer claude.ai login or its usage limits, so that path never moves into
   `platform/`, a hosted server or anything a tenant touches. Keep it stripping every API-key variable
-  and limited to web search.
+  and limited to web search. Slate's chat is the same path with one addition, logged in the Decision
+  Log: thirteen in-process tools (`lib/chatTools.js`) that read and write the one open project.
+  Still no file, shell or fetch tool, and no outside MCP server.
 - An app must not import from `platform/`. If they need shared code, that is a conversation, not a
   relative path. The Culture Engine keeps hand-maintained copies in `lib/vendor/` and `ui/`
   (SSRF guard, zip, brand kit, Core CSS, tokens); its tests pin the tokens to the canonical files.
@@ -226,6 +238,11 @@ it in a clone of `stfphen/sample-forge` (`~/Code/sample-forge` on the owner's Ma
 there, then run `tools/sync-sample-forge.sh [path to the clone]` on a dgtl branch and open a PR here.
 Build `Sample Forge.app` from the clone, never from the mirror. Its own `CLAUDE.md` says how to test
 without touching the owner's live library in `~/.sample-forge`.
+
+**`apps/slate/` is a mirror too.** Since 2026-12-14 Slate's home is its own private repository,
+`stfphen/slate` (`~/Code/slate` on the owner's Mac), split from here with its history. The same
+three steps apply, with `tools/sync-slate.sh [path to the clone]`; Slate's own `CLAUDE.md` (it comes
+across in the mirror) holds its rules. Build `Slate.app` from the clone, not from the mirror.
 
 ## `sites/` — client deliverables
 
@@ -274,6 +291,7 @@ Report the exact commands you ran and their output. Do not claim a check passed 
 | `apps/culture-engine/` | `cd apps/culture-engine && npm test` (139), and for a UI or `native/` change `npm run build:app` and open the app |
 | `apps/dgtlize/` | A mirror: work and test in the `stfphen/dgtlize` clone first (its CI must be green). After `tools/sync-dgtlize.sh`, run `cd apps/dgtlize && .venv/bin/python -m unittest discover -s tests -t tests` (85, about 2 min, needs ffmpeg; the token-drift test runs here, unlike upstream). For a UI or `native/` change, also run `bash native/build-app.sh` in the clone and open the app |
 | `apps/sample-forge/` | A mirror: work and test in the `stfphen/sample-forge` clone first (its CI must be green). After `tools/sync-sample-forge.sh`, run `cd apps/sample-forge && npm ci && npm test` (48; the token-drift test runs here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |
+| `apps/slate/` | A mirror: work and test in the `stfphen/slate` clone first (its CI must be green). After `tools/sync-slate.sh`, run `cd apps/slate && npm test` (92; the two stylesheet pins run here, unlike upstream). For a UI or `native/` change, `npm run build:app` in the clone and open the app |
 | `journal/`, `pitches/` | `python3 tools/check-links.py` — must report `missing=0` |
 | `social/` | `python3 social/render.py social/batch-NN` — no `WARN` lines, then look at `dist/contact-sheet.png` |
 | a new pack | the link check, plus confirm `pack.json` exists and the journal index links it |
