@@ -43,6 +43,17 @@ const DESK = ["stocks", "stock market", "s&p", "nasdaq", "dow jones", "futures",
 const COURT = ["nba", "basketball", "hoop", "hooper", "dunk", "crossover", "buzzer", "all-star", "playoff", "mvp", "rookie", "triple-double", "1-on-1", "one-on-one", "gilas", "pba", "filipino", "pinoy"];
 const FIT_ROAD = ["outfit", "fit check", "tailored", "tailoring", "menswear", "streetwear", "style", "sneaker", "kicks", "colorway", "collab", "capsule", "wardrobe", "travel", "destination", "colombia", "medellin", "bogota", "hotel"];
 
+// The advisor's words for this desk (lib/advisor.js): the team and market
+// names the scoring keywords leave out, and which words file a story where.
+const NBA_TEAMS = ["hawks", "celtics", "nets", "hornets", "bulls", "cavaliers", "cavs", "mavericks", "mavs", "nuggets", "pistons", "warriors", "rockets", "pacers", "clippers", "lakers", "grizzlies", "heat", "bucks", "timberwolves", "wolves", "pelicans", "knicks", "thunder", "magic", "76ers", "sixers", "suns", "trail blazers", "blazers", "kings", "spurs", "raptors", "jazz", "wizards", "nba cup", "wnba"];
+const FX = ["forex", "fx", "eur/usd", "gbp/usd", "usd/jpy", "aud/usd", "usd/cad", "nzd/usd", "usd/chf", "pound sterling", "sterling", "euro", "yen", "us dollar", "currency", "currencies"];
+const MACRO = ["fed ", "fomc", "federal reserve", "powell", "rate cut", "rate hike", "interest rate", "cpi", "inflation", "jobs report", "payrolls", "nonfarm", "gdp", "pce", "treasury", "yields", "ecb", "bank of england", "bank of japan"];
+const MARKETS = ["stocks", "stock market", "s&p", "nasdaq", "dow jones", "russell 2000", "premarket", "the open", "wall street", "selloff", "sell-off", "rally", "volatility", "vix", "shares"];
+const FUTURES = ["futures", "e-mini", "es futures", "nq futures", "index futures", "crude", "gold price", "oil price"];
+const EARNINGS = ["earnings", "quarterly results", "guidance", "revenue beat", "eps"];
+const SPOT_CRYPTO = ["bitcoin", "btc", "ether", "ethereum", "crypto market", "crypto etf"];
+const PSYCHOLOGY = ["discipline", "trading psychology", "risk management", "stop loss", "position size", "patience", "overtrading", "drawdown"];
+
 export const yangCulture = {
   enabled: true,
   desk: "Content Desk",
@@ -112,6 +123,24 @@ export const yangCulture = {
   disclaimer: {
     text: "Not financial advice. Trading involves risk of loss.",
     franchises: ["market_take", "setup_sunday", "the_desk"]
+  },
+  gate: {
+    laneTerms: [...NBA_TEAMS, "travel", "city guide", "fit check", "outfit"],
+    categoryTerms: {
+      stocks: MARKETS,
+      futures_indices: FUTURES,
+      forex: FX,
+      spot_crypto: SPOT_CRYPTO,
+      macro_fed: MACRO,
+      earnings: EARNINGS,
+      trading_psychology: PSYCHOLOGY,
+      nba: [...COURT.filter((t) => !["filipino", "pinoy", "gilas", "pba"].includes(t)), ...NBA_TEAMS],
+      filipino_hoops: ["gilas", "pba", "uaap", "ncaa philippines", "filipino basketball", "pinoy basketball"],
+      menswear: ["menswear", "tailored", "tailoring", "suit", "outfit", "fit check", "wardrobe"],
+      sneakers: ["sneaker", "kicks", "colorway", "jordan", "air max", "air force", "dunk low", "nike", "adidas", "new balance", "asics", "puma", "samba", "shoe"],
+      streetwear: ["streetwear", "capsule", "collab", "drop"],
+      travel: ["travel", "city guide", "flight", "medellin", "bogota", "colombia"]
+    }
   },
   categories: [
     "stocks", "futures_indices", "forex", "spot_crypto", "macro_fed", "earnings", "trading_psychology",

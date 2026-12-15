@@ -268,8 +268,14 @@ test("A photo is drawn behind the copy, embedded, with its credit; the source im
 
   assert.doesNotMatch(renderAsset(asset("post", {}), { settings: dgtl, item: ITEM }).slides[0], /data:image\/jpeg/);
   assert.equal(supportsPhoto(asset("post", {}), dgtl), true);
-  assert.equal(supportsPhoto(asset("quote_card", {}), dgtl), false);
-  assert.doesNotMatch(renderAsset(asset("quote_card", { photo: PHOTO }), { settings: dgtl, item: ITEM }).slides[0], /data:image\/jpeg/);
+  // The brief card stays typographic; the quote card carries a photo only as a Backdrop.
+  assert.equal(supportsPhoto(asset("brief", {}), dgtl), false);
+  assert.doesNotMatch(renderAsset(asset("brief", { photo: PHOTO }), { settings: dgtl, item: ITEM }).slides[0], /data:image\/jpeg/);
+  assert.equal(supportsPhoto(asset("quote_card", {}), dgtl), true);
+  const quote = renderAsset(asset("quote_card", { photo: PHOTO }), { settings: dgtl, item: ITEM });
+  assert.equal(quote.layout, "backdrop");
+  assert.match(quote.slides[0], /data:image\/jpeg/);
+  assert.match(renderAsset(asset("quote_card", { photo: PHOTO, layout: "standard" }), { settings: dgtl, item: ITEM }).slides[0], /data:image\/jpeg/, "a typographic layout with a photo falls back to one that draws it");
 
   // Carousel: the cover only.
   const carousel = renderAsset(asset("carousel", { photo: PHOTO }), { settings: dgtl, item: ITEM }).slides;
@@ -287,8 +293,9 @@ test("A desk's own library: offered first, read from assets/media only, never fe
   const library = dmtv.mediaLibrary;
   assert.equal(dgtl.mediaLibrary, null, "only a desk whose profile lists one");
   assert.deepEqual(library.items.map((x) => x.id), ["stage", "artist", "city"]);
-  assert.deepEqual(mediaProviders(library).map((p) => p.key), ["library", "openverse", "unsplash"]);
-  assert.deepEqual(mediaProviders().map((p) => p.key), ["openverse", "unsplash"]);
+  const SOURCE_KEYS = ["openverse", "unsplash", "pexels", "pixabay", "smithsonian", "cleveland", "met", "nasa"];
+  assert.deepEqual(mediaProviders(library).map((p) => p.key), ["library", ...SOURCE_KEYS]);
+  assert.deepEqual(mediaProviders().map((p) => p.key), SOURCE_KEYS);
 
   const calls = [];
   const offline = { library, fetchImpl: async (url) => (calls.push(String(url)), new Response("no", { status: 500 })), lookup };

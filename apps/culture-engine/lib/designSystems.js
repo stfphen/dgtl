@@ -21,10 +21,22 @@ import crypto from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { Resvg } from "@resvg/resvg-js";
-import { fontFamilies, hasFamily, resolveFamily } from "./fonts.js";
+import { fontFamilies, hasFamily, hasItalic, resolveFamily } from "./fonts.js";
 import { dataDir } from "./paths.js";
 import { PACK_KEYS } from "./sourcePacks.js";
-import { CultureConfigError, DEFAULT_CULTURE_SETTINGS, cultureSettingsForTenant } from "./settings.js";
+import {
+  CultureConfigError,
+  DEFAULT_CULTURE_SETTINGS,
+  KEY,
+  TEMPLATE_PACKS,
+  cleanDimension,
+  cleanFranchise,
+  cleanGate,
+  cleanThresholds,
+  cultureSettingsForTenant,
+  validateDimensions,
+  PHOTO_SOURCES
+} from "./settings.js";
 import { contrastRatio, ensureContrast, hexToRgb, isHex, mix, relativeLuminance } from "./vendor/brandKit.js";
 
 export const DESK_ID_PREFIX = "ds-";
@@ -402,6 +414,93 @@ const str = (value, max) => String(value ?? "").trim().slice(0, max);
 const lines = (value, max = 12) => (Array.isArray(value) ? value : String(value || "").split("\n")).map((line) => str(line, 160)).filter(Boolean).slice(0, max);
 const hexOr = (value, fallback) => (isHex(value) ? String(value).toUpperCase() : fallback);
 
+// ---------------------------------------------------------------------------
+// The desk's own brain: what it files stories under, how it scores them, the
+// series it posts in and its hashtags. A draft may bring any of these; what it
+// leaves out is the importer's default (the engine's scoring, neutral series).
+// ---------------------------------------------------------------------------
+
+const HASHTAG = /^#[\p{L}\p{N}_]{1,40}$/u;
+const hashtag = (value) => {
+  const tag = String(value ?? "").trim().replace(/\s+/g, "");
+  const withHash = tag.startsWith("#") ? tag : `#${tag}`;
+  return HASHTAG.test(withHash) ? withHash : "";
+};
+const words = (value, max, length = 60) =>
+  [...new Set((Array.isArray(value) ? value : []).map((w) => String(w).toLowerCase().slice(0, length)).filter((w) => w.trim()))].slice(0, max);
+
+function brainFromDraft(draft) {
+  const brain = {};
+  if (Array.isArray(draft.categories)) {
+    const categories = [...new Set(draft.categories.map((c) => String(c).trim().toLowerCase()).filter((c) => KEY.test(c)))].slice(0, 30);
+    if (categories.length) brain.categories = categories;
+  }
+  if (Array.isArray(draft.dimensions) && draft.dimensions.length) {
+    const dimensions = draft.dimensions.slice(0, 20).map((raw, i) => {
+      const d = cleanDimension(raw);
+      if (!d) throw new CultureConfigError(`Scoring dimension ${i + 1} needs a key (lowercase letters, digits, underscores) and a weight from 0 to 100.`);
+      return { ...d, label: str(d.label, 80), keywords: words(d.keywords, 80), categories: words(d.categories, 30, 41) };
+    });
+    validateDimensions(dimensions);
+    brain.dimensions = dimensions;
+  }
+  if (Array.isArray(draft.franchises) && draft.franchises.length) {
+    const franchises = draft.franchises.slice(0, 12).map((raw, i) => {
+      const f = cleanFranchise(raw);
+      if (!f) throw new CultureConfigError(`Series ${i + 1} needs a key: lowercase letters, digits and underscores.`);
+      return { ...f, name: str(f.name, 40), blurb: str(f.blurb, 200), cats: words(f.cats, 30, 41) };
+    });
+    if (new Set(franchises.map((f) => f.key)).size !== franchises.length) throw new CultureConfigError("Each series needs its own key.");
+    brain.franchises = franchises;
+  }
+  if (draft.thresholds && typeof draft.thresholds === "object") {
+    const t = cleanThresholds(draft.thresholds, DEFAULT_CULTURE_SETTINGS.thresholds);
+    if (!(t.generate >= t.draft && t.draft >= t.watchlist)) throw new CultureConfigError("Thresholds run from generate down to draft down to watchlist.");
+    brain.thresholds = t;
+  }
+  if (Array.isArray(draft.riskKeywords)) {
+    const riskKeywords = words(draft.riskKeywords, 120);
+    if (riskKeywords.length) brain.riskKeywords = riskKeywords;
+  }
+  // The advisor's settings (lib/advisor.js): extra topic words, blocked words,
+  // a category's own words. Checked against the desk's categories.
+  if (draft.gate && typeof draft.gate === "object" && !Array.isArray(draft.gate)) {
+    brain.gate = cleanGate(draft.gate, brain.categories || DEFAULT_CULTURE_SETTINGS.categories);
+  }
+  const h = draft.hashtags && typeof draft.hashtags === "object" ? draft.hashtags : {};
+  if (Array.isArray(h.base)) {
+    const base = [...new Set(h.base.map(hashtag).filter(Boolean))].slice(0, 6);
+    if (base.length) brain.hashtagBase = base;
+  }
+  if (h.byCategory && typeof h.byCategory === "object" && !Array.isArray(h.byCategory)) {
+    brain.byCategory = Object.fromEntries(
+      Object.entries(h.byCategory)
+        .filter(([key]) => KEY.test(key))
+        .map(([key, tag]) => [key, hashtag(tag)])
+        .filter(([, tag]) => tag)
+        .slice(0, 30)
+    );
+  }
+  return brain;
+}
+
+/**
+ * What a draft carries back from an imported desk so an edit keeps it: the
+ * parts of its brain that are its own, not what the importer gives every desk.
+ */
+export function draftBrain(profile) {
+  const own = profile?.culture || {};
+  const out = {};
+  if (own.desk && own.desk !== "Culture Desk") out.desk = own.desk;
+  for (const key of ["categories", "dimensions", "thresholds", "riskKeywords", "gate", "photoSources"]) if (own[key] !== undefined) out[key] = own[key];
+  if (Array.isArray(own.franchises) && JSON.stringify(own.franchises) !== JSON.stringify(neutralFranchises())) out.franchises = own.franchises;
+  const hashtags = {};
+  if (own.hashtags?.base && JSON.stringify(own.hashtags.base) !== JSON.stringify(brandTag(profile.brand?.name || ""))) hashtags.base = own.hashtags.base;
+  if (own.hashtags?.byCategory && JSON.stringify(own.hashtags.byCategory) !== JSON.stringify(DEFAULT_CULTURE_SETTINGS.hashtags.byCategory)) hashtags.byCategory = own.hashtags.byCategory;
+  if (Object.keys(hashtags).length) out.hashtags = hashtags;
+  return out;
+}
+
 /**
  * The profile a draft describes, in the shape of profiles/*.js. Throws
  * CultureConfigError when it cannot describe a desk (no name, a bad colour).
@@ -437,6 +536,7 @@ export function buildDeskProfile(draft = {}, { logo = "" } = {}) {
   };
   const packs = Array.isArray(draft.sourcePacks) ? draft.sourcePacks.map(String).filter((k) => PACK_KEYS.includes(k)) : [];
   const handle = str(draft.handle, 60);
+  const brain = brainFromDraft(draft);
   return {
     id,
     slug: id,
@@ -450,9 +550,20 @@ export function buildDeskProfile(draft = {}, { logo = "" } = {}) {
       ...(str(draft.audience, 300) ? { audience: str(draft.audience, 300) } : {}),
       ...(str(draft.voice, 1200) ? { voice: str(draft.voice, 1200) } : {}),
       sourcePacks: packs,
-      franchises: neutralFranchises(),
-      hashtags: { base: brandTag(name), byCategory: { ...DEFAULT_CULTURE_SETTINGS.hashtags.byCategory } },
-      templatePack: "dgtl_editorial",
+      // The engine's categories, scoring and thresholds unless the draft brings its own.
+      ...(brain.categories ? { categories: brain.categories } : {}),
+      ...(brain.dimensions ? { dimensions: brain.dimensions } : {}),
+      ...(brain.thresholds ? { thresholds: brain.thresholds } : {}),
+      ...(brain.riskKeywords ? { riskKeywords: brain.riskKeywords } : {}),
+      ...(brain.gate ? { gate: brain.gate } : {}),
+      franchises: brain.franchises || neutralFranchises(),
+      hashtags: { base: brain.hashtagBase || brandTag(name), byCategory: brain.byCategory || { ...DEFAULT_CULTURE_SETTINGS.hashtags.byCategory } },
+      // The look its graphics are drawn in: any pack the engine has, the DGTL editorial layouts unless the draft names one.
+      templatePack: TEMPLATE_PACKS.includes(draft.templatePack) ? draft.templatePack : "dgtl_editorial",
+      // Where Auto photo looks; left out, the stock sources plus whatever archives the lane calls for.
+      ...(Array.isArray(draft.photoSources) && draft.photoSources.some((k) => PHOTO_SOURCES.includes(String(k).toLowerCase()))
+        ? { photoSources: draft.photoSources.map((k) => String(k).toLowerCase()).filter((k) => PHOTO_SOURCES.includes(k)) }
+        : {}),
       brand: { scheme, vignette: draft.vignette === true, logo, colors, type: draft.type || {} }
     }
   };
@@ -474,12 +585,18 @@ export function deskWarnings(settings) {
   const { colors, type } = brand;
   const available = fontFamilies();
   const seen = new Set();
-  for (const [role, spec] of [["Headlines", type.display], ["Body", type.body], ["Labels", type.label], ["Numbers", type.number]]) {
+  const roles = [["Headlines", type.display], ["Body", type.body], ["Labels", type.label], ["Numbers", type.number]];
+  // Only a pack that draws an emphasis face is checked for one.
+  if (settings.templatePack === "gallery_wall" && type.emphasis) roles.push(["Emphasis", type.emphasis]);
+  for (const [role, spec] of roles) {
     const wanted = spec.family.split(",")[0].trim().replace(/^["']|["']$/g, "");
     const drawn = resolveFamily(spec.family);
     if (!hasFamily(wanted) && !seen.has(wanted)) {
       seen.add(wanted);
       warnings.push(`${wanted} is not loaded, so ${role.toLowerCase()} draw in ${drawn}. Put its TTF or OTF files in ${path.join(dataDir(), "fonts")} and press Refresh fonts.`);
+    }
+    if (role === "Emphasis" && spec.italic && !hasItalic(drawn)) {
+      warnings.push(`${drawn} has no italic file here, so a headline's closing phrase draws upright. Name an emphasis face with an italic (EB Garamond Italic is vendored), or add the italic TTF and press Refresh fonts.`);
     }
     const family = available.find((f) => f.family.toLowerCase() === drawn.toLowerCase());
     const weightsWanted = [spec.weight, spec.strong, spec.quiet].filter((w) => Number.isFinite(w));
@@ -499,6 +616,18 @@ export function deskWarnings(settings) {
   if (ratio("accent") < 3) warnings.push(`The accent reads at ${ratio("accent").toFixed(1)}:1 on the ground: accent words in headlines will be hard to read. Use a deeper accent and put the bright one in Rule.`);
   else if (ratio("accent") < 4.5) warnings.push(`The accent reads at ${ratio("accent").toFixed(1)}:1: fine for large headline words, not for small text.`);
   if (ratio("textMuted") < 4.5) warnings.push(`Muted text reads at ${ratio("textMuted").toFixed(1)}:1; captions and sources need 4.5:1.`);
+  // A series or a score that names a category the desk does not file under never fires.
+  const known = new Set(settings.categories);
+  const unknown = (cats) => cats.filter((c) => !known.has(c));
+  const which = (missing) => `${missing.join(", ")}, which ${missing.length === 1 ? "is not one of" : "are not"} the desk's categories`;
+  for (const f of settings.franchises) {
+    const missing = unknown(f.cats);
+    if (missing.length) warnings.push(`The ${f.name} series routes on ${which(missing)}: no story reaches it that way.`);
+  }
+  for (const d of settings.dimensions) {
+    const missing = unknown(d.categories || []);
+    if (missing.length) warnings.push(`"${d.label}" scores up ${which(missing)}: that boost never applies.`);
+  }
   return warnings;
 }
 

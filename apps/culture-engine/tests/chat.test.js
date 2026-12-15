@@ -84,11 +84,13 @@ test("the Claude Code environment drops every way off the subscription and keeps
       ANTHROPIC_BASE_URL: "https://proxy.example",
       CLAUDE_CODE_USE_BEDROCK: "1",
       CLAUDE_CODE_USE_VERTEX: "1",
+      INSTAGRAM_ACCESS_TOKEN: "EAAx",
+      UNSPLASH_ACCESS_KEY: "unsplash",
       CULTURE_MODEL: "claude-opus-5-5"
     },
     { tokenFile: noTokenFile }
   );
-  for (const key of ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX"]) {
+  for (const key of ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "INSTAGRAM_ACCESS_TOKEN", "UNSPLASH_ACCESS_KEY"]) {
     assert.ok(!(key in env), `${key} must not reach Claude Code`);
   }
   assert.equal(env.PATH, "/usr/bin");

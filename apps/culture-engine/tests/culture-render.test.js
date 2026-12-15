@@ -347,7 +347,7 @@ test("captions and CTAs vary: no two assets of a package close the same way, and
 test("every pack marks a quote slide as a quotation, with its source", () => {
   const quoteSlide = FIELDS.slides.find((sl) => sl.kind === "quote");
   const opening = quoteSlide.heading.split(" ")[0].toUpperCase();
-  for (const [pack, key, brand] of [["flyer_square", "core_carousel", dmtv.brand], ["atlas_editorial", "atlas_carousel", henley.brand], ["slash_bar", "slash_carousel", yang.brand], ["dgtl_editorial", "dgtl_carousel", dgtl.brand]]) {
+  for (const [pack, key, brand] of [["flyer_square", "core_carousel", dmtv.brand], ["atlas_editorial", "atlas_carousel", henley.brand], ["slash_bar", "slash_carousel", yang.brand], ["dgtl_editorial", "dgtl_carousel", dgtl.brand], ["gallery_wall", "gallery_carousel", dgtl.brand]]) {
     const svgs = PACKS[pack].render(key, brand, FIELDS).join("\n").toUpperCase();
     assert.ok(svgs.includes(`“${opening}`) || svgs.includes(`>“</TEXT>`), `${pack}: opening mark on the quote`);
     assert.ok(svgs.includes(`— ${quoteSlide.body}`.toUpperCase()), `${pack}: source credited under it`);

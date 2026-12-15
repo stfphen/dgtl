@@ -335,14 +335,15 @@ test("the auto photo route streams its stages, sets the photo and leaves the gra
   try {
     const scope = { teamId: store.LOCAL_TEAM, tenantId: "dgtl-group" };
     const { item } = await store.createItem({ ...scope, item: { title: ITEM.title, canonical_url: "https://e.com/sneakers", content_hash: "h-auto", source_name: "Hypebeast", category_tags: ITEM.category_tags } });
-    const [post, done, quote] = await store.createAssets({
+    const [post, done, brief] = await store.createAssets({
       ...scope,
       itemId: item.id,
       packageId: "pkg_auto",
       assets: [
         { asset_type: "post", template_key: "dgtl_signal", title: ASSET.title, hook: ASSET.payload.hook, payload: { hook: ASSET.payload.hook }, captions: {}, rights_notes: "orig" },
         { asset_type: "post", template_key: "dgtl_signal", title: ASSET.title, hook: "x", payload: { hook: "x" }, captions: {}, rights_notes: "orig" },
-        { asset_type: "quote_card", template_key: "dgtl_quote", title: "A line", hook: "A line", payload: { quote: "A line" }, captions: {}, rights_notes: "orig" }
+        // The brief card has no photo slot (the quote card takes one as a Backdrop).
+        { asset_type: "brief", template_key: "dgtl_brief", title: "A brief", hook: "A brief", payload: { title: "A brief", points: ["One", "Two", "Three"] }, captions: {}, rights_notes: "orig" }
       ]
     });
     await store.updateAsset({ ...scope, id: post.id, status: "approved", userId: "local" });
@@ -383,7 +384,7 @@ test("the auto photo route streams its stages, sets the photo and leaves the gra
 
     // Fails fast, before any stream: exported, or no photo slot.
     assert.equal((await request(port, { method: "POST", path: `/api/assets/${done.id}/photo/auto`, cookie, body: { tenantId: "dgtl-group" } })).status, 409);
-    assert.equal((await request(port, { method: "POST", path: `/api/assets/${quote.id}/photo/auto`, cookie, body: { tenantId: "dgtl-group" } })).status, 409);
+    assert.equal((await request(port, { method: "POST", path: `/api/assets/${brief.id}/photo/auto`, cookie, body: { tenantId: "dgtl-group" } })).status, 409);
 
     // A failure mid-run arrives as an error event, and the photo is untouched.
     __setMediaDepsForTests({ ...OV_ONLY, fetchImpl: openverse({ status: { "Sneaker culture runway": 429 } }), lookup });

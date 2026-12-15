@@ -18,6 +18,8 @@ first: the next sync overwrites it.
 - **Never commit a key.** These are gitignored, and only `.env.example` ships, with placeholders:
   - the Anthropic key (`.env` or `api-key.txt`);
   - the Unsplash key (`~/.culture-engine/unsplash-key.txt` or `.env`);
+  - the Pexels, Pixabay and Smithsonian keys (`~/.culture-engine/<name>-key.txt` or `.env`;
+    `*-key.txt` is gitignored);
   - `oauth-token.txt`.
 - **A Claude subscription stays personal and local.** The Chat tab runs on the owner's own Claude
   sign-in through the Agent SDK (`lib/chat.js`). Anthropic does not allow third-party products to
@@ -26,6 +28,20 @@ first: the next sync overwrites it.
   stay limited to web search; `tests/chat.test.js` pins both.
 - **The MCP server (`mcp/`) drives the running app through a per-launch token.** The app writes it to
   `~/.culture-engine/mcp.json` (mode 0600). Never copy that file into the repo or into an MCP config.
+- **The browser extension (`extension/`) has its own token, and it opens two routes only.** The
+  token lives in `~/.culture-engine/capture-token.txt` (0600). It opens `GET /api/capture/desks`
+  and `POST /api/capture`, nothing else, and the extension's origin is refused on every other
+  route. Never commit the token file or a pairing code.
+  - Keep the extension's reach where it is: `activeTab`, no content scripts on every page, and
+    host access to `127.0.0.1` / `localhost` only.
+  - A captured image is a reference, never drawn into a graphic.
+- **A video link is read, never downloaded (`lib/video.js`).** One read per pasted link, through
+  the SSRF guard: the platform's oEmbed answer and the public page's own metadata. Never a sign-in,
+  never a crawl of an account, never the video file, and no copy that describes footage nobody read.
+  - The cover frame is the only media fetched, and it is drawn only when the person importing asks
+    for it. It then carries the creator's credit and the rights note that it is not licensed. Keep
+    it off by default.
+  - Only the caption as read from the platform is quoted as the creator's words, never typed text.
 - **Vendored code is kept in step by hand.** `lib/vendor/` and parts of `ui/` are copies of DGTL
   platform and brand-kit files: the SSRF guard, zip, brand kit, Core CSS and tokens. Never import
   from a dgtl checkout. The two token-drift tests in `tests/culture-settings.test.js` compare the

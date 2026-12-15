@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Culture Engine — sample pulls and generations for one desk, without the app.
 //
-//   npm run samples -- <desk-id> [--packages N] [--no-pull] [--force]
+//   npm run samples -- <desk-id> [--packages N] [--no-pull] [--photos] [--force]
 //
 // Works in the DEV database (.culture-engine/ in this folder, the one
 // `npm run dev` opens), never ~/.culture-engine. For the desk it:
@@ -15,6 +15,9 @@
 //      captions), into .culture-engine/samples/<desk>/<timestamp>/
 // --no-pull skips 1-2 and re-renders what is stored: run it after changing a
 // template pack or a desk's brand to see every sample in the new look.
+// --photos first runs Auto photo on every graphic that can carry a photo and
+// has none, from the desk's photoSources (the network, and any keys in
+// .culture-engine/ or .env), the way Auto photo in the app would.
 // It refuses while something answers on the dev port, since two processes
 // must not open one PGlite database. The port cannot say which checkout is
 // serving: --force runs anyway when it is another worktree's dev app.
@@ -29,10 +32,12 @@ import path from "node:path";
 import { Resvg } from "@resvg/resvg-js";
 import { closeCultureDb, openCultureDb } from "../lib/db.js";
 import { cultureFontFiles } from "../lib/fonts.js";
+import { autoPickFramePhotos, autoPickPhoto } from "../lib/autoPhoto.js";
+import { photoCredit } from "../lib/media.js";
 import { routeFranchise } from "../lib/package.js";
 import { APP_ROOT } from "../lib/paths.js";
-import { runPull } from "../lib/pipeline.js";
-import { brandFamilies, renderAsset, svgToPng } from "../lib/render.js";
+import { rightsNotesFor, runPull } from "../lib/pipeline.js";
+import { PACKS, brandFamilies, photoFramesFor, renderAsset, supportsFramePhotos, supportsPhoto, svgToPng } from "../lib/render.js";
 import { cultureSettingsForTenant } from "../lib/settings.js";
 import * as store from "../lib/store.js";
 import { profileById } from "../profiles/index.js";
@@ -41,10 +46,11 @@ const DEV_DIR = path.join(APP_ROOT, ".culture-engine");
 const DEV_PORT = 8792;
 
 function args(argv) {
-  const out = { desk: "", packages: 3, pull: true, force: false };
+  const out = { desk: "", packages: 3, pull: true, photos: false, force: false };
   for (let i = 0; i < argv.length; i += 1) {
     if (argv[i] === "--packages") out.packages = Number.parseInt(argv[(i += 1)], 10);
     else if (argv[i] === "--no-pull") out.pull = false;
+    else if (argv[i] === "--photos") out.photos = true;
     else if (argv[i] === "--force") out.force = true;
     else if (!argv[i].startsWith("--")) out.desk = argv[i];
   }
@@ -87,6 +93,31 @@ function contactSheet(rows) {
   return new Resvg(svg, { font: { fontFiles: cultureFontFiles(), loadSystemFonts: false, defaultFontFamily: "Manrope" } }).render().asPng();
 }
 
+/** Auto photo on every photo-capable graphic that has none, as the app's button does. */
+async function addPhotos(scope, settings) {
+  const pack = PACKS[settings.templatePack];
+  const box = pack.PHOTO_BOX || { width: pack.WIDTH, height: pack.HEIGHT };
+  const assets = await store.listAssets({ ...scope, limit: 500 });
+  let added = 0;
+  for (const asset of assets) {
+    if (asset.status === "exported" || asset.payload?.photo || !supportsPhoto(asset, settings)) continue;
+    const item = (await store.getItem({ ...scope, id: asset.itemId })) || {};
+    try {
+      if (supportsFramePhotos(asset, settings)) {
+        const result = await autoPickFramePhotos({ asset, item, frames: photoFramesFor(asset, settings, item), ...box }, { providers: settings.photoSources });
+        await store.setAssetFramePhotos({ ...scope, id: asset.id, photo: result.photo, slidePhotos: result.slidePhotos, rightsNotes: rightsNotesFor(item, asset.payload, result.photo, result.slidePhotos) });
+      } else {
+        const result = await autoPickPhoto({ asset, item, ...box }, { providers: settings.photoSources });
+        await store.setAssetPhoto({ ...scope, id: asset.id, photo: result.photo, rightsNotes: rightsNotesFor(item, asset.payload, result.photo) });
+      }
+      added += 1;
+    } catch (error) {
+      console.log(`[samples]   no photo for "${asset.title}": ${error.message}`);
+    }
+  }
+  console.log(`[samples] photos: ${added} graphic(s) got one, from ${settings.photoSources.join(", ")}`);
+}
+
 async function main() {
   // Everything that resolves dataDir() (the database, the AI key file) points
   // at the dev copy, exactly as `npm run dev` sets it.
@@ -124,6 +155,8 @@ async function main() {
       }
     }
 
+    if (opts.photos) await addPhotos(scope, settings);
+
     const out = path.join(DEV_DIR, "samples", profile.slug, stamp());
     mkdirSync(out, { recursive: true });
     const assets = (await store.listAssets({ ...scope, limit: 500 })).sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : a.idx - b.idx));
@@ -159,7 +192,8 @@ async function main() {
           if (i === 0) row.tiles.push({ png, aspect: rendered.height / rendered.width });
           return name;
         });
-        md.push(`- **${asset.assetType}** (\`${rendered.templateKey}\`): ${asset.hook || asset.title}  `, `  ${files.join(", ")}  `);
+        md.push(`- **${asset.assetType}** (\`${rendered.templateKey}\`, ${rendered.layout || "standard"}): ${asset.hook || asset.title}  `, `  ${files.join(", ")}  `);
+        if (asset.payload?.photo) md.push(`  Photo: ${photoCredit(asset.payload.photo) || asset.payload.photo.source} (${asset.payload.photo.provider})  `);
         const caption = asset.captions?.linkedin || asset.captions?.instagram || "";
         if (caption) md.push(`  LinkedIn: ${caption.replace(/\n+/g, " ").slice(0, 400)}`);
       }

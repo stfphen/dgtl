@@ -38,6 +38,12 @@ async function resolveDesk(ref) {
   throw new ToolError(`${partial.length ? "More than one desk matches" : "No desk matches"} "${ref}". Desks: ${desks.map((d) => `${d.name} (${d.id})`).join(", ")}.`);
 }
 
+// A story from a video link in one line: "tiktok, 28s, NASA (@nasa), 1846894 views, cover frame in use".
+const videoLine = (v) =>
+  [v.kind === "short" ? `${v.platform} short` : v.platform, v.duration ? `${v.duration}s` : "", [v.creator, v.handle && v.handle !== v.creator ? `(${v.handle})` : ""].filter(Boolean).join(" "), Number.isFinite(v.stats?.views) ? `${v.stats.views} views` : "", v.useCover ? "cover frame in use" : ""]
+    .filter(Boolean)
+    .join(", ");
+
 const itemView = (i) => ({
   id: i.id,
   title: i.title,
@@ -48,6 +54,9 @@ const itemView = (i) => ({
   score: i.analysis?.finalScore ?? null,
   recommendation: i.analysis?.recommendation ?? null,
   why: i.analysis?.summary?.why_it_matters || undefined,
+  video: i.video?.platform ? videoLine(i.video) : undefined,
+  // The advisor's call: pass (a pick), hold (a person decides) or reject (filtered out), and why.
+  advisor: i.gate ? { verdict: i.gate.verdict, reason: i.gate.code, notes: i.gate.reasons.join(" "), kept: i.gate.override || undefined } : "not checked",
   graphics: i.assetCount
 });
 
@@ -62,8 +71,12 @@ const assetView = (a, { captions = false } = {}) => ({
   hook: a.hook,
   quote: a.payload?.quote || undefined,
   quoteKind: a.payload?.quote ? a.payload?.quote_kind : undefined,
-  slides: a.assetType === "carousel" ? 1 + (a.payload?.slides?.length || 0) + (a.payload?.cta ? 1 : 0) : 1,
+  slides: a.payload?.finished ? (a.payload.finished.frames || []).length : a.assetType === "carousel" ? 1 + (a.payload?.slides?.length || 0) + (a.payload?.cta ? 1 : 0) : 1,
+  finished: a.payload?.finished ? { format: a.payload.finished.format || undefined, size: a.payload.finished.size || undefined, files: (a.payload.finished.files || []).map((f) => f.name) } : undefined,
+  layout: a.layout || undefined,
+  layouts: a.layouts?.length ? a.layouts.map((l) => `${l.key}${l.fits ? "" : l.photo === "required" ? " (needs a photo)" : " (not with a photo)"}`) : undefined,
   photo: a.payload?.photo ? `${a.payload.photo.provider}: ${a.payload.photo.title || a.payload.photo.id}` : undefined,
+  framePhotos: Array.isArray(a.payload?.slide_photos) && a.payload.slide_photos.some(Boolean) ? `${a.payload.slide_photos.filter(Boolean).length} more frame${a.payload.slide_photos.filter(Boolean).length === 1 ? "" : "s"} carry their own photo` : undefined,
   rights: a.rightsNotes || undefined,
   captions: captions ? a.captions : undefined
 });
@@ -79,7 +92,8 @@ const sourceView = (s) => ({
   priority: s.priorityScore,
   rights: s.rightsRiskLevel,
   lastChecked: s.lastCheckedAt,
-  lastError: s.lastError || undefined
+  lastError: s.lastError || undefined,
+  follows: s.tracks ? (s.tracks.kind === "search" ? `news search: ${s.tracks.query}` : `${s.tracks.person} (${s.tracks.kind === "account" ? s.platform : "news mentions"})`) : undefined
 });
 
 const dataUrlImage = (dataUrl) => {
@@ -133,7 +147,7 @@ async function buildDraft(args) {
   if (args.audience) merged.audience = args.audience;
   if (args.voice) merged.voice = args.voice;
   if (args.source_packs) merged.sourcePacks = list(args.source_packs);
-  if (args.from_desk) delete merged.id; // a copy is a new desk
+  if (args.from_desk && !args.replace) delete merged.id; // a copy is a new desk; a replace keeps the one it names
   return { draft: merged, origin, found };
 }
 
@@ -187,26 +201,48 @@ export const TOOLS = [
   },
   {
     name: "culture_items",
-    description: "Stories the desk has pulled or imported, best first, with their score and recommendation.",
+    description: "Stories the desk has pulled or imported, best first, with their score, recommendation and the advisor's call (pass: a pick; hold: a person decides; reject: filtered out as sponsored, a deal, a roundup, off the desk's topics or a duplicate).",
     inputSchema: {
       type: "object",
       properties: {
         desk: DESK,
+        verdict: { type: "string", enum: ["pass", "hold", "reject", "unchecked"], description: "pass: the advisor's picks; reject: what it filtered out; unchecked: pulled before the advisor read it." },
         status: { type: "string", enum: ["fetched", "scored", "needs_review", "draft_ready", "archived", "failed"], description: "draft_ready: has graphics; needs_review: flagged for a person." },
         min_score: { type: "number" },
         limit: { type: "integer", default: 25, minimum: 1, maximum: 200 }
       },
       additionalProperties: false
     },
-    async run({ desk, status, min_score, limit = 25 }) {
+    async run({ desk, verdict, status, min_score, limit = 25 }) {
       const d = await resolveDesk(desk);
-      const { items } = await request("GET", "/items", { query: { tenantId: d.id, status, minScore: min_score } });
+      const { items } = await request("GET", "/items", { query: { tenantId: d.id, verdict, status, minScore: min_score } });
       return { desk: d.id, total: items.length, items: items.slice(0, limit).map(itemView) };
     }
   },
   {
+    name: "culture_check_feed",
+    description: "Have the advisor read the desk's whole feed again (after its topics changed, or for stories pulled before it existed). Nothing is deleted or archived; stories a person kept stay kept, and graphics already made stay.",
+    inputSchema: { type: "object", properties: { desk: DESK }, additionalProperties: false },
+    async run({ desk }) {
+      const d = await resolveDesk(desk);
+      const { checked } = await request("POST", "/items/check", { query: { tenantId: d.id }, body: {}, timeoutMs: 300_000 });
+      return { desk: d.id, checked };
+    }
+  },
+  {
+    name: "culture_keep_item",
+    description: "Overrule the advisor on one story it held or filtered out: it joins the desk's picks, and later checks leave it there. Only for a story the user chose.",
+    inputSchema: { type: "object", properties: { desk: DESK, item_id: { type: "string" } }, required: ["item_id"], additionalProperties: false },
+    async run({ desk, item_id }) {
+      const d = await resolveDesk(desk);
+      const { item } = await request("PATCH", `/items/${encodeURIComponent(item_id)}`, { query: { tenantId: d.id }, body: { keep: true } });
+      return { desk: d.id, item: itemView(item) };
+    }
+  },
+  {
     name: "culture_import_link",
-    description: "Bring one public link (story, post or video) into the desk. It is scored like the rest and packaged into graphics unless flagged. Give text when the page is behind a wall.",
+    description:
+      "Bring one public link (story, post or video) into the desk. It is scored like the rest and packaged into graphics unless flagged. Give text when the page is behind a wall. A link to a YouTube video or Short, a TikTok, an Instagram Reel or a Vimeo video is read as a video: its creator, caption or description, length, date and counts (never the video file; an Instagram Reel usually needs its caption given as text). formats narrows the graphics made; use_cover draws the video's own cover frame on them, credited, which is the creator's and needs their agreement before publishing.",
     inputSchema: {
       type: "object",
       properties: {
@@ -215,22 +251,90 @@ export const TOOLS = [
         title: { type: "string" },
         text: { type: "string", description: "The story's text, if the page cannot be read." },
         source_name: { type: "string" },
-        package: { type: "boolean", default: true, description: "Make graphics for it (false only scores it)." }
+        package: { type: "boolean", default: true, description: "Make graphics for it (false only scores it)." },
+        formats: { type: "array", items: { type: "string" }, description: "Only these of the desk's formats (post, quote_card, carousel, stat_card, brief). Left out: all of them." },
+        use_cover: { type: "boolean", default: false, description: "A video link only: draw its cover frame on the graphics that have a photo slot. It is the creator's, not a licensed photo." }
       },
       required: ["url"],
       additionalProperties: false
     },
-    async run({ desk, url, title, text, source_name, package: generate = true }) {
+    async run({ desk, url, title, text, source_name, package: generate = true, formats, use_cover = false }) {
       const d = await resolveDesk(desk);
-      const data = await request("POST", "/items", { query: { tenantId: d.id }, body: { url, title, text, source_name, generate }, timeoutMs: 300_000 });
+      const body = { url, title, text, source_name, generate, ...(Array.isArray(formats) ? { asset_types: formats } : {}), ...(use_cover ? { use_cover: true } : {}) };
+      const data = await request("POST", "/items", { query: { tenantId: d.id }, body, timeoutMs: 300_000 });
       return {
         desk: d.id,
         duplicate: data.duplicate || undefined,
         recommendation: data.recommendation,
         item: data.item ? itemView(data.item) : undefined,
+        notes: data.notes?.length ? data.notes : undefined,
         series: data.packaged?.franchise,
         graphics: (data.packaged?.assets || []).map((a) => assetView(a))
       };
+    }
+  },
+  {
+    name: "culture_import_finished",
+    description:
+      "Put graphics that were made outside the engine (PNG, JPEG, MP4 files on this Mac) into a desk's review queue as they are, with their captions. They are never redrawn and take no photo; approve, reject, download and export them like any graphic. Nothing is posted. Give the graphics inline, or a manifest: a JSON file {title, source_name, note, graphics} whose relative file paths are read from its own folder.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        desk: DESK,
+        title: { type: "string", description: "The story they are filed under, e.g. \"Paint Up promo\"." },
+        source_name: { type: "string" },
+        note: { type: "string" },
+        manifest: { type: "string", description: "Path to a JSON manifest instead of graphics." },
+        graphics: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              title: { type: "string" },
+              series: { type: "string" },
+              headline: { type: "string" },
+              format: { type: "string", description: "e.g. reel, story, carousel, single" },
+              size: { type: "string", description: "e.g. 1080x1920" },
+              type: { type: "string", enum: ["post", "carousel", "video"] },
+              files: { type: "array", items: { type: "string" }, description: "Full paths, frames in order. An image named ...-cover beside a video is its cover." },
+              captions: { type: "object", additionalProperties: { type: "string" } },
+              rights: { type: "string" }
+            },
+            required: ["files"]
+          }
+        }
+      },
+      additionalProperties: false
+    },
+    async run({ desk, title, source_name, note, manifest, graphics }) {
+      const d = await resolveDesk(desk);
+      let spec = { title, source_name, note, graphics };
+      let base = null;
+      if (manifest) {
+        const file = expand(manifest);
+        const stat = statSync(file, { throwIfNoEntry: false });
+        if (!stat?.isFile()) throw new ToolError(`No manifest at ${file}.`);
+        if (stat.size > 2_000_000) throw new ToolError(`${file} is over 2 MB.`);
+        let parsed;
+        try {
+          parsed = JSON.parse(readFileSync(file, "utf8"));
+        } catch {
+          throw new ToolError(`${file} is not valid JSON.`);
+        }
+        base = path.dirname(file);
+        spec = { ...parsed, title: title || parsed.title, source_name: source_name || parsed.source_name, note: note || parsed.note, graphics: graphics || parsed.graphics };
+      }
+      const list = Array.isArray(spec.graphics) ? spec.graphics : [];
+      if (!list.length) throw new ToolError("Give graphics, or a manifest that lists them.");
+      const resolve = (f) => {
+        const raw = String(f || "");
+        if (/^~(?=$|\/)/.test(raw) || path.isAbsolute(raw)) return expand(raw);
+        if (base) return path.resolve(base, raw);
+        throw new ToolError(`Give full paths: ${raw}`);
+      };
+      const body = { title: spec.title, source_name: spec.source_name, note: spec.note, graphics: list.map((g) => ({ ...g, files: Array.isArray(g.files) ? g.files.map(resolve) : [] })) };
+      const data = await request("POST", "/finished", { query: { tenantId: d.id }, body, timeoutMs: 300_000 });
+      return { desk: d.id, story: data.item ? itemView(data.item) : undefined, imported: (data.assets || []).length, graphics: (data.assets || []).map((a) => assetView(a)) };
     }
   },
   {
@@ -289,7 +393,7 @@ export const TOOLS = [
         saved = path.join(dir, `culture-${id.slice(0, 8)}-${slide}.png`);
         writeFileSync(saved, buffer);
       }
-      return { json: { id, slide, of: slides, width, saved }, images: [{ mimeType: "image/png", data: buffer.toString("base64") }] };
+      return { json: { id, slide, of: slides, width, saved }, images: [{ mimeType: headers.get("content-type") || "image/png", data: buffer.toString("base64") }] };
     }
   },
   {
@@ -305,6 +409,95 @@ export const TOOLS = [
       const d = await resolveDesk(desk);
       const data = await request("POST", "/assets", { query: { tenantId: d.id }, body: { action, ids } });
       return { desk: d.id, updated: data.updated, graphics: data.assets.map((a) => ({ id: a.id, status: a.status })) };
+    }
+  },
+  {
+    name: "culture_set_layout",
+    description:
+      "Change the shape a graphic draws in: one of its template's layouts (culture_graphics lists them, e.g. standard, poster, split, backdrop) or auto (the desk's rotation). A layout marked 'needs a photo' needs one first. An approved graphic goes back to review.",
+    inputSchema: {
+      type: "object",
+      properties: { desk: DESK, id: { type: "string", description: "Graphic id from culture_graphics." }, layout: { type: "string" } },
+      required: ["id", "layout"],
+      additionalProperties: false
+    },
+    async run({ desk, id, layout }) {
+      const d = await resolveDesk(desk);
+      const { asset } = await request("POST", `/assets/${encodeURIComponent(id)}/layout`, { query: { tenantId: d.id }, body: { layout } });
+      return { desk: d.id, graphic: assetView(asset) };
+    }
+  },
+  {
+    name: "culture_photo_sources",
+    description:
+      "The photo sources a desk can use: its own library (if it has one), stock (Openverse, Unsplash, Pexels, Pixabay) and public-domain archives (Smithsonian, the Cleveland Museum of Art, The Met, NASA). Says which are ready (a key is set) and which Auto photo searches for this desk.",
+    inputSchema: { type: "object", properties: { desk: DESK }, additionalProperties: false },
+    async run({ desk }) {
+      const d = await resolveDesk(desk);
+      const { providers } = await request("GET", "/media/providers", { query: { tenantId: d.id } });
+      return { desk: d.id, sources: providers.map((p) => ({ key: p.key, name: p.name, kind: p.kind, ready: p.ready, auto: p.auto, note: p.note })) };
+    }
+  },
+  {
+    name: "culture_find_photos",
+    description:
+      "Search one photo source for a graphic's photo. Returns ids to pass to culture_set_photo, with each photo's creator, licence and source page, so you can check it before using it. Results show nothing on any graphic until one is set.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        desk: DESK,
+        source: { type: "string", description: "A key from culture_photo_sources, e.g. pexels, openverse, met, nasa, library." },
+        query: { type: "string", description: "Search words (a few concrete nouns work best)." },
+        page: { type: "integer", minimum: 1 }
+      },
+      required: ["source"],
+      additionalProperties: false
+    },
+    async run({ desk, source, query, page }) {
+      const d = await resolveDesk(desk);
+      const found = await request("GET", "/media/search", { query: { tenantId: d.id, provider: source, q: query || "", page } });
+      return {
+        desk: d.id,
+        source: found.provider,
+        page: found.page,
+        pages: found.totalPages,
+        photos: found.results.map((p) => ({ id: p.id, title: p.title || undefined, creator: p.creator || undefined, licence: p.licenseName, size: p.width && p.height ? `${p.width}x${p.height}` : undefined, source: p.source || undefined, page: p.pageUrl || undefined, pictured: p.pictured || undefined }))
+      };
+    }
+  },
+  {
+    name: "culture_set_photo",
+    description:
+      "Put a photo on a graphic (source and id from culture_find_photos), or take it off with remove: true. The app downloads it, draws it behind the copy with its credit and writes the rights note. An approved graphic goes back to review; an exported one cannot change.",
+    inputSchema: {
+      type: "object",
+      properties: { desk: DESK, id: { type: "string", description: "Graphic id from culture_graphics." }, source: { type: "string" }, photo_id: { type: "string" }, remove: { type: "boolean" } },
+      required: ["id"],
+      additionalProperties: false
+    },
+    async run({ desk, id, source, photo_id: photoId, remove }) {
+      const d = await resolveDesk(desk);
+      if (!remove && !(source && photoId)) throw new ToolError("Give source and photo_id (from culture_find_photos), or remove: true.");
+      const route = `/assets/${encodeURIComponent(id)}/photo`;
+      const { asset } = remove ? await request("DELETE", route, { query: { tenantId: d.id } }) : await request("POST", route, { query: { tenantId: d.id }, body: { provider: source, photoId } });
+      return { desk: d.id, graphic: assetView(asset) };
+    }
+  },
+  {
+    name: "culture_auto_photo",
+    description:
+      "Let the app pick the photo: it searches the desk's Auto photo sources with the graphic's own words, ranks what it finds (relevance, crop, sharpness, licence) and sets the best one; a carousel gets a different photo per frame. Run it again for another pick. Check the result with culture_view_graphic before approving.",
+    inputSchema: { type: "object", properties: { desk: DESK, id: { type: "string", description: "Graphic id from culture_graphics." } }, required: ["id"], additionalProperties: false },
+    async run({ desk, id }) {
+      const d = await resolveDesk(desk);
+      // The route streams NDJSON progress lines; only the last event matters here.
+      const { buffer } = await request("POST", `/assets/${encodeURIComponent(id)}/photo/auto`, { query: { tenantId: d.id }, body: {}, raw: true, timeoutMs: 300_000 });
+      const events = buffer.toString("utf8").split("\n").filter(Boolean).map((line) => { try { return JSON.parse(line); } catch { return null; } }).filter(Boolean);
+      const last = events.at(-1);
+      if (!last) throw new ToolError("The app sent no result.");
+      if (last.type === "error") throw new ToolError(last.error || "Auto photo failed.");
+      const { type, asset, pct, download, ...rest } = last;
+      return { desk: d.id, ...rest, graphic: asset ? assetView(asset) : undefined };
     }
   },
   {
@@ -344,12 +537,53 @@ export const TOOLS = [
   },
   {
     name: "culture_sources",
-    description: "The desk's sources: feeds, manual import and trackers, with when each was last read and any error.",
+    description: "The desk's sources: feeds, manual import and trackers, with when each was last read, any error, and the advisor's audit (how many of its stories fit the desk, and whether pausing it would cut noise).",
     inputSchema: { type: "object", properties: { desk: DESK }, additionalProperties: false },
     async run({ desk }) {
       const d = await resolveDesk(desk);
-      const { sources } = await request("GET", "/sources", { query: { tenantId: d.id } });
-      return { desk: d.id, total: sources.length, active: sources.filter((s) => s.isActive).length, sources: sources.map(sourceView) };
+      const [{ sources }, { audit }] = await Promise.all([
+        request("GET", "/sources", { query: { tenantId: d.id } }),
+        request("GET", "/sources/audit", { query: { tenantId: d.id } })
+      ]);
+      const bySource = new Map(audit.map((a) => [a.sourceId, a]));
+      const fit = (s) => {
+        const a = bySource.get(s.id);
+        return a ? { checked: a.checked, fit: a.passed, held: a.held, filtered: a.rejected, note: a.note, suggestPause: a.suggestPause || undefined } : undefined;
+      };
+      return { desk: d.id, total: sources.length, active: sources.filter((s) => s.isActive).length, sources: sources.map((s) => ({ ...sourceView(s), audit: fit(s) })) };
+    }
+  },
+  {
+    name: "culture_follow",
+    description: "Follow a person across their public feeds (Bluesky, Mastodon, Substack or a newsletter, Medium, YouTube, and Instagram Business or Creator accounts once the app has a Meta token) plus news that names them, or follow a Google News search for a phrase. Each feed is read once before it is saved; one that fails is reported, not saved. TikTok, X, Threads, Facebook, LinkedIn and personal Instagram accounts have no feed and are refused with the reason. The desk must be on. Only follow public figures or accounts the user names.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        desk: DESK,
+        person: { type: "string", description: "The person's name as stories write it." },
+        aliases: { ...STR_LIST, description: "Other names stories use (a stage name, a handle)." },
+        accounts: {
+          type: "object",
+          description: "Their handle or profile link per platform.",
+          properties: {
+            bluesky: { type: "string", description: "name.bsky.social" },
+            mastodon: { type: "string", description: "@name@instance" },
+            substack: { type: "string", description: "name.substack.com, or the newsletter's own domain" },
+            medium: { type: "string", description: "@name" },
+            youtube: { type: "string", description: "@handle or a /channel/UC… link" },
+            instagram: { type: "string", description: "@name of a Business or Creator account (needs the app's Meta token: README → Instagram)" }
+          },
+          additionalProperties: { type: "string" }
+        },
+        mentions: { type: "boolean", default: true, description: "Also follow news that names them (Google News)." },
+        search: { type: "string", description: "Instead of a person: a phrase to follow in Google News." }
+      },
+      additionalProperties: false
+    },
+    async run({ desk, person, aliases, accounts, mentions, search }) {
+      const d = await resolveDesk(desk);
+      const result = await request("POST", "/sources/follow", { query: { tenantId: d.id }, body: { person, aliases, accounts, mentions, search }, timeoutMs: 180_000 });
+      return { desk: d.id, added: result.added.map(sourceView), errors: result.errors };
     }
   },
   {
@@ -448,7 +682,7 @@ export const TOOLS = [
         voice: { type: "string" },
         source_packs: STR_LIST,
         logo_path: { type: "string", description: "An SVG or PNG logo (plain artwork; scripts and linked files are refused)." },
-        draft: { type: "object", description: "Fields to lay over the guess: colors {background, surfaceRaised, line, text, textMuted, accent, rule}, type {display, body, label, number, maxWeight}, logoText, hashtag." }
+        draft: { type: "object", description: "Fields to lay over the guess: colors {background, surfaceRaised, line, text, textMuted, accent, rule}, type {display, body, label, number, emphasis, maxWeight} (emphasis: the face a headline's closing phrase and a quotation turn to, e.g. {family: \"EB Garamond\", italic: true}), logoText, templatePack (the look: dgtl_editorial, the default; gallery_wall, a white-wall editorial look with captioned photo plates and a photo on every carousel frame; atlas_editorial; flyer_square; slash_bar), photoSources (where Auto photo looks, in order: unsplash, pexels, pixabay, openverse, smithsonian, cleveland, met, nasa; left out, the stock four plus the archives an art or science lane calls for). The desk's own brain, each optional (left out: the engine's scoring and neutral series): desk (its name in prompts, e.g. Blog), categories [keys a source's category_tags use], dimensions [{key, label, weight, kind: keywords|freshness|brand_safety|rights_safety, base, hitWeight, keywords, categories, categoryBoost}] (weights sum to 100, with a brand_safety and a rights_safety dimension), franchises [{key, name, signal: sends|saves|comments, cats, blurb}] (the series a story is filed under; its name is the graphic's kicker), thresholds {generate, draft, watchlist}, riskKeywords, hashtags {base, byCategory}, gate {laneTerms, blockTerms, categoryTerms {category: [words]}, minFit, perSourcePerRun, reject, hold} (the advisor that decides what reaches the feed: laneTerms are extra topic words, blockTerms filter a story out, e.g. [\"musician\"] for a visual-art desk)." }
       },
       additionalProperties: false
     },
@@ -463,7 +697,7 @@ export const TOOLS = [
   },
   {
     name: "culture_import_design_system",
-    description: "Save a brand as a new desk (off until switched on), from token files, a copy of a desk, or fields alone: the same inputs as culture_preview_design_system. Preview first and show the user. Set replace with draft.id to update an imported desk.",
+    description: "Save a brand as a new desk (off until switched on), from token files, a copy of a desk, or fields alone: the same inputs as culture_preview_design_system. Preview first and show the user. Set replace to update an imported desk: with from_desk naming the desk itself, what the draft leaves out (look, lane, scoring, series) stays as it was; with token_files and draft.id, the desk is rebuilt from what you send. A replace switches the desk off.",
     inputSchema: {
       type: "object",
       properties: {
@@ -494,7 +728,10 @@ export const TOOLS = [
         }
       }
       const data = await request("POST", "/design-systems", { body: { draft, logo: readLogo(args.logo_path), replace: args.replace === true, origin: { files: origin } }, timeoutMs: 180_000 });
-      return { desk: { id: data.desk.id, name: data.desk.name, enabled: false }, sourcePacks: draft.sourcePacks || [], warnings: data.warnings, next: "Switch it on with culture_set_desk_enabled, then culture_add_sources (starters: true) and culture_pull." };
+      const next = args.replace
+        ? "A replace switches the desk off: switch it back on with culture_set_desk_enabled. Its sources and graphics are kept."
+        : "Switch it on with culture_set_desk_enabled, then culture_add_sources (starters: true) and culture_pull.";
+      return { desk: { id: data.desk.id, name: data.desk.name, enabled: false }, sourcePacks: draft.sourcePacks || [], warnings: data.warnings, next };
     }
   },
   {

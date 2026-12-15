@@ -6,5 +6,12 @@ Culture Engine.app/
 .culture-engine/
 api-key.txt
 unsplash-key.txt
+# Every photo source's key file (pexels-key.txt, pixabay-key.txt, smithsonian-key.txt, ...).
+*-key.txt
 .env
 oauth-token.txt
+# Chrome's "Pack extension" writes these beside extension/. The .pem is the extension's private
+# signing key: never commit it.
+*.pem
+*.crx
+.DS_Store

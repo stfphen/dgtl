@@ -10,26 +10,36 @@
 //   - /api needs the per-launch session cookie (HttpOnly, SameSite=Strict) that
 //     only loading the app itself sets, or the per-launch bearer token the
 //     local MCP server reads from ~/.culture-engine/mcp.json (0600, removed on quit)
+//   - the browser extension (extension/) has its own origin and a paired token
+//     that opens the two capture routes only (lib/capture.js)
 // Feed and link fetches still go through the SSRF guard (lib/vendor/ssrfGuard.js).
 
 import crypto from "node:crypto";
-import { chmodSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, createReadStream, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import http from "node:http";
 import path from "node:path";
 import { cultureAiMode, cultureModel } from "../lib/ai.js";
+import { EXTENSION_ORIGIN, captureInput, captureResult, captureToken, isCaptureRoute, isPairingRoute, pairingCode, rotateCaptureToken } from "../lib/capture.js";
 import { CHAT_MAX_PROMPT, chatStatus, runChatTurn } from "../lib/chat.js";
 import { closeCultureDb, openCultureDb } from "../lib/db.js";
-import { autoPickPhoto, photoQueries } from "../lib/autoPhoto.js";
+import { autoPickFramePhotos, autoPickPhoto, photoQueries } from "../lib/autoPhoto.js";
 import { buildExportZip, draftDownload } from "../lib/export.js";
-import { APP_ROOT, dataDir } from "../lib/paths.js";
-import { importLink, packageItem, rightsNotesFor, runPull } from "../lib/pipeline.js";
-import { DESK_ID_PREFIX, buildDeskProfile, deskWarnings, parseTokens, saveLogo, suggestDraft, validateDesk } from "../lib/designSystems.js";
+import { finishedFilePath, finishedFrames, importFinished, isFinished } from "../lib/finished.js";
+import { APP_ROOT, dataDir, isTestCopy } from "../lib/paths.js";
+import { auditSource, keepItem } from "../lib/advisor.js";
+import { importLink, packageItem, regateItems, rightsNotesFor, runPull, videoCoverFor } from "../lib/pipeline.js";
+import { followSources } from "../lib/follow.js";
+import { instagramStatus } from "../lib/instagram.js";
+import { DESK_ID_PREFIX, buildDeskProfile, deskWarnings, draftBrain, parseTokens, saveLogo, suggestDraft, validateDesk } from "../lib/designSystems.js";
 import { fontFamilies, refreshFonts } from "../lib/fonts.js";
-import { PACKS, brandFamilies, cachedPng, clearRenderCache, packFor, renderAsset, supportsPhoto, svgToPng } from "../lib/render.js";
+import { brandFamilies, cachedPng, clearRenderCache, isLayoutFor, layoutsFor, packFor, photoFramesFor, renderAsset, supportsFramePhotos, supportsPhoto, svgToPng } from "../lib/render.js";
 import { SOURCE_PACKS, sourcesForPacks, suggestPacks } from "../lib/sourcePacks.js";
 import { shortDate } from "../lib/templates/common.js";
-import { ensurePhotoFile, fetchPhoto, libraryThumb, mediaProviders, openverseThumb, searchPhotos } from "../lib/media.js";
+import { assetPhotos, ensurePhotoFile, fetchPhoto, fetchVideoCover, libraryThumb, mediaProviders, openverseThumb, previewedCover, searchPhotos } from "../lib/media.js";
+import { canonicalizeUrl } from "../lib/normalize.js";
+import { SOURCE_IMAGE_HOSTS } from "../lib/photoSources.js";
+import { VIDEO_PLATFORMS, clock, readVideo, recogniseVideo, shortNumber, videoNoun } from "../lib/video.js";
 import { CultureConfigError, cultureSettingsForTenant } from "../lib/settings.js";
 import * as store from "../lib/store.js";
 import { PROFILES, profileById } from "../profiles/index.js";
@@ -158,27 +168,39 @@ const sameSecret = (given, secret) => {
   return a.length === b.length && b.length > 0 && crypto.timingSafeEqual(a, b);
 };
 
-/** Host, Origin and (for /api) the session cookie or the MCP token. Returns a refusal reason, or null. */
-export function refuse(req, port = PORT, session = SESSION, token = MCP_TOKEN) {
+const UNPAIRED = "The extension is not paired with this app. Copy the pairing code from Culture Engine > Settings > Browser extension.";
+
+/**
+ * Host, Origin and (for /api) the session cookie, the MCP token or the
+ * extension's token. Returns a refusal reason, or null.
+ */
+export function refuse(req, port = PORT, session = SESSION, token = MCP_TOKEN, capture = captureToken()) {
   const hosts = allowedHosts(port);
   if (!hosts.has(String(req.headers.host || "").toLowerCase())) return [421, "Unknown host."];
   const origin = req.headers.origin;
+  const url = req.url || "/";
+  const bearer = /^Bearer\s+(\S+)$/i.exec(String(req.headers.authorization || ""))?.[1];
+  // The browser extension: its own origin, its own token, the capture routes only.
+  if (origin && EXTENSION_ORIGIN.test(origin)) {
+    if (!isCaptureRoute(req.method, url)) return [403, "Cross-origin requests are refused."];
+    return sameSecret(bearer, capture) ? null : [401, UNPAIRED];
+  }
   if (origin && origin !== "null" && !hosts.has(origin.replace(/^http:\/\//i, "").toLowerCase())) return [403, "Cross-origin requests are refused."];
   if (origin === "null") return [403, "Cross-origin requests are refused."];
-  const url = req.url || "/";
   if (url.startsWith("/api/") || url === "/api" || url.startsWith("/api?")) {
     const cookie = String(req.headers.cookie || "")
       .split(";")
       .map((part) => part.trim().split("="))
       .find(([name]) => name === cookieName(port))?.[1];
-    const bearer = /^Bearer\s+(\S+)$/i.exec(String(req.headers.authorization || ""))?.[1];
     if (sameSecret(cookie, session)) return null;
     if (sameSecret(bearer, token)) {
       // The MCP token drives the desk, not the Chat tab: chat runs on the owner's
-      // Claude subscription and stays with the window.
+      // Claude subscription and stays with the window. So does the pairing code.
       const chat = url === "/api/chat" || url.startsWith("/api/chat/") || url.startsWith("/api/chat?");
-      return chat ? [403, "The chat is for the app window only."] : null;
+      if (chat) return [403, "The chat is for the app window only."];
+      return isPairingRoute(url) ? [403, "The pairing code is shown in the app window only."] : null;
     }
+    if (sameSecret(bearer, capture)) return isCaptureRoute(req.method, url) ? null : [403, "The extension's token opens the capture routes only."];
     return [401, bearer ? "The MCP token is stale: the app restarted. Call the tool again." : "The app restarted. Reload the window (⌘R)."];
   }
   return null;
@@ -208,13 +230,30 @@ const slug = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g,
 
 /**
  * Tells the page which graphics have a photo slot under the desk's template
- * pack, and what the manual picker searches first (the auto-pick's first rung).
+ * pack, what the manual picker searches first (the auto-pick's first rung),
+ * and the layouts the graphic's template offers (lib/render.js layoutsFor).
  */
 const withPhotoFlag = (assets, settings) =>
   assets.map((asset) => {
     const photoCapable = supportsPhoto(asset, settings);
-    return { ...asset, photoCapable, ...(photoCapable ? { photoQuery: photoQueries(asset)[0] || "" } : {}) };
+    const layouts = layoutsFor(asset, settings);
+    // framePhotos: Auto photo fills every frame of this graphic, not just its cover.
+    return {
+      ...asset,
+      photoCapable,
+      layout: layouts.find((l) => l.current)?.key,
+      layouts: layouts.length > 1 ? layouts : [],
+      ...(photoCapable ? { photoQuery: photoQueries(asset)[0] || "", framePhotos: supportsFramePhotos(asset, settings) } : {})
+    };
   });
+
+/** Every photo file a graphic draws (the cover's and each frame's own) is on disk before it renders. */
+async function ensureAssetPhotos(asset, deps) {
+  for (const { photo } of assetPhotos(asset.payload)) await ensurePhotoFile(photo, deps);
+}
+
+/** The box a pack hangs a photo in, for ranking how well a photo fits: the whole frame unless the pack says otherwise. */
+const photoBox = (pack) => pack.PHOTO_BOX || { width: pack.WIDTH, height: pack.HEIGHT };
 
 /** One slide as PNG, cached per (asset version, brand, template, slide, width). */
 function slidePng(asset, settings, rendered, index, width) {
@@ -223,6 +262,36 @@ function slidePng(asset, settings, rendered, index, width) {
 }
 
 const PREVIEW_WIDTH = 432; // the Review card's thumbnail (ui: <Graphic width>)
+
+/**
+ * What the import form shows of a video link before it is imported: who made
+ * it, what they wrote, how long it runs and how it is doing. `cover` is the
+ * key the page asks /api/video/cover for (the page never names an address).
+ */
+function videoPreview(video, cover) {
+  const s = video.stats || {};
+  return {
+    platform: video.platform,
+    platformName: VIDEO_PLATFORMS[video.platform]?.name || "",
+    kind: video.kind,
+    noun: videoNoun(video),
+    id: video.id,
+    url: video.url,
+    title: video.title,
+    creator: video.creator,
+    handle: video.handle,
+    text: video.text.slice(0, 600),
+    words: video.text ? video.text.split(/\s+/).length : 0,
+    publishedAt: video.published_at,
+    duration: video.duration ? clock(video.duration) : "",
+    stats: Object.fromEntries(Object.entries(s).filter(([, n]) => n !== null && n !== undefined).map(([key, n]) => [key, shortNumber(n)])),
+    hashtags: video.hashtags,
+    chapters: video.chapters.length,
+    readable: video.readable,
+    note: video.note,
+    cover
+  };
+}
 
 // Tests swap in a canned fetcher for the photo providers (no DNS, no network).
 // The app never sets this.
@@ -265,10 +334,14 @@ function draftFromProfile(profile) {
     vignette: brand.vignette,
     colors: { background: brand.colors.background, surfaceRaised: brand.colors.surfaceRaised, line: brand.colors.line, text: brand.colors.text, textMuted: brand.colors.textMuted, accent: brand.colors.accent, kicker: brand.colors.kicker, rule: brand.colors.rule },
     type: brand.type,
+    templatePack: settings.templatePack,
     lane: own.lane || [],
     audience: own.audience || "",
     voice: own.voice || "",
-    sourcePacks: settings.sourcePacks
+    sourcePacks: settings.sourcePacks,
+    // An imported desk's own scoring, series and hashtags ride along, so an edit
+    // keeps them. A copy of a built-in desk starts from neutral ones instead.
+    ...(profile.imported ? draftBrain(profile) : {})
   };
 }
 
@@ -288,11 +361,12 @@ function draftDesk(body) {
 }
 
 function previewImages(settings) {
-  const pack = PACKS.dgtl_editorial;
+  // The desk's own pack, so a preview shows the look its graphics will have.
+  const pack = packFor(settings);
   SAMPLE.date = shortDate(new Date());
-  const signal = pack.render("dgtl_signal", settings.brand, { ...SAMPLE, kicker: settings.franchises[0]?.name || "Sample" })[0];
-  const quote = pack.render("dgtl_quote", settings.brand, { ...SAMPLE, kicker: settings.franchises[1]?.name || "Sample" })[0];
-  const cover = pack.render("dgtl_carousel", settings.brand, { ...SAMPLE, kicker: settings.franchises[2]?.name || "Sample" })[0];
+  const signal = pack.render(pack.templateKeyFor("post", "Signal"), settings.brand, { ...SAMPLE, kicker: settings.franchises[0]?.name || "Sample" })[0];
+  const quote = pack.render(pack.templateKeyFor("quote_card", ""), settings.brand, { ...SAMPLE, kicker: settings.franchises[1]?.name || "Sample" })[0];
+  const cover = pack.render(pack.templateKeyFor("carousel", ""), settings.brand, { ...SAMPLE, kicker: settings.franchises[2]?.name || "Sample" })[0];
   return [signal, quote, cover].map((svg) => `data:image/png;base64,${svgToPng(svg, { width: 360, families: brandFamilies(settings.brand) }).toString("base64")}`);
 }
 
@@ -310,11 +384,12 @@ async function api(req, res, url) {
   const method = req.method;
   const parts = url.pathname.split("/").filter(Boolean).slice(1).map(decodeURIComponent); // drop "api"
   // An import carries token files and a logo, so it may be larger than other requests.
-  const body = await readJson(req, parts[0] === "design-systems" ? MAX_IMPORT_BODY : MAX_BODY);
+  const body = await readJson(req, parts[0] === "design-systems" || parts[0] === "finished" ? MAX_IMPORT_BODY : MAX_BODY);
   const tenantId = url.searchParams.get("tenantId") || body.tenantId || "";
   const [resource, id, sub, action] = parts;
 
   if (resource === "chat") return chatApi(req, res, url, body, tenantId, parts.slice(1));
+  if (resource === "capture") return captureApi(req, res, body, tenantId, parts.slice(1));
 
   if (resource === "desks" && method === "GET") {
     return json(res, 200, { desks: await deskList(), database: store.cultureDatabaseAvailable(), aiMode: aiLabel() });
@@ -446,26 +521,46 @@ async function api(req, res, url) {
       const status = url.searchParams.get("status");
       if (status && !ITEM_STATUSES.includes(status)) throw new CultureError("invalid_status", `Status must be one of ${ITEM_STATUSES.join(", ")}.`, 400, "status");
       const minScore = url.searchParams.get("minScore");
-      return json(res, 200, { items: await store.listItems({ teamId: ctx.teamId, tenantId: ctx.tenantId, status, minScore: minScore === null ? undefined : minScore, limit: 200 }) });
+      const verdict = url.searchParams.get("verdict");
+      if (verdict && !["pass", "hold", "reject", "unchecked"].includes(verdict)) throw new CultureError("invalid_verdict", "Verdict must be pass, hold, reject or unchecked.", 400, "verdict");
+      const scope = { teamId: ctx.teamId, tenantId: ctx.tenantId };
+      const [items, counts] = await Promise.all([store.listItems({ ...scope, status, verdict, minScore: minScore === null ? undefined : minScore, limit: 200 }), store.feedCounts(scope)]);
+      return json(res, 200, { items, counts });
+    }
+    // The advisor reads the whole feed again (lib/pipeline.js regateItems).
+    // Never while a pull is writing to the same feed.
+    if (id === "check" && !sub && method === "POST") {
+      const ctx = await deskFor(tenantId, { allowDisabled: true });
+      const scope = { teamId: ctx.teamId, tenantId: ctx.tenantId };
+      if (await store.activeRun(scope)) throw new CultureError("run_in_progress", "A pull is running for this desk. Check the feed when it ends.", 409);
+      return json(res, 200, { checked: await regateItems({ ...scope, settings: ctx.settings }) });
     }
     if (!id && method === "POST") {
       const ctx = await deskFor(tenantId);
       const link = String(body.url || "").trim();
       if (!/^https?:\/\//i.test(link)) throw new CultureError("invalid_url", "Paste a public http(s) link.", 400, "url");
       const categories = Array.isArray(body.category_tags) ? body.category_tags.map(String).filter((c) => ctx.settings.categories.includes(c)) : [];
+      // Some of the desk's formats only (the video import's checkboxes); none named means all of them.
+      const assetTypes = Array.isArray(body.asset_types) ? body.asset_types.map(String).filter((type) => ctx.settings.assetTypes.includes(type)) : null;
+      if (assetTypes && !assetTypes.length && body.generate !== false) throw new CultureError("invalid_formats", `Pick at least one of this desk's formats: ${ctx.settings.assetTypes.join(", ")}.`, 400, "asset_types");
       const result = await importLink({
         teamId: ctx.teamId,
         tenantId: ctx.tenantId,
         settings: ctx.settings,
         generate: body.generate !== false,
+        assetTypes,
+        deps: mediaDeps,
         input: {
           url: link,
           title: body.title ? String(body.title).slice(0, 300) : "",
           raw_text: body.text ? String(body.text).slice(0, 20000) : "",
           source_name: body.source_name ? String(body.source_name).slice(0, 120) : "",
-          category_tags: categories
+          category_tags: categories,
+          // A video link only: draw its cover frame on the graphics that have a photo slot.
+          use_cover: body.use_cover === true
         }
       });
+      if (result.packaged) result.packaged.assets = withPhotoFlag(result.packaged.assets, ctx.settings);
       return json(res, result.duplicate ? 200 : 201, result);
     }
     if (id && !sub) {
@@ -475,6 +570,12 @@ async function api(req, res, url) {
       if (!item) throw new CultureError("item_not_found", "Item not found.", 404);
       if (method === "GET") return json(res, 200, { item, assets: withPhotoFlag(await store.listAssets({ ...scope, itemId: item.id }), ctx.settings) });
       if (method === "POST") return json(res, 201, await packageItem(scope, id, ctx.settings));
+      if (method === "PATCH" && body.keep === true) {
+        // A person overrides the advisor: the story joins the picks and a re-check leaves it there.
+        await store.setItemGate({ ...scope, id, gate: keepItem(item.gate), categoryTags: item.category_tags, clusterId: null });
+        if (item.status === "archived") await store.setItemStatus({ ...scope, id, status: "scored" });
+        return json(res, 200, { item: await store.getItem({ ...scope, id }) });
+      }
       if (method === "PATCH") {
         if (!["archived", "scored"].includes(body.status)) throw new CultureError("invalid_status", "Status must be archived or scored.", 400, "status");
         // Restoring an item that was packaged puts it back as draft_ready.
@@ -485,13 +586,41 @@ async function api(req, res, url) {
     }
   }
 
+  // A video link, read before it is imported (lib/video.js): the form shows who
+  // made it and what they wrote, and offers its cover frame. The cover comes
+  // through here by key, because the page may not load images from elsewhere.
+  if (resource === "video" && id === "preview" && method === "POST") {
+    const ctx = await deskFor(tenantId, { allowDisabled: true });
+    const link = String(body.url || "").trim();
+    const ref = /^https?:\/\//i.test(link) && link.length <= 2048 ? recogniseVideo(link) : null;
+    if (!ref) return json(res, 200, { video: null });
+    const video = await readVideo(ref, mediaDeps);
+    const key = video.id ? `${video.platform}-${video.id}` : "";
+    const cover = key && video.coverUrls.length ? await fetchVideoCover(key, video.coverUrls, mediaDeps) : null;
+    const duplicate = await store.findDuplicate({ teamId: ctx.teamId, tenantId: ctx.tenantId, canonicalUrl: canonicalizeUrl(video.url), contentHash: null });
+    return json(res, 200, {
+      video: videoPreview(video, cover ? key : null),
+      duplicate: Boolean(duplicate),
+      // Whether this desk's template pack has anywhere to draw a cover frame.
+      coverSlots: packFor(ctx.settings).PHOTO_TEMPLATES.length > 0
+    });
+  }
+  if (resource === "video" && id === "cover" && method === "GET") {
+    const cover = previewedCover(url.searchParams.get("key"));
+    if (!cover) throw new CultureError("cover_not_found", "That cover is no longer held. Paste the link again.", 404);
+    res.writeHead(200, { "content-type": cover.mime, "content-length": cover.buffer.length, "cache-control": "private, max-age=600", "x-content-type-options": "nosniff" });
+    return res.end(cover.buffer);
+  }
+
   // Stock photos: the picker searches; choosing one goes through /assets/:id/photo.
   // Unsplash thumbnails load from Unsplash itself (its rules ask for that);
   // Openverse blocks browsers, so its thumbnails come through /api/media/thumb.
   // A desk with its own library (its profile's mediaLibrary) gets it as a source.
   if (resource === "media" && method === "GET") {
-    const library = tenantId ? (await deskFor(tenantId, { allowDisabled: true })).settings.mediaLibrary : null;
-    if (id === "providers") return json(res, 200, { providers: mediaProviders(library) });
+    const deskSettings = tenantId ? (await deskFor(tenantId, { allowDisabled: true })).settings : null;
+    const library = deskSettings?.mediaLibrary || null;
+    // auto: the desk's photoSources, in order, so the picker opens on its first ready one.
+    if (id === "providers") return json(res, 200, { providers: mediaProviders(library, { auto: deskSettings?.photoSources || null }) });
     if (id === "library") {
       const thumb = libraryThumb(url.searchParams.get("id"), { library });
       res.writeHead(200, { "content-type": thumb.mime, "cache-control": "private, max-age=86400", "x-content-type-options": "nosniff" });
@@ -538,10 +667,28 @@ async function api(req, res, url) {
       return json(res, 200, { asset });
     }
     if (id && sub === "render" && method === "GET") return renderPng(res, url, id);
+    if (id && sub === "file" && action && method === "GET") return finishedFile(req, res, url, id, action);
     if (id && sub === "download" && method === "GET") return downloadAsset(res, id);
     if (id && sub === "photo" && action === "auto" && method === "POST") return autoPhoto(res, tenantId, id);
+    // POST {layout} picks one of the template's layouts (or "auto", the rotation).
+    if (id && sub === "layout" && !action && method === "POST") {
+      const ctx = await deskFor(tenantId, { allowDisabled: true });
+      const scope = { teamId: ctx.teamId, tenantId: ctx.tenantId };
+      const asset = await store.getAsset({ ...scope, id });
+      if (!asset) throw new CultureError("asset_not_found", "Asset not found.", 404);
+      if (asset.status === "exported") throw new CultureError("asset_exported", "This graphic was already exported, so its layout stays as it is.", 409);
+      const layout = String(body.layout || "");
+      if (!isLayoutFor(asset, ctx.settings, layout)) {
+        const keys = layoutsFor(asset, ctx.settings).map((l) => l.key);
+        throw new CultureError("invalid_layout", `This graphic's layouts are ${[...keys, "auto"].join(", ")}.`, 400, "layout");
+      }
+      const updated = await store.setAssetLayout({ ...scope, id, layout });
+      if (!updated) throw new CultureError("asset_exported", "This graphic was already exported, so its layout stays as it is.", 409);
+      return json(res, 200, { asset: withPhotoFlag([updated], ctx.settings)[0] });
+    }
     // POST {provider, photoId} sets the photo; DELETE takes it off. The server
     // looks the photo up by id itself: the page never supplies a URL.
+    // {provider: "video"} is the cover frame of the story's own video.
     if (id && sub === "photo" && !action && (method === "POST" || method === "DELETE")) {
       const ctx = await deskFor(tenantId, { allowDisabled: true });
       const scope = { teamId: ctx.teamId, tenantId: ctx.tenantId };
@@ -549,12 +696,26 @@ async function api(req, res, url) {
       if (!asset) throw new CultureError("asset_not_found", "Asset not found.", 404);
       if (asset.status === "exported") throw new CultureError("asset_exported", "This graphic was already exported, so its photo stays as it is.", 409);
       if (method === "POST" && !supportsPhoto(asset, ctx.settings)) throw new CultureError("photo_not_supported", "This template has no photo slot.", 409);
-      const photo = method === "POST" ? await fetchPhoto({ provider: String(body.provider || ""), id: body.photoId }, { library: ctx.settings.mediaLibrary }) : null;
       const item = (await store.getItem({ ...scope, id: asset.itemId })) || {};
-      const updated = await store.setAssetPhoto({ ...scope, id, photo, rightsNotes: rightsNotesFor(item, asset.payload, photo) });
+      const photo =
+        method !== "POST"
+          ? null
+          : body.provider === "video"
+            ? (await videoCoverFor(scope, item, mediaDeps)).photo
+            : await fetchPhoto({ provider: String(body.provider || ""), id: body.photoId }, { library: ctx.settings.mediaLibrary });
+      // Setting the cover's photo keeps the other frames' own; taking it off takes them all off.
+      const updated = await store.setAssetPhoto({ ...scope, id, photo, rightsNotes: rightsNotesFor(item, asset.payload, photo, photo ? asset.payload?.slide_photos : []) });
       if (!updated) throw new CultureError("asset_exported", "This graphic was already exported, so its photo stays as it is.", 409);
       return json(res, 200, { asset: withPhotoFlag([updated], ctx.settings)[0] });
     }
+  }
+
+  // POST /api/finished · graphics made outside the engine (PNG, JPEG, MP4 files
+  // on this Mac), into the desk's review queue as they are. lib/finished.js.
+  if (resource === "finished" && !id && method === "POST") {
+    const ctx = await deskFor(tenantId, { allowDisabled: true });
+    const result = await importFinished({ teamId: ctx.teamId, tenantId: ctx.tenantId, title: body.title, sourceName: body.source_name, note: body.note, graphics: body.graphics });
+    return json(res, 201, { item: result.item, assets: withPhotoFlag(result.assets, ctx.settings) });
   }
 
   if (resource === "export" && method === "POST") {
@@ -565,7 +726,7 @@ async function api(req, res, url) {
       ? (await store.listAssets({ ...scope, ids })).filter((a) => a.status === "approved" || a.status === "exported")
       : await store.listAssets({ ...scope, status: "approved" });
     if (!assets.length) throw new CultureError("nothing_to_export", "Nothing approved to export yet.", 400);
-    for (const asset of assets) await ensurePhotoFile(asset.payload?.photo, { library: ctx.settings.mediaLibrary });
+    for (const asset of assets) await ensureAssetPhotos(asset, { library: ctx.settings.mediaLibrary });
     assets.reverse(); // oldest first, so the numbering follows the order they were made
     const items = new Map();
     for (const itemId of new Set(assets.map((a) => a.itemId))) items.set(itemId, await store.getItem({ ...scope, id: itemId }));
@@ -587,6 +748,20 @@ async function api(req, res, url) {
       const ctx = await deskFor(tenantId, { allowDisabled: true });
       return json(res, 200, { sources: await store.listSources({ teamId: ctx.teamId, tenantId: ctx.tenantId }) });
     }
+    // What the advisor made of each source's stories, and Review of their
+    // graphics: a suggestion to pause a weak feed, never a pause by itself.
+    if (id === "audit" && method === "GET") {
+      const ctx = await deskFor(tenantId, { allowDisabled: true });
+      const scope = { teamId: ctx.teamId, tenantId: ctx.tenantId };
+      const [sources, records] = await Promise.all([store.listSources(scope), store.sourceRecords(scope)]);
+      const blank = { checked: 0, passed: 0, held: 0, rejected: 0, unchecked: 0, reasons: {}, approved: 0, declined: 0 };
+      return json(res, 200, {
+        audit: sources.map((s) => {
+          const record = { ...blank, ...(records[s.id] || {}), lastError: s.lastError || null, isActive: s.isActive };
+          return { sourceId: s.id, name: s.name, ...record, ...auditSource(record) };
+        })
+      });
+    }
     if (!id && method === "POST") {
       const ctx = await deskFor(tenantId);
       const scope = { teamId: ctx.teamId, tenantId: ctx.tenantId };
@@ -602,6 +777,13 @@ async function api(req, res, url) {
       }
       return json(res, 201, { source: await store.createSource({ ...scope, input: body }) });
     }
+    // Follow a person across their public feeds, or a news search (lib/follow.js).
+    // Each account is read once before it is saved; one that fails is reported, not saved.
+    if (id === "follow" && method === "GET") return json(res, 200, { instagram: instagramStatus() });
+    if (id === "follow" && method === "POST") {
+      const ctx = await deskFor(tenantId);
+      return json(res, 200, await followSources({ teamId: ctx.teamId, tenantId: ctx.tenantId, input: body }));
+    }
     if (id && method === "PATCH") {
       const ctx = await deskFor(tenantId, { allowDisabled: true });
       const source = await store.updateSource({ teamId: ctx.teamId, tenantId: ctx.tenantId, id, patch: store.cleanSourceInput(body, { partial: true }) });
@@ -615,6 +797,46 @@ async function api(req, res, url) {
     }
   }
 
+  throw new CultureError("not_found", "No such endpoint.", 404);
+}
+
+// ---------------------------------------------------------------------------
+// Capture: the browser extension (extension/, lib/capture.js).
+//
+//   GET  /api/capture/desks       the desks it can send to (on ones only)
+//   POST /api/capture             { tenantId, url, kind, platform, title, text,
+//                                   author, site, published_at, image,
+//                                   category_tags, generate }
+//   GET  /api/capture/pairing     the pairing code (the app window only)
+//   POST /api/capture/pairing     a new code; the old one stops working
+// ---------------------------------------------------------------------------
+
+async function captureApi(req, res, body, tenantId, [sub]) {
+  const method = req.method;
+  if (sub === "desks" && method === "GET") {
+    const desks = [];
+    for (const profile of await liveProfiles()) {
+      try {
+        const settings = cultureSettingsForTenant(profile);
+        if (settings.enabled) desks.push({ id: profile.id, name: profile.brand?.name || profile.slug, categories: settings.categories });
+      } catch {
+        // A desk whose settings do not load is left out of the picker.
+      }
+    }
+    // testCopy: this copy keeps its own data (npm run dev), so the extension warns that what it
+    // sends here will not show in the everyday app.
+    return json(res, 200, { app: "culture-engine", port: PORT, aiMode: aiLabel(), testCopy: isTestCopy(), desks });
+  }
+  if (!sub && method === "POST") {
+    const ctx = await deskFor(tenantId);
+    const { input, generate } = captureInput(body, ctx.settings);
+    const result = await importLink({ teamId: ctx.teamId, tenantId: ctx.tenantId, settings: ctx.settings, generate, input });
+    return json(res, result.duplicate ? 200 : 201, captureResult(result, ctx.tenant.brand?.name || ctx.tenant.slug));
+  }
+  if (sub === "pairing" && (method === "GET" || method === "POST")) {
+    const token = method === "POST" ? rotateCaptureToken() : captureToken({ create: true });
+    return json(res, 200, { code: pairingCode(PORT, token), port: PORT, folder: path.join(APP_ROOT, "extension"), testCopy: isTestCopy(), dataDir: path.resolve(dataDir()) });
+  }
   throw new CultureError("not_found", "No such endpoint.", 404);
 }
 
@@ -744,8 +966,9 @@ async function renderPng(res, url, id) {
   if (!found) throw new CultureError("asset_not_found", "Asset not found.", 404);
   const ctx = await deskFor(found.tenantId, { allowDisabled: true });
   const asset = await store.getAsset({ teamId: LOCAL_TEAM, tenantId: ctx.tenantId, id });
+  if (isFinished(asset)) return finishedStill(res, url, asset);
   const item = (await store.getItem({ teamId: LOCAL_TEAM, tenantId: ctx.tenantId, id: asset.itemId })) || {};
-  await ensurePhotoFile(asset.payload?.photo, { library: ctx.settings.mediaLibrary });
+  await ensureAssetPhotos(asset, { library: ctx.settings.mediaLibrary });
   const rendered = renderAsset(asset, { settings: ctx.settings, item });
   const index = Math.min(Math.max(Number.parseInt(url.searchParams.get("slide") || "1", 10) || 1, 1), rendered.slides.length) - 1;
   const width = Math.min(Math.max(Number.parseInt(url.searchParams.get("width") || String(rendered.width), 10) || rendered.width, 200), rendered.width);
@@ -759,6 +982,63 @@ async function renderPng(res, url, id) {
   res.end(png);
 }
 
+// A finished graphic's frame as a still, through the render route: an image
+// frame as stored, a video frame as its poster (404 without one). The width
+// asks for a smaller copy, drawn from the stored file.
+function finishedStill(res, url, asset) {
+  const frames = finishedFrames(asset);
+  const index = Math.min(Math.max(Number.parseInt(url.searchParams.get("slide") || "1", 10) || 1, 1), Math.max(frames.length, 1)) - 1;
+  const frame = frames[index];
+  const name = frame?.kind === "image" ? frame.file : frame?.poster;
+  const file = name ? finishedFilePath(asset, name) : null;
+  if (!file) throw new CultureError("finished_no_still", "This frame is a video with no cover image.", 404);
+  let buffer = readFileSync(file.path);
+  let type = file.type;
+  const want = Number.parseInt(url.searchParams.get("width") || "0", 10) || 0;
+  if (want >= 200 && file.width && want < file.width) {
+    const href = `data:${file.type};base64,${buffer.toString("base64")}`;
+    buffer = svgToPng(`<svg xmlns="http://www.w3.org/2000/svg" width="${file.width}" height="${file.height}"><image href="${href}" width="${file.width}" height="${file.height}"/></svg>`, { width: want, families: ["Manrope"] });
+    type = "image/png";
+  }
+  const headers = { "content-type": type, "cache-control": "private, max-age=60", "x-content-type-options": "nosniff", "x-slide-count": String(frames.length) };
+  if (url.searchParams.get("download") === "1") headers["content-disposition"] = `attachment; filename="${name}"`;
+  res.writeHead(200, headers);
+  res.end(buffer);
+}
+
+// GET /api/assets/:id/file/:name · one stored file of a finished graphic, by
+// its stored name only. Answers byte ranges, which the Mac window's video
+// player asks for before it plays.
+async function finishedFile(req, res, url, id, name) {
+  const found = await store.getAssetForTeam({ teamId: LOCAL_TEAM, id });
+  if (!found || !isFinished(found)) throw new CultureError("asset_not_found", "Asset not found.", 404);
+  const file = finishedFilePath(found, name);
+  if (!file) throw new CultureError("finished_missing", "No such file on this graphic.", 404);
+  let size;
+  try {
+    size = statSync(file.path).size;
+  } catch {
+    throw new CultureError("finished_missing", "This graphic's files are missing.", 404);
+  }
+  const headers = { "content-type": file.type, "accept-ranges": "bytes", "cache-control": "private, max-age=300", "x-content-type-options": "nosniff" };
+  if (url.searchParams.get("download") === "1") headers["content-disposition"] = `attachment; filename="${file.name}"`;
+  const range = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range || ""));
+  if (range && (range[1] || range[2])) {
+    let start = range[1] ? Number(range[1]) : Math.max(size - Number(range[2]), 0);
+    let end = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
+    if (start >= size || start > end) {
+      res.writeHead(416, { "content-range": `bytes */${size}` });
+      return res.end();
+    }
+    res.writeHead(206, { ...headers, "content-range": `bytes ${start}-${end}/${size}`, "content-length": String(end - start + 1) });
+    if (req.method === "HEAD") return res.end();
+    return createReadStream(file.path, { start, end }).pipe(res);
+  }
+  res.writeHead(200, { ...headers, "content-length": String(size) });
+  if (req.method === "HEAD") return res.end();
+  return createReadStream(file.path).pipe(res);
+}
+
 // GET /api/assets/:id/download · the graphic as a file to save now: a PNG, or
 // for a carousel a ZIP of every slide plus captions. Unlike /api/export it
 // needs no approval and marks nothing exported, so the graphic stays editable.
@@ -768,7 +1048,7 @@ async function downloadAsset(res, id) {
   const ctx = await deskFor(found.tenantId, { allowDisabled: true });
   const asset = await store.getAsset({ teamId: LOCAL_TEAM, tenantId: ctx.tenantId, id });
   const item = (await store.getItem({ teamId: LOCAL_TEAM, tenantId: ctx.tenantId, id: asset.itemId })) || {};
-  await ensurePhotoFile(asset.payload?.photo, { ...mediaDeps, library: ctx.settings.mediaLibrary });
+  await ensureAssetPhotos(asset, { ...mediaDeps, library: ctx.settings.mediaLibrary });
   const file = draftDownload(asset, { settings: ctx.settings, item, pngFor: (rendered, k) => slidePng(asset, ctx.settings, rendered, k, rendered.width) });
   res.writeHead(200, {
     "content-type": file.type,
@@ -801,9 +1081,20 @@ async function autoPhoto(res, tenantId, id) {
     if (!res.writableEnded && !res.destroyed) res.write(`${JSON.stringify(event)}\n`);
   };
   try {
-    const result = await autoPickPhoto({ asset, item, width: pack.WIDTH, height: pack.HEIGHT }, { ...mediaDeps, onProgress: (p) => send({ type: "progress", ...p }) });
-    send({ type: "progress", stage: "save", label: "Putting the photo on the graphic", pct: 88 });
-    const updated = await store.setAssetPhoto({ ...scope, id, photo: result.photo, rightsNotes: rightsNotesFor(item, asset.payload, result.photo) });
+    const box = photoBox(pack);
+    const onProgress = (p) => send({ type: "progress", ...p });
+    let result;
+    let updated;
+    if (supportsFramePhotos(asset, ctx.settings)) {
+      // Every frame gets its own photo: one search for the story, a different pick per frame.
+      result = await autoPickFramePhotos({ asset, item, frames: photoFramesFor(asset, ctx.settings, item), ...box }, { providers: ctx.settings.photoSources, ...mediaDeps, onProgress });
+      send({ type: "progress", stage: "save", label: `Putting photos on ${result.picked} of ${result.frames} frames`, pct: 88 });
+      updated = await store.setAssetFramePhotos({ ...scope, id, photo: result.photo, slidePhotos: result.slidePhotos, rightsNotes: rightsNotesFor(item, asset.payload, result.photo, result.slidePhotos) });
+    } else {
+      result = await autoPickPhoto({ asset, item, ...box }, { providers: ctx.settings.photoSources, ...mediaDeps, onProgress });
+      send({ type: "progress", stage: "save", label: "Putting the photo on the graphic", pct: 88 });
+      updated = await store.setAssetPhoto({ ...scope, id, photo: result.photo, rightsNotes: rightsNotesFor(item, asset.payload, result.photo) });
+    }
     if (!updated) throw new CultureError("asset_exported", "This graphic was exported meanwhile, so its photo stays as it is.", 409);
     const rendered = renderAsset(updated, { settings: ctx.settings, item });
     const total = rendered.slides.length;
@@ -818,6 +1109,7 @@ async function autoPhoto(res, tenantId, id) {
       pct: 100,
       asset: withPhotoFlag([updated], ctx.settings)[0],
       pick: result.pick,
+      ...(result.frames ? { frames: result.frames, framesWithPhotos: result.picked, picks: result.picks } : {}),
       considered: result.considered,
       queries: result.queries,
       reopened: asset.status === "approved" && updated.status === "needs_review",
@@ -852,7 +1144,7 @@ async function serveStatic(req, res, url) {
       "content-type": "text/html; charset=utf-8",
       "cache-control": "no-store",
       "x-frame-options": "DENY",
-      "content-security-policy": "default-src 'self'; img-src 'self' data: https://images.unsplash.com; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'",
+      "content-security-policy": `default-src 'self'; img-src 'self' data: https://images.unsplash.com ${SOURCE_IMAGE_HOSTS.join(" ")}; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'`,
       "set-cookie": `${cookieName(PORT)}=${SESSION}; HttpOnly; SameSite=Strict; Path=/`
     });
     return res.end(html);
@@ -872,7 +1164,8 @@ async function serveStatic(req, res, url) {
 
 export function handler(req, res) {
   const refusal = refuse(req);
-  if (refusal) return json(res, refusal[0], { error: refusal[1], code: "refused" });
+  // Named, so the browser extension can tell this app from another local app with the same guard.
+  if (refusal) return json(res, refusal[0], { error: refusal[1], code: "refused", app: "culture-engine" });
   const url = new URL(req.url || "/", `http://${req.headers.host}`);
   const isApi = url.pathname === "/api" || url.pathname.startsWith("/api/");
   (isApi ? api(req, res, url) : serveStatic(req, res, url)).catch((error) => {

@@ -6,17 +6,21 @@
 // may carry a licensed stock photo the reviewer picked (lib/media.js); its
 // bytes are embedded, so a render never fetches anything.
 
+import crypto from "node:crypto";
 import { Resvg } from "@resvg/resvg-js";
 import { cultureFontFiles, fontFilesFor, renderableText } from "./fonts.js";
 import { photoCredit, photoHref } from "./media.js";
 import { disclaimerFor } from "./settings.js";
+import { isFinished } from "./finished.js";
+import { CultureError } from "./store.js";
 import { shortDate } from "./templates/common.js";
 import * as dgtlEditorial from "./templates/dgtlEditorial.js";
 import * as flyerSquare from "./templates/flyerSquare.js";
 import * as atlasEditorial from "./templates/atlasEditorial.js";
 import * as slashBar from "./templates/slashBar.js";
+import * as galleryWall from "./templates/galleryWall.js";
 
-export const PACKS = { dgtl_editorial: dgtlEditorial, flyer_square: flyerSquare, atlas_editorial: atlasEditorial, slash_bar: slashBar };
+export const PACKS = { dgtl_editorial: dgtlEditorial, flyer_square: flyerSquare, atlas_editorial: atlasEditorial, slash_bar: slashBar, gallery_wall: galleryWall };
 
 export function packFor(settings) {
   return PACKS[settings.templatePack] || dgtlEditorial;
@@ -28,7 +32,7 @@ export function templateKeyFor(settings, assetType, format) {
 
 export function listTemplates(settings) {
   const pack = packFor(settings);
-  return pack.TEMPLATES.map((t) => ({ ...t, width: pack.WIDTH, height: pack.HEIGHT, photo: pack.PHOTO_TEMPLATES.includes(t.key) }));
+  return pack.TEMPLATES.map((t) => ({ ...t, width: pack.WIDTH, height: pack.HEIGHT, photo: pack.PHOTO_TEMPLATES.includes(t.key), layouts: layoutList(pack, t.key).map(({ key, name, photo }) => ({ key, name, photo })) }));
 }
 
 /** The template an asset renders with under the desk's current pack. */
@@ -40,13 +44,92 @@ export function resolvedTemplateKey(asset, settings) {
 }
 
 export function supportsPhoto(asset, settings) {
+  if (isFinished(asset)) return false; // imported as made: never redrawn, so no photo slot
   return packFor(settings).PHOTO_TEMPLATES.includes(resolvedTemplateKey(asset, settings));
 }
 
-/** The families a desk's graphics are set in (CSS-style stacks): every type role it names (display, label, body, number). */
+// ---------------------------------------------------------------------------
+// Layouts: the shapes one template can take
+//
+// A pack may list several layouts per template (LAYOUTS[templateKey]), each
+// { key, name, description, photo }, the first being the template's original
+// look. `photo` says when a layout can be used:
+//   optional  draws the photo when there is one, stays typographic otherwise
+//   required  only with a photo (a split, a backdrop)
+//   none      only without one
+// payload.layout picks one: a key the reviewer chose, "auto" (what the
+// pipeline stores on new graphics: the layout rotates by a stable hash of the
+// graphic, among those that fit, so a feed of one desk does not repeat one
+// shape), or nothing at all (a graphic made before layouts: its original
+// look, unchanged). A chosen layout that stops fitting (a photo layout after
+// the photo came off) falls back to the rotation.
+// ---------------------------------------------------------------------------
+
+export const LAYOUT_PHOTO = ["optional", "required", "none"];
+
+/** One template's layouts under a pack: never empty, the first is the default. */
+export function layoutList(pack, templateKey) {
+  const list = pack.LAYOUTS?.[templateKey];
+  if (Array.isArray(list) && list.length) return list;
+  return [{ key: "standard", name: "Standard", description: "", photo: pack.PHOTO_TEMPLATES.includes(templateKey) ? "optional" : "none" }];
+}
+
+export const layoutFits = (layout, hasPhoto) => layout.photo === "optional" || (layout.photo === "required" ? hasPhoto : !hasPhoto);
+
+function stableIndex(seed, n) {
+  return crypto.createHash("sha1").update(String(seed)).digest().readUInt32BE(0) % n;
+}
+
+/** The layout key an asset draws with under the desk's current pack. */
+export function resolveLayout(asset, settings) {
+  const templateKey = resolvedTemplateKey(asset, settings);
+  const list = layoutList(packFor(settings), templateKey);
+  const p = asset.payload || asset;
+  const hasPhoto = Boolean(p.photo);
+  const named = list.find((layout) => layout.key === p.layout);
+  if (named && layoutFits(named, hasPhoto)) return named.key;
+  if (!p.layout && layoutFits(list[0], hasPhoto)) return list[0].key;
+  const fits = list.filter((layout) => layoutFits(layout, hasPhoto));
+  if (!fits.length) return list[0].key;
+  return fits[stableIndex(`${asset.id || p.title || p.hook || ""}:${templateKey}`, fits.length)].key;
+}
+
+/**
+ * What the Review card offers: every layout of the asset's template, which
+ * one it draws with now, and whether each fits (a photo layout needs a photo).
+ */
+export function layoutsFor(asset, settings) {
+  const list = layoutList(packFor(settings), resolvedTemplateKey(asset, settings));
+  const hasPhoto = Boolean((asset.payload || asset).photo);
+  const current = resolveLayout(asset, settings);
+  return list.map(({ key, name, description = "", photo = "optional" }) => ({ key, name, description, photo, fits: layoutFits({ photo }, hasPhoto), current: key === current }));
+}
+
+/** True when `layout` is one this asset's template has ("auto" always is). */
+export function isLayoutFor(asset, settings, layout) {
+  return layout === "auto" || layoutList(packFor(settings), resolvedTemplateKey(asset, settings)).some((l) => l.key === layout);
+}
+
+/** True when every frame of this graphic can carry its own photo (a pack's FRAME_PHOTO_TEMPLATES). */
+export function supportsFramePhotos(asset, settings) {
+  if (isFinished(asset)) return false;
+  return (packFor(settings).FRAME_PHOTO_TEMPLATES || []).includes(resolvedTemplateKey(asset, settings));
+}
+
+/**
+ * What each frame of a graphic is about, one entry per slide, for picking a
+ * photo per frame. A pack without photoFrames has one frame: the headline.
+ */
+export function photoFramesFor(asset, settings, item = {}) {
+  const pack = packFor(settings);
+  const fields = fieldsFor({ ...asset, payload: { ...(asset.payload || asset), photo: null, slide_photos: null } }, { item, families: brandFamilies(settings.brand) });
+  return pack.photoFrames ? pack.photoFrames(resolvedTemplateKey(asset, settings), fields) : [fields.headline];
+}
+
+/** The families a desk's graphics are set in (CSS-style stacks): every type role it names (display, label, body, number, emphasis). */
 export function brandFamilies(brand = {}) {
   const type = brand.type || {};
-  const roles = [brand.fontHeading, brand.fontLabel, brand.fontBody, type.display?.family, type.label?.family, type.body?.family, type.number?.family];
+  const roles = [brand.fontHeading, brand.fontLabel, brand.fontBody, type.display?.family, type.label?.family, type.body?.family, type.number?.family, type.emphasis?.family];
   return [...new Set(roles.filter(Boolean))];
 }
 
@@ -74,18 +157,22 @@ export function fieldsFor(asset, { item = {}, franchiseName = "", families, disc
     points: (p.points || []).map((point) => t(point || "")).filter(Boolean),
     cta: t(p.cta || ""),
     photo: p.photo ? { href: photoHref(p.photo), credit: t(photoCredit(p.photo)) } : null,
+    // A photo per carousel frame after the cover (slide k+2 takes slidePhotos[k]), for packs that draw them.
+    slidePhotos: (Array.isArray(p.slide_photos) ? p.slide_photos : []).map((photo) => (photo ? { href: photoHref(photo), credit: t(photoCredit(photo)) } : null)),
     // The desk's compliance line for this package's franchise (packs that draw it).
     disclaimer: t(disclaimer)
   };
 }
 
-/** Returns { templateKey, width, height, slides: [svg, ...] }. */
+/** Returns { templateKey, width, height, slides: [svg, ...] }. A finished graphic is never drawn: serve its files (lib/finished.js). */
 export function renderAsset(asset, { settings, item = {}, franchiseName } = {}) {
+  if (isFinished(asset)) throw new CultureError("finished_not_drawn", "This graphic was imported finished: it is served as made, not drawn.", 409);
   const pack = packFor(settings);
   const templateKey = resolvedTemplateKey(asset, settings);
   const disclaimer = disclaimerFor(settings, asset.franchise);
   const fields = fieldsFor(asset, { item, franchiseName: franchiseName || asset.payload?.franchise_name, families: brandFamilies(settings.brand), disclaimer });
-  return { templateKey, width: pack.WIDTH, height: pack.HEIGHT, slides: pack.render(templateKey, settings.brand, fields) };
+  const layout = resolveLayout(asset, settings);
+  return { templateKey, layout, width: pack.WIDTH, height: pack.HEIGHT, slides: pack.render(templateKey, settings.brand, { ...fields, layout }) };
 }
 
 // ---------------------------------------------------------------------------

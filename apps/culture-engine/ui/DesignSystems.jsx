@@ -55,6 +55,8 @@ const asForm = (draft) => ({
     body: { ...BLANK.type.body, ...(draft.type?.body || {}) },
     label: { ...BLANK.type.label, ...(draft.type?.label || {}) },
     number: { ...BLANK.type.number, ...(draft.type?.number || {}) },
+    // The form has no fields for it, but an edit must not drop it (a pack's italic close).
+    ...(draft.type?.emphasis ? { emphasis: { ...draft.type.emphasis } } : {}),
     maxWeight: draft.type?.maxWeight ?? BLANK.type.maxWeight
   },
   lane: Array.isArray(draft.lane) ? draft.lane.join("\n") : draft.lane || "",

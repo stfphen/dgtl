@@ -82,6 +82,10 @@ demoing the engine for another company. Start from:
 - **A copy of a desk**, built in or imported.
 - **Blank**, for a brand with no token files: type the hex values.
 
+An imported desk draws in `dgtl_editorial` unless its draft names another pack (`templatePack`,
+one of the packs below); the choice survives an edit or a replace. **Preview** draws in the chosen
+pack.
+
 Every guess is a field to correct. **Preview** draws three sample graphics in the new look and says
 what will fall back (a font that is not loaded, a weight the family lacks, a colour that does not
 read). Fonts the graphics use must be files: put TTF or OTF files in `~/.culture-engine/fonts` and
@@ -94,7 +98,23 @@ set as a wordmark.
 
 Imported desks are stored in the database (`culture_desks`), start switched off, and get neutral
 series names and their own hashtag, never DGTL's. **Edit** changes one in place and its graphics
-redraw. **Remove** takes the desk away; its stories and graphics stay in the database, and
+redraw.
+
+An imported desk can also bring its own brain in the draft. Each part is optional, and a part left
+out keeps the default:
+
+- `desk`: its name in the prompts, such as "Blog".
+- `categories`: what it files stories under. A source's `category_tags` use these keys.
+- `dimensions`: how it scores. Keyword dimensions take `keywords`, `categories` and a
+  `categoryBoost`. The weights sum to 100, with a `brand_safety` and a `rights_safety` dimension.
+- `franchises`: its series. A story goes to the series whose `cats` overlap its tags most, and the
+  series name is the kicker on the graphic.
+- `thresholds`, `riskKeywords`, and `hashtags` (`base`, `byCategory`).
+
+Without an AI model these keywords are the whole of the scoring, so they decide what a pull drafts.
+There are no form fields for them: set them through the MCP (`culture_import_design_system` with a
+`draft`). An edit keeps them, and **Preview** warns when a series or a score names a category the
+desk does not have. A copy of a built-in desk starts from the neutral ones. **Remove** takes the desk away; its stories and graphics stay in the database, and
 importing a desk with the same name brings them back.
 
 ### Sources and packs
@@ -111,6 +131,10 @@ Sources come from a library of packs in `lib/sourcePacks.js`:
 | Record labels | OVO Sound, Def Jam, Republic Records, Atlantic Records (official YouTube channels) |
 | Toronto | CityNews, Narcity, Daily Hive, NOW Toronto; BlogTO, Toronto Life and CBC Toronto paused |
 | Streetwear and design | Hypebeast, Fast Company |
+| Art and culture | ARTnews (+ Market), Artnet News (+ Market), The Art Newspaper, Hyperallergic (+ Opportunities), Artsy News, Colossal, Booooooom, Observer Arts, The Creative Independent, Momus, Akimbo |
+| Newsletters | Platformer, Embedded, Garbage Day, Link in Bio |
+
+The default desk loads every pack but Art. The art and newsletter feeds were checked on 2026-12-12.
 
 Every desk also gets manual import and a social tracker (paused until it has a feed). YouTube
 channels are read through their public feeds (`youtube.com/feeds/videos.xml?channel_id=…`). When a
@@ -122,11 +146,166 @@ with a note saying why: Toronto Life answers 403, BlogTO has no feed, CBC Toront
 Columbia, 300 Entertainment and Quality Control were left out: their channels have not posted
 recently.
 
+### Following people and searches
+
+**Sources > Follow a person** follows someone across the platforms that publish a public feed, and
+**Follow a news search** follows a phrase. `lib/social.js` turns what you type into the feed:
+
+| Platform | You type | Feed |
+|---|---|---|
+| Bluesky | `name.bsky.social` or the profile link | `bsky.app/profile/<handle>/rss` |
+| Mastodon | `@name@instance` or the profile link | `<instance>/@<name>.rss` |
+| Substack or a newsletter | `name.substack.com` or its own domain | `<site>/feed` |
+| Medium | `@name` | `medium.com/feed/@<name>` |
+| YouTube | `@handle` or a `/channel/UC…` link | the channel's feed (an @handle is looked up once) |
+| Instagram | `@name` or the profile link | Meta's Business Discovery API (needs your Meta app, below) |
+| News mentions | the person's name | a Google News search for the exact name |
+
+Each account is read once before it is saved, and the saved source records how many posts it had.
+An account with no readable feed is reported and not saved. Each feed becomes an ordinary `rss`
+source with a `tracks` field (migration 005): `account` (their own posts), `mentions` (news that
+names them) or `search` (a phrase). The advisor reads them differently:
+
+- **Their own posts fit by definition.** A post by someone the desk follows passes without needing
+  the desk's topic words. A Bluesky, Mastodon or Instagram post under eight words is filtered out
+  ("Too short"); a video or a newsletter issue has a real title and never is. Sponsored, deal,
+  block and duplicate rules still apply.
+- **A mention search must name them.** A result that does not name the person, one of their aliases,
+  or a long surname (six letters or more: "Murakami" for "Takashi Murakami") is filtered out.
+- **A phrase search is judged like any feed**, by the desk's topics.
+- Followed feeds get no feed standing: a person is not trusted or doubted for how often they fit.
+
+Bluesky and Mastodon posts have no titles, so a post's first sentence becomes its headline.
+Mastodon's split links and hashtags are joined back up. A Google News result is credited to its
+publisher (The Verge, not Google News), loses its " - Publisher" tail, and an Artsy "For Sale"
+listing is filtered out as a deal. Every post from Bluesky, Mastodon or YouTube carries the
+social-post rights note: commentary and a link only, never repost the media.
+
+**TikTok, X, Threads, Facebook and LinkedIn have no public feed**, so they are refused with the
+reason, not half-supported. Reading them needs a login or a scraper, which their terms forbid (the
+routes that exist are TikTok's research API, a paid X API plan, or a paid scraper service). A post
+from any of them can still be imported by link on the Desk. Follow public figures only.
+
+#### Instagram
+
+Instagram is read through Meta's **Business Discovery API** (`lib/instagram.js`): your own Instagram
+professional account asks for another account's recent posts by username. It reads **public Business
+and Creator accounts only**; personal and age-gated accounts return nothing, which is Meta's rule.
+An Instagram source is its own type (`instagram`, URL = the profile link), pulled like a feed.
+
+What you need, once:
+
+1. An Instagram **Business or Creator** account of your own, linked to a Facebook Page.
+2. A Meta app at developers.facebook.com with the **Instagram API with Facebook Login** product.
+3. A Facebook **user access token** with `instagram_basic`, `instagram_manage_insights` and
+   `pages_read_engagement` (plus `ads_read` if your Page role comes through Business Manager).
+   Make a long-lived one: a short-lived token stops working within hours.
+4. Your Instagram account's id: in the Graph API Explorer, `me/accounts?fields=instagram_business_account`
+   with that token (this one call also needs `pages_show_list`).
+
+Save them in `~/.culture-engine/instagram.json`, then reopen the app:
+
+```json
+{ "accessToken": "EAA…", "igUserId": "17841400000000000", "apiVersion": "v27.0" }
+```
+
+```bash
+chmod 600 ~/.culture-engine/instagram.json
+```
+
+(or `INSTAGRAM_ACCESS_TOKEN`, `INSTAGRAM_USER_ID` and `INSTAGRAM_API_VERSION` in `.env`). The token is
+read by the local server only: it is never stored with a source, never sent to the page, and never
+put in an error message. Until it is there, the Follow card's Instagram field says what is missing.
+
+Each pull reads each followed account's latest posts, up to the desk's per-source limit
+(`maxItemsPerSource`, 12 by default), one API call per account. A caption
+becomes the headline, likes and comments are noted in the story text, and the post's link is the
+source. **The media is the account owner's**: the engine keeps it as reference only and never draws
+it (rights risk "medium", the social-post rights note on every package). When the token expires the
+pull says so on each Instagram source ("Meta refused the Instagram access token"); make a new one.
+Long-lived tokens expire too, so expect to renew it. A rate-limited pull says so on each Instagram
+source, and they fail until Meta resets the limit.
+
+Not yet checked against a real account: the media request (`media.limit(n){…}`), its field list and
+the shape of the answer were built from Meta's documentation, and only the refused-token path has
+met Meta's live API. Once your token is in place, follow one public Business account and confirm its
+posts arrive.
+
 **Henley & Partners is a pitch concept, not a client desk.** Its look is Oction's social asset concept
 for the Sports and Entertainment Advisory Group (pitch.oction.dev/henley-partners-social), its lane is
 residence, citizenship and global mobility for internationally mobile talent, and every graphic
 carries a "Concept by Oction" tag (`brand.tag`) until Henley & Partners approves the system. Nothing
 from it is published.
+
+### The advisor: what reaches the feed
+
+Every story is read by the advisor (`lib/advisor.js`) before it is scored. It makes one of three
+calls and writes down why:
+
+- **Pick**: a story on the desk's topics. Only picks spend an AI read and only picks are packaged.
+- **Held**: waits for a person (podcasts by default; with a model, anything it reads as not a story).
+- **Filtered out**: not a story, or not this desk's. Nothing is deleted or archived. It stays in the
+  Feed's **Filtered out** tab, and **Keep** puts it back in the picks for good.
+
+What it filters out:
+
+| Reason | How it knows |
+|---|---|
+| Sponsored | the link is under `/sponsored/`, `/partner-content/`, `/brandvoice/`…, or the headline or opening says so |
+| Deal or gift guide | gift guides, "where to buy", "% off", "is a must-have", affiliate disclosures |
+| Roundup | newsletters ("Briefing:"), "Have you heard?", "This week's top…", digests |
+| Listing | "Watch every session", webinars, "register now", live blogs |
+| Publisher news | the feed's own name next to founder, editor, joins, subscribe… |
+| Off topic / weak fit | too few of the desk's topics in the headline and opening |
+| Duplicate | the same story already picked from another feed in the last 72 hours |
+
+**Topics come from the desk, and from the story's own words.** A topic word in the headline counts
+2, in the opening 1, and a pick needs 2. The words are the desk's categories (curated for the engine
+defaults, a custom dimension's keywords for its first category), its weighted dimensions' keywords,
+the words of its lane lines (whole words only) and `gate.laneTerms`. Words every story uses
+("platform", "content", "economy") never count on their own, and a place name alone ("Toronto") is
+not a fit. A story's categories now come from its own text too: a feed's tags are no longer copied
+onto every story it carries, which is what used to put a Cloudflare outage in DGTL's Toronto lane
+and supplement bans at the top of an art desk. A feed whose tag the text cannot check (a forex feed's
+`forex`) keeps it only on stories that are in the lane anyway.
+
+A feed that has shown it fits (8 or more stories read, 60% fit) gets the benefit of the doubt on a
+story that names one topic once; never on a story that names none. One that rarely fits (under 25%)
+needs one topic word more, so a general Toronto feed's "artist" in passing is not an art story. A run packages at most
+`gate.perSourcePerRun` (2) stories from any one feed, so one busy feed cannot fill Review.
+
+**Sources** shows each feed's record: how many of its stories fit, why the rest did not, and how
+its graphics did in Review. A feed that rarely fits, or whose every graphic was rejected, gets a
+suggestion to pause it. The advisor never pauses one itself.
+
+**Check the feed** (Feed tab, or `culture_check_feed`) runs the advisor again over everything the
+desk holds: after its topics change, or for stories pulled before the advisor existed. Kept
+stories stay kept, archived ones stay archived, and packaged stories keep their graphics.
+
+Graphics made before the advisor from a story it now filters out stay in Review, marked "The
+advisor filtered out this story", so they are quick to reject.
+
+A desk tunes it in `culture.gate` (Yang's profile is the worked example). An imported desk brings
+the same block in its draft (`gate`), checked against its own categories:
+
+```js
+gate: {
+  enabled: true,                 // false: every story is a pick, as before
+  reject: ["sponsored", "deal", "roundup", "listing", "housekeeping"],
+  hold: ["podcast"],
+  minFit: 2,                     // topic points a pick needs
+  laneTerms: ["lakers", "celtics"],          // extra topic words
+  blockTerms: [],                // any of these filters a story out
+  categoryTerms: { sneakers: ["nike", "new balance"] }, // replaces a category's words
+  perSourcePerRun: 2,
+  clusterHours: 72
+}
+```
+
+**Without an API key the advisor is rules and word lists**, not judgement. It can't tell a call
+for musicians from a call for painters; a visual-art desk says so with `blockTerms: ["musician"]`.
+With a key, the model also says what each pick is and whether it is on the lane, and that read can
+only hold a pick back for a person, never promote one.
 
 ### Template packs
 
@@ -135,10 +314,37 @@ from it is published.
 | `dgtl_editorial` | 1080×1350 | black ground, one gold moment, the DGTL spark as a 5% watermark |
 | `flyer_square` | 1080×1080 | DMTV's original flyer layouts |
 | `atlas_editorial` | 1080×1350 | dark, mid and paper grounds by layout; serif headline whose last word turns italic in the accent; optional fine-line globe (`brand.watermark: "globe"`), concept tag (`brand.tag`) and closing button (`brand.actionLabel`); no photo layouts, the globe stands in for photography |
+| `slash_bar` | 1080×1350 | the slash bar and skewed chips of a poster kit |
+| `gallery_wall` | 1080×1350 | a white wall: the logo as a masthead over an ink hairline, the series underlined like a site's live nav item, roman headlines that close on an italic phrase in the `emphasis` face, photos hung as captioned plates inside the margins (never full bleed), credits and counts in the label face; every carousel frame can carry its own photo |
+
+The `emphasis` type role is the face a headline's closing phrase and a quotation turn to. Unset, it
+is the display face set italic; `gallery_wall` is the pack that uses it. resvg synthesises no
+italic, so the family needs an italic file: Preview warns when it has none (Inter's vendored file is
+upright only; EB Garamond Italic is vendored).
 
 A pack reads colours, families and devices from the desk's resolved brand (`lib/settings.js`
 `resolveCultureBrand`); paper-ground colours (`paper`, `ink`, `inkMuted`, `inkAccent`) are
 contrast-checked against the paper itself.
+
+#### Layouts
+
+A template can draw in more than one shape. A pack lists them in `LAYOUTS` (template key to
+`[{key, name, description, photo}]`, where `photo` is `optional`, `required` or `none`); a template
+it does not list has one, `standard`.
+
+| Pack | Template | Layouts |
+|---|---|---|
+| `dgtl_editorial` | Signal post | `standard`, `poster` (headline in the top half, the photo below it), `split` (photo on top, copy on a solid panel; needs a photo) |
+| `dgtl_editorial` | Take post | `standard`, `split` (needs a photo) |
+| `dgtl_editorial` | Quote card, Stat card | `standard` (typographic), `backdrop` (the photo behind a deep scrim; needs a photo) |
+| `slash_bar` | News, Take | `standard` (typographic), `split` (a grayscale photo above the slash, no gradient; needs a photo) |
+
+A new graphic stores `payload.layout: "auto"`: a stable hash of its id picks among the layouts that
+fit, so a run's graphics spread across the shapes and a graphic keeps its shape on every render. A
+graphic made before layouts has no `layout` and draws as it always did. In Review, the **Layout**
+switch on a card sets one (`POST /api/assets/:id/layout`); one that needs a photo is disabled until
+the graphic has one, and a layout that stops fitting (the photo is taken off) falls back to auto.
+Changing the layout of an approved graphic sends it back to Review; an exported one is locked.
 
 ### Fonts
 
@@ -161,6 +367,7 @@ npm run samples -- henley-partners                 # pull, package and render
 npm run samples -- henley-partners --packages 5    # up to 5 packages per lane
 npm run samples -- henley-partners --no-pull       # re-render what is stored, e.g. after a pack change
 npm run samples -- henley-partners --force         # port 8792 is another checkout's dev app, not this one's
+npm run samples -- dgtl-group --no-pull --photos   # Auto photo on every photo-capable graphic first, then render
 ```
 
 Runs one pull per franchise lane (the desk's active RSS sources grouped by the franchise their tags
@@ -169,7 +376,9 @@ route to), packages the best of each, and renders every stored asset to PNG with
 (the one `npm run dev` opens on port 8792), never `~/.culture-engine`, and refuses to run while the
 dev app is open. Copy comes from the same AI step as `npm run dev`: Claude when `ANTHROPIC_API_KEY` is
 in `.env` or a key file sits in `.culture-engine/` or this folder (each run then costs API calls), the
-free heuristic otherwise. Open the same samples in the app with `npm run dev` to review, approve and export.
+free heuristic otherwise. `--photos` runs Auto photo from the desk's `photoSources` (the network, and
+any keys in `.culture-engine/` or `.env`) on every graphic that can carry a photo and has none;
+`summary.md` names each graphic's layout and photo credit. Open the same samples in the app with `npm run dev` to review, approve and export.
 
 ## What a story becomes
 
@@ -204,6 +413,68 @@ newsletter section label or a photo caption run into a sentence from the story; 
 The DMTV desk keeps the original three assets (the flyer pack has no Stat or Brief layout) and its
 own sign-off lines.
 
+### Video links
+
+Paste a link to a YouTube video or Short, a TikTok, an Instagram Reel or a Vimeo video into
+**Import a link** and it is read as a video, not as an article (`lib/video.js`). The form shows
+what was read before anything is imported: the creator, the caption or description, the length, the
+date and the counts. Every form of a link is one story, so `youtu.be/x`, `watch?v=x&t=30s` and
+`/embed/x` do not import twice.
+
+| Platform | Read from | Gives |
+|---|---|---|
+| YouTube | its oEmbed endpoint and the video page's own metadata | title, channel, description, chapters, length, date, views, likes |
+| TikTok | its oEmbed endpoint; when that answers with the player alone, the public video page's own data | caption, creator, length, date, views, likes, comments, shares |
+| Vimeo | its oEmbed endpoint | title, creator, description, length, date |
+| Instagram | the page's metadata, when Instagram serves it | caption, creator, date, likes, comments |
+
+- **Instagram usually shows a reel only to signed-in visitors.** Then nothing is read, and the form
+  says so. Paste the caption as the text, or send the reel from the browser extension, which reads
+  the page you are signed in to. The engine never signs in anywhere.
+- **Only the words under a video are known.** There is no transcript and no look at the footage, so
+  the copy never describes what is on screen or what is said. If you have a transcript, paste it as
+  the text.
+- **The video file is never downloaded.** One read per pasted link, through the SSRF guard.
+- A creator's links, sponsor lines, calls to action, handle lists and emoji are dropped from the
+  text. Hashtags are kept as tags, and three or more timestamp lines as chapters.
+
+The story is then packaged like any other, into the formats ticked on the form (all of the desk's
+by default). A video adds three things to the heuristic package:
+
+- The post's context line is what the platform reports ("A 28-second TikTok from NASA, posted
+  August 22, 2026.") when the caption is already the headline.
+- On a TikTok or a Reel, a line of the creator's own caption makes a direct quote card, credited
+  "NASA, on TikTok". Text you typed over the caption is never quoted as theirs.
+- With no figure in the creator's words, the stat card carries the view count, dated to when it
+  was read (10,000 views or more).
+
+A TikTok or a Reel keeps the social rights treatment: commentary and a link, never the video.
+
+**The cover frame is opt-in.** Tick "Use the video's cover frame on the graphics" and the cover is
+fetched, kept in `~/.culture-engine/media` and drawn on every graphic that has a photo slot, with
+"Video: creator / platform" on the edge. It is the creator's frame, not a licensed photo, and the
+rights note says so: publish it only if the video is yours or its creator has agreed. Off, which is
+the default, the graphics are typographic and the cover is only shown in the form. In Review,
+**Use video cover** puts it on one graphic later, and **Remove photo** takes it off.
+
+### Finished graphics
+
+Graphics made outside the engine (PNG, JPEG, and MP4, M4V or MOV video) can go into a desk's Review
+as they are, through `POST /api/finished` or the MCP tool `culture_import_finished`. One import is
+one story (source type `finished`) holding its graphics; each takes its files, in order, and its
+captions per platform. Several images make a carousel, a video makes a video graphic, and an image
+named `…-cover` beside a video is that video's poster. The caller may also set the type.
+
+- Every file is checked before anything is written: a full path, a regular file, at most 300 MB,
+  and its first bytes must match its extension. One bad file imports nothing.
+- The files are copied into `~/.culture-engine/finished/<id>/` and served byte for byte. Review
+  plays a video in place, and video answers byte ranges.
+- A finished graphic is never redrawn by the desk's template pack and has no photo slot. Its story
+  cannot be packaged again.
+- Download hands over the file itself, or a ZIP of its files plus captions. Export puts the original
+  files in the ZIP and marks them `"template": "finished"` in the manifest.
+- They arrive as `needs_review` like everything else. Approving is still the human gate.
+
 ## AI
 
 With no key, every step (summary, score, package) runs a built-in heuristic: no network, no cost.
@@ -228,7 +499,8 @@ your org"); **Check again** re-reads it. On a Mac where `claude` isn't signed in
 `claude setup-token` in `~/.culture-engine/oauth-token.txt` works too.
 
 - **Never a key.** `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_BASE_URL` and the
-  cloud-provider switches are stripped before Claude Code starts. A turn that still reports an
+  cloud-provider switches are stripped before Claude Code starts, and so are the other services' keys
+  (`INSTAGRAM_ACCESS_TOKEN`, `UNSPLASH_ACCESS_KEY`). A turn that still reports an
   API-key source stops before it answers. With no sign-in there is no chat, not a fallback.
 - **Conversation and web search only.** The only tool is WebSearch. Claude cannot read files, run
   commands or fetch pages on this Mac. No MCP servers, settings files, CLAUDE.md, skills or hooks
@@ -251,7 +523,14 @@ The Agent SDK adds about 290 MB to `node_modules` (the Claude Code binary for th
 
 ## Stock photos
 
-A post, or a carousel's cover, can carry a licensed stock photo behind the copy. In Review, use
+A post, or a carousel's cover, can carry a licensed stock photo or a public-domain archive image behind the copy. Under a pack that
+hangs a photo on every carousel frame (`gallery_wall`), **Auto photo** fills each frame instead:
+one search for the story builds a pool, each frame takes the best photo for its own words that no
+earlier frame took, a frame's own words are searched only when the pool runs dry, and a frame with
+nothing that fits stays typographic. The cover's photo is `payload.photo`, slide k+2's is
+`payload.slide_photos[k]`; taking the photo off takes every frame's off, and each frame's credit is
+listed by slide number in the rights note, the caption `.txt` and the manifest. Stock photos are
+matched by keywords, so check that no one pictured passes for a person the story names. In Review, use
 **Add photo** on a graphic, search, and click a photo. The license and credit show under each
 result.
 
@@ -271,6 +550,38 @@ result.
   that follow its [API guidelines](https://help.unsplash.com/api-guidelines/unsplash-api-guidelines).
   The app does: thumbnails load from Unsplash, picking a photo reports the download, and the
   photographer and Unsplash are credited. Paid Unsplash+ photos are filtered out.
+- **Pexels** needs a free API key (`~/.culture-engine/pexels-key.txt` or `PEXELS_API_KEY`). If Pexels
+  is not issuing new keys when you ask, an existing key still works. Free under the Pexels License
+  (commercial use and edits, no credit required; credited anyway). The picker shows "Photos
+  provided by Pexels", as its API guidelines ask. Files are fetched at 2000px.
+- **Pixabay** needs a free API key from [pixabay.com/api/docs](https://pixabay.com/api/docs/)
+  (`pixabay-key.txt` or `PIXABAY_API_KEY`). Pixabay Content License. Its API serves files up to
+  1280px, so Auto photo ranks them as softer at 1080x1350. Answers are cached for 24 hours, as its
+  terms require.
+- **Smithsonian Open Access** needs a free [api.data.gov](https://api.data.gov/signup/) key
+  (`smithsonian-key.txt` or `SMITHSONIAN_API_KEY`). Only CC0 images, checked record by record.
+- **The Cleveland Museum of Art** and **The Met** need no key. Only CC0 / public-domain works with
+  an image; The Met's search cannot filter by licence, so each hit is looked up. Their images are
+  artworks: the rights note says never to let one pass for the work, place or person the story is
+  about.
+- **NASA** needs no key. Only items credited to NASA alone (or to no one) are kept: a launch
+  company's own photo, another agency's image or a named copyright is dropped. NASA imagery has
+  no US copyright, but never imply NASA's endorsement, and keep NASA logos and staff out of
+  promotional posts; the rights note says so.
+
+The picker lists the stock sources first and the archives after them; one that needs a key is
+dimmed until it has one. Not sources, and why: the Art Institute of Chicago's image server refuses
+unattended downloads unless the app sends a named contact, Rijksmuseum's new API returns
+linked-data ids only, Europeana's open set includes share-alike, and StockSnap, Burst and
+Kaboompics have no public API.
+
+**Which sources Auto photo searches** is the desk's `culture.photoSources`, in order (the picker
+opens on its first ready one). Left out, it is the four stock sources (Unsplash, Pexels, Pixabay,
+Openverse), plus the three museums when the desk's lane is about art, and NASA and the Smithsonian
+when it is about space or science: the lane's lead line, or at least two of its lines, categories
+and audience, must say so. No built-in desk's lane does. A design-system import can set it
+(`draft.photoSources`). Every source can still be searched by hand in **Add photo**; the picker
+says whether Auto uses it for the desk.
 
 **Auto photo** picks one for you in one click, with no key. The app searches from the post's own words: its
 title's nouns (3, then 2, then 1), then its category. It ranks what comes back by how well each
@@ -284,9 +595,12 @@ is tried. A rate limit stops the run. **Try another** passes over the current ph
 auto picks. In the Review toolbar, **Auto photos** fills every selected graphic that has no photo
 yet, one at a time, and never replaces a photo already chosen. Anonymous Openverse allows 100
 requests a minute and 1,000 a day. One auto pick usually makes 3 to 5 requests, and at most 9 (5
-searches and 4 photo lookups). Unsplash joins the search when a key is set. Its demo limit of 50
-requests an hour runs out quickly with bulk runs. When it does, the run sets Unsplash aside and
-finishes on Openverse. Auto photo never picks from a desk's own library: those frames show
+searches and 4 photo lookups). A carousel whose every frame takes a photo costs more: the story's
+searches once, a lookup per frame (more when a file cannot be used), and a search for any frame the
+pool runs dry for, so 8 to 15 requests for a six-frame carousel. Unsplash, Pexels and Pixabay join
+the search when their keys are set. Unsplash's demo limit of 50 requests an hour (Pexels': 200)
+runs out quickly with bulk runs. When a source is rate limited or refuses, the run sets it aside
+and finishes on the others; when none of the desk's sources is ready, Auto photo says so. Auto photo never picks from a desk's own library: those frames show
 named people, so choosing one stays a person's call.
 
 The credit is drawn up the graphic's right edge, written into the rights note and the caption
@@ -294,7 +608,9 @@ The credit is drawn up the graphic's right edge, written into the rights note an
 it back to Review. An exported graphic's photo is locked. Photos are kept in `~/.culture-engine/media`
 and embedded at render time, so rendering never touches the network. The page only ever sends a
 provider and a photo id: the server looks the photo up and downloads it itself, through the SSRF
-guard (12 MB cap, JPEG or PNG only). The source article's own image is never drawn.
+guard (12 MB cap, JPEG or PNG only). The source article's own image is never drawn. The one
+exception is a video's cover frame, and only when the person importing the link asks for it
+([Video links](#video-links)).
 
 Cosmos (cosmos.so) is not supported. It has no public API, and its terms give no reuse rights to the
 images people save there.
@@ -317,9 +633,13 @@ claude mcp add --scope user culture-engine-dev -e CULTURE_DATA_DIR=.culture-engi
 ```
 
 `npm run mcp:check` tests the connection. The tools are `culture_status`, `culture_desk`,
-`culture_set_desk_enabled`, `culture_pull`, `culture_items`, `culture_import_link`,
-`culture_package_item`, `culture_graphics`, `culture_view_graphic` (returns the PNG),
-`culture_review`, `culture_edit_captions`, `culture_export`, `culture_sources`,
+`culture_set_desk_enabled`, `culture_pull`, `culture_items`, `culture_import_link` (a video link
+is read as a video; `formats` narrows the graphics made and `use_cover` asks for its cover frame),
+`culture_check_feed`, `culture_keep_item`, `culture_follow`, `culture_import_finished` (finished PNG,
+JPEG and MP4 files into Review, inline or from a JSON manifest), `culture_package_item`,
+`culture_graphics`, `culture_view_graphic` (returns the PNG),
+`culture_review`, `culture_set_layout`, `culture_photo_sources`, `culture_find_photos`,
+`culture_set_photo`, `culture_auto_photo`, `culture_edit_captions`, `culture_export`, `culture_sources`,
 `culture_source_packs`, `culture_add_sources`, `culture_update_source`, `culture_design_systems`,
 `culture_preview_design_system`, `culture_import_design_system`, `culture_design_system_draft`,
 `culture_remove_design_system` and `culture_refresh_fonts`. Desks can be named by id or name.
@@ -327,25 +647,99 @@ claude mcp add --scope user culture-engine-dev -e CULTURE_DATA_DIR=.culture-engi
 Nothing is posted from the MCP either: approving is still the human gate, and export writes a ZIP
 to a folder (`~/Downloads` by default).
 
+## Browser extension
+
+`extension/` is a Chrome extension (Manifest V3), **Culture Engine Capture**. On any page it reads
+what you are looking at and sends it to a desk's feed, where it is scored and packaged into Review
+like any other story. It sees:
+
+- articles and news;
+- Reddit threads, with their top comments;
+- posts on X, Instagram, TikTok, LinkedIn, Bluesky, Threads, Facebook and Mastodon;
+- YouTube videos;
+- images;
+- a selection;
+- a section you pick on the page.
+
+**Install.**
+1. In Chrome, open `chrome://extensions`, switch on Developer mode and choose **Load unpacked**.
+2. Pick this repo's `extension` folder.
+3. In the app, open **Settings > Browser extension > Show pairing code**.
+4. Paste the code into the extension's options page, which opens by itself the first time.
+
+The code (`ce1-<port>-<token>`) carries the port as well, so the `npm run dev` copy on 8792 pairs
+the same way.
+
+That copy keeps its own data (`.culture-engine/` in the checkout), so nothing sent to it shows in
+the everyday app. While the extension is paired with it, the popup and options page say **Test copy**
+and offer to pair with the app. Paired with a copy that has stopped while the app is open on 8791,
+the extension says so and asks for the app's code.
+
+**Use.**
+- **Toolbar button or Alt+Shift+C** opens the capture panel. It reads the page and fills in the
+  headline, source and text, all editable. You also choose:
+  - the reference image, or None;
+  - the desk and categories;
+  - whether to make the graphics straight away.
+- **Pick a section, or Alt+Shift+S** highlights what a click would capture:
+  - a whole post on a timeline or feed (a tweet, a Reddit post, a video card);
+  - otherwise the nearest block worth reading.
+
+  ↑ widens the highlight, ↓ narrows it, Esc leaves.
+- **Right-click** sends the page, the selection, an image or a link.
+
+**What the app does with a capture.**
+- Posts from Reddit and the social networks come in as social items. Their rights note says
+  commentary and link reference only, and the media is never reposted.
+- The captured image is kept with the story as a reference and is never drawn into a graphic.
+- A page captured twice (same address, tracking parameters and `#` dropped) comes back as a
+  duplicate, the way a second import of a link does.
+
+**Readers checked against the live sites (2026-12-13):**
+- articles, on Wikipedia;
+- YouTube watch pages and video cards;
+- X, in its newer signed-out markup (plain `<article>`s, no test ids);
+- Bluesky feeds and posts;
+- TikTok video pages and profile cards.
+
+Not yet seen live:
+- Reddit, Instagram, LinkedIn, Threads, Facebook and Mastodon;
+- X's older signed-in markup.
+
+These sites change their markup without notice. When a reader misses, the capture falls back to
+the page's own metadata, and every field stays editable before sending.
+
+**Permissions.**
+- `activeTab` reads only the tab you invoke it on, and only when you do.
+- `scripting`, `contextMenus` and `storage` are also requested.
+- The only host it can reach is the app on `127.0.0.1` / `localhost`.
+
+There is no content script on every page, and nothing is sent anywhere else.
+`node scripts/extension-icons.mjs` redraws the toolbar icons from `assets/brand/app-icon.svg`.
+More in `extension/README.md`.
+
 ## Where things live
 
 | | |
 |---|---|
 | `~/.culture-engine/pgdata` | the database (PGlite: Postgres in-process, no install) |
-| `~/.culture-engine/media` | stock photos picked for graphics |
+| `~/.culture-engine/media` | stock photos picked for graphics, and video cover frames that were asked for |
 | `~/.culture-engine/brands` | logos uploaded with imported desks |
+| `~/.culture-engine/finished` | finished graphics' files, copied in by an import, one folder per graphic |
 | `~/.culture-engine/fonts` | extra font files for imported desks (Refresh fonts loads them) |
 | `~/.culture-engine/mcp.json` | port and token for the MCP server while the app runs (0600, removed on quit) |
+| `~/.culture-engine/capture-token.txt` | the browser extension's pairing token (0600; kept across launches, replaced by Settings > Browser extension > New code) |
 | `~/.culture-engine/server.log` | the server log for the current launch (app menu > Show Server Log) |
 | `~/.culture-engine/chat` | the empty folder chats run in (their Claude Code sessions sit under it in `~/.claude/projects`) |
 | `~/Downloads` | PNG and ZIP downloads from the app window |
-| `lib/` | the engine: sources, normalise, analyse, package, render, export, store |
+| `lib/` | the engine: sources, video links, normalise, analyse, package, render, export, store |
 | `lib/vendor/` | copies of platform helpers (SSRF guard, zip, brand kit, brand assets): keep in step by hand |
 | `migrations/` | the schema, applied on every start (idempotent) |
 | `ui/` | the React workspace, bundled by esbuild into `ui/dist` on start when stale |
 | `scripts/samples.mjs` | sample pulls and renders for one desk, in the dev database |
 | `assets/` | vendored fonts, one folder per family with its licence (Manrope, Bricolage Grotesque, Space Grotesk, Geist, Inter, JetBrains Mono, EB Garamond, Roboto: OFL; Technor: ITF Free Font License), and desk logos |
 | `mcp/` | the MCP server for Claude Code |
+| `extension/` | the Chrome extension (load unpacked); its token copy `styles/dgtl-tokens.css` is pinned to `ui/dgtl-tokens.css` by a test |
 
 ## Security
 
@@ -357,6 +751,25 @@ Mutating requests must be JSON. Feed and link fetches go through the SSRF guard.
 strict CSP. The chat routes (`/api/chat/*`) sit behind the same guard but take the cookie only, never
 the MCP token, and closing the window or quitting stops a turn and the Claude Code process with it.
 
+The browser extension uses a third credential, the capture token in
+`~/.culture-engine/capture-token.txt` (0600). It opens exactly two routes, `GET /api/capture/desks`
+and `POST /api/capture`, and nothing else.
+- A request from a `chrome-extension://` origin is refused everywhere else.
+- The pairing code is shown only to the app window (the cookie): the MCP token and the capture
+  token cannot read it.
+- **New code** replaces the token, and the old one stops working at once.
+
+Captured links are fetched through the same SSRF guard as any import.
+
+A video link's preview (`POST /api/video/preview`) reads the platform through the same guard. The
+page is never given a platform address: the cover it shows comes from `GET /api/video/cover` by a
+`platform-id` key, and that route serves only covers the server fetched itself.
+
+A finished-graphics import (`POST /api/finished`) reads files from paths on this Mac, so it takes
+only the app window's cookie or the MCP token. The capture token cannot reach it. It reads only
+files whose contents are a PNG, a JPEG or an MP4-family video, and it serves them back only by the
+stored names it recorded, never by a path.
+
 ## Test
 
 ```bash
@@ -367,10 +780,31 @@ Engine, render and settings tests moved from the platform, plus server-guard tes
 on the app's CSS, and drift checks that pin `lib/vendor/brandKit.js` and `ui/dgtl-tokens.css` to
 the DGTL monorepo's canonical token files. Those two need a dgtl checkout: they run in dgtl's mirror,
 or here with `DGTL_REPO=~/dgtl npm test`, and skip otherwise. `culture-desks` checks the Oction kits and the source library,
-`culture-import` the design-system importer and stored desks, and `mcp` the MCP server against a
-stand-in app. `tests/chat.test.js` pins the chat's lockdown (no key in the
+`culture-import` the design-system importer and stored desks, `culture-advisor` the advisor
+against the kinds of headline that used to flood the feeds, `culture-social` following people
+and searches (feed URLs, untitled posts, Google News, the advisor's person path), `culture-gallery-wall` the
+gallery_wall pack and photos on every carousel frame, `culture-layouts` every pack's layouts and
+the Layout route, `culture-photo-sources` each photo source against canned answers (keys, licence
+filters, ids, credits, Pixabay's cache, the desk's Auto sources, the CSP), and `mcp` the MCP server
+against a stand-in app. `tests/chat.test.js` pins the chat's lockdown (no key in the
 environment, web search only, no bypass), runs turns against a fake Claude Code, and checks the
-history's per-desk isolation; no test starts the real binary.
+history's per-desk isolation; no test starts the real binary. `tests/capture.test.js` covers the capture routes:
+- which credential opens what;
+- pairing that only the window can see;
+- the token file and its rotation;
+- a Reddit capture packaged with its rights notes;
+- duplicates and switched-off desks.
+
+`tests/capture-extension.test.js` checks the extension's manifest, token copy, no-hex rule,
+pairing codes and its page readers' helpers.
+
+`tests/culture-video.test.js` covers video links against canned platform answers (no network):
+- which links are one video, and which are left to the ordinary reader;
+- what is kept and dropped from a caption;
+- each platform's read, including a consent wall, a removed TikTok and Instagram's sign-in shell;
+- a TikTok and a YouTube video packaged, with the creator credited;
+- the cover frame: off by default, drawn and noted when asked for, added later from Review;
+- the preview and cover routes.
 
 `npm run dev` runs a second copy on port 8792 with its database in `.culture-engine/` here
 (gitignored), so trying things out never touches your real desk.

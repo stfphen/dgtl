@@ -42,8 +42,23 @@ const TOP_LIMIT = 220;
 const SLANT = 0.2126;
 const LEAN = 0.1405;
 
-// The slash bar draws no stock photo: the type and the accent carry the graphic.
-export const PHOTO_TEMPLATES = [];
+// The slash bar's own layouts draw no stock photo: the type and the accent
+// carry the graphic. The Split layout is the one exception, for a desk that
+// wants a picture: the photo graded to grayscale under a flat ground (no
+// gradient), cut off by the slash bar, which is then the accent moment.
+export const PHOTO_TEMPLATES = ["slash_news", "slash_take"];
+
+// The shapes a template can take (lib/render.js resolveLayout); the first is the original.
+export const LAYOUTS = {
+  slash_news: [
+    { key: "standard", name: "Standard", photo: "none", description: "The headline low like a poster's cover line, its last words on the accent field." },
+    { key: "split", name: "Split", photo: "required", description: "A grayscale photo across the top, cut off by the slash bar; the headline and context below." }
+  ],
+  slash_take: [
+    { key: "standard", name: "Standard", photo: "none", description: "The slash bar across the top, a big hook and the read." },
+    { key: "split", name: "Split", photo: "required", description: "A grayscale photo across the top, the slash bar along its edge, the hook and the read below." }
+  ]
+};
 
 export const TEMPLATES = [
   { key: "slash_news", name: "News", assetType: "post", description: "News post: chip, slanted headline with its last words on the accent field, context, source." },
@@ -271,12 +286,21 @@ function notes(brand, { source = "", disclaimer = "" } = {}) {
   return { svg, top: y - 36 };
 }
 
-function frame(brand, { kicker, meta }, inner) {
+/** The date or count in a chip at the right, like the kicker's: for a header that sits over a photo. */
+function metaChip(brand, meta) {
+  if (!meta) return "";
+  const c = brand.colors;
+  const n = typeOf(brand).number;
+  const probe = chip(brand, meta, { top: CHIP_TOP, fill: c.surface, stroke: c.line, color: c.textMuted, role: n, size: 20, caps: true });
+  return chip(brand, meta, { x: RIGHT - probe.width, top: CHIP_TOP, fill: c.surface, stroke: c.line, color: c.textMuted, role: n, size: 20, caps: true }).svg;
+}
+
+function frame(brand, { kicker, meta, overPhoto = false }, inner) {
   const c = brand.colors;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">
   <rect width="${WIDTH}" height="${HEIGHT}" fill="${c.background}"/>
   ${inner}
-  ${header(brand, kicker, meta)}
+  ${overPhoto ? `${header(brand, kicker, "")}${metaChip(brand, meta)}` : header(brand, kicker, meta)}
   ${footer(brand)}
 </svg>`;
 }
@@ -402,9 +426,64 @@ export function renderCarousel(brand, f) {
   return out;
 }
 
+// ---------------------------------------------------------------------------
+// Split: a photo across the top, cut off by the slash bar
+// ---------------------------------------------------------------------------
+
+const SPLIT_CY = 560; // the slash bar's centre: the photo's bottom edge runs along it
+const TILT = Math.tan((4 * Math.PI) / 180);
+
+/**
+ * The photo graded to grayscale with a hard curve, under a flat ground at 30%
+ * (square, no gradient), clipped to the slash bar's tilted line so the bar
+ * covers the cut.
+ */
+function splitPhoto(brand, photo) {
+  const c = brand.colors;
+  const drop = (WIDTH / 2) * TILT;
+  const edge = `0,0 ${WIDTH},0 ${WIDTH},${fixed(SPLIT_CY - drop)} 0,${fixed(SPLIT_CY + drop)}`;
+  return `<defs><clipPath id="slashCut"><polygon points="${edge}"/></clipPath>
+    <filter id="slashMono" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope="1.25" intercept="-0.12"/><feFuncG type="linear" slope="1.25" intercept="-0.12"/><feFuncB type="linear" slope="1.25" intercept="-0.12"/></feComponentTransfer></filter></defs>
+  <g clip-path="url(#slashCut)"><image href="${photo.href}" x="0" y="0" width="${WIDTH}" height="${fixed(SPLIT_CY + drop)}" preserveAspectRatio="xMidYMid slice" filter="url(#slashMono)"/>
+  <rect width="${WIDTH}" height="${fixed(SPLIT_CY + drop)}" fill="${c.background}" fill-opacity="0.3"/></g>`;
+}
+
+function splitCredit(brand, credit) {
+  if (!credit) return "";
+  const n = typeOf(brand).number;
+  const text = credit.length > 60 ? `${credit.slice(0, 59)}…` : credit;
+  // Under the bar's high right end, clear of the headline.
+  return `<text x="${RIGHT}" y="${SPLIT_CY + 46}" text-anchor="end" font-family="${family(n.family)}" font-size="16" font-weight="${n.weight}" fill="${brand.colors.textDim}">${esc(upper(text))}</text>`;
+}
+
+/**
+ * Split, for news or a take: the photo, the slash bar along its cut (the one
+ * accent moment, so the headline carries no accent field), then the headline
+ * in white and the context or the read below it.
+ */
+export function renderSplit(brand, f, { take = false } = {}) {
+  if (!f.photo?.href) return take ? renderTake(brand, f) : renderNews(brand, f);
+  const note = notes(brand, { source: f.source, disclaimer: f.disclaimer });
+  const band = slashBar(brand, brand.band || f.kicker || brand.name, { cy: SPLIT_CY });
+  const top = SPLIT_CY + 110;
+  const readRoom = f.body ? 40 + (take ? 44 : 0) + 2 * 48 : 0;
+  const head = display(brand, f.headline, { y: top, sizes: [112, 100, 90, 80, 72, 64, 58, 52], maxLines: 4, maxHeight: note.top - top - readRoom });
+  let below = "";
+  if (take) {
+    const ruleY = top + head.height + 40;
+    const maxLines = Math.max(0, Math.min(4, Math.floor((note.top - ruleY - 36) / 48)));
+    below = `<rect x="${X}" y="${ruleY}" width="96" height="6" fill="${brand.colors.text}"/>${body(brand, f.body, { y: ruleY + 36, size: 34, lineHeight: 48, maxLines }).svg}`;
+  } else {
+    const y = top + head.height + 36;
+    below = body(brand, f.body, { y, maxLines: Math.max(0, Math.min(3, Math.floor((note.top - y) / 46))) }).svg;
+  }
+  return frame(brand, { kicker: f.kicker, meta: f.date, overPhoto: true }, `${splitPhoto(brand, f.photo)}${band}${splitCredit(brand, f.photo.credit)}${head.svg}${below}${note.svg}`);
+}
+
 export function render(templateKey, brand, fields) {
+  const split = fields.layout === "split";
   if (templateKey === "slash_carousel") return renderCarousel(brand, fields);
   if (templateKey === "slash_quote") return [renderQuote(brand, fields)];
-  if (templateKey === "slash_take") return [renderTake(brand, fields)];
-  return [renderNews(brand, fields)];
+  if (templateKey === "slash_take") return [split ? renderSplit(brand, fields, { take: true }) : renderTake(brand, fields)];
+  return [split ? renderSplit(brand, fields) : renderNews(brand, fields)];
 }

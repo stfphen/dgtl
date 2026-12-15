@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="color-scheme" content="dark" />
+    <title>Culture Engine Capture: settings</title>
+    <link rel="stylesheet" href="../styles/dgtl-tokens.css" />
+    <link rel="stylesheet" href="../styles/base.css" />
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body class="core-shell ce-options">
+    <main>
+      <header class="ce-brand">
+        <img src="../icons/icon-48.png" alt="" />
+        <div><p class="ce-eyebrow">Culture Engine</p><h1>Capture</h1></div>
+      </header>
+      <p class="ce-muted ce-lede">Send what you find in Chrome to a desk's feed: a story, a post, a Reddit thread, a section of a page, an image. The app scores it, packages the graphics and puts them in Review. Nothing is posted.</p>
+
+      <section class="ce-card">
+        <h2>Pair with the app</h2>
+        <ol class="ce-steps">
+          <li>Open Culture Engine and go to <strong>Settings &gt; Browser extension</strong>.</li>
+          <li>Press <strong>Show pairing code</strong>, then <strong>Copy code</strong>.</li>
+          <li>Paste it here and press <strong>Pair</strong>.</li>
+        </ol>
+        <form id="pairForm" class="ce-pair">
+          <label class="ce-field"><span>Pairing code</span><input id="code" class="ce-code" placeholder="ce1-8791-…" autocomplete="off" spellcheck="false" /></label>
+          <button type="submit" class="ce-button is-primary">Pair</button>
+        </form>
+        <div class="ce-state"><span class="ce-dot" id="dot"></span><span id="state">Checking…</span></div>
+        <div id="notice" class="ce-notice" hidden></div>
+      </section>
+
+      <section class="ce-card">
+        <h2>Connection</h2>
+        <form id="portForm" class="ce-pair">
+          <label class="ce-field"><span>Port <em>(8791 for the app, 8792 for <code>npm run dev</code>)</em></span><input id="port" inputmode="numeric" class="ce-code" /></label>
+          <button type="submit" class="ce-button">Save</button>
+        </form>
+        <p class="ce-dim">The extension talks to 127.0.0.1 only. Its pairing code opens sending to a desk and nothing else: not Review, export, sources or Chat. <button type="button" class="ce-link" id="forget">Forget the pairing</button></p>
+      </section>
+
+      <section class="ce-card">
+        <h2>How to capture</h2>
+        <ul class="ce-how">
+          <li><strong>The toolbar button</strong> <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> reads the page you are on: an article, a post, a thread or a video, with its words, source and images.</li>
+          <li><strong>Pick a section</strong> <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> lets you click one part of the page. In a feed it takes the whole post (a tweet, a Reddit post, a video card) with its own link.</li>
+          <li><strong>Right-click</strong> highlighted words, an image or a link to send just that.</li>
+        </ul>
+        <p class="ce-dim">Images go with the story as a reference. The app never draws a source's image into a graphic, and a social post is kept as commentary and a link.</p>
+      </section>
+    </main>
+    <script type="module" src="options.js"></script>
+  </body>
+</html>
