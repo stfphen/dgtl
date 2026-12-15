@@ -1,0 +1,62 @@
+/* The Transition tab. Tokens only, like app.css: gold marks the chosen move, the mark in
+   hand and the primary action; everything else is the neutral palette. */
+
+#viewTransition {
+  padding: 18px 20px; display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr); gap: 22px; overflow: hidden;
+}
+.tx-main { min-width: 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+.tx-head p { margin-top: 3px; font-size: 13px; max-width: 560px; }
+
+.tx-side { padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--r-card); background: var(--surface); }
+.tx-side-inner { display: grid; gap: 10px; }
+.tx-line { align-items: center; }
+.tx-tag {
+  width: 24px; height: 24px; border-radius: 7px; background: var(--surface-3); flex: none;
+  display: inline-grid; place-items: center; font-weight: 800; font-size: 12px;
+}
+.tx-role { color: var(--text-dim); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.tx-pick { flex: 1; min-width: 0; max-width: 360px; height: 30px; }
+.tx-side-body { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; }
+.tx-thumb { height: 128px; width: 72px; }
+.tx-thumb video { pointer-events: none; }
+.tx-track { height: 56px; }
+.tx-span {
+  position: absolute; top: 0; bottom: 0; pointer-events: none;
+  border-top: 2px solid var(--text-primary); border-bottom: 2px solid var(--text-primary);
+}
+.tx-mark {
+  position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -2px; border-radius: 2px;
+  background: var(--text-primary); box-shadow: 0 0 0 1px var(--bg); cursor: ew-resize;
+}
+.tx-mark::before, .tx-mark::after {
+  content: ""; position: absolute; left: -4px; width: 12px; height: 6px; border-radius: 3px; background: inherit;
+}
+.tx-mark::before { top: 0; }
+.tx-mark::after { bottom: 0; }
+.tx-track:hover .tx-mark, .tx-track.is-dragging .tx-mark, .tx-mark:focus-visible { background: var(--gold); }
+.tx-hint { font-size: 12px; font-variant-numeric: tabular-nums; }
+.tx-hint.tx-warn { color: var(--warning); }
+.tx-swap-row { display: flex; justify-content: center; margin: -4px 0; }
+.tx-empty {
+  display: grid; gap: 12px; justify-items: center; text-align: center; padding: 22px;
+  border: 1px dashed var(--border-strong); border-radius: var(--r-card);
+}
+
+.tx-player { width: 300px; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.tx-media {
+  position: relative; width: 100%; aspect-ratio: var(--tx-ratio, 9 / 16); max-height: calc(100% - 70px);
+  border-radius: var(--r-card); overflow: hidden; background: var(--surface-2); border: 1px solid var(--border);
+  display: grid; place-items: center;
+}
+.tx-media video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: var(--bg); }
+.tx-media .spinner { position: absolute; inset: 0; margin: auto; z-index: 1; }
+.tx-media-empty { font-size: 13px; text-align: center; padding: 0 24px; }
+.tx-notes { font-size: 12px; }
+
+.tx-art { gap: 2px; }
+.tx-handle { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tx-handle + .tx-handle { margin-top: 8px; }
+.tx-handle > span { color: var(--text-secondary); font-weight: 600; font-size: 13px; }
+.tx-handle .seg button { min-width: 0; padding: 0 9px; }
+#txControls .go { gap: 8px; }

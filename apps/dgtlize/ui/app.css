@@ -396,3 +396,32 @@ button { font: inherit; color: inherit; }
 .lib-actions { display: flex; gap: 8px; }
 .chip-vault { border-style: dashed; }
 .chip-warn { color: var(--warning); }
+
+/* -- song: Sample Forge loops and the sound -------------------------------------------- */
+.block-actions { display: flex; gap: 6px; }
+.btn-small[aria-expanded="true"] { background: var(--surface-3); color: var(--text-primary); }
+.forge { border: 1px solid var(--border); border-radius: var(--r-card); padding: 10px; margin-bottom: 12px; }
+.forge-note { font-size: 12px; margin: 0 0 8px; }
+.forge-list { display: grid; gap: 4px; max-height: 210px; overflow-y: auto; }
+.forge-item {
+  display: grid; gap: 2px; text-align: left; padding: 8px 10px; border-radius: var(--r-control);
+  border: 1px solid transparent; background: var(--surface-2); color: var(--text-primary); cursor: pointer;
+}
+.forge-item:hover { border-color: var(--border-strong); }
+.forge-item[aria-current="true"] { border-color: var(--text-secondary); }
+.forge-name { font-size: 13px; font-weight: 600; }
+.forge-facts { font-size: 11px; }
+.forge-foot { font-size: 12px; margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px; align-items: baseline; }
+
+.sound { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.sound-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
+.sound-head h4 { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); }
+.sound-presets { display: flex; gap: 10px; font-size: 12px; }
+.sound-grid { display: grid; gap: 6px; }
+.sound-row { display: grid; grid-template-columns: 48px 1fr 112px; align-items: center; gap: 10px; font-size: 12px; }
+.sound-label { color: var(--text-dim); }
+.sound-row.is-set .sound-label { color: var(--text-primary); }
+.sound-row input[type="range"] { width: 100%; margin: 0; accent-color: var(--text-primary); }
+.sound-value { color: var(--text-dim); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.sound-row.is-set .sound-value { color: var(--text-secondary); }
+.sound-note { font-size: 11px; margin: 8px 0 0; }

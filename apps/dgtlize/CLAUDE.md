@@ -23,9 +23,21 @@ in a dgtl PR. Never edit the mirror first: the next sync overwrites it.
   opens its `index.sqlite` with `mode=ro`, a fresh connection per query. Never write to either, and never
   call `GET /api/studio/projects/{slug}`: it creates and deletes symlinks in ClipVault's workspaces. The
   page can't reach ClipVault (its CORS allows only its own dev UI), so the server proxies every call.
-- **The cut is in the cutting.** Hard cuts and one constant speed per shot; no grades, flashes,
-  transitions or speed ramps. Effects come back one at a time, each with its own reference set, not
-  as a vibe.
+- **Sample Forge is read-only to DGTLize.** `dgtlize/sampleforge.py` lists its exports and reads its
+  `library.json`; never write to `~/.sample-forge` or `~/Music/Sample Forge`. A song goes to Sample Forge
+  only as `open -b io.dgtl.sample-forge <file>`, which Sample Forge handles itself. Never try that against
+  the owner's Sample Forge: relabel a test build (its own `CFBundleIdentifier`, `LSEnvironment` pointing
+  at scratch folders and another port, outside `/tmp`) and set `SAMPLE_FORGE_BUNDLE_ID` to it. The Sound controls
+  (`dgtlize/sound.py`) port Sample Forge's master chain (`lib/engine/graph.js` `buildMaster`, `dsp.js`
+  `makeImpulse`) to ffmpeg: keep the names, ranges and formulas in step with Sample Forge's, and bump
+  `sound.VERSION` when a formula changes. The processed song is the one file every stage uses, and its
+  beat map is the original's moved by the pitch and the looping, never detected again.
+- **The montage cut is in the cutting.** The montage engine (`director.py`, `render.py`) draws hard
+  cuts and one constant speed per shot; no grades, flashes, transitions or speed ramps there.
+- **Effects live in the Transition tab only** (`dgtlize/transition.py`, `ui/transition.js`): one
+  designed move between two clips, exported on its own. Add a move there, one at a time and built
+  from what the footage does (its motion, its light), each checked on real clips before it ships.
+  Never feed transitions back into the montage.
 - **Never import from a dgtl checkout.** `ui/dgtl-tokens.css` is a pinned copy of dgtl's
   `platform/app/dgtl-tokens.css`. `tests/test_brand.py` compares the two when `DGTL_REPO` points at a
   dgtl checkout (or in dgtl's mirror) and skips otherwise.
@@ -43,7 +55,7 @@ in a dgtl PR. Never edit the mirror first: the next sync overwrites it.
 
 Report the exact commands and their output:
 
-- `.venv/bin/python -m unittest discover -s tests -t tests`, with the pass count (85; the token-drift
-  test skips without `DGTL_REPO`). Run `DGTL_REPO=~/dgtl …` when you change `ui/dgtl-tokens.css`.
+- `.venv/bin/python -m unittest discover -s tests -t tests`, with the pass count (123, about 3.5 minutes;
+  the token-drift test skips without `DGTL_REPO`). Run `DGTL_REPO=~/dgtl …` when you change `ui/dgtl-tokens.css`.
 - For a UI or `native/` change, also run `bash native/build-app.sh` and open the app.
 - CI (`.github/workflows/test.yml`) runs the same suite on Ubuntu; it must be green before merging.

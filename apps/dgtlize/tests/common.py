@@ -24,6 +24,9 @@ os.environ["DGTLIZE_EXPORT_DIR"] = str(ROOT / "exports")
 # nothing listens on, and test_clipvault builds its own.
 os.environ["CLIPVAULT_DATA_DIR"] = str(ROOT / "clipvault")
 os.environ["CLIPVAULT_URL"] = "http://127.0.0.1:9"
+# Sample Forge's library and exports likewise: test_sound makes its own.
+os.environ["SAMPLE_FORGE_DATA_DIR"] = str(ROOT / "sampleforge")
+os.environ["SAMPLE_FORGE_EXPORT_DIR"] = str(ROOT / "sampleforge-exports")
 
 import fixtures  # noqa: E402  (after the environment is set)
 

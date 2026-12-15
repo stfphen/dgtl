@@ -21,6 +21,11 @@ constant speed per shot, so the timelines are the same edit: a slow-motion shot 
 its speed (OTIO `LinearTimeWarp`, FCP7 `timeremap`). Only the 9:16 reframe and the optional
 audio-reactive overlay exist in the MP4 alone.
 
+When the song has a Sound setting (pitch, reverb and the rest) or is a looped Sample Forge
+export, the export folder also holds `<song> (DGTLize sound).wav`, the processed song, and
+A1 points at that copy, so the timeline plays what the MP4 plays. `manifest.json` names the
+original song and records the setting under `sound`.
+
 ## CapCut: no supported way in
 
 - **No public API or developer program** for editing. developers.capcut.com doesn't resolve
