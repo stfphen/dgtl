@@ -231,16 +231,28 @@ export default function Forge() {
     }
   }, []);
 
+  // A reference can reach the page three ways (the library at start, the page's own
+  // upload, a file handed over by the Mac app); its audio is read once, by the first.
+  const reading = useRef(new Set());
+  const readOnce = useCallback(
+    (reference) => {
+      if (reading.current.has(reference.id)) return;
+      reading.current.add(reference.id);
+      loadReference(reference);
+    },
+    [loadReference]
+  );
+
   useEffect(() => {
     api("/api/state")
       .then((state) => {
         setBoot(state);
         setSamples(state.samples);
         setRefs(state.references.map((r) => ({ ...r, status: "loading" })));
-        state.references.forEach((r) => loadReference(r));
+        state.references.forEach((r) => readOnce(r));
       })
       .catch((error) => setFatal(error.message));
-  }, [loadReference]);
+  }, [readOnce]);
 
   const addFiles = useCallback(
     async (fileList) => {
@@ -266,16 +278,71 @@ export default function Forge() {
             say("info", `${reference.name} is already loaded.`);
             continue;
           }
-          setRefs((list) => list.map((r) => (r.id === temp ? { ...reference, status: "loading" } : r)));
-          loadReference(reference);
+          // A handover may have listed it already while this upload was answering.
+          setRefs((list) =>
+            list.some((r) => r.id === reference.id)
+              ? list.filter((r) => r.id !== temp)
+              : list.map((r) => (r.id === temp ? { ...reference, status: "loading" } : r))
+          );
+          readOnce(reference);
         } catch (error) {
           setRefs((list) => list.filter((r) => r.id !== temp));
           say("error", `${file.name}: ${error.message}`);
         }
       }
     },
-    [refs.length, loadReference, say]
+    [refs.length, readOnce, say]
   );
+
+  // ---- files handed over by the Mac app ------------------------------------
+  // Open With, a file dropped on the Dock icon, or another app running
+  // `open -b io.dgtl.sample-forge song.wav` reaches the native window. It posts each
+  // file to /api/references just as addFiles does (this page's session cookie, no
+  // Origin), then calls sampleForgeHandedOver with what the server answered. The page
+  // lists whatever the library gained and reads it like a dropped file. In a browser
+  // (npm run dev) there is no window.webkit, so none of this runs.
+
+  const syncReferences = useCallback(async () => {
+    const state = await api("/api/state");
+    const added = state.references.filter((r) => !reading.current.has(r.id));
+    if (!added.length) return;
+    setRefs((list) => {
+      const listed = new Set(list.map((r) => r.id));
+      return [...list, ...added.filter((r) => !listed.has(r.id)).map((r) => ({ ...r, status: "loading" }))];
+    });
+    added.forEach((r) => readOnce(r));
+  }, [readOnce]);
+
+  useEffect(() => {
+    const bridge = window.webkit?.messageHandlers?.sampleForge;
+    if (!boot || !bridge) return undefined;
+    window.sampleForgeHandedOver = async (files) => {
+      const notes = [];
+      for (const { name, status, body, error } of files || []) {
+        let data = {};
+        try {
+          data = JSON.parse(body || "{}");
+        } catch {
+          data = {};
+        }
+        if (data.duplicate) notes.push(["info", `${data.reference?.name || name} is already loaded.`]);
+        else if (!(status >= 200 && status < 300 && data.reference)) {
+          notes.push(["error", `${name}: ${data.error || error || "Sample Forge couldn't add it."}`]);
+        }
+      }
+      try {
+        await syncReferences();
+      } catch (syncError) {
+        notes.push(["error", syncError.message]);
+      }
+      if (notes.length) say(notes.some(([tone]) => tone === "error") ? "error" : "info", notes.map(([, text]) => text).join(" "));
+      return true;
+    };
+    bridge.postMessage("ready"); // the window holds files opened before now until it hears this
+    return () => {
+      delete window.sampleForgeHandedOver;
+    };
+  }, [boot, syncReferences, say]);
 
   const removeReference = async (reference) => {
     const used = samples.some((s) => s.recipe.layers.some((l) => l.ref === reference.id));

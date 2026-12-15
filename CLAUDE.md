@@ -10,9 +10,10 @@ This is the DGTL monorepo. It holds **four** surfaces under one brand:
    `apps/dgtl-os/` (the terminal, its Cloudflare Worker API, and the Mac-local server),
    `apps/culture-engine/` (the Culture Engine, a local Mac app), `apps/dgtlize/` (a mirror of
    DGTLize, a local Mac app that cuts Reels and TikToks to the beat, whose home is now
-   `stfphen/dgtlize`), `apps/sample-forge/` (Sample Forge, a local Mac app that generates
-   loopable samples from reference tracks) and `apps/slate/` (a mirror of Slate, a local Mac app
-   for content strategy, planning and preproduction, whose home is `stfphen/slate`).
+   `stfphen/dgtlize`), `apps/sample-forge/` (a mirror of Sample Forge, a local Mac app that
+   generates loopable samples from reference tracks, whose home is now `stfphen/sample-forge`)
+   and `apps/slate/` (a mirror of Slate, a local Mac app for content strategy, planning and
+   preproduction, whose home is `stfphen/slate`).
 4. **`sites/`** — per-client deliverables that aren't tenant funnels: static client websites and
    one-off client tools. Currently `sites/polishstone/` and `sites/on-home-decor/`.
 
@@ -231,6 +232,13 @@ The script copies the clone's committed tree and refuses to run over local edits
 `CLAUDE.md` restates its rules for sessions working in its repo. Build `DGTLize.app` from the clone,
 not from the mirror: the build bakes its folder's absolute path into the app.
 
+**`apps/sample-forge/` is a mirror too.** Since 2026-12-14 Sample Forge's home is its own private
+repository, `stfphen/sample-forge`, split from here with its history. The same rules apply: change
+it in a clone of `stfphen/sample-forge` (`~/Code/sample-forge` on the owner's Mac) and merge it
+there, then run `tools/sync-sample-forge.sh [path to the clone]` on a dgtl branch and open a PR here.
+Build `Sample Forge.app` from the clone, never from the mirror. Its own `CLAUDE.md` says how to test
+without touching the owner's live library in `~/.sample-forge`.
+
 **`apps/slate/` is a mirror too.** Since 2026-12-14 Slate's home is its own private repository,
 `stfphen/slate` (`~/Code/slate` on the owner's Mac), split from here with its history. The same
 three steps apply, with `tools/sync-slate.sh [path to the clone]`; Slate's own `CLAUDE.md` (it comes
@@ -282,7 +290,7 @@ Report the exact commands you ran and their output. Do not claim a check passed 
 | `platform/` | `cd platform && npm test` (688, 3 of which need `PASSES_PG_TEST_URL`) **and** `npm run build` |
 | `apps/culture-engine/` | `cd apps/culture-engine && npm test` (139), and for a UI or `native/` change `npm run build:app` and open the app |
 | `apps/dgtlize/` | A mirror: work and test in the `stfphen/dgtlize` clone first (its CI must be green). After `tools/sync-dgtlize.sh`, run `cd apps/dgtlize && .venv/bin/python -m unittest discover -s tests -t tests` (85, about 2 min, needs ffmpeg; the token-drift test runs here, unlike upstream). For a UI or `native/` change, also run `bash native/build-app.sh` in the clone and open the app |
-| `apps/sample-forge/` | `cd apps/sample-forge && npm test` (45), and for a UI or `native/` change `npm run build:app` and open the app |
+| `apps/sample-forge/` | A mirror: work and test in the `stfphen/sample-forge` clone first (its CI must be green). After `tools/sync-sample-forge.sh`, run `cd apps/sample-forge && npm ci && npm test` (48; the token-drift test runs here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |
 | `apps/slate/` | A mirror: work and test in the `stfphen/slate` clone first (its CI must be green). After `tools/sync-slate.sh`, run `cd apps/slate && npm test` (92; the two stylesheet pins run here, unlike upstream). For a UI or `native/` change, `npm run build:app` in the clone and open the app |
 | `journal/`, `pitches/` | `python3 tools/check-links.py` — must report `missing=0` |
 | `social/` | `python3 social/render.py social/batch-NN` — no `WARN` lines, then look at `dist/contact-sheet.png` |

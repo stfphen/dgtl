@@ -9,17 +9,23 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const canonical = path.resolve(root, "../../platform/app/dgtl-tokens.css");
 const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 
-test(
-  "the app's copy of the token layer matches platform/app/dgtl-tokens.css",
-  { skip: existsSync(canonical) ? false : "not inside the dgtl monorepo" },
-  async () => {
-    const [ours, theirs] = await Promise.all([readFile(path.join(root, "ui/dgtl-tokens.css"), "utf8"), readFile(canonical, "utf8")]);
-    assert.equal(ours, theirs, "re-copy platform/app/dgtl-tokens.css into ui/dgtl-tokens.css");
-  }
-);
+// Where dgtl's canonical tokens live. DGTL_REPO names a dgtl checkout; without
+// it, the folder two levels up is tried, which is the monorepo when this runs
+// in dgtl's mirror at apps/sample-forge. In a plain clone of
+// stfphen/sample-forge neither exists and the drift test skips. A DGTL_REPO
+// that doesn't hold the tokens fails, so a typo can't pass as a skip.
+const dgtlRepo = process.env.DGTL_REPO?.trim();
+const dgtlRoot = dgtlRepo ? path.resolve(dgtlRepo.replace(/^~(?=$|\/)/, process.env.HOME || "~")) : path.resolve(root, "../..");
+const canonical = path.join(dgtlRoot, "platform/app/dgtl-tokens.css");
+const driftSkip = dgtlRepo || existsSync(canonical) ? false : "needs dgtl's canonical tokens: set DGTL_REPO to a dgtl checkout";
+
+test("the app's copy of the token layer matches dgtl's platform/app/dgtl-tokens.css", { skip: driftSkip }, async () => {
+  assert.ok(existsSync(canonical), `DGTL_REPO=${dgtlRepo} has no platform/app/dgtl-tokens.css`);
+  const [ours, theirs] = await Promise.all([readFile(path.join(root, "ui/dgtl-tokens.css"), "utf8"), readFile(canonical, "utf8")]);
+  assert.equal(ours, theirs, "re-copy dgtl's platform/app/dgtl-tokens.css into ui/dgtl-tokens.css");
+});
 
 test("the gold token is the brand gold", async () => {
   const css = await readFile(path.join(root, "ui/dgtl-tokens.css"), "utf8");

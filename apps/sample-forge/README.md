@@ -8,18 +8,25 @@ A **local Mac app**: one person, one Mac, no sign-in, nothing uploaded anywhere.
 same way as ClipVault and the Culture Engine: a native window (`native/SampleForgeApp.swift`) around
 a local Node server (`server/server.mjs`). All audio work happens inside the window, in Web Audio.
 
+## Where it lives
+
+This repository, `stfphen/sample-forge` (private), has been Sample Forge's home since 2026-12-14,
+when it was split out of the DGTL monorepo with its history. dgtl keeps a read-only mirror at
+`apps/sample-forge`, refreshed from here by dgtl's `tools/sync-sample-forge.sh`. Make changes here.
+
 ## Run it
 
 ```bash
-cd apps/sample-forge
+git clone https://github.com/stfphen/sample-forge.git ~/Code/sample-forge
+cd ~/Code/sample-forge
 npm install
 npm run build:app          # builds "Sample Forge.app" here (gitignored)
 open "Sample Forge.app"
 ```
 
 Needs Node 22.9+ and the Xcode Command Line Tools (`xcode-select --install`). The app runs this
-folder's code in place and remembers where it is and which `node` built it. After a `git pull`
-or moving the folder, run `npm run build:app` again.
+folder's code in place: the build bakes this folder's absolute path and the `node` that built it
+into `Info.plist`. After a `git pull` or moving the folder, run `npm run build:app` again.
 
 Without the app: `./start.command` (or `npm start`) and open http://127.0.0.1:8795.
 For development, `npm run dev` serves on port 8796 with a throwaway library in `.sample-forge/`.
@@ -92,6 +99,31 @@ It's too big for most email. AirDrop it, or share it from Drive or Dropbox.
 
 The engine is pure modules shared by the page (bundled by esbuild) and the Node tests.
 
+## Open a file in it from another app
+
+Sample Forge takes an audio file the macOS way. Finder's **Open With ▸ Sample Forge**, a file
+dropped on its Dock icon, and this, from a terminal or another app, all add the file as a reference:
+
+```bash
+open -b io.dgtl.sample-forge /path/to/song.wav
+```
+
+It works whether Sample Forge is running or not: a closed app launches, loads its library, then
+takes the file. It's the same as dropping the file on the window. The file is copied into the
+library, read for tempo and key, and refused with a notice if all three slots are full, it's
+already loaded, or it isn't audio. DGTLize's "Open Sample Forge" uses this to hand over its
+current song.
+
+How it stays closed to the web: the window posts the file to `/api/references`, the endpoint the
+page uses, with the page's own session cookie and no Origin header, then tells the page. The
+server's guards are unchanged and it gains no route that takes a path. Sample Forge is listed for
+WAV, AIFF, MP3, M4A/AAC, FLAC and CAF (`native/document-types.xml`) at Alternate rank, so it shows
+up under Open With but never becomes the default app for those files.
+
+`open -b` sends the file to one app per bundle ID. If several builds share it (the installed app
+and a development build, say), macOS picks one, and not necessarily the installed app. Test a
+development build under another bundle ID, as `CLAUDE.md` describes.
+
 ## Where things live
 
 | | |
@@ -108,12 +140,13 @@ without the session cookie the page gets when it loads.
 
 ```
 native/        SampleForgeApp.swift (the window), build-app.sh (runs this folder in place),
-               build-dmg.sh (self-contained DMG to give away), make-icon.sh
+               build-dmg.sh (self-contained DMG to give away), make-icon.sh,
+               document-types.xml (the audio files it opens; both builds put it in Info.plist)
 server/        server.mjs (HTTP + library API), build-ui.mjs (esbuild)
 lib/           library.js (references, samples, exports), paths.js
 lib/engine/    analysis, recipe, plan, sampler, graph, dsp, fft, rng, wav, spectrum: no DOM, no Node
 ui/            React page: Forge.jsx, Waveform.jsx, Visualizer.jsx, FullScreen.jsx, audio.js,
-               the analysis worker, forge.css, dgtl-tokens.css (a pinned copy of
+               the analysis worker, forge.css, dgtl-tokens.css (a pinned copy of dgtl's
                platform/app/dgtl-tokens.css)
 assets/        Manrope (OFL) and the app icon
 tests/         node --test; the render test runs Web Audio in Node via node-web-audio-api
@@ -122,13 +155,14 @@ tests/         node --test; the render test runs Web Audio in Node via node-web-
 ## Checks
 
 ```bash
-npm test          # 45 tests: engine, visualizer bands, Web Audio render, server, brand
+npm test          # 48 tests: engine, visualizer bands, Web Audio render, server, brand, native
 npm run build:app # then open the app for any UI or native/ change
 npm run build:dmg # then mount it and open the app inside, for a change to what the server loads
 ```
 
-The brand test pins `ui/dgtl-tokens.css` to `platform/app/dgtl-tokens.css` while this folder is in
-the monorepo (it skips outside it), keeps `forge.css` free of hex literals, and keeps gold to the
+The brand test pins `ui/dgtl-tokens.css` to dgtl's `platform/app/dgtl-tokens.css`. It runs when
+`DGTL_REPO` points at a dgtl checkout or when this folder is dgtl's mirror at `apps/sample-forge`,
+and skips in a plain clone. It also keeps `forge.css` free of hex literals, and keeps gold to the
 primary action, the focus ring, the playhead and the eyebrow. The visualizer is monochrome for the
 same reason.
 
