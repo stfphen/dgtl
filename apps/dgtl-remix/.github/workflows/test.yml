@@ -1,0 +1,33 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    # The planner is pure JS, and the server tests run the whole pipeline with
+    # apt's ffmpeg (which has rubberband) and a stand-in for the Demucs worker,
+    # so the suite runs on Ubuntu (macOS minutes cost 10x on a private repo).
+    # The native window and the real worker are not built here: build them on a
+    # Mac. The token-drift test skips: there is no dgtl checkout here.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: ffmpeg -hide_banner -filters | grep -E " (rubberband|loudnorm|ebur128) "
+      - run: npm ci --no-audit --no-fund
+      - run: npm test

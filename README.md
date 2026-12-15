@@ -17,6 +17,8 @@ Four surfaces, one identity:
   home is `stfphen/dgtlize` (refresh it with `tools/sync-dgtlize.sh`);
   `apps/sample-forge/` mirrors Sample Forge, a local Mac app that makes loopable samples from
   reference tracks, whose home is `stfphen/sample-forge` (refresh it with `tools/sync-sample-forge.sh`);
+  `apps/dgtl-remix/` mirrors DGTL Remix, a local Mac app that splits two songs into stems and mixes
+  a mashup, whose home is `stfphen/dgtl-remix` (refresh it with `tools/sync-dgtl-remix.sh`);
   `apps/slate/` mirrors Slate, a local Mac app for content strategy, planning and preproduction (a
   node canvas, a chat that builds the project, and a bible that keeps characters and sets consistent),
   whose home is `stfphen/slate` (refresh it with `tools/sync-slate.sh`).
@@ -61,6 +63,7 @@ dgtl/
 │   ├── culture-engine/         # mirror of stfphen/culture-engine (Mac app); never edit here
 │   ├── dgtlize/                # mirror of stfphen/dgtlize (Mac app); never edit here
 │   ├── sample-forge/           # mirror of stfphen/sample-forge (Mac app); never edit here
+│   ├── dgtl-remix/             # mirror of stfphen/dgtl-remix (Mac app); never edit here
 │   └── slate/                  # mirror of stfphen/slate (Mac app); never edit here
 │
 ├── sites/                      # per-client deliverables that aren't tenant funnels
