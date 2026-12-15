@@ -13,6 +13,10 @@
 // (the page still starts it from one), and a file dropped outside the drop
 // zones never navigates the window away from the app.
 //
+// An audio file opened with Sample Forge (Finder's Open With, the Dock icon, or
+// another app running `open -b io.dgtl.sample-forge song.wav`) becomes a
+// reference: see "Files opened with Sample Forge" below.
+//
 // Built by native/build-app.sh into "Sample Forge.app" (gitignored), which runs
 // this checkout in place, or by native/build-dmg.sh into a self-contained app
 // that carries its own code (Contents/Resources/app) and node (Contents/MacOS).
@@ -21,7 +25,7 @@ import Cocoa
 import UniformTypeIdentifiers
 import WebKit
 
-final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
     private var window: NSWindow!
     private var webView: WKWebView!
     private var server: Process?
@@ -29,10 +33,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     private var attempts = 0
     private var ready = false
 
+    /// Files opened with Sample Forge that the page hasn't been given yet.
+    private var pendingFiles: [URL] = []
+    /// The page has loaded the library and said so ("ready"). Cleared on every navigation.
+    private var pageReady = false
+    /// A batch is uploading; files opened meanwhile wait for the next one.
+    private var handingOver = false
+
     private let port = ProcessInfo.processInfo.environment["SAMPLE_FORGE_PORT"] ?? "8795"
     private var appURL: URL { URL(string: "http://127.0.0.1:\(port)/")! }
     /// Absolute only: the server resolves a relative SAMPLE_FORGE_DATA_DIR against
-    /// apps/sample-forge, which this side can't see, so a relative one is ignored here.
+    /// the app folder, which this side can't see, so a relative one is ignored here.
     private var dataDir: URL {
         if let dir = ProcessInfo.processInfo.environment["SAMPLE_FORGE_DATA_DIR"], !dir.isEmpty {
             let expanded = (dir as NSString).expandingTildeInPath
@@ -55,8 +66,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         return FileManager.default.fileExists(atPath: app.appendingPathComponent("server/server.mjs").path) ? app : nil
     }
 
-    /// apps/sample-forge. SAMPLE_FORGE_HOME wins, then the code inside the
-    /// bundle, then the path baked in at build time, then the folder the app
+    /// The app folder (this repo). SAMPLE_FORGE_HOME wins, then the code inside
+    /// the bundle, then the path baked in at build time, then the folder the app
     /// bundle sits in.
     private var appRoot: URL? {
         let fm = FileManager.default
@@ -102,7 +113,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     private func startServer() -> Bool {
         guard let root = appRoot else {
             showSplash("Can't find Sample Forge",
-                       detail: "Set SAMPLE_FORGE_HOME to the apps/sample-forge folder, or rebuild the app with native/build-app.sh.")
+                       detail: "Set SAMPLE_FORGE_HOME to the Sample Forge folder, or rebuild the app with native/build-app.sh.")
             return false
         }
         guard let node = nodeBinary else {
@@ -195,6 +206,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         if #available(macOS 12.3, *) {
             config.preferences.isElementFullscreenEnabled = true
         }
+        // The page says "ready" here once it has loaded the library (Forge.jsx).
+        config.userContentController.add(self, name: "sampleForge")
         webView = WKWebView(frame: .zero, configuration: config)
         webView.navigationDelegate = self
         webView.uiDelegate = self
@@ -252,6 +265,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         return (url.host == "127.0.0.1" || url.host == "localhost") && url.port.map(String.init) == port
     }
 
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        pageReady = false   // a new page (a reload, the splash) says when it's ready again
+    }
+
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         guard let url = navigationAction.request.url else { return decisionHandler(.cancel) }
@@ -304,6 +321,89 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             NSWorkspace.shared.open(url)
         }
         return nil
+    }
+
+    // MARK: - Files opened with Sample Forge
+    //
+    // Open With, a file dropped on the Dock icon, and another app running
+    // `open -b io.dgtl.sample-forge song.wav` (DGTLize's "Open Sample Forge") all
+    // arrive here, whether the app was running or this launched it. The window
+    // posts each file to /api/references exactly as the page posts a dropped one:
+    // the same endpoint, the page's own session cookie, and no Origin. So the
+    // server's guards are unchanged and a web page gains nothing. Then it calls
+    // the page's sampleForgeHandedOver, which lists the new references, reads and
+    // analyses them like dropped files, and shows any refusal (all three slots
+    // full, already loaded, not audio). Files that arrive before the page has
+    // loaded the library wait for its "ready" message.
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        let files = urls.filter { url in
+            url.isFileURL && (try? url.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true
+        }
+        guard !files.isEmpty else { return }
+        pendingFiles += files
+        window?.makeKeyAndOrderFront(nil)   // nil on a cold launch: the window comes up anyway
+        NSApp.activate(ignoringOtherApps: true)
+        handOverFiles()
+    }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.name == "sampleForge", message.body as? String == "ready", message.frameInfo.isMainFrame,
+              let url = message.frameInfo.request.url, url.scheme == "http", isAppURL(url) else { return }
+        pageReady = true
+        handOverFiles()
+    }
+
+    private func handOverFiles() {
+        guard pageReady, !handingOver, !pendingFiles.isEmpty else { return }
+        handingOver = true
+        let files = pendingFiles
+        pendingFiles = []
+        // The session cookie is HttpOnly, so the page can't read it, but its own window can.
+        webView.configuration.websiteDataStore.httpCookieStore.getAllCookies { [weak self] cookies in
+            guard let self else { return }
+            let session = cookies.first { $0.name == "sf_session_\(self.port)" }
+            self.upload(files[...], cookie: session, results: [])
+        }
+    }
+
+    /// One file at a time, in order, so the three-slot limit refuses the right ones.
+    private func upload(_ files: ArraySlice<URL>, cookie: HTTPCookie?, results: [[String: Any]]) {
+        guard let file = files.first else { return report(results) }
+        let name = file.lastPathComponent.precomposedStringWithCanonicalMapping
+        var request = URLRequest(url: appURL.appendingPathComponent("api/references"))
+        request.httpMethod = "POST"
+        request.httpShouldHandleCookies = false   // exactly the page's cookie, nothing from URLSession's jar
+        request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue(Self.headerSafe(name), forHTTPHeaderField: "X-Filename")
+        if let cookie { request.setValue("\(cookie.name)=\(cookie.value)", forHTTPHeaderField: "Cookie") }
+        URLSession.shared.uploadTask(with: request, fromFile: file) { [weak self] data, response, error in
+            let result: [String: Any] = [
+                "name": name,
+                "status": (response as? HTTPURLResponse)?.statusCode ?? 0,
+                "body": data.map { String(decoding: $0, as: UTF8.self) } ?? "",
+                "error": error?.localizedDescription ?? ""
+            ]
+            DispatchQueue.main.async { self?.upload(files.dropFirst(), cookie: cookie, results: results + [result]) }
+        }.resume()
+    }
+
+    private func report(_ results: [[String: Any]]) {
+        webView.callAsyncJavaScript("await window.sampleForgeHandedOver?.(files); return true;",
+                                    arguments: ["files": results], in: nil, in: .page) { [weak self] _ in
+            // A page reloaded mid-upload misses this call, but lists the new references when it loads.
+            guard let self else { return }
+            self.handingOver = false
+            self.handOverFiles()   // anything opened while this batch uploaded
+        }
+    }
+
+    /// Percent-encoded down to ASCII letters, digits and -._~ (CharacterSet.alphanumerics
+    /// lets non-ASCII letters through, which a header can't carry). The server decodes it.
+    private static func headerSafe(_ name: String) -> String {
+        let allowed = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
+        return name.addingPercentEncoding(withAllowedCharacters: allowed) ?? ""
     }
 
     // MARK: - Menu (so ⌘Q / ⌘W / ⌘R / ⌘Z behave like a real app)

@@ -6,3 +6,10 @@ Sample Forge.app/
 .sample-forge/
 # The DMG for sending to someone else (rebuild with npm run build:dmg)
 /dist/
+# Rules this folder used to inherit from dgtl's root .gitignore
+.DS_Store
+._*
+*.log
+.env
+.env.*
+!.env.example
