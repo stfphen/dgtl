@@ -321,6 +321,7 @@ only hold a pick back for a person, never promote one.
 | `atlas_editorial` | 1080×1350 | dark, mid and paper grounds by layout; serif headline whose last word turns italic in the accent; optional fine-line globe (`brand.watermark: "globe"`), concept tag (`brand.tag`) and closing button (`brand.actionLabel`); no photo layouts, the globe stands in for photography |
 | `slash_bar` | 1080×1350 | the slash bar and skewed chips of a poster kit |
 | `grain_poster` | 1080×1350 | a community-post look: one condensed headline in capitals, centred and as large as fits, on a textured ground the desk picks from (`brand.grounds`: `grain`, `denim`, `blue_wall`, owned JPEGs in `assets/textures/` made by `scripts/make-textures.mjs`), the desk's line under a question (`brand.prompt`) with a drawn speech bubble, the corner wordmark (`brand.mark`, else the logo) and a franchise's own `mark` under the post; carousels run question cover, FAQ pages, then `brand.actionLabel` beside the logo over the photo |
+| `neon_block` | 1080×1350 | a club-flyer look for a dark brand with one hot accent: two soft glows on the ground (`brand.vignette`), heavy headlines that close on the accent (the last sentence of several, else the last word), the series in a pill filled with a gradient from `colors.accent` to `colors.accent2` (unset, a flat accent), slide numbers large in the same gradient, a Flood layout that turns the ground to the accent with the logo on a dark strip, and a Marquee band that repeats `brand.band` (its parts split on `/`) between four-point stars; no photo layouts |
 | `gallery_wall` | 1080×1350 | a white wall: the logo as a masthead over an ink hairline, the series underlined like a site's live nav item, roman headlines that close on an italic phrase in the `emphasis` face, photos hung as captioned plates inside the margins (never full bleed), credits and counts in the label face; every carousel frame can carry its own photo |
 
 The `emphasis` type role is the face a headline's closing phrase and a quotation turn to. Unset, it
@@ -344,6 +345,8 @@ it does not list has one, `standard`.
 | `dgtl_editorial` | Take post | `standard`, `split` (needs a photo) |
 | `dgtl_editorial` | Quote card, Stat card | `standard` (typographic), `backdrop` (the photo behind a deep scrim; needs a photo) |
 | `slash_bar` | News, Take | `standard` (typographic), `split` (a grayscale photo above the slash, no gradient; needs a photo) |
+| `neon_block` | Post | `standard`, `flood` (the accent as the ground), `marquee` (a gradient band across the top) |
+| `neon_block` | Quote | `standard`, `flood` |
 
 A new graphic stores `payload.layout: "auto"`: a stable hash of its id picks among the layouts that
 fit, so a run's graphics spread across the shapes and a graphic keeps its shape on every render. A
