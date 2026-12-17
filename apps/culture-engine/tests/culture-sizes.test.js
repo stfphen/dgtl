@@ -39,7 +39,12 @@ const DESKS = {
   atlas_editorial: cultureSettingsForTenant(henleyPartnersProfile),
   slash_bar: cultureSettingsForTenant(yangProfile),
   gallery_wall: cultureSettingsForTenant({ ...dgtlGroupProfile, culture: { ...dgtlGroupProfile.culture, templatePack: "gallery_wall" } }),
-  grain_poster: cultureSettingsForTenant(dmtvProfile)
+  grain_poster: cultureSettingsForTenant(dmtvProfile),
+  // No built-in desk draws in the neon pack: an imported one does. A dark brand with a second accent stands in.
+  neon_block: cultureSettingsForTenant({
+    ...dgtlGroupProfile,
+    culture: { ...dgtlGroupProfile.culture, templatePack: "neon_block", brand: { ...dgtlGroupProfile.culture.brand, band: "Discover / Create / Post", colors: { ...dgtlGroupProfile.culture.brand?.colors, accent2: "#B026FF" } } }
+  })
 };
 const STORY = sizeFor("story");
 const REEL = sizeFor("reel");
@@ -223,9 +228,10 @@ test("every layout of every template of every pack draws at story and reel size 
 });
 
 // Pieces that are meant to run past the safe zone: the DGTL pack's ghost
-// question mark, the slash bar across a Take and a carousel cover, and the
-// slash pack's Split, whose photo is cut off along the bar's tilted line.
-const BLEEDS = { "dgtl_question:standard": [1], "slash_take:standard": [1], "slash_carousel:standard": [1], "slash_news:split": [1], "slash_take:split": [1] };
+// question mark, the slash bar across a Take and a carousel cover, the
+// slash pack's Split, whose photo is cut off along the bar's tilted line, and
+// the neon pack's marquee band across a post and a carousel cover.
+const BLEEDS = { "dgtl_question:standard": [1], "slash_take:standard": [1], "slash_carousel:standard": [1], "slash_news:split": [1], "slash_take:split": [1], "neon_post:marquee": [1], "neon_carousel:standard": [1] };
 // How far past the zone a piece that is not type may reach, in canvas pixels:
 // a ghost numeral's side bearing, a leaning chip's corner. The slash-bar
 // pack's accent field pads its words by up to 0.12 of their size.
