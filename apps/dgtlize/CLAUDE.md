@@ -50,6 +50,11 @@ in a dgtl PR. Never edit the mirror first: the next sync overwrites it.
   2026-12-13). The handoff is OTIO and FCP7 XML; see `docs/capcut-and-handoff.md`.
 - **`DGTLize.app`, `.venv/` and `.dev-data/` are local and gitignored.** The build bakes this
   folder's absolute path into `Info.plist`, so rebuild after moving the folder.
+- **`native/build-dmg.sh` is the only build that leaves this Mac.** Its app sets `DZSelfContained`
+  and runs only its own Python, code and ffmpeg (paths relative to `Contents/Resources`), so keep
+  the launcher from reaching for `DGTLIZE_HOME`, Homebrew or `.venv` in that mode. Its downloads are
+  pinned by version and SHA-256; when `requirements.txt` moves, update the pins and checksums at the
+  top of the script (it refuses to build until they match). The DMG and `build/` stay out of git.
 
 ## Before marking work complete
 
@@ -58,4 +63,8 @@ Report the exact commands and their output:
 - `.venv/bin/python -m unittest discover -s tests -t tests`, with the pass count (123, about 3.5 minutes;
   the token-drift test skips without `DGTL_REPO`). Run `DGTL_REPO=~/dgtl …` when you change `ui/dgtl-tokens.css`.
 - For a UI or `native/` change, also run `bash native/build-app.sh` and open the app.
+- For a change to `native/build-dmg.sh`, or to how the self-contained launcher finds things, build
+  the Intel DMG (`DGTLIZE_DMG_ARCH=x86_64`) and run the suite with its bundled Python and
+  `DGTLIZE_FFMPEG` set to its bundled ffmpeg, then open a relabelled copy on its own port and data
+  folder. Never install a test build over `/Applications/DGTLize.app`.
 - CI (`.github/workflows/test.yml`) runs the same suite on Ubuntu; it must be green before merging.

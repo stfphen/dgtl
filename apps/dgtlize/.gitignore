@@ -2,6 +2,8 @@
 .venv/
 DGTLize.app/
 build/
+# native/build-dmg.sh: the DMG goes in dist/, its downloads in build/downloads/
+dist/
 .dev-data/
 
 # Rules this folder used to inherit from the dgtl monorepo's root .gitignore

@@ -8,6 +8,9 @@
 # this folder's code in place, so pull + rebuild to update. The folder's absolute path is baked
 # into Info.plist: if you move or re-clone it, rebuild (or set DGTLIZE_HOME).
 #
+# To give DGTLize to someone else, use native/build-dmg.sh instead: it builds a copy
+# that carries its own Python, numpy, OpenCV and ffmpeg.
+#
 # Needs: the Xcode Command Line Tools (swiftc), Python 3.11+ and ffmpeg.
 #   xcode-select --install
 #   brew install python@3.12 ffmpeg
@@ -99,22 +102,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 PLIST
 
 # Icon: rasterise the SVG via QuickLook if it can, otherwise ship without one.
-ICON_SRC="$ROOT/assets/brand/app-icon.svg"
-if [ -f "$ICON_SRC" ] && command -v qlmanage >/dev/null; then
-  TMP="$(mktemp -d)"
-  if qlmanage -t -s 1024 -o "$TMP" "$ICON_SRC" >/dev/null 2>&1 && [ -f "$TMP/app-icon.svg.png" ]; then
-    ICONSET="$TMP/AppIcon.iconset"; mkdir -p "$ICONSET"
-    for size in 16 32 64 128 256 512; do
-      sips -z $size $size "$TMP/app-icon.svg.png" --out "$ICONSET/icon_${size}x${size}.png" >/dev/null 2>&1 || true
-      sips -z $((size*2)) $((size*2)) "$TMP/app-icon.svg.png" --out "$ICONSET/icon_${size}x${size}@2x.png" >/dev/null 2>&1 || true
-    done
-    iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns" 2>/dev/null \
-      && echo "Icon built." || echo "Icon skipped (iconutil declined) — the app still works."
-  else
-    echo "Icon skipped (QuickLook couldn't render the SVG) — the app still works."
-  fi
-  rm -rf "$TMP"
-fi
+bash native/make-icon.sh "$APP/Contents/Resources/AppIcon.icns"
 
 # Ad-hoc signature keeps Gatekeeper quiet for a locally built, unnotarised app.
 codesign --force --deep --sign - "$APP" >/dev/null 2>&1 || true
