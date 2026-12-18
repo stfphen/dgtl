@@ -186,6 +186,9 @@ footage indexer, is its read-only file library: DGTLize browses and imports from
 tags steer the cut. It uses ClipVault's API while ClipVault is open and opens `index.sqlite` read-only
 when it is closed, and never writes to either. Its data lives in `~/.dgtlize` and its exports in
 `~/Movies/DGTLize` (in a Project subfolder when one is set; transitions in `Transitions/`).
+`bash native/build-dmg.sh` makes a self-contained DMG for one chip (Apple Silicon by default; its own
+Python, numpy, OpenCV and static ffmpeg, each pinned by SHA-256; not notarized) to give to another
+Mac, in its gitignored `dist/`.
 `apps/sample-forge/` is Sample Forge, built like the Culture Engine: a native window around a local Node server,
 with the audio engine in `lib/engine/` running as Web Audio in the page. Its library is
 `~/.sample-forge` and its exports go to `~/Music/Sample Forge`. It has no keys and no network calls.

@@ -3,7 +3,7 @@ title: 53 · Known Issues, Risks & Tech Debt
 type: log
 tags: [audit, security]
 status: living
-updated: 2026-12-15
+updated: 2026-12-17
 source: docs/SECURITY_REVIEW.md, docs/audits/2026-07-02-codebase-audit.md, status docs
 ---
 
@@ -640,7 +640,7 @@ Slate issues there.
 - **Only run on the Intel Mac** (macOS 15, Node 22.23). `build-app.sh` looks in `/opt/homebrew` too,
   but Apple Silicon hasn't been run. The app is ad-hoc signed and runs its folder's code in place.
 
-## DGTLize — open items (2026-12-13, updated 2026-12-14)
+## DGTLize — open items (2026-12-13, updated 2026-12-17)
 
 Since 2026-12-13 DGTLize lives in `stfphen/dgtlize`, and `apps/dgtlize/` is a mirror of it (see the
 Decision Log). File new DGTLize issues there.
@@ -670,8 +670,20 @@ Decision Log). File new DGTLize issues there.
   the processed song, which an export copies in beside them. The Transition tab's moves
   (stfphen/dgtlize#3) are the exception by design: each exports as one MP4 with a `.json` of its clips
   and points, and no timeline.
-- **Only tested on the Intel Mac** (macOS 15.7, Python 3.12, ffmpeg 8.0). `build-app.sh` looks in
-  `/opt/homebrew` too, but Apple Silicon hasn't been run. The app is ad-hoc signed and runs the
-  repo's code in place, like the Culture Engine, so it isn't distributable as is.
+- **Never run on Apple Silicon.** Everything so far ran on the owner's Intel Mac (macOS 15.7,
+  Python 3.12). `build-app.sh` runs the repo's code in place and only works on the Mac that built it.
+  Since stfphen/dgtlize#5 (2026-12-17), `native/build-dmg.sh` makes a self-contained DMG for another
+  Mac. The Apple Silicon DMG sent to ELiXR for testing has only been checked structurally: every
+  binary is arm64, signed, linked only to macOS, and needs macOS 13. Its Intel twin, from the same
+  script, passed all 123 tests on its bundled Python and ffmpeg and rendered a draft and an export.
+  ELiXR's report, or `~/.dgtlize/server.log`, is the first real run on that chip.
+- **The DMG is signed ad hoc, not notarized.** Its notes make
+  `xattr -dr com.apple.quarantine /Applications/DGTLize.app` the install step: otherwise macOS can stop
+  the bundled Python and ffmpeg one by one. The System Settings "Open Anyway" route hasn't been
+  tried on a quarantined copy. Notarizing needs a paid Developer ID.
+- 🟡 **The DMG ships a GPL ffmpeg.** Martin Riedl's static 9.1 build includes libx264, which DGTLize
+  uses for every MP4. That is fine for a tester; the notes credit it and point to its source. Before
+  DGTLize is sold or handed out widely, either meet the GPL's source obligations or move to an LGPL
+  build with VideoToolbox's H.264 encoder.
 - **Face detection is OpenCV's frontal Haar cascade**, so profiles and small faces are missed; the
   crop then follows saliency.
