@@ -24,7 +24,7 @@ import { EXTENSION_ORIGIN, captureInput, captureResult, captureToken, isCaptureR
 import { CHAT_MAX_PROMPT, chatStatus, runChatTurn } from "../lib/chat.js";
 import { closeCultureDb, openCultureDb } from "../lib/db.js";
 import { autoPickFramePhotos, autoPickPhoto, photoQueries } from "../lib/autoPhoto.js";
-import { buildExportZip, draftDownload } from "../lib/export.js";
+import { buildExportZip, draftDownload, sizeSuffix } from "../lib/export.js";
 import { finishedFilePath, finishedFrames, importFinished, isFinished } from "../lib/finished.js";
 import { APP_ROOT, dataDir, isTestCopy } from "../lib/paths.js";
 import { auditSource, keepItem } from "../lib/advisor.js";
@@ -33,7 +33,8 @@ import { followSources } from "../lib/follow.js";
 import { instagramStatus } from "../lib/instagram.js";
 import { DESK_ID_PREFIX, buildDeskProfile, deskWarnings, draftBrain, parseTokens, saveLogo, suggestDraft, validateDesk } from "../lib/designSystems.js";
 import { fontFamilies, refreshFonts } from "../lib/fonts.js";
-import { brandFamilies, cachedPng, clearRenderCache, isLayoutFor, layoutsFor, packFor, photoFramesFor, renderAsset, supportsFramePhotos, supportsPhoto, svgToPng } from "../lib/render.js";
+import { brandFamilies, cachedPng, clearRenderCache, isLayoutFor, layoutsFor, listSizes, packFor, photoFramesFor, renderAsset, supportsFramePhotos, supportsPhoto, svgToPng } from "../lib/render.js";
+import { sizeFor, sizesFrom } from "../lib/sizes.js";
 import { SOURCE_PACKS, sourcesForPacks, suggestPacks } from "../lib/sourcePacks.js";
 import { shortDate } from "../lib/templates/common.js";
 import { assetPhotos, ensurePhotoFile, fetchPhoto, fetchVideoCover, libraryThumb, mediaProviders, openverseThumb, previewedCover, searchPhotos } from "../lib/media.js";
@@ -116,6 +117,8 @@ export function settingsView(settings) {
     captionPlatforms: settings.captionPlatforms,
     hashtags: settings.hashtags,
     templatePack: settings.templatePack,
+    // The sizes a graphic goes out in, with each one's canvas under this desk's pack (lib/sizes.js).
+    sizes: listSizes(settings),
     sourcePacks: settings.sourcePacks,
     starterSourceCount: settings.starterSources.length,
     maxItemsPerSource: settings.maxItemsPerSource,
@@ -255,10 +258,10 @@ async function ensureAssetPhotos(asset, deps) {
 /** The box a pack hangs a photo in, for ranking how well a photo fits: the whole frame unless the pack says otherwise. */
 const photoBox = (pack) => pack.PHOTO_BOX || { width: pack.WIDTH, height: pack.HEIGHT };
 
-/** One slide as PNG, cached per (asset version, brand, template, slide, width). */
+/** One slide as PNG, cached per (asset version, brand, template, size, slide, width). */
 function slidePng(asset, settings, rendered, index, width) {
   const brandKey = crypto.createHash("sha1").update(JSON.stringify([settings.templatePack, settings.brand, rendered.templateKey])).digest("hex").slice(0, 12);
-  return cachedPng(`${asset.id}:${asset.updatedAt}:${brandKey}:${index}:${width}`, () => svgToPng(rendered.slides[index], { width, families: brandFamilies(settings.brand) }));
+  return cachedPng(`${asset.id}:${asset.updatedAt}:${brandKey}:${rendered.size}:${index}:${width}`, () => svgToPng(rendered.slides[index], { width, families: brandFamilies(settings.brand) }));
 }
 
 const PREVIEW_WIDTH = 432; // the Review card's thumbnail (ui: <Graphic width>)
@@ -332,7 +335,8 @@ function draftFromProfile(profile) {
     logoPath: brand.logo || "",
     scheme: brand.scheme,
     vignette: brand.vignette,
-    colors: { background: brand.colors.background, surfaceRaised: brand.colors.surfaceRaised, line: brand.colors.line, text: brand.colors.text, textMuted: brand.colors.textMuted, accent: brand.colors.accent, kicker: brand.colors.kicker, rule: brand.colors.rule },
+    band: brand.band,
+    colors: { background: brand.colors.background, surfaceRaised: brand.colors.surfaceRaised, line: brand.colors.line, text: brand.colors.text, textMuted: brand.colors.textMuted, accent: brand.colors.accent, kicker: brand.colors.kicker, rule: brand.colors.rule, accent2: brand.colors.accent2, onAccent: brand.colors.onAccent },
     type: brand.type,
     templatePack: settings.templatePack,
     lane: own.lane || [],
@@ -668,7 +672,7 @@ async function api(req, res, url) {
     }
     if (id && sub === "render" && method === "GET") return renderPng(res, url, id);
     if (id && sub === "file" && action && method === "GET") return finishedFile(req, res, url, id, action);
-    if (id && sub === "download" && method === "GET") return downloadAsset(res, id);
+    if (id && sub === "download" && method === "GET") return downloadAsset(res, url, id);
     if (id && sub === "photo" && action === "auto" && method === "POST") return autoPhoto(res, tenantId, id);
     // POST {layout} picks one of the template's layouts (or "auto", the rotation).
     if (id && sub === "layout" && !action && method === "POST") {
@@ -721,6 +725,9 @@ async function api(req, res, url) {
   if (resource === "export" && method === "POST") {
     const ctx = await deskFor(tenantId, { allowDisabled: true });
     const scope = { teamId: ctx.teamId, tenantId: ctx.tenantId };
+    // Every drawn graphic goes out once per size asked for (feed alone when none is). A bad size is
+    // a 400 before anything is read, so nothing is marked exported.
+    const sizes = sizesFrom(body.sizes);
     const ids = Array.isArray(body.ids) ? body.ids.map(String).slice(0, 200) : null;
     const assets = ids
       ? (await store.listAssets({ ...scope, ids })).filter((a) => a.status === "approved" || a.status === "exported")
@@ -731,14 +738,15 @@ async function api(req, res, url) {
     const items = new Map();
     for (const itemId of new Set(assets.map((a) => a.itemId))) items.set(itemId, await store.getItem({ ...scope, id: itemId }));
     const exportedAt = new Date();
-    const { buffer } = buildExportZip(assets, { settings: ctx.settings, items, tenantSlug: ctx.tenant.slug, exportedAt });
+    const { buffer } = buildExportZip(assets, { settings: ctx.settings, items, tenantSlug: ctx.tenant.slug, exportedAt, sizes });
     await store.markExported({ ...scope, ids: assets.map((a) => a.id) });
     const name = `culture-${ctx.tenant.slug}-${exportedAt.toISOString().slice(0, 10)}.zip`;
     res.writeHead(200, {
       "content-type": "application/zip",
       "content-disposition": `attachment; filename="${name}"`,
       "cache-control": "no-store",
-      "x-export-count": String(assets.length)
+      "x-export-count": String(assets.length),
+      "x-export-sizes": sizes.join(",")
     });
     return res.end(buffer);
   }
@@ -923,10 +931,14 @@ async function chatTurn(res, body, tenantId) {
     });
     send({ type: "thread", thread });
     send({ type: "user", message: userMessage });
+    // A desk tool (an import, a packaging run) can keep the stream quiet for minutes;
+    // a line every 15 s keeps the window's fetch from treating it as stalled. The page ignores it.
+    const heartbeat = setInterval(() => send({ type: "ping" }), 15_000);
+    heartbeat.unref?.();
 
     try {
       let final = null;
-      for await (const event of runChatTurn({ prompt: text, sessionId: thread.sessionId, model: model || thread.model, settings: ctx.settings, signal: controller.signal })) {
+      for await (const event of runChatTurn({ prompt: text, sessionId: thread.sessionId, model: model || thread.model, settings: ctx.settings, tenantId: ctx.tenantId, signal: controller.signal })) {
         if (event.type === "done") {
           final = event;
           break;
@@ -947,10 +959,13 @@ async function chatTurn(res, body, tenantId) {
         costUsd: final.costUsd,
         durationMs: final.durationMs
       });
-      send({ type: "done", message, thread });
+      // deskChanged: a desk tool made or changed graphics, so the page refreshes Review.
+      send({ type: "done", message, thread, deskChanged: Boolean(final.deskChanged) });
     } catch (error) {
       console.error("[culture] chat turn failed:", error);
       send({ type: "error", error: "The chat stopped unexpectedly. The server log has the details." });
+    } finally {
+      clearInterval(heartbeat);
     }
     res.end();
   } finally {
@@ -958,24 +973,27 @@ async function chatTurn(res, body, tenantId) {
   }
 }
 
-// GET /api/assets/:id/render?slide=1&width=1080&download=1 · one slide as PNG.
-// Graphics are never stored: they render from the asset's copy and the desk's
-// current brand, so a brand change shows on every graphic at once.
+// GET /api/assets/:id/render?slide=1&width=1080&size=story&download=1 · one
+// slide as PNG. Graphics are never stored: they render from the asset's copy
+// and the desk's current brand, so a brand change shows on every graphic at
+// once. `size` is feed (the default), story or reel (lib/sizes.js); a finished
+// graphic is served as made, whatever size is asked for.
 async function renderPng(res, url, id) {
   const found = await store.getAssetForTeam({ teamId: LOCAL_TEAM, id });
   if (!found) throw new CultureError("asset_not_found", "Asset not found.", 404);
   const ctx = await deskFor(found.tenantId, { allowDisabled: true });
   const asset = await store.getAsset({ teamId: LOCAL_TEAM, tenantId: ctx.tenantId, id });
   if (isFinished(asset)) return finishedStill(res, url, asset);
+  const size = sizeFor(url.searchParams.get("size")).key; // a bad size is a 400 before anything is fetched or drawn
   const item = (await store.getItem({ teamId: LOCAL_TEAM, tenantId: ctx.tenantId, id: asset.itemId })) || {};
   await ensureAssetPhotos(asset, { library: ctx.settings.mediaLibrary });
-  const rendered = renderAsset(asset, { settings: ctx.settings, item });
+  const rendered = renderAsset(asset, { settings: ctx.settings, item, size });
   const index = Math.min(Math.max(Number.parseInt(url.searchParams.get("slide") || "1", 10) || 1, 1), rendered.slides.length) - 1;
   const width = Math.min(Math.max(Number.parseInt(url.searchParams.get("width") || String(rendered.width), 10) || rendered.width, 200), rendered.width);
   const png = slidePng(asset, ctx.settings, rendered, index, width);
-  const headers = { "content-type": "image/png", "cache-control": "private, max-age=60", "x-content-type-options": "nosniff", "x-slide-count": String(rendered.slides.length) };
+  const headers = { "content-type": "image/png", "cache-control": "private, max-age=60", "x-content-type-options": "nosniff", "x-slide-count": String(rendered.slides.length), "x-graphic-size": `${rendered.size} ${rendered.width}x${rendered.height}` };
   if (url.searchParams.get("download") === "1") {
-    const suffix = rendered.slides.length > 1 ? `-${index + 1}` : "";
+    const suffix = `${sizeSuffix(rendered.size)}${rendered.slides.length > 1 ? `-${index + 1}` : ""}`;
     headers["content-disposition"] = `attachment; filename="${slug(asset.payload?.franchise_name || asset.franchise)}-${slug(asset.assetType)}${suffix}.png"`;
   }
   res.writeHead(200, headers);
@@ -1039,17 +1057,19 @@ async function finishedFile(req, res, url, id, name) {
   return createReadStream(file.path).pipe(res);
 }
 
-// GET /api/assets/:id/download · the graphic as a file to save now: a PNG, or
-// for a carousel a ZIP of every slide plus captions. Unlike /api/export it
-// needs no approval and marks nothing exported, so the graphic stays editable.
-async function downloadAsset(res, id) {
+// GET /api/assets/:id/download?size=story · the graphic as a file to save now:
+// a PNG, or for a carousel a ZIP of every slide plus captions, in the size
+// asked for (feed when none is). Unlike /api/export it needs no approval and
+// marks nothing exported, so the graphic stays editable.
+async function downloadAsset(res, url, id) {
   const found = await store.getAssetForTeam({ teamId: LOCAL_TEAM, id });
   if (!found) throw new CultureError("asset_not_found", "Asset not found.", 404);
   const ctx = await deskFor(found.tenantId, { allowDisabled: true });
   const asset = await store.getAsset({ teamId: LOCAL_TEAM, tenantId: ctx.tenantId, id });
+  const size = sizeFor(url.searchParams.get("size")).key;
   const item = (await store.getItem({ teamId: LOCAL_TEAM, tenantId: ctx.tenantId, id: asset.itemId })) || {};
   await ensureAssetPhotos(asset, { ...mediaDeps, library: ctx.settings.mediaLibrary });
-  const file = draftDownload(asset, { settings: ctx.settings, item, pngFor: (rendered, k) => slidePng(asset, ctx.settings, rendered, k, rendered.width) });
+  const file = draftDownload(asset, { settings: ctx.settings, item, size, pngFor: (rendered, k) => slidePng(asset, ctx.settings, rendered, k, rendered.width) });
   res.writeHead(200, {
     "content-type": file.type,
     "content-length": String(file.buffer.length),

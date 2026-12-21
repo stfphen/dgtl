@@ -1,4 +1,6 @@
 // Culture Engine — the "flyer_square" template pack (1080 x 1080).
+// On a 9:16 canvas (story, reel) the ground and the photo fill the frame and
+// the square layout sits inside its safe zone (common.js place()).
 //
 // The layouts came from the original standalone culture engine (radar, take,
 // scene, aesthetic, quote, carousel); the look follows the desk's own brand
@@ -15,7 +17,7 @@
 // desk: colours, faces, mark and handle all come from the brand.
 
 import { fitText, measureText, wrapText } from "../fonts.js";
-import { esc, loadLogo, shortDate, upper } from "./common.js";
+import { esc, loadLogo, place, shortDate, upper } from "./common.js";
 
 export const WIDTH = 1080;
 export const HEIGHT = 1080;
@@ -57,6 +59,10 @@ const MARK_W = Math.round(WIDTH * 0.16);
 const FOOT = HEIGHT - PAD; // the mark's bottom edge, and the footer baseline
 const TEXT_BOTTOM = 862; // the lowest baseline of a layout's text block
 const TOP = 100; // the eyebrow's baseline
+// Everything a reader has to see: the eyebrow down to the mark, and the photo
+// credit up the right edge.
+export const CONTENT_BOX = { left: PAD, top: 58, right: 1056, bottom: 1032 };
+const placement = (b) => place(b, { width: WIDTH, height: HEIGHT }, CONTENT_BOX);
 
 const LABEL_TRACK = 0.16;
 const DISPLAY_TRACK = -0.02;
@@ -141,26 +147,34 @@ function frame(b, inner, { photo = null, source = "" } = {}) {
     ? `<text x="${sourceX}" y="${FOOT - 2}" fill="${c.textDim}" font-family="${esc(b.fontBody)}" font-size="22">${esc(clip(source, RIGHT - handleW - 40 - sourceX, { size: 22, weight: 400, family: b.fontBody }))}</text>`
     : "";
   const mono = b.photoFinish === "mono";
+  // The ground (colour, photo, scrims, scanlines) is drawn to the canvas; the
+  // layout goes inside the placement, which is the identity on this pack's own
+  // canvas. The scrim stops are written for the square: p.stop() keeps them
+  // under the same type on a taller frame.
+  const p = placement(b);
+  const stop = (o) => Number(p.stop(o).toFixed(3));
   const photoLayer = photo?.href
-    ? `<image href="${photo.href}" x="0" y="0" width="${WIDTH}" height="${HEIGHT}" preserveAspectRatio="xMidYMid slice"${mono ? ` filter="url(#mono)"` : ""}/>
-  <rect width="${WIDTH}" height="${HEIGHT}" fill="${c.background}" fill-opacity="0.6"/>
-  <rect width="${WIDTH}" height="${HEIGHT}" fill="url(#scrim)"/>
-  ${photo.credit ? `<g transform="translate(${WIDTH - 30} ${TEXT_BOTTOM}) rotate(-90)">${label(b, photo.credit, { x: 0, y: 0, size: 15, fill: c.textDim, track: 0.12, width: 560 })}</g>` : ""}`
+    ? `<image href="${photo.href}" x="0" y="0" width="${p.width}" height="${p.height}" preserveAspectRatio="xMidYMid slice"${mono ? ` filter="url(#mono)"` : ""}/>
+  <rect width="${p.width}" height="${p.height}" fill="${c.background}" fill-opacity="0.6"/>
+  <rect width="${p.width}" height="${p.height}" fill="url(#scrim)"/>
+  ${photo.credit ? `${p.open}<g transform="translate(${WIDTH - 30} ${TEXT_BOTTOM}) rotate(-90)">${label(b, photo.credit, { x: 0, y: 0, size: 15, fill: c.textDim, track: 0.12, width: 560 })}</g>${p.close}` : ""}`
     : "";
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" font-family="${esc(b.fontBody)}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${p.width}" height="${p.height}" viewBox="0 0 ${p.width} ${p.height}" font-family="${esc(b.fontBody)}">
   <defs>
     <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1" fill="${c.text}" fill-opacity="0.024"/></pattern>
-    <linearGradient id="scrim" x1="0" y1="0" x2="0" y2="1">${SCRIM_STOPS.map(([o, a]) => `<stop offset="${o.toFixed(3)}" stop-color="${c.background}" stop-opacity="${a.toFixed(3)}"/>`).join("")}</linearGradient>
-    <linearGradient id="top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.background}" stop-opacity="0.55"/><stop offset="0.22" stop-color="${c.background}" stop-opacity="0"/></linearGradient>
+    <linearGradient id="scrim" x1="0" y1="0" x2="0" y2="1">${SCRIM_STOPS.map(([o, a]) => `<stop offset="${stop(o)}" stop-color="${c.background}" stop-opacity="${a.toFixed(3)}"/>`).join("")}</linearGradient>
+    <linearGradient id="top" x1="0" y1="0" x2="0" y2="1"><stop offset="${stop(0)}" stop-color="${c.background}" stop-opacity="0.55"/><stop offset="${stop(0.22)}" stop-color="${c.background}" stop-opacity="0"/></linearGradient>
     <filter id="mono" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope="1.12" intercept="-0.075"/><feFuncG type="linear" slope="1.12" intercept="-0.075"/><feFuncB type="linear" slope="1.12" intercept="-0.075"/></feComponentTransfer></filter>
   </defs>
-  <rect width="${WIDTH}" height="${HEIGHT}" fill="${c.background}"/>
-  ${photoLayer}${photo?.href ? `\n  <rect width="${WIDTH}" height="${HEIGHT}" fill="url(#top)"/>` : ""}
-  <rect width="${WIDTH}" height="${HEIGHT}" fill="url(#scan)"/>
+  <rect width="${p.width}" height="${p.height}" fill="${c.background}"/>
+  ${photoLayer}${photo?.href ? `\n  <rect width="${p.width}" height="${p.height}" fill="url(#top)"/>` : ""}
+  <rect width="${p.width}" height="${p.height}" fill="url(#scan)"/>
+  ${p.open}
   ${inner({ fg: c.text, muted: c.textMuted, dim: c.textDim, ghost: c.textGhost, acc: c.accent, kicker: c.kicker, bg: c.background })}
   ${mark}
   ${sourceLine}
   <text x="${RIGHT}" y="${FOOT - 2}" fill="${c.textDim}" font-family="${esc(b.fontLabel)}" font-size="${handleSize}" font-weight="500" letter-spacing="${(0.04 * handleSize).toFixed(2)}" text-anchor="end">${esc(handle)}</text>
+  ${p.close}
 </svg>`;
 }
 

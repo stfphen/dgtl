@@ -21,10 +21,11 @@
 // Cosmos (cosmos.so) is not a provider: it has no public API, and its terms
 // grant no reuse rights in the images people save there.
 //
-// Six more sources live in lib/photoSources.js: Pexels and Pixabay (stock,
-// free keys) and the Smithsonian, the Cleveland Museum of Art, The Met and
-// NASA (public-domain archives). They return the same records, so everything
-// below treats them like the two here.
+// Seven more sources live in lib/photoSources.js: Pexels and Pixabay (stock,
+// free keys), the Smithsonian, the Cleveland Museum of Art, The Met and NASA
+// (public-domain archives), and Wellcome Collection (an archive of CC0,
+// public-domain and CC BY images). They return the same records, so
+// everything below treats them like the two here.
 //
 // One photo is not stock at all: a video link's cover frame (provider "video",
 // licence "source"). See the section on it below.

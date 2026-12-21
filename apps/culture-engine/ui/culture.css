@@ -130,6 +130,19 @@
 .culture-graphic__frame video { display: block; width: 100%; height: auto; max-height: 640px; background: var(--bg); }
 .culture-pager { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 2px 0 6px; color: var(--core-dim); font-size: 12px; font-variant-numeric: tabular-nums; }
 .culture-pager .core-icon-button:disabled { opacity: 0.35; cursor: default; }
+/* A story or reel (9:16) is shown whole inside the feed frame, so switching size never moves the card. */
+.culture-graphic__frame.is-tall { display: grid; place-items: center; width: 100%; overflow: hidden; }
+.culture-graphic__frame.is-tall img { width: auto; height: 100%; min-height: 0; }
+/* Feed / Story / Reel. The size in view is a selection, not an action: neutral, never gold. */
+.culture-sizes { display: flex; justify-content: center; gap: 4px; padding: 0 0 8px; }
+.culture-sizes button {
+  min-height: 26px; padding: 0 10px; border: 1px solid transparent; border-radius: var(--r-pill); background: transparent;
+  color: var(--core-dim); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.culture-sizes button:hover { color: var(--core-text); }
+.culture-sizes button.is-on { background: var(--surface-3); border-color: var(--border-hover); color: var(--core-text); }
+.culture-sizes button:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--gold-ring); }
+.culture-lightbox .culture-sizes { padding: 0; }
 
 .culture-lightbox { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 24px; background: var(--glass-bg); backdrop-filter: var(--glass-filter); }
 .culture-lightbox__panel {
@@ -140,6 +153,7 @@
 .culture-lightbox__panel img,
 .culture-lightbox__panel video { display: block; width: 100%; height: auto; border-radius: var(--r-control); }
 .culture-lightbox__panel video { max-height: 80vh; background: var(--bg); }
+.culture-lightbox__panel img.is-tall { width: auto; max-width: 100%; max-height: calc(100vh - 150px); margin: 0 auto; }
 
 /* Layout switch on a Review card: the template's shapes, the current one pressed */
 .culture-layouts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -216,6 +230,8 @@
 .culture-chips label.is-on { background: var(--surface-3); border-color: var(--border-hover); color: var(--core-text) !important; }
 .culture-chips input { position: absolute; opacity: 0; width: 1px !important; height: 1px; min-height: 0 !important; pointer-events: none; }
 .culture-chips label:focus-within { box-shadow: 0 0 0 3px var(--gold-ring); }
+.culture-chips.is-inline { align-items: center; flex-wrap: nowrap; }
+.culture-chips.is-inline > .culture-dim { margin-right: 2px; font-size: 12px; font-weight: 600; }
 
 /* Settings */
 .culture-franchises, .culture-others { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }

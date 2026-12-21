@@ -63,10 +63,11 @@ The migration build was verified on 2026-08-13. Address these audit findings bef
 new features:
 
 1. **Keep the release gate green; it is now mandatory.** `npm test` and `npm run build` pass on
-   `main` (Next 15.5.29), and `npm audit --omit=dev` is 0 again since the 2026-12-11 advisory fix (#44
-   first cleared it on 2026-10-02; new advisories can turn it red with no commit). Both run in
-   `core-release-gate.yml`, and since 2026-12-12 branch protection on `main` requires its
-   `Required DGTL Core checkpoint` check. A PR cannot merge on red without an explicit admin bypass.
+   `main` (Next 15.5.29), and `npm audit --omit=dev` is 0 again since the 2026-12-17 advisory fix (#44
+   first cleared it on 2026-10-02 and #50 on 2026-12-11; new advisories can turn it red with no
+   commit). Both run in `core-release-gate.yml`, and since 2026-12-12 branch protection on `main`
+   requires its `Required DGTL Core checkpoint` check. A PR cannot merge on red without an explicit
+   admin bypass.
 2. **Review Polish Stone content with the owner before publishing.** The three formerly untracked
    tenant modules were code-reviewed on 2026-08-13 and contain no credentials; the two legacy modules
    are compatibility re-exports. The live config still contains a `555` phone number and several
@@ -187,6 +188,9 @@ footage indexer, is its read-only file library: DGTLize browses and imports from
 tags steer the cut. It uses ClipVault's API while ClipVault is open and opens `index.sqlite` read-only
 when it is closed, and never writes to either. Its data lives in `~/.dgtlize` and its exports in
 `~/Movies/DGTLize` (in a Project subfolder when one is set; transitions in `Transitions/`).
+`bash native/build-dmg.sh` makes a self-contained DMG for one chip (Apple Silicon by default; its own
+Python, numpy, OpenCV and static ffmpeg, each pinned by SHA-256; not notarized) to give to another
+Mac, in its gitignored `dist/`.
 `apps/sample-forge/` is Sample Forge, built like the Culture Engine: a native window around a local Node server,
 with the audio engine in `lib/engine/` running as Web Audio in the page. Its library is
 `~/.sample-forge` and its exports go to `~/Music/Sample Forge`. It has no keys and no network calls.
@@ -227,10 +231,14 @@ Engine's own `CLAUDE.md` restates the rules below for sessions working in its re
 - **A Claude subscription stays personal and local.** The Culture Engine's Chat tab runs on the
   owner's own Claude sign-in through the Agent SDK (`lib/chat.js`). Anthropic does not allow
   third-party products to offer claude.ai login or its usage limits, so that path never moves into
-  `platform/`, a hosted server or anything a tenant touches. Keep it stripping every API-key variable
-  and limited to web search. Slate's chat is the same path with one addition, logged in the Decision
-  Log: thirteen in-process tools (`lib/chatTools.js`) that read and write the one open project.
-  Still no file, shell or fetch tool, and no outside MCP server.
+  `platform/`, a hosted server or anything a tenant touches. Keep it stripping every API-key variable.
+  Its tools stay WebSearch plus the open desk's tools in `lib/chatTools.js`, pinned to that desk.
+  It can make graphics and send them to Review. It can never approve, export or post, and never
+  change sources, desks or files. Captions change only on graphics still in Review. The owner
+  widened it from web search only on 2026-12-12, as logged in the Decision Log, and widening it
+  again is their call. Slate's chat is the same path with its own addition, also logged there:
+  thirteen in-process tools (its own `lib/chatTools.js`) that read and write the one open project.
+  Neither chat has a file, shell or fetch tool, and neither uses an outside MCP server.
 - An app must not import from `platform/`. If they need shared code, that is a conversation, not a
   relative path. The Culture Engine keeps hand-maintained copies in `lib/vendor/` and `ui/`
   (SSRF guard, zip, brand kit, Core CSS, tokens); its tests pin the tokens to the canonical files.
@@ -320,7 +328,7 @@ Report the exact commands you ran and their output. Do not claim a check passed 
 | Touched | Run |
 |---|---|
 | `platform/` | `cd platform && npm test` (688, 3 of which need `PASSES_PG_TEST_URL`) **and** `npm run build` |
-| `apps/culture-engine/` | A mirror: work and test in the `stfphen/culture-engine` clone first (its CI must be green). After `tools/sync-culture-engine.sh`, run `cd apps/culture-engine && npm ci && npm test` (262, none skipped: the two token-drift tests run here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |
+| `apps/culture-engine/` | A mirror: work and test in the `stfphen/culture-engine` clone first (its CI must be green). After `tools/sync-culture-engine.sh`, run `cd apps/culture-engine && npm ci && npm test` (296, none skipped: the three brand-kit drift tests run here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |
 | `apps/dgtlize/` | A mirror: work and test in the `stfphen/dgtlize` clone first (its CI must be green). After `tools/sync-dgtlize.sh`, run `cd apps/dgtlize && .venv/bin/python -m unittest discover -s tests -t tests` (123, about 3 min, needs ffmpeg; the token-drift test runs here, unlike upstream). For a UI or `native/` change, also run `bash native/build-app.sh` in the clone and open the app |
 | `apps/sample-forge/` | A mirror: work and test in the `stfphen/sample-forge` clone first (its CI must be green). After `tools/sync-sample-forge.sh`, run `cd apps/sample-forge && npm ci && npm test` (48; the token-drift test runs here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |
 | `apps/dgtl-remix/` | A mirror: work and test in the `stfphen/dgtl-remix` clone first (its CI must be green). After `tools/sync-dgtl-remix.sh`, run `cd apps/dgtl-remix && npm ci && npm test` (40, 39 pass and 1 skips, the real Demucs run; needs ffmpeg with rubberband; the token-drift test runs here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |

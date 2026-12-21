@@ -10,24 +10,40 @@
 //     the best of hip-hop/music, nightlife/events and streetwear/visual),
 //   - the eight-franchise slate, post formats and caption platforms,
 //   - the approved-source list (feeds that the platform cannot pull yet are
-//     kept inactive with a note, so nothing is lost),
-//   - the 1080x1080 flyer layouts (template pack "flyer_square").
+//     kept inactive with a note, so nothing is lost).
 //
-// The brand comes from DMTV's own site, stfphen/dmtv-site at ff5af00
+// The graphics follow DMTV's own posts from 2026 (seven reference posts the
+// owner sent on 2026-12-14), not the original engine's 1080x1080 flyers:
+//   - 1080x1350 "grain_poster": one big condensed question in white capitals,
+//     centred, on a textured ground (black grain, charcoal denim twill, a pale
+//     blue painted wall), "Let us know in the comments" and a speech bubble
+//     under it, the wordmark small in the top-left corner;
+//   - carousels open on the question, run FAQ-style pages (a big title
+//     top-left, heading and answer stacked down the left) and close on
+//     "Follow" beside the DM mark over a photo;
+//   - posts are questions to the audience (hookStyle "question"), with the
+//     story as one line above.
+//   - Anton for every capital (OFL, assets/fonts/anton/), chosen from four free
+//     condensed faces as the closest to the posts' headline face; Geist 500 for
+//     "Follow".
+//   - photos are in colour now (the posts use full-colour street portraits).
+//
+// Logo slots, empty until DMTV sends the files (never redrawn from a screenshot):
+//   - brand.mark: the "digital music" wordmark for the top-left corner. Until
+//     it arrives, the corner carries the DM mark.
+//   - a franchise's `mark`: a series' own logo under its posts (e.g. "A Minute
+//     of Music"), as /assets/brand/<file>.png or .svg.
+//
+// The mark and palette come from DMTV's own site, stfphen/dmtv-site at ff5af00
 // (2026-09-28), not from the original engine, whose gold and Helvetica/Poppins
 // were never DMTV's:
 //   - the DM mark: public/assets/brand/dm-logo-white.png, resized to 960px wide
 //     into assets/brand/dmtv-culture-logo.png. White on ink, never recoloured.
 //   - the monotone palette (styles.css, components/showcase/Showcase.module.css):
 //     ink #0A0A0B and paper #F4F4F2. Every other tone below is paper laid over
-//     ink at the site's own alphas (4, 8, 12, 24, 56, 90%). No hue, ever: not
-//     for accents, not for states.
-//   - the type (app/fonts.css): Bricolage Grotesque for display, Space Grotesk
-//     for labels, Geist for body. Vendored as OFL static cuts from Google Fonts
-//     (the files the site loads) under assets/fonts/.
-//   - the photo treatment (scripts/build-share-cards.mjs): a grayscale grade, a
-//     bottom-up ink scrim, the mark at 16% of the frame width, 5% in from the
-//     bottom-left corner.
+//     ink at the site's own alphas (4, 8, 12, 24, 56, 90%). The type stays ink
+//     and paper; colour comes only from the grounds and the photos.
+//   - Geist, the site's body face (app/fonts.css), vendored under assets/fonts/.
 //   - a library of its own footage for the photo picker: the three hero frames
 //     the site's share-card script marks as clean plates (assets/media/dmtv/,
 //     provenance in SOURCE.md there).
@@ -45,10 +61,18 @@ const EVENT = ["event", "show", "concert", "festival", "tonight", "weekend", "ti
 export const dmtvCulture = {
   enabled: false,
   desk: "Culture Desk",
-  templatePack: "flyer_square",
+  templatePack: "grain_poster",
   handle: "@dmtv",
   brand: {
     logo: "/assets/brand/dmtv-culture-logo.png",
+    // The corner wordmark ("digital music"): empty until DMTV sends the file. The DM mark stands in.
+    mark: "",
+    // The closing frame of a carousel: this word beside the DM mark.
+    actionLabel: "Follow",
+    // Under every question.
+    prompt: "Let us know in the comments",
+    // The grounds a graphic is set on, one per graphic by a hash of its headline.
+    grounds: ["grain", "denim", "blue_wall"],
     // Ink and paper, and paper over ink at the site's alphas. Every key is set,
     // so nothing falls back to another desk's palette.
     colors: {
@@ -63,11 +87,15 @@ export const dmtvCulture = {
       kicker: "#F4F4F2",
       accent: "#F4F4F2"
     },
-    fontHeading: "Bricolage Grotesque",
-    fontLabel: "Space Grotesk",
+    fontHeading: "Anton",
+    fontLabel: "Anton",
     fontBody: "Geist",
-    // Photos are graded to grayscale so a graphic stays inside the two colours.
-    photoFinish: "mono"
+    type: {
+      display: { family: "Anton", weight: 400, case: "upper" },
+      label: { family: "Anton", weight: 400 },
+      body: { family: "Geist", weight: 500 }
+    },
+    photoFinish: "colour"
   },
   // DMTV's own footage, offered in the photo picker before stock sources. Each
   // frame shows an artist DMTV filmed: the rights note says who, and to keep
@@ -91,8 +119,29 @@ export const dmtvCulture = {
   ],
   audience: "Toronto culture: rap fans, partygoers, streetwear heads, artists, DJs, promoters and creatives",
   voice:
-    "Confident, concise, culture-aware, not corny. No fake slang, no overclaiming, never state rumours as facts, never fabricate quotes. Use \"DMTV take\" only for original commentary.",
-  ctaStyle: "Conversation, not commands (\"Who's pulling up?\", \"Rate it 1-10\"). Never \"tag a friend\".",
+    "Talks to Toronto like it's part of it: short, direct questions to the people who follow it (\"What are y'all thoughts on…\", \"Who's had the greatest…\", \"Who do y'all want to see…\"). Confident, concise, culture-aware, not corny. No fake slang, no overclaiming, never state rumours as facts, never fabricate quotes. Use \"DMTV take\" only for original commentary.",
+  ctaStyle: "Conversation, not commands: a question, then \"Let us know in the comments\". Never \"tag a friend\".",
+  // Every post and carousel cover asks the audience something (see the voice).
+  hookStyle: "question",
+  // The questions asked when no model is writing, by category. Each stands
+  // beside the story's own line, so none names a subject of its own.
+  questions: {
+    default: ["What are y'all thoughts on this?", "Where do y'all stand on this one?", "How are y'all feeling about this?", "What's y'all's take on this one?"],
+    hip_hop: ["What are y'all thoughts on this?", "Where does this rank for y'all?", "Who's doing it better right now?", "What's y'all's take on this one?"],
+    rap_news: ["What are y'all thoughts on this?", "Where do y'all stand on this one?", "How are y'all feeling about this move?"],
+    underground_music: ["Were y'all on this early?", "Who are y'all putting on next?", "What are y'all thoughts on this?"],
+    music_videos: ["How are y'all rating these visuals out of 10?", "Best visuals of the year so far?", "What are y'all thoughts on this rollout?"],
+    toronto: ["What does Toronto think about this?", "How are y'all feeling about this, Toronto?", "What are y'all thoughts on this?"],
+    nightlife: ["Who's pulling up?", "Where are y'all spending the weekend?", "Who's going?"],
+    events: ["Who's pulling up?", "Who's going?", "Who are y'all most excited to see?"],
+    streetwear: ["Cop or pass?", "Would y'all wear this?", "Hit or miss?"],
+    sneakers: ["Cop or pass?", "Would y'all cop these?", "Hit or miss?"],
+    fashion: ["Hit or miss?", "Would y'all wear this?", "How would y'all style this?"],
+    brand_drops: ["Cop or pass?", "Hit or miss?", "Would y'all cop?"],
+    aesthetic_reference: ["Hit or miss?", "What stands out to y'all here?"],
+    art_design: ["What stands out to y'all here?", "Hit or miss?"],
+    podcast_interviews: ["Who should be on next?", "What are y'all thoughts on this conversation?"]
+  },
   categories: [
     "hip_hop", "rap_news", "underground_music", "toronto", "nightlife", "streetwear", "fashion",
     "sneakers", "art_design", "internet_culture", "entertainment", "creator_culture",
@@ -127,20 +176,20 @@ export const dmtvCulture = {
     { key: "best_bars", name: "Best Toronto Bars", signal: "comments", cats: ["hip_hop", "toronto", "music_videos"], blurb: "Local rap spotlight (permission-first)." },
     { key: "aesthetic", name: "Aesthetic Breakdown", signal: "saves", cats: ["aesthetic_reference", "streetwear", "art_design", "music_videos"], blurb: "The visual language behind a drop, video or campaign." }
   ],
-  postFormats: ["Culture Radar", "DMTV Take", "Scene Watch", "Aesthetic Breakdown"],
+  postFormats: ["Question", "Culture Radar", "DMTV Take", "Scene Watch", "Aesthetic Breakdown"],
   // The scene's own sign-offs: without these the desk would inherit DGTL's
   // B2B lines ("Bookmark it before your next campaign review").
   ctaLines: {
     sends: ["Send this to the group chat.", "Tag who needs to see this.", "Pass it to your day ones.", "Share it before it's everywhere."],
     saves: ["Save this one.", "Keep this for the weekend.", "Save it before you forget.", "One for the archive."],
-    comments: ["Real or overrated? Tell us.", "Who's pulling up?", "Rate it out of 10.", "Where do you stand?"]
+    comments: ["Let us know in the comments.", "Tell us in the comments.", "Sound off in the comments.", "Drop it in the comments."]
   },
   captionClosers: {
     sends: ["Send it to the group chat.", "Tag someone who needs this.", "Pass it on."],
     saves: ["Save it for later.", "Keep this one close.", "One for the archive."],
     comments: ["Sound off in the comments.", "Where do you stand?", "Drop your take below."]
   },
-  // The original engine's three assets. The flyer pack has no stat or brief
+  // The original engine's three assets. The poster pack has no stat or brief
   // layout, so the newer types stay off for this desk.
   assetTypes: ["post", "quote_card", "carousel"],
   captionPlatforms: ["instagram", "tiktok", "youtube_shorts", "x", "story"],

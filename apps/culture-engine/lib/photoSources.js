@@ -30,6 +30,23 @@
 //                  logos or staff needs clearance (the rights note says so).
 //                  Only items credited to NASA alone are kept: a partner's
 //                  photo, another agency's image or a named copyright is not.
+//     wellcome     no key. Wellcome Collection's images (medicine, health and
+//                  their history; prints, paintings, photographs, book
+//                  pages). Terms read 2026-12-14 from its developer docs
+//                  (developers.wellcomecollection.org: the Catalogue API and
+//                  its IIIF Image API need no sign-up; "please respect the
+//                  licences on individual images") and from each work page's
+//                  "Licence and re-use". Licences vary image by image, so only
+//                  CC0, the Public Domain Mark and CC BY 4.0 are kept, the
+//                  three Wellcome describes as usable "for any purpose", CC BY
+//                  "including commercial uses" with attribution. BY-NC, BY-ND,
+//                  every share-alike licence, OGL, OPL and in-copyright images
+//                  are left out, at search and again on lookup by id, and so is
+//                  any image not open to all (an access advisory, a
+//                  restriction). The one archive here whose credit can be a
+//                  licence condition: a CC BY image must be credited, in the
+//                  form Wellcome's own pages give ("Title. Credit. Licence.
+//                  Source: Wellcome Collection.").
 //
 // Not sources, and why: the Art Institute of Chicago's image server refuses
 // unattended downloads unless the app names a contact (AIC-User-Agent);
@@ -491,9 +508,113 @@ const nasa = {
 };
 
 // ---------------------------------------------------------------------------
+// Wellcome Collection
+// ---------------------------------------------------------------------------
+
+const WELLCOME = "https://api.wellcomecollection.org/catalogue/v2";
+const WELLCOME_INCLUDE = "source.contributors,source.genres,source.subjects";
+// An image's IIIF Image API base, from its location's info.json URL. Ids can carry a dot ("b12037424_0002.jp2").
+const WELLCOME_IIIF = /^(https:\/\/iiif\.wellcomecollection\.org\/image\/[A-Za-z0-9][A-Za-z0-9_.-]{0,127})\/info\.json$/;
+const WELLCOME_ID = /^[a-z0-9]{8}$/;
+// Wellcome's licence ids that allow commercial use and edits, as the app names them.
+// The licence pages are the ones Wellcome's own work pages link.
+const WELLCOME_LICENCES = {
+  "cc-0": { license: "cc0", licenseName: "CC0", licenseUrl: CC0_URL, label: "CC0 1.0 Universal" },
+  pdm: { license: "pdm", licenseName: "Public Domain Mark", licenseUrl: "https://creativecommons.org/publicdomain/mark/1.0/", label: "Public Domain Mark" },
+  "cc-by": { license: "by", licenseName: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/", label: "Attribution 4.0 International (CC BY 4.0)" }
+};
+const WELLCOME_SELF = /^wellcome collection$/i;
+// What the source work is, from its genres or title: a photograph, or a print, painting or drawing.
+const PHOTO_GENRE = /photo|gelatin silver|albumen|collodion|daguerreotype|ambrotype|tintype|x-ray|radiograph/i;
+const ART_GENRE = /engraving|etching|lithograph|\bprints?\b|painting|drawing|watercolou?r|illustration|caricature|woodcut|mezzotint|aquatint|pencil|chalk|gouache|pastel|sculpture/i;
+// A picture of a printed or written item (a book, a proclamation, a lecture notice), often with no
+// genre at all: tagged "document", so Auto photo marks it down as text behind the copy.
+const TEXT_GENRE = /^(books?|ephemera|printed ephemera|manuscripts?|broadsides?|posters?|pamphlets?|periodicals?|leaflets?|handbills?|notices?|advertisements?|tickets?|certificates?|letters?|typescripts?)$/i;
+const TEXT_TITLE = /^(proclamation|lecture|notice|regulations?|rules|order|act|report|address|sermon|letter|advertisement|handbill|certificate)\b|\b(tract|pamphlet|handbill|broadside|leaflet|title page)\b|\s\/\s*by\s/i;
+
+/** "Smith, E. Noble (Eldred Noble), 1847-1906." -> "E. Noble Smith"; an organisation's name as given, less a closing full stop. */
+function wellcomeName(agent) {
+  const name = String(agent?.label || "").replace(/\s*\([^)]*\)/g, "").replace(/(?<!\b\p{Lu})\.$/u, "").trim();
+  if (agent?.type !== "Person") return name;
+  // A person's catalogue name is "Surname, Forenames, dates": drop the dates, put the forenames first.
+  const parts = name.split(/\s*,\s*/).filter((p) => p && !/\d/.test(p));
+  return parts.length === 2 ? `${parts[1]} ${parts[0]}` : parts.join(", ");
+}
+
+const wellcome = {
+  key: "wellcome",
+  name: "Wellcome Collection",
+  kind: "archive",
+  idPattern: WELLCOME_ID,
+  hosts: ["https://iiif.wellcomecollection.org"],
+  note: () => "Wellcome Collection's images of medicine, health and their history, under CC0, the Public Domain Mark or CC BY 4.0. CC BY needs its credit line. Never its logo or an implied endorsement.",
+  record(img) {
+    if (!img || !WELLCOME_ID.test(String(img.id || ""))) return null;
+    const locations = Array.isArray(img.locations) ? img.locations : [];
+    // Every location must carry a licence kept here and be open to all; the file comes from the IIIF image one.
+    const usable = (l) => WELLCOME_LICENCES[l?.license?.id] && (l.accessConditions || []).every((a) => a?.status?.id === "open");
+    if (!locations.length || !locations.every(usable)) return null;
+    const iiif = locations.find((l) => l.locationType?.id === "iiif-image" && WELLCOME_IIIF.test(String(l.url || "")));
+    if (!iiif) return null;
+    const terms = WELLCOME_LICENCES[iiif.license.id];
+    const credit = String(iiif.credit || "").trim().slice(0, 160);
+    // A public-domain mark or CC0 that names a copyright holder contradicts itself: left out.
+    if (terms.license !== "by" && /copyright|©/i.test(credit)) return null;
+    const base = WELLCOME_IIIF.exec(iiif.url)[1];
+    const work = img.source || {};
+    const contributors = (work.contributors || []).filter((c) => c?.primary);
+    const genres = (work.genres || []).map((g) => String(g?.label || "")).filter(Boolean);
+    const subjects = (work.subjects || []).map((s) => String(s?.label || "")).filter(Boolean);
+    const title = String(work.title || "").trim().slice(0, 200);
+    // Whoever the image credits, else the work's maker; "Wellcome Collection" is the source, not a creator.
+    const who = credit && !WELLCOME_SELF.test(credit) ? credit.replace(/^(copyright\s*|©\s*)+/i, "") : wellcomeName(contributors[0]?.agent);
+    const kind = `${genres.join(" ")} ${title}`;
+    return {
+      provider: "wellcome",
+      id: String(img.id),
+      title,
+      thumb: `${base}/full/!400,400/0/default.jpg`,
+      // The record gives a shape, not a size; originals are mostly well over 1080px, and come down at 2000px at most.
+      width: null,
+      height: null,
+      large: true,
+      creator: who.slice(0, 120) || null,
+      creatorUrl: null,
+      pageUrl: WELLCOME_ID.test(String(work.id || "")) ? `https://wellcomecollection.org/works/${work.id}` : null,
+      source: "Wellcome Collection",
+      license: terms.license,
+      licenseName: terms.licenseName,
+      licenseUrl: terms.licenseUrl,
+      // Wellcome's own credit line, as its work pages give it.
+      attribution: [title.replace(/\.$/, ""), credit, terms.label, "Source: Wellcome Collection"].filter(Boolean).join(". ").slice(0, 400),
+      tags: [...(genres.some((g) => TEXT_GENRE.test(g)) || (!genres.length && TEXT_TITLE.test(title)) ? ["document"] : []), ...words(title), ...genres.flatMap(words), ...subjects.flatMap(words)].slice(0, 30),
+      // A scan of a page stays a "photograph", so the ranking still marks text and diagrams down.
+      category: !PHOTO_GENRE.test(kind) && ART_GENRE.test(kind) ? "artwork" : "photograph",
+      // IIIF scales it to fit 2000px (never up): a JPEG of a few hundred KB, far under the download cap.
+      downloadUrl: `${base}/full/!2000,2000/0/default.jpg`
+    };
+  },
+  async search({ q, page }, deps) {
+    const p = pageOf(page);
+    // The API ignores a parameter it does not know, so the licence is checked again on every record.
+    const params = new URLSearchParams({ query: q, "locations.license": Object.keys(WELLCOME_LICENCES).join(","), include: WELLCOME_INCLUDE, pageSize: String(PER_PAGE), page: String(p) });
+    const data = await getJson(`${WELLCOME}/images?${params}`, this, deps);
+    return { page: p, totalPages: Math.min(Number(data.totalPages) || 1, 20), results: (data.results || []).map((img) => this.record(img)).filter(Boolean) };
+  },
+  async lookup(id, deps) {
+    const data = await getJson(`${WELLCOME}/images/${encodeURIComponent(id)}?${new URLSearchParams({ include: WELLCOME_INCLUDE })}`, this, deps);
+    const record = this.record(data);
+    if (!record) throw new CultureError("license_not_allowed", "That Wellcome Collection image is not under CC0, the Public Domain Mark or CC BY, or is not open to all, so it cannot be used.", 422);
+    return record;
+  },
+  credit: (photo) => `${photo.creator ? `${photo.creator}, ` : ""}Wellcome Collection (${photo.licenseName})`,
+  attribution: (photo) => `${photo.attribution || `${photo.title || "Image"}. Source: Wellcome Collection`}${photo.pageUrl ? ` (${photo.pageUrl})` : ""}. Licence: ${photo.licenseUrl}`
+};
+
+// ---------------------------------------------------------------------------
 
 /** Every source here, by key, in the order the picker lists them after Openverse and Unsplash. */
-export const SOURCES = { pexels, pixabay, smithsonian, cleveland, met, nasa };
+export const SOURCES = { pexels, pixabay, smithsonian, cleveland, met, wellcome, nasa };
 
 /** True when a source can be searched now (its key is set, or it needs none). */
 export const sourceReady = (source) => !source.keyName || Boolean(sourceKey(source.keyName));

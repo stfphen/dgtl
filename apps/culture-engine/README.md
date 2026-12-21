@@ -37,17 +37,22 @@ series, sources, template pack). Built-in desks are profiles in `profiles/`, reg
 | Desk | Default | Look |
 |---|---|---|
 | DGTL Group (`profiles/dgtl-group.js`) | on | `dgtl_editorial`, 1080×1350, black and gold, Manrope |
-| DMTV (`profiles/dmtv.js`) | off | `flyer_square`, 1080×1080, DMTV's own brand from `stfphen/dmtv-site` |
+| DMTV (`profiles/dmtv.js`) | off | `grain_poster`, 1080×1350, DMTV's 2026 post style: Anton questions on textured grounds, its site's DM mark and ink/paper |
 | Oction Agency (`profiles/oction-agency.js`) | off | `dgtl_editorial` in the Signal kit v2.0: white, ink, Signal Deep, Technor Light, Inter, JetBrains Mono caps, nothing over 500 |
 | Oction Labs (`profiles/oction-labs.js`) | off | `dgtl_editorial`, ink ground, coral accent, the same type |
 | Henley & Partners (`profiles/henley-partners.js`) | on | `atlas_editorial`, 1080×1350, slate/silver/paper, EB Garamond over Roboto, globe device |
 | Yang (`profiles/yang.js`) | on | `slash_bar`, 1080×1350, the YANG RAZOR kit: black, volt `#D4FF1F`, slash bar, skewed chips, Anton / Archivo / JetBrains Mono |
 
-DMTV's brand is taken from its site, not invented: the DM mark (`dm-logo-white.png`), the monotone
-ink `#0A0A0B` and paper `#F4F4F2` with no other hue, Bricolage Grotesque for headlines, Space Grotesk
-for labels and Geist for body copy, and the share-card photo treatment (grayscale, a bottom-up ink
-scrim, the mark at 16% of the width, 5% in from the bottom-left). The profile header records the
-commit it came from. To refresh it, re-read the site; do not restyle the profile by eye.
+DMTV's brand is taken from its own material, not invented. Its site gives the DM mark
+(`dm-logo-white.png`), ink `#0A0A0B` and paper `#F4F4F2` for all type, and Geist. Its posts from 2026
+(seven references the owner sent on 2026-12-14) give the look: one big condensed question in white
+capitals, centred, on a textured ground, "Let us know in the comments" and a speech bubble under it,
+FAQ-style carousel pages and a closing "Follow" beside the DM mark over a full-colour photo. Anton
+stands in for the posts' headline face (picked from four free condensed faces by how closely they
+match the references' proportions). The desk's posts and covers are questions (`hookStyle:
+"question"`). Two logo slots wait for DMTV's own files and are never redrawn from a screenshot:
+`brand.mark` (the "digital music" corner wordmark; the DM mark stands in) and a franchise's `mark`
+(a series logo under its posts, such as "A Minute of Music"). The profile header records the sources.
 
 The on/off switch in Settings is stored in the database and wins over the file's default. `lib/`
 names no client (a test checks).
@@ -312,9 +317,11 @@ only hold a pick back for a person, never promote one.
 | Pack | Size | Look |
 |---|---|---|
 | `dgtl_editorial` | 1080×1350 | black ground, one gold moment, the DGTL spark as a 5% watermark |
-| `flyer_square` | 1080×1080 | DMTV's original flyer layouts |
+| `flyer_square` | 1080×1080 | DMTV's original flyer layouts (no built-in desk uses it now) |
 | `atlas_editorial` | 1080×1350 | dark, mid and paper grounds by layout; serif headline whose last word turns italic in the accent; optional fine-line globe (`brand.watermark: "globe"`), concept tag (`brand.tag`) and closing button (`brand.actionLabel`); no photo layouts, the globe stands in for photography |
 | `slash_bar` | 1080×1350 | the slash bar and skewed chips of a poster kit |
+| `grain_poster` | 1080×1350 | a community-post look: one condensed headline in capitals, centred and as large as fits, on a textured ground the desk picks from (`brand.grounds`: `grain`, `denim`, `blue_wall`, owned JPEGs in `assets/textures/` made by `scripts/make-textures.mjs`), the desk's line under a question (`brand.prompt`) with a drawn speech bubble, the corner wordmark (`brand.mark`, else the logo) and a franchise's own `mark` under the post; carousels run question cover, FAQ pages, then `brand.actionLabel` beside the logo over the photo |
+| `neon_block` | 1080×1350 | a club-flyer look for a dark brand with one hot accent: two soft glows on the ground (`brand.vignette`), heavy headlines that close on the accent (the last sentence of several, else the last word), the series in a pill filled with a gradient from `colors.accent` to `colors.accent2` (unset, a flat accent), slide numbers large in the same gradient, a Flood layout that turns the ground to the accent with the logo on a dark strip, and a Marquee band that repeats `brand.band` (its parts split on `/`) between four-point stars; no photo layouts |
 | `gallery_wall` | 1080×1350 | a white wall: the logo as a masthead over an ink hairline, the series underlined like a site's live nav item, roman headlines that close on an italic phrase in the `emphasis` face, photos hung as captioned plates inside the margins (never full bleed), credits and counts in the label face; every carousel frame can carry its own photo |
 
 The `emphasis` type role is the face a headline's closing phrase and a quotation turn to. Unset, it
@@ -338,6 +345,8 @@ it does not list has one, `standard`.
 | `dgtl_editorial` | Take post | `standard`, `split` (needs a photo) |
 | `dgtl_editorial` | Quote card, Stat card | `standard` (typographic), `backdrop` (the photo behind a deep scrim; needs a photo) |
 | `slash_bar` | News, Take | `standard` (typographic), `split` (a grayscale photo above the slash, no gradient; needs a photo) |
+| `neon_block` | Post | `standard`, `flood` (the accent as the ground), `marquee` (a gradient band across the top) |
+| `neon_block` | Quote | `standard`, `flood` |
 
 A new graphic stores `payload.layout: "auto"`: a stable hash of its id picks among the layouts that
 fit, so a run's graphics spread across the shapes and a graphic keeps its shape on every render. A
@@ -346,11 +355,54 @@ switch on a card sets one (`POST /api/assets/:id/layout`); one that needs a phot
 the graphic has one, and a layout that stops fitting (the photo is taken off) falls back to auto.
 Changing the layout of an approved graphic sends it back to Review; an exported one is locked.
 
+### Sizes: feed, story and reel
+
+Every drawn graphic comes in three sizes. A size is how a graphic is drawn out, not another
+graphic, so nothing is stored and nothing is re-approved: the copy, the photo and the captions are
+the same in each.
+
+| Size | Canvas | Kept clear |
+|---|---|---|
+| Feed | the pack's own (the table above) | the pack's margins |
+| Story | 1080×1920 (9:16) | the top 250px (progress bar and account row) and the bottom 340px (reply bar) |
+| Reel | 1080×1920 (9:16) | the right 160px (like, comment and share rail) and the bottom 460px (caption, audio line, account row); TikTok covers the same places |
+
+On a 9:16 canvas the ground (colour, vignette, photo and its scrim) fills the frame, and the pack's
+layout is set whole inside the safe zone: scaled down only when it is wider or taller than the
+zone, never up, and centred in it (`lib/templates/common.js` `place()`). So a story or a reel is
+the feed graphic's own composition, clear of the app's interface. A scrim keeps its stops under
+the type it was tuned for. Pieces that are meant to bleed still do: the slash bar and the waves
+reach both edges, the DGTL spark is sized to the frame, and a Split layout's photo still starts at
+the frame's top and side edges and ends on the same line of the layout. The `gallery_wall` photo
+stays a hung plate, and the `atlas_editorial` concept tag moves in from the corner, which the
+interface covers. Each `grain_poster` ground has its own 1080×1920 file (`<name>_tall.jpg`), the
+same ground drawn taller, so its grain is not stretched. Every layout of a template comes in every
+size.
+A video link's cover frame is 9:16 already on TikTok, Reels and Shorts, so it fills these two
+sizes without a crop.
+
+- **Review and Approved:** each card has a Feed / Story / Reel switch. It changes what the card
+  shows, what the full-size view shows and what its Download saves (`…-story.png`, or a carousel's
+  ZIP of `…-reel-1.png` and so on).
+- **Export:** the Approved tab's Sizes chips say which sizes the ZIP holds. Feed alone is the ZIP it
+  always was. With more, each graphic is written once per size (`01-signal-post.png`,
+  `01-signal-post-story.png`, `01-signal-post-reel.png`), captions once per graphic, and the
+  manifest's `renders` list says which file is which size.
+- **API:** `GET /api/assets/:id/render?size=story`, `GET /api/assets/:id/download?size=reel`,
+  `POST /api/export {"sizes": ["feed", "story"]}`. A size that is not in the list is a 400, never a
+  silent feed render.
+
+The safe zones are the DGTL brand kit's (`dgtl-social.css`: `--sc-story-*`, `--sc-reel-*`), copied
+by hand into `lib/sizes.js` like the tokens and pinned by a drift test. If Instagram moves its
+interface, the kit changes first and `lib/sizes.js` follows. A graphic imported finished is never
+redrawn, so it has only the size it was made in. The kit's third 9:16 format, the reel cover with
+its grid crop, is not one of the engine's sizes.
+
 ### Fonts
 
 Every font is a file the app carries; system fonts are never loaded. Vendored families live under
-`assets/fonts/<family>/` with their licence: Manrope (the default), Bricolage Grotesque, Space
-Grotesk and Geist (DMTV), Technor, Inter and JetBrains Mono (Oction), and EB Garamond and Roboto
+`assets/fonts/<family>/` with their licence: Manrope (the default), Anton and Geist (DMTV, and Anton
+for Yang), Bricolage Grotesque and Space Grotesk (the flyer pack's former DMTV look), Technor, Inter and JetBrains Mono (Oction), and EB Garamond and Roboto
 (Henley & Partners). A design-system import adds its fonts under `<data dir>/fonts/<desk>/`. A file's
 family, weight and italic style are read from its own tables, so file names do not matter. A desk
 names a family per type role (display, label, body, number) as a CSS-style stack; the first loaded
@@ -410,8 +462,11 @@ quotes and teasers that trail off never print, and a sentence that leans on the 
 ("Gen Z, however, …") joins that sentence's slide or is left out. It cannot tell sponsor copy, a
 newsletter section label or a photo caption run into a sentence from the story; a model can.
 
-The DMTV desk keeps the original three assets (the flyer pack has no Stat or Brief layout) and its
-own sign-off lines.
+The DMTV desk keeps the original three assets (the poster pack has no Stat or Brief layout) and its
+own sign-off lines. It asks rather than tells (`hookStyle: "question"`): with a model, the prompt
+makes every post and carousel cover one open question to its followers, with the story as one line
+above it; without one, the heuristic takes a question from the desk's own `questions` lines for the
+story's category and sets the story's title above it.
 
 ### Video links
 
@@ -502,11 +557,27 @@ your org"); **Check again** re-reads it. On a Mac where `claude` isn't signed in
   cloud-provider switches are stripped before Claude Code starts, and so are the other services' keys
   (`INSTAGRAM_ACCESS_TOKEN`, `UNSPLASH_ACCESS_KEY`). A turn that still reports an
   API-key source stops before it answers. With no sign-in there is no chat, not a fallback.
-- **Conversation and web search only.** The only tool is WebSearch. Claude cannot read files, run
-  commands or fetch pages on this Mac. No MCP servers, settings files, CLAUDE.md, skills or hooks
-  load, and messages go in verbatim (no slash commands, no `@file`).
+- **Web search and the open desk, nothing else.** Claude Code's only own tool is WebSearch, so
+  Claude cannot read files, run commands or fetch pages on this Mac. No settings files, CLAUDE.md,
+  skills or hooks load, and messages go in verbatim (no slash commands, no `@file`). A turn whose
+  Claude Code reports any other tool or MCP server stops before it answers.
 - **Briefed on the desk.** Each chat belongs to the open desk, and that desk's lane, audience and
   voice go along as the brief.
+- **It can make graphics and send them to Review.** The chat gets the MCP server's desk tools
+  (`lib/chatTools.js`), run inside the app and pinned to the open desk, so it never touches another
+  desk. Paste a link and ask for posts: it brings the story in, scores it and makes graphics, which
+  land in **Review** with their captions. It can also read the desk's stories and review queue,
+  look at a graphic, make graphics for a story already on the desk, and rewrite captions on a
+  graphic still in Review. The log shows each step ("▸ brought in a link … · 2 graphics waiting in
+  Review"), and a **Sent to Review** line with an **Open Review** button follows.
+- **Only you approve.** The chat has no tool to approve, reject, export or post, none to change
+  sources or desks, and no full pull (it can run ten minutes). Captions only change on a graphic
+  still in Review: an approved one has to go back to Review first, so nothing you signed off
+  changes unseen. It is told to bring in only links you gave it or agreed to. Each desk tool is a
+  call to the app's own API with the MCP token, the same checks the window runs. Making graphics
+  uses the pipeline's AI (your API key, or the heuristic), as an import from the window does.
+- **Stop** ends the answer. A link already being brought in still finishes, and its graphics still
+  arrive in Review.
 - **One chat is one Claude Code session**, resumed on every turn and kept in `~/.claude/projects`
   under the `~/.culture-engine/chat` folder. The app's own copy of the conversation (what the
   window shows) is in the database.
@@ -523,7 +594,7 @@ The Agent SDK adds about 290 MB to `node_modules` (the Claude Code binary for th
 
 ## Stock photos
 
-A post, or a carousel's cover, can carry a licensed stock photo or a public-domain archive image behind the copy. Under a pack that
+A post, or a carousel's cover, can carry a licensed stock photo or an archive image (public domain, or CC BY from Wellcome Collection) behind the copy. Under a pack that
 hangs a photo on every carousel frame (`gallery_wall`), **Auto photo** fills each frame instead:
 one search for the story builds a pool, each frame takes the best photo for its own words that no
 earlier frame took, a frame's own words are searched only when the pool runs dry, and a frame with
@@ -568,6 +639,16 @@ result.
   company's own photo, another agency's image or a named copyright is dropped. NASA imagery has
   no US copyright, but never imply NASA's endorsement, and keep NASA logos and staff out of
   promotional posts; the rights note says so.
+- **Wellcome Collection** needs no key. Its open images of medicine, health and their history
+  (prints, paintings, photographs, book pages) come through its Catalogue API and IIIF Image API,
+  fetched at 2000px at most. Auto photo marks down its pictures of printed items (proclamations,
+  notices, book pages) as text. Licences differ image by image, so only CC0, the Public Domain Mark
+  and CC BY 4.0 are kept; BY-NC, BY-ND, share-alike and in-copyright images are dropped, and so is
+  any image that is not open to all. Each pick is checked again by id. CC BY needs credit: the
+  caption carries Wellcome's own credit line (title, credit, licence, "Source: Wellcome
+  Collection") with the work's page. Its images can show real patients and medical procedures,
+  so the rights note says never to let a patient stand for someone else's illness or story, and
+  to keep anyone identifiable out of anything promotional.
 
 The picker lists the stock sources first and the archives after them; one that needs a key is
 dimmed until it has one. Not sources, and why: the Art Institute of Chicago's image server refuses
@@ -577,9 +658,10 @@ Kaboompics have no public API.
 
 **Which sources Auto photo searches** is the desk's `culture.photoSources`, in order (the picker
 opens on its first ready one). Left out, it is the four stock sources (Unsplash, Pexels, Pixabay,
-Openverse), plus the three museums when the desk's lane is about art, and NASA and the Smithsonian
-when it is about space or science: the lane's lead line, or at least two of its lines, categories
-and audience, must say so. No built-in desk's lane does. A design-system import can set it
+Openverse), plus the three museums when the desk's lane is about art, Wellcome Collection when it is
+about health or medicine (wellness, fitness or beauty alone do not count), and NASA and the Smithsonian when it is
+about space or science: the lane's lead line, or at least two of its lines, categories and audience,
+must say so. No built-in desk's lane does. A design-system import can set it
 (`draft.photoSources`). Every source can still be searched by hand in **Add photo**; the picker
 says whether Auto uses it for the desk.
 
@@ -637,9 +719,10 @@ claude mcp add --scope user culture-engine-dev -e CULTURE_DATA_DIR=.culture-engi
 is read as a video; `formats` narrows the graphics made and `use_cover` asks for its cover frame),
 `culture_check_feed`, `culture_keep_item`, `culture_follow`, `culture_import_finished` (finished PNG,
 JPEG and MP4 files into Review, inline or from a JSON manifest), `culture_package_item`,
-`culture_graphics`, `culture_view_graphic` (returns the PNG),
+`culture_graphics`, `culture_view_graphic` (returns the PNG; `size` is `feed`, `story` or `reel`),
 `culture_review`, `culture_set_layout`, `culture_photo_sources`, `culture_find_photos`,
-`culture_set_photo`, `culture_auto_photo`, `culture_edit_captions`, `culture_export`, `culture_sources`,
+`culture_set_photo`, `culture_auto_photo`, `culture_edit_captions`, `culture_export` (`sizes` lists
+the sizes each graphic is written in; feed alone by default), `culture_sources`,
 `culture_source_packs`, `culture_add_sources`, `culture_update_source`, `culture_design_systems`,
 `culture_preview_design_system`, `culture_import_design_system`, `culture_design_system_draft`,
 `culture_remove_design_system` and `culture_refresh_fonts`. Desks can be named by id or name.
@@ -732,7 +815,7 @@ More in `extension/README.md`.
 | `~/.culture-engine/server.log` | the server log for the current launch (app menu > Show Server Log) |
 | `~/.culture-engine/chat` | the empty folder chats run in (their Claude Code sessions sit under it in `~/.claude/projects`) |
 | `~/Downloads` | PNG and ZIP downloads from the app window |
-| `lib/` | the engine: sources, video links, normalise, analyse, package, render, export, store |
+| `lib/` | the engine: sources, video links, normalise, analyse, package, render, sizes, export, store |
 | `lib/vendor/` | copies of platform helpers (SSRF guard, zip, brand kit, brand assets): keep in step by hand |
 | `migrations/` | the schema, applied on every start (idempotent) |
 | `ui/` | the React workspace, bundled by esbuild into `ui/dist` on start when stale |
@@ -778,16 +861,20 @@ npm test
 
 Engine, render and settings tests moved from the platform, plus server-guard tests, a no-hex check
 on the app's CSS, and drift checks that pin `lib/vendor/brandKit.js` and `ui/dgtl-tokens.css` to
-the DGTL monorepo's canonical token files. Those two need a dgtl checkout: they run in dgtl's mirror,
+the DGTL monorepo's canonical token files. Those two, and the one that pins the story and reel safe
+zones to the brand kit, need a dgtl checkout: they run in dgtl's mirror,
 or here with `DGTL_REPO=~/dgtl npm test`, and skip otherwise. `culture-desks` checks the Oction kits and the source library,
 `culture-import` the design-system importer and stored desks, `culture-advisor` the advisor
 against the kinds of headline that used to flood the feeds, `culture-social` following people
 and searches (feed URLs, untitled posts, Google News, the advisor's person path), `culture-gallery-wall` the
 gallery_wall pack and photos on every carousel frame, `culture-layouts` every pack's layouts and
 the Layout route, `culture-photo-sources` each photo source against canned answers (keys, licence
-filters, ids, credits, Pixabay's cache, the desk's Auto sources, the CSP), and `mcp` the MCP server
+filters, ids, credits, Wellcome's per-image licences, Pixabay's cache, the desk's Auto sources,
+the CSP), and `mcp` the MCP server
 against a stand-in app. `tests/chat.test.js` pins the chat's lockdown (no key in the
-environment, web search only, no bypass), runs turns against a fake Claude Code, and checks the
+environment, WebSearch plus exactly the allowed desk tools, no bypass, a stray tool stops the
+turn), runs turns against a fake Claude Code, checks against a stand-in app that every desk tool
+stays on the chat's desk and that captions on an approved graphic are refused, and checks the
 history's per-desk isolation; no test starts the real binary. `tests/capture.test.js` covers the capture routes:
 - which credential opens what;
 - pairing that only the window can see;
@@ -805,6 +892,17 @@ pairing codes and its page readers' helpers.
 - a TikTok and a YouTube video packaged, with the creator credited;
 - the cover frame: off by default, drawn and noted when asked for, added later from Review;
 - the preview and cover routes.
+
+`tests/culture-sizes.test.js` covers the feed, story and reel sizes:
+- the size list, and that an unknown size is refused;
+- where each pack's layout lands on a 9:16 canvas;
+- every layout of every template of every pack drawn at story and reel size, with a pixel check
+  that no type, mark or credit is outside the safe zone (the slash bar, its Split and the ghost
+  question mark are the named exceptions);
+- scrims that follow the type, the bar and waves reaching both edges, a Split's photo reaching
+  the top of the frame, and the poster grounds' 9:16 files;
+- sizes through download and export, and the manifest;
+- the safe zones against the brand kit's `dgtl-social.css`, when a dgtl checkout is in reach.
 
 `npm run dev` runs a second copy on port 8792 with its database in `.culture-engine/` here
 (gitignored), so trying things out never touches your real desk.

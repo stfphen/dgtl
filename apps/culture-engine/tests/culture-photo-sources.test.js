@@ -1,5 +1,6 @@
 // The photo sources beyond Openverse and Unsplash (lib/photoSources.js): each
-// one's key, licence filter, id check, credit and attribution; Pixabay's
+// one's key, licence filter, id check, credit and attribution (Wellcome
+// Collection's per-image licences included); Pixabay's
 // 24-hour cache; which sources Auto photo searches for a desk; and the page's
 // CSP letting their thumbnails in. Every provider response is canned: no DNS,
 // no network.
@@ -143,6 +144,41 @@ const nasaItem = (nasaId = "KSC-20210730-PH-KLS01_0001", over = {}, links = null
     { href: `https://images-assets.nasa.gov/image/${nasaId}/${nasaId}~orig.tif`, rel: "canonical", render: "image" }
   ]
 });
+const WELLCOME_LICENCE = {
+  "cc-0": { id: "cc-0", label: "CC0 1.0 Universal", url: "https://creativecommons.org/publicdomain/zero/1.0/legalcode", type: "License" },
+  pdm: { id: "pdm", label: "Public Domain Mark", url: "https://creativecommons.org/share-your-work/public-domain/pdm/", type: "License" },
+  "cc-by": { id: "cc-by", label: "Attribution 4.0 International (CC BY 4.0)", url: "http://creativecommons.org/licenses/by/4.0/", type: "License" },
+  "cc-by-nc": { id: "cc-by-nc", label: "Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)", url: "https://creativecommons.org/licenses/by-nc/4.0/", type: "License" },
+  "cc-by-nd": { id: "cc-by-nd", label: "Attribution-NoDerivatives 4.0 International (CC BY-ND 4.0)", url: "https://creativecommons.org/licenses/by-nd/4.0/", type: "License" },
+  "cc-by-sa": { id: "cc-by-sa", label: "Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)", url: "https://creativecommons.org/licenses/by-sa/4.0/", type: "License" },
+  inc: { id: "inc", label: "In copyright", url: "http://rightsstatements.org/vocab/InC/1.0/", type: "License" }
+};
+/** A location as the Catalogue API gives it: an IIIF Image API info.json, its licence, credit and access. */
+const wellcomeLocation = (iiifId, { license = "pdm", credit = "Wellcome Collection", status = "open", type = "iiif-image", url } = {}) => ({
+  url: url || (type === "iiif-image" ? `https://iiif.wellcomecollection.org/image/${iiifId}/info.json` : `https://iiif.wellcomecollection.org/presentation/v2/${iiifId}`),
+  ...(credit ? { credit } : {}),
+  license: WELLCOME_LICENCE[license],
+  accessConditions: [{ method: { id: "view-online", type: "AccessMethod" }, status: { id: status, type: "AccessStatus" }, type: "AccessCondition" }],
+  locationType: { id: type, type: "LocationType" },
+  type: "DigitalLocation"
+});
+const wellcomeImage = (id = "nh8ck68a", { iiifId = "L0031773", locations, source = {}, ...loc } = {}) => ({
+  id,
+  thumbnail: wellcomeLocation(iiifId, loc),
+  locations: locations || [wellcomeLocation(iiifId, loc)],
+  aspectRatio: 0.815,
+  averageColor: "#cacaca",
+  source: {
+    id: "bxa32txg",
+    title: "Darwin's single microscope",
+    contributors: [{ agent: { label: "Beck, Richard, 1827-1866.", type: "Person" }, roles: [], primary: true, type: "Contributor" }],
+    genres: [{ label: "Wood engravings", type: "Genre" }],
+    subjects: [{ label: "Microscopes", type: "Subject" }],
+    type: "Work",
+    ...source
+  },
+  type: "Image"
+});
 
 // ---------------------------------------------------------------------------
 // The sources, one by one
@@ -161,6 +197,7 @@ test("every source is well formed, and its thumbnails come from hosts the page a
     smithsonian: SOURCES.smithsonian.record(siRow()).thumb,
     cleveland: SOURCES.cleveland.record(clevelandWork()).thumb,
     met: SOURCES.met.record(metObject(436535)).thumb,
+    wellcome: SOURCES.wellcome.record(wellcomeImage()).thumb,
     nasa: SOURCES.nasa.record(nasaItem()).thumb
   };
   for (const [key, thumb] of Object.entries(thumbs)) {
@@ -180,7 +217,7 @@ test("Pexels, Pixabay and the Smithsonian stay off until their key is set, then 
     await assert.rejects(lookupPhoto({ provider: key, id: key === "smithsonian" ? "edanmdm-a" : "123" }, fakeFetch({})), codeOf("media_key_missing"), key);
   }
   // The archives with no key are always ready.
-  for (const key of ["cleveland", "met", "nasa"]) assert.equal(mediaProviders().find((p) => p.key === key).ready, true, key);
+  for (const key of ["cleveland", "met", "wellcome", "nasa"]) assert.equal(mediaProviders().find((p) => p.key === key).ready, true, key);
 
   await withKeys({ PEXELS_API_KEY: "px-key", PIXABAY_API_KEY: "pb-key", SMITHSONIAN_API_KEY: "si-key" }, async () => {
     const net = fakeFetch({
@@ -290,21 +327,129 @@ test("the archives keep only what is free to use: CC0, public domain, NASA's own
   });
 });
 
+test("Wellcome Collection keeps CC0, public-domain and CC BY images open to all, and checks the licence again on lookup", async () => {
+  const W = "https://api.wellcomecollection.org/catalogue/v2";
+  const net = fakeFetch({
+    [`${W}/images`]: () =>
+      jsonRes({
+        type: "ResultList",
+        pageSize: 24,
+        totalPages: 40,
+        totalResults: 951,
+        results: [
+          wellcomeImage("pdm00001"),
+          wellcomeImage("ccby0001", { iiifId: "W0026659", license: "cc-by", credit: "John & Penny Hubley", source: { id: "zx3k9m2a", title: "Child receiving vaccine at fixed site facility Zambia", contributors: [], genres: [{ label: "Photographs" }] } }),
+          wellcomeImage("cc0a0001", { iiifId: "B0000244", license: "cc-0", credit: "Dr Ben Oostra" }),
+          wellcomeImage("jp2a0001", { iiifId: "b12037424_0002.jp2", credit: null, source: { title: "An anatomy lesson. Oil painting.", contributors: [], genres: [{ label: "Oil paintings" }] } }),
+          wellcomeImage("free0001", { license: "cc-by", credit: "Copyright M, A and R Freeth" }),
+          wellcomeImage("nc000001", { license: "cc-by-nc" }),
+          wellcomeImage("nd000001", { license: "cc-by-nd" }),
+          wellcomeImage("sa000001", { license: "cc-by-sa" }),
+          wellcomeImage("inc00001", { license: "inc" }),
+          wellcomeImage("advis001", { status: "open-with-advisory" }),
+          wellcomeImage("pdmc0001", { credit: "Copyright Jane Roe" }),
+          wellcomeImage("host0001", { url: "https://example.org/image/L1/info.json" }),
+          wellcomeImage("pres0001", { type: "iiif-presentation" }),
+          wellcomeImage("mixd0001", { locations: [wellcomeLocation("b1_0001.jp2", { license: "pdm" }), wellcomeLocation("b1", { license: "cc-by-nc", type: "iiif-presentation" })] }),
+          wellcomeImage("BADID"),
+          null
+        ]
+      })
+  });
+
+  const found = await searchRecords({ provider: "wellcome", query: "vaccine" }, net);
+  const asked = new URL(net.calls.at(-1).url);
+  assert.equal(asked.pathname, "/catalogue/v2/images");
+  assert.equal(asked.searchParams.get("locations.license"), "cc-0,pdm,cc-by", "the search asks for the three licences by their API names");
+  assert.equal(asked.searchParams.get("query"), "vaccine");
+  assert.equal(asked.searchParams.get("pageSize"), "24");
+  assert.equal(found.totalPages, 20, "40 pages, capped at 20");
+  assert.deepEqual(
+    found.results.map((r) => r.id),
+    ["pdm00001", "ccby0001", "cc0a0001", "jp2a0001", "free0001"],
+    "NC, ND, share-alike, in copyright, an access advisory, a public-domain mark naming a copyright holder, another host, no IIIF image, or one location under another licence: left out"
+  );
+  const [pdm, ccBy, cc0, jp2, freeth] = found.results;
+
+  // The app's own licence names, so Auto photo's CC BY credit penalty and the rights note apply.
+  assert.deepEqual([pdm.license, ccBy.license, cc0.license], ["pdm", "by", "cc0"]);
+  assert.deepEqual([pdm.licenseName, ccBy.licenseName, cc0.licenseName], ["Public Domain Mark", "CC BY 4.0", "CC0"]);
+  assert.equal(ccBy.licenseUrl, "https://creativecommons.org/licenses/by/4.0/", "https, whatever the API says");
+  assert.equal(pdm.licenseUrl, "https://creativecommons.org/publicdomain/mark/1.0/");
+
+  // IIIF renditions: 2000px at most to download, 400px to show; a dotted IIIF id is kept.
+  assert.equal(pdm.downloadUrl, "https://iiif.wellcomecollection.org/image/L0031773/full/!2000,2000/0/default.jpg");
+  assert.equal(pdm.thumb, "https://iiif.wellcomecollection.org/image/L0031773/full/!400,400/0/default.jpg");
+  assert.equal(jp2.downloadUrl, "https://iiif.wellcomecollection.org/image/b12037424_0002.jp2/full/!2000,2000/0/default.jpg");
+  assert.deepEqual([pdm.width, pdm.height, pdm.large], [null, null, true], "no pixel size in the record: big, shape unknown");
+
+  // Who made it: the image's own credit, else the work's primary contributor, names put the right way round.
+  assert.equal(pdm.creator, "Richard Beck", "Beck, Richard, 1827-1866. -> Richard Beck");
+  assert.equal(ccBy.creator, "John & Penny Hubley");
+  assert.equal(cc0.creator, "Dr Ben Oostra");
+  assert.equal(jp2.creator, null);
+  assert.equal(freeth.creator, "M, A and R Freeth", "a CC BY copyright holder is credited by name");
+  assert.equal(pdm.source, "Wellcome Collection");
+  assert.equal(pdm.pageUrl, "https://wellcomecollection.org/works/bxa32txg");
+  assert.equal(pdm.category, "artwork", "a wood engraving");
+  assert.equal(ccBy.category, "photograph");
+  assert.equal(jp2.category, "artwork", "an oil painting, from its title");
+  assert.ok(pdm.tags.includes("microscopes") && pdm.tags.includes("engravings"), "subjects and genres are search words");
+  assert.ok(!pdm.tags.includes("document") && !ccBy.tags.includes("document"));
+
+  // A photograph of a printed item (often no genre at all) is tagged as a document, so Auto photo marks it down.
+  const text = (id, title, genres = []) => SOURCES.wellcome.record(wellcomeImage(id, { iiifId: `L00${id.slice(-5)}`, source: { title, contributors: [], genres: genres.map((label) => ({ label })) } }));
+  const proclamation = text("txt00001", "Proclamation on vaccination");
+  const lecture = text("txt00002", "Lecture: Does vaccination prevent smallpox?");
+  const book = text("txt00003", 'E.M. Debout, "Of vaccination", 1841', ["Book"]);
+  const byLine = text("txt00004", "History and pathology of vaccination / by Edgar M. Crookshank");
+  const ward = text("pho00001", "A vaccination clinic in a hospital ward");
+  const plate = text("art00001", "Vaccination. Book illustration", ["Book illustrations"]);
+  for (const doc of [proclamation, lecture, book, byLine]) assert.ok(doc.tags.includes("document") && doc.category === "photograph", doc.title);
+  for (const pic of [ward, plate]) assert.ok(!pic.tags.includes("document"), pic.title);
+  const ranked = rankPhotos([proclamation, ward].map((c) => ({ ...c, rung: 0, position: 0 })), { terms: ["vaccination"] });
+  assert.deepEqual(ranked.map((c) => c.id), ["pho00001", "txt00001"]);
+  assert.ok(ranked[1].why.includes("may not be a photo"));
+
+  // Wellcome's own credit line, as its work pages give it.
+  assert.equal(ccBy.attribution, "Child receiving vaccine at fixed site facility Zambia. John & Penny Hubley. Attribution 4.0 International (CC BY 4.0). Source: Wellcome Collection");
+  assert.equal(jp2.attribution, "An anatomy lesson. Oil painting. Public Domain Mark. Source: Wellcome Collection", "no credit, no empty part");
+
+  // The picker never sees where the file comes from.
+  const cards = await searchPhotos({ provider: "wellcome", query: "vaccine" }, net);
+  assert.ok(cards.results.every((c) => !("downloadUrl" in c) && c.thumb.startsWith("https://iiif.wellcomecollection.org/")));
+
+  // A pick is looked up again by id, and its licence and access checked again.
+  const pick = fakeFetch({
+    [`${W}/images/nc000001`]: () => jsonRes(wellcomeImage("nc000001", { license: "cc-by-nc" })),
+    [`${W}/images/advis001`]: () => jsonRes(wellcomeImage("advis001", { status: "restricted" })),
+    [`${W}/images/ccby0001`]: () => jsonRes(wellcomeImage("ccby0001", { license: "cc-by", credit: "Caroline Gunn" }))
+  });
+  await assert.rejects(lookupPhoto({ provider: "wellcome", id: "nc000001" }, pick), codeOf("license_not_allowed"));
+  await assert.rejects(lookupPhoto({ provider: "wellcome", id: "advis001" }, pick), codeOf("license_not_allowed"));
+  await assert.rejects(lookupPhoto({ provider: "wellcome", id: "gone0001" }, pick), codeOf("photo_not_found"));
+  const again = await lookupPhoto({ provider: "wellcome", id: "ccby0001" }, pick);
+  assert.equal(again.creator, "Caroline Gunn");
+  assert.equal(new URL(pick.calls.at(-1).url).searchParams.get("include"), "source.contributors,source.genres,source.subjects");
+});
+
 test("a rate limit or a refusal names the source, so Auto photo can set it aside", async () => {
   const net = fakeFetch({
     "https://images-api.nasa.gov/search": () => jsonRes({ reason: "slow down" }, 429),
     "https://collectionapi.metmuseum.org/public/collection/v1.1/search": () => jsonRes({ total: 1, objectIDs: [11] }),
     "https://collectionapi.metmuseum.org/public/collection/v1/objects/11": () => jsonRes({}, 429),
-    "https://openaccess-api.clevelandart.org/api/artworks/": () => jsonRes({}, 403)
+    "https://openaccess-api.clevelandart.org/api/artworks/": () => jsonRes({}, 403),
+    "https://api.wellcomecollection.org/catalogue/v2/images": () => jsonRes({ httpStatus: 429 }, 429)
   });
   await assert.rejects(searchRecords({ provider: "nasa", query: "moon" }, net), (e) => e.code === "media_rate_limited" && /NASA/.test(e.message));
   await assert.rejects(searchRecords({ provider: "met", query: "moon" }, net), codeOf("media_rate_limited"), "a rate-limited lookup is not swallowed");
   await assert.rejects(searchRecords({ provider: "cleveland", query: "moon" }, net), (e) => e.code === "media_unauthorized" && /Cleveland/.test(e.message));
+  await assert.rejects(searchRecords({ provider: "wellcome", query: "moon" }, net), (e) => e.code === "media_rate_limited" && /Wellcome/.test(e.message));
 });
 
 test("ids are checked against each source's own shape before anything goes out", async () => {
   const net = fakeFetch({});
-  for (const [provider, id] of [["met", "abc"], ["cleveland", "12a"], ["nasa", "../x"], ["smithsonian", "a..b"], ["smithsonian", ".hidden"], ["pexels", "1/2"]]) {
+  for (const [provider, id] of [["met", "abc"], ["cleveland", "12a"], ["nasa", "../x"], ["smithsonian", "a..b"], ["smithsonian", ".hidden"], ["pexels", "1/2"], ["wellcome", "../x"], ["wellcome", "NH8CK68A"], ["wellcome", "nh8ck68"], ["wellcome", "L0031773.jpg"]]) {
     await withKeys({ SMITHSONIAN_API_KEY: "k", PEXELS_API_KEY: "k" }, () => assert.rejects(lookupPhoto({ provider, id }, net), codeOf("invalid_photo"), `${provider} ${id}`));
   }
   assert.equal(net.calls.length, 0);
@@ -340,6 +485,47 @@ test("a picked archive image is downloaded, credited on the graphic and in the c
   const mixed = rightsNotesFor({}, {}, pexels, [null, met]);
   assert.match(mixed, /Uses 2 licensed and public-domain images, each on its own slide/);
   assert.match(mixed, /Pexels and Pixabay photos: never show a recognisable person in a bad light/);
+});
+
+test("a Wellcome image is credited the way Wellcome asks, and the rights note covers museums, patients and CC BY", async () => {
+  const W = "https://api.wellcomecollection.org/catalogue/v2";
+  const net = fakeFetch({
+    [`${W}/images/ccby0001`]: () => jsonRes(wellcomeImage("ccby0001", { iiifId: "W0026659", license: "cc-by", credit: "Caroline Gunn", source: { id: "zx3k9m2a", title: "Nurse taking a patient's pulse", contributors: [], genres: [{ label: "Photographs" }] } })),
+    [`${W}/images/pdm00001`]: () => jsonRes(wellcomeImage("pdm00001")),
+    "https://iiif.wellcomecollection.org/image/W0026659/full/!2000,2000/0/default.jpg": () => imgRes(),
+    "https://iiif.wellcomecollection.org/image/L0031773/full/!2000,2000/0/default.jpg": () => imgRes()
+  });
+
+  const ccBy = await fetchPhoto({ provider: "wellcome", id: "ccby0001" }, net);
+  assert.equal(ccBy.file, "wellcome-ccby0001.jpg");
+  for (const hidden of ["downloadUrl", "large", "tags", "thumb"]) assert.ok(!(hidden in ccBy), `${hidden} is not stored`);
+  assert.equal(photoCredit(ccBy), "Caroline Gunn, Wellcome Collection (CC BY 4.0)");
+  assert.equal(
+    photoAttribution(ccBy),
+    "Nurse taking a patient's pulse. Caroline Gunn. Attribution 4.0 International (CC BY 4.0). Source: Wellcome Collection (https://wellcomecollection.org/works/zx3k9m2a). Licence: https://creativecommons.org/licenses/by/4.0/"
+  );
+  const byNotes = rightsNotesFor({}, {}, ccBy);
+  assert.match(byNotes, /^Uses a licensed image\. Credit it when you post: Nurse taking/, "CC BY is licensed, not public domain");
+  assert.doesNotMatch(byNotes, /public-domain|licensed stock photo/);
+  assert.match(byNotes, /never let it pass for the work, place or person the story is about/, "the museum line");
+  assert.match(byNotes, /real patients, bodies and medical procedures/);
+  assert.match(byNotes, /never let a patient stand for someone else's illness or story/);
+  assert.match(byNotes, /CC BY images must carry their credit wherever they are posted/);
+  assert.match(byNotes, /An archive image is matched by keywords/);
+
+  const pdm = await fetchPhoto({ provider: "wellcome", id: "pdm00001" }, net);
+  assert.equal(photoCredit(pdm), "Richard Beck, Wellcome Collection (Public Domain Mark)");
+  assert.match(photoAttribution(pdm), /^Darwin's single microscope\. Wellcome Collection\. Public Domain Mark\. Source: Wellcome Collection \(https:\/\/wellcomecollection\.org\/works\/bxa32txg\)\. Licence: https:\/\/creativecommons\.org\/publicdomain\/mark\/1\.0\/$/);
+  const pdmNotes = rightsNotesFor({}, {}, pdm);
+  assert.match(pdmNotes, /^Uses a public-domain image\./);
+  assert.match(pdmNotes, /real patients/, "the patients line is for every Wellcome image");
+  assert.doesNotMatch(pdmNotes, /condition of the licence/, "the CC BY line only when one is CC BY");
+
+  // A CC BY archive image beside a public-domain one, and beside a stock photo.
+  assert.match(rightsNotesFor({}, {}, pdm, [ccBy]), /^Uses 2 licensed and public-domain images, each on its own slide/);
+  const pexels = { ...SOURCES.pexels.record(pexelsPhoto()), file: "pexels-3062541.jpg" };
+  assert.match(rightsNotesFor({}, {}, pexels, [ccBy]), /^Uses 2 licensed images, each on its own slide/);
+  assert.doesNotMatch(rightsNotesFor({}, {}, pexels), /Wellcome|patients/, "a stock photo gets none of it");
 });
 
 // ---------------------------------------------------------------------------
@@ -379,6 +565,11 @@ test("a desk's photo sources: its own list, else stock plus the archives its lan
   assert.deepEqual(cleanPhotoSources(undefined, { lane: ["space launches and the companies behind them"] }), [...stock, "nasa", "smithsonian"]);
   assert.deepEqual(cleanPhotoSources(undefined, { lane: ["Toronto hip-hop", "art, design and the creative scene"] }), stock, "one passing mention is not the lane");
   assert.deepEqual(cleanPhotoSources(undefined, { lane: ["Toronto hip-hop", "gallery openings"], categories: ["museum shows"] }), [...stock, "cleveland", "met", "smithsonian"], "two mentions are");
+  assert.deepEqual(cleanPhotoSources(undefined, { lane: ["public health, hospitals and the history of medicine"] }), [...stock, "wellcome"]);
+  assert.deepEqual(cleanPhotoSources(undefined, { lane: ["Toronto hip-hop", "mental health in music"] }), stock, "one passing mention of health is not the lane");
+  assert.deepEqual(cleanPhotoSources(undefined, { lane: ["Toronto hip-hop", "mental health in music"], audience: "nurses and doctors" }), [...stock, "wellcome"], "two mentions are");
+  assert.deepEqual(cleanPhotoSources(undefined, { lane: ["wellness, fitness, skincare and beauty routines"] }), stock, "wellness is not medicine");
+  assert.deepEqual(cleanPhotoSources(undefined, { lane: ["biomedical science and the history of anatomy"] }), [...stock, "wellcome", "nasa", "smithsonian"], "a lane can call for more than one archive");
   assert.deepEqual(cleanPhotoSources(["NASA", "nope", "openverse", "nasa", "library"]), ["nasa", "openverse"], "its own list: known names, once each, in its order");
   assert.deepEqual(cleanPhotoSources(["nope"]), stock, "a list with nothing usable falls back");
 });

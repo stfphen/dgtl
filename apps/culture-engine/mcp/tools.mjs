@@ -153,6 +153,9 @@ async function buildDraft(args) {
 
 const DESK = { type: "string", description: 'Desk id or name, e.g. "dgtl-group" or "Oction Labs". Optional when exactly one desk is on.' };
 const STR_LIST = { type: "array", items: { type: "string" } };
+// The sizes a graphic goes out in (the app's lib/sizes.js; tests/mcp.test.js keeps the two lists the same).
+export const SIZE_KEYS = ["feed", "story", "reel"];
+const SIZE = { type: "string", enum: SIZE_KEYS, description: "feed: the desk's own canvas. story, reel: 1080 x 1920 (9:16)." };
 
 // ------------------------------------------------------------------- tools
 
@@ -371,29 +374,32 @@ export const TOOLS = [
   },
   {
     name: "culture_view_graphic",
-    description: "See a graphic: renders one slide as a PNG in the desk's current look. Set save_dir to also write it to disk.",
+    description: "See a graphic: renders one slide as a PNG in the desk's current look. size picks the canvas: feed (the default, the desk's own 4:5 or square), or story or reel (1080 x 1920, the same layout inside that format's safe zone). A graphic imported finished has only the size it was made in. Set save_dir to also write it to disk.",
     inputSchema: {
       type: "object",
       properties: {
         id: { type: "string", description: "Graphic id from culture_graphics." },
         slide: { type: "integer", default: 1, minimum: 1 },
+        size: SIZE,
         width: { type: "integer", default: 540, minimum: 200, maximum: 1080 },
         save_dir: { type: "string" }
       },
       required: ["id"],
       additionalProperties: false
     },
-    async run({ id, slide = 1, width = 540, save_dir }) {
-      const { buffer, headers } = await request("GET", `/assets/${encodeURIComponent(id)}/render`, { query: { slide, width }, raw: true });
+    async run({ id, slide = 1, size, width = 540, save_dir }) {
+      const { buffer, headers } = await request("GET", `/assets/${encodeURIComponent(id)}/render`, { query: { slide, width, size }, raw: true });
       const slides = Number(headers.get("x-slide-count") || 1);
+      // "story 1080x1920" for a drawn graphic; a finished one sends no size.
+      const [drawn, pixels] = (headers.get("x-graphic-size") || "").split(" ");
       let saved;
       if (save_dir) {
         const dir = expand(save_dir);
         mkdirSync(dir, { recursive: true });
-        saved = path.join(dir, `culture-${id.slice(0, 8)}-${slide}.png`);
+        saved = path.join(dir, `culture-${id.slice(0, 8)}${drawn && drawn !== "feed" ? `-${drawn}` : ""}-${slide}.png`);
         writeFileSync(saved, buffer);
       }
-      return { json: { id, slide, of: slides, width, saved }, images: [{ mimeType: headers.get("content-type") || "image/png", data: buffer.toString("base64") }] };
+      return { json: { id, slide, of: slides, size: drawn || undefined, pixels: pixels || undefined, width, saved }, images: [{ mimeType: headers.get("content-type") || "image/png", data: buffer.toString("base64") }] };
     }
   },
   {
@@ -430,7 +436,7 @@ export const TOOLS = [
   {
     name: "culture_photo_sources",
     description:
-      "The photo sources a desk can use: its own library (if it has one), stock (Openverse, Unsplash, Pexels, Pixabay) and public-domain archives (Smithsonian, the Cleveland Museum of Art, The Met, NASA). Says which are ready (a key is set) and which Auto photo searches for this desk.",
+      "The photo sources a desk can use: its own library (if it has one), stock (Openverse, Unsplash, Pexels, Pixabay) and archives (Smithsonian, the Cleveland Museum of Art, The Met, Wellcome Collection, NASA). Says which are ready (a key is set) and which Auto photo searches for this desk.",
     inputSchema: { type: "object", properties: { desk: DESK }, additionalProperties: false },
     async run({ desk }) {
       const d = await resolveDesk(desk);
@@ -517,22 +523,22 @@ export const TOOLS = [
   },
   {
     name: "culture_export",
-    description: "Export approved graphics as a zip (PNGs, captions, credits) to a folder on this Mac, and mark them exported. Nothing is posted. Without ids it exports every approved graphic on the desk.",
+    description: "Export approved graphics as a zip (PNGs, captions, credits) to a folder on this Mac, and mark them exported. Nothing is posted. Without ids it exports every approved graphic on the desk. sizes says which sizes each drawn graphic goes out in: feed (the default), story and reel (1080 x 1920); ask for several to get each graphic once per size.",
     inputSchema: {
       type: "object",
-      properties: { desk: DESK, ids: STR_LIST, out_dir: { type: "string", default: "~/Downloads" } },
+      properties: { desk: DESK, ids: STR_LIST, sizes: { type: "array", items: SIZE, uniqueItems: true, description: "Default: feed only." }, out_dir: { type: "string", default: "~/Downloads" } },
       additionalProperties: false
     },
-    async run({ desk, ids, out_dir = "~/Downloads" }) {
+    async run({ desk, ids, sizes, out_dir = "~/Downloads" }) {
       const d = await resolveDesk(desk);
-      const { buffer, headers } = await request("POST", "/export", { query: { tenantId: d.id }, body: { ids: ids?.length ? ids : undefined }, raw: true, timeoutMs: 300_000 });
+      const { buffer, headers } = await request("POST", "/export", { query: { tenantId: d.id }, body: { ids: ids?.length ? ids : undefined, sizes: sizes?.length ? sizes : undefined }, raw: true, timeoutMs: 300_000 });
       const name = /filename="([^"]+)"/.exec(headers.get("content-disposition") || "")?.[1] || `culture-${d.id}.zip`;
       const dir = expand(out_dir);
       mkdirSync(dir, { recursive: true });
       let file = path.join(dir, name);
       for (let n = 2; statSync(file, { throwIfNoEntry: false }); n += 1) file = path.join(dir, name.replace(/\.zip$/, `-${n}.zip`));
       writeFileSync(file, buffer);
-      return { desk: d.id, exported: Number(headers.get("x-export-count") || 0), file, bytes: buffer.length };
+      return { desk: d.id, exported: Number(headers.get("x-export-count") || 0), sizes: (headers.get("x-export-sizes") || "feed").split(","), file, bytes: buffer.length };
     }
   },
   {
@@ -682,7 +688,7 @@ export const TOOLS = [
         voice: { type: "string" },
         source_packs: STR_LIST,
         logo_path: { type: "string", description: "An SVG or PNG logo (plain artwork; scripts and linked files are refused)." },
-        draft: { type: "object", description: "Fields to lay over the guess: colors {background, surfaceRaised, line, text, textMuted, accent, rule}, type {display, body, label, number, emphasis, maxWeight} (emphasis: the face a headline's closing phrase and a quotation turn to, e.g. {family: \"EB Garamond\", italic: true}), logoText, templatePack (the look: dgtl_editorial, the default; gallery_wall, a white-wall editorial look with captioned photo plates and a photo on every carousel frame; atlas_editorial; flyer_square; slash_bar), photoSources (where Auto photo looks, in order: unsplash, pexels, pixabay, openverse, smithsonian, cleveland, met, nasa; left out, the stock four plus the archives an art or science lane calls for). The desk's own brain, each optional (left out: the engine's scoring and neutral series): desk (its name in prompts, e.g. Blog), categories [keys a source's category_tags use], dimensions [{key, label, weight, kind: keywords|freshness|brand_safety|rights_safety, base, hitWeight, keywords, categories, categoryBoost}] (weights sum to 100, with a brand_safety and a rights_safety dimension), franchises [{key, name, signal: sends|saves|comments, cats, blurb}] (the series a story is filed under; its name is the graphic's kicker), thresholds {generate, draft, watchlist}, riskKeywords, hashtags {base, byCategory}, gate {laneTerms, blockTerms, categoryTerms {category: [words]}, minFit, perSourcePerRun, reject, hold} (the advisor that decides what reaches the feed: laneTerms are extra topic words, blockTerms filter a story out, e.g. [\"musician\"] for a visual-art desk)." }
+        draft: { type: "object", description: "Fields to lay over the guess: colors {background, surfaceRaised, line, text, textMuted, accent, rule}, type {display, body, label, number, emphasis, maxWeight} (emphasis: the face a headline's closing phrase and a quotation turn to, e.g. {family: \"EB Garamond\", italic: true}), logoText, templatePack (the look: dgtl_editorial, the default; gallery_wall, a white-wall editorial look with captioned photo plates and a photo on every carousel frame; atlas_editorial; flyer_square; slash_bar; grain_poster, a 4:5 community-post look: a big condensed question on a textured ground, with brand.grounds, brand.prompt and brand.actionLabel; neon_block, a dark club-flyer look: glows (vignette: true), pills and numerals in a gradient from colors.accent to colors.accent2, a flood layout on the accent with colors.onAccent as its ink, and a marquee band that repeats band, its parts split on /), photoSources (where Auto photo looks, in order: unsplash, pexels, pixabay, openverse, smithsonian, cleveland, met, wellcome, nasa; left out, the stock four plus the archives an art, health or medicine, or science lane calls for). The desk's own brain, each optional (left out: the engine's scoring and neutral series): desk (its name in prompts, e.g. Blog), categories [keys a source's category_tags use], dimensions [{key, label, weight, kind: keywords|freshness|brand_safety|rights_safety, base, hitWeight, keywords, categories, categoryBoost}] (weights sum to 100, with a brand_safety and a rights_safety dimension), franchises [{key, name, signal: sends|saves|comments, cats, blurb}] (the series a story is filed under; its name is the graphic's kicker), thresholds {generate, draft, watchlist}, riskKeywords, hashtags {base, byCategory}, gate {laneTerms, blockTerms, categoryTerms {category: [words]}, minFit, perSourcePerRun, reject, hold} (the advisor that decides what reaches the feed: laneTerms are extra topic words, blockTerms filter a story out, e.g. [\"musician\"] for a visual-art desk)." }
       },
       additionalProperties: false
     },

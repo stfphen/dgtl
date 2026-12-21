@@ -5,6 +5,9 @@
 // image (item.thumbnail_url) is reference only and is never drawn. A graphic
 // may carry a licensed stock photo the reviewer picked (lib/media.js); its
 // bytes are embedded, so a render never fetches anything.
+//
+// A graphic draws in any size (lib/sizes.js): the pack's own canvas for the
+// feed, or a 9:16 story or reel with the layout inside that size's safe zone.
 
 import crypto from "node:crypto";
 import { Resvg } from "@resvg/resvg-js";
@@ -12,15 +15,18 @@ import { cultureFontFiles, fontFilesFor, renderableText } from "./fonts.js";
 import { photoCredit, photoHref } from "./media.js";
 import { disclaimerFor } from "./settings.js";
 import { isFinished } from "./finished.js";
+import { canvasOf, sizeFor, sizesView } from "./sizes.js";
 import { CultureError } from "./store.js";
 import { shortDate } from "./templates/common.js";
 import * as dgtlEditorial from "./templates/dgtlEditorial.js";
 import * as flyerSquare from "./templates/flyerSquare.js";
 import * as atlasEditorial from "./templates/atlasEditorial.js";
+import * as neonBlock from "./templates/neonBlock.js";
 import * as slashBar from "./templates/slashBar.js";
 import * as galleryWall from "./templates/galleryWall.js";
+import * as grainPoster from "./templates/grainPoster.js";
 
-export const PACKS = { dgtl_editorial: dgtlEditorial, flyer_square: flyerSquare, atlas_editorial: atlasEditorial, slash_bar: slashBar, gallery_wall: galleryWall };
+export const PACKS = { dgtl_editorial: dgtlEditorial, flyer_square: flyerSquare, atlas_editorial: atlasEditorial, slash_bar: slashBar, gallery_wall: galleryWall, grain_poster: grainPoster, neon_block: neonBlock };
 
 export function packFor(settings) {
   return PACKS[settings.templatePack] || dgtlEditorial;
@@ -33,6 +39,11 @@ export function templateKeyFor(settings, assetType, format) {
 export function listTemplates(settings) {
   const pack = packFor(settings);
   return pack.TEMPLATES.map((t) => ({ ...t, width: pack.WIDTH, height: pack.HEIGHT, photo: pack.PHOTO_TEMPLATES.includes(t.key), layouts: layoutList(pack, t.key).map(({ key, name, photo }) => ({ key, name, photo })) }));
+}
+
+/** The sizes a desk's graphics go out in, with each one's canvas under its pack. */
+export function listSizes(settings) {
+  return sizesView(packFor(settings));
 }
 
 /** The template an asset renders with under the desk's current pack. */
@@ -137,7 +148,7 @@ export function brandFamilies(brand = {}) {
  * The fields every template reads, built from a stored asset (or a package
  * asset), cleaned to what the desk's families can all draw.
  */
-export function fieldsFor(asset, { item = {}, franchiseName = "", families, disclaimer = "" } = {}) {
+export function fieldsFor(asset, { item = {}, franchiseName = "", families, disclaimer = "", seriesMark = "" } = {}) {
   const p = asset.payload || asset;
   const t = (text) => renderableText(text, families);
   return {
@@ -160,19 +171,30 @@ export function fieldsFor(asset, { item = {}, franchiseName = "", families, disc
     // A photo per carousel frame after the cover (slide k+2 takes slidePhotos[k]), for packs that draw them.
     slidePhotos: (Array.isArray(p.slide_photos) ? p.slide_photos : []).map((photo) => (photo ? { href: photoHref(photo), credit: t(photoCredit(photo)) } : null)),
     // The desk's compliance line for this package's franchise (packs that draw it).
-    disclaimer: t(disclaimer)
+    disclaimer: t(disclaimer),
+    // The franchise's own logo, a local path (packs that draw it).
+    seriesMark
   };
 }
 
-/** Returns { templateKey, width, height, slides: [svg, ...] }. A finished graphic is never drawn: serve its files (lib/finished.js). */
-export function renderAsset(asset, { settings, item = {}, franchiseName } = {}) {
+/**
+ * Returns { templateKey, size, width, height, slides: [svg, ...] }. `size` is
+ * a key from lib/sizes.js (feed when left out). A finished graphic is never
+ * drawn: serve its files (lib/finished.js).
+ */
+export function renderAsset(asset, { settings, item = {}, franchiseName, size } = {}) {
   if (isFinished(asset)) throw new CultureError("finished_not_drawn", "This graphic was imported finished: it is served as made, not drawn.", 409);
+  const spec = sizeFor(size);
   const pack = packFor(settings);
+  const canvas = canvasOf(spec, pack);
   const templateKey = resolvedTemplateKey(asset, settings);
   const disclaimer = disclaimerFor(settings, asset.franchise);
-  const fields = fieldsFor(asset, { item, franchiseName: franchiseName || asset.payload?.franchise_name, families: brandFamilies(settings.brand), disclaimer });
+  const seriesMark = (settings.franchises || []).find((f) => f.key === asset.franchise)?.mark || "";
+  const fields = fieldsFor(asset, { item, franchiseName: franchiseName || asset.payload?.franchise_name, families: brandFamilies(settings.brand), disclaimer, seriesMark });
   const layout = resolveLayout(asset, settings);
-  return { templateKey, layout, width: pack.WIDTH, height: pack.HEIGHT, slides: pack.render(templateKey, settings.brand, { ...fields, layout }) };
+  // Every layout function takes the brand first, so a 9:16 canvas rides on it (templates/common.js place()).
+  const brand = spec.safe ? { ...settings.brand, canvas: { ...canvas, safe: spec.safe } } : settings.brand;
+  return { templateKey, layout, size: spec.key, width: canvas.width, height: canvas.height, slides: pack.render(templateKey, brand, { ...fields, layout }) };
 }
 
 // ---------------------------------------------------------------------------

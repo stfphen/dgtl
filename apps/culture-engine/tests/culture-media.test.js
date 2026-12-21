@@ -293,7 +293,7 @@ test("A desk's own library: offered first, read from assets/media only, never fe
   const library = dmtv.mediaLibrary;
   assert.equal(dgtl.mediaLibrary, null, "only a desk whose profile lists one");
   assert.deepEqual(library.items.map((x) => x.id), ["stage", "artist", "city"]);
-  const SOURCE_KEYS = ["openverse", "unsplash", "pexels", "pixabay", "smithsonian", "cleveland", "met", "nasa"];
+  const SOURCE_KEYS = ["openverse", "unsplash", "pexels", "pixabay", "smithsonian", "cleveland", "met", "wellcome", "nasa"];
   assert.deepEqual(mediaProviders(library).map((p) => p.key), ["library", ...SOURCE_KEYS]);
   assert.deepEqual(mediaProviders().map((p) => p.key), SOURCE_KEYS);
 
@@ -320,9 +320,10 @@ test("A desk's own library: offered first, read from assets/media only, never fe
   assert.match(notes, /never as if that person were the subject of someone else's news/);
   assert.doesNotMatch(notes, /licensed stock photo|Openverse/);
 
-  const flyer = renderAsset(asset("post", { photo: stored }), { settings: dmtv, item: ITEM }).slides[0];
-  assert.match(flyer, /<image href="data:image\/jpeg;base64,[^"]+"[^>]+filter="url\(#mono\)"/, "graded to DMTV's monotone");
-  assert.doesNotMatch(flyer, /rotate\(-90\)/, "no credit mark");
+  const poster = renderAsset(asset("post", { photo: stored }), { settings: dmtv, item: ITEM }).slides[0];
+  assert.match(poster, /<image href="data:image\/jpeg;base64,[^"]+" x="0" y="0" width="1080" height="1350" preserveAspectRatio="xMidYMid slice"\/>/, "drawn full bleed");
+  assert.doesNotMatch(poster, /filter="url\(#mono\)"/, "in colour, as DMTV's own posts are");
+  assert.doesNotMatch(poster, /rotate\(-90\)/, "no credit mark");
 
   // A profile cannot point the library outside assets/media/.
   const sneaky = cultureSettingsForTenant({ ...dmtvProfile, culture: { ...dmtvProfile.culture, mediaLibrary: { items: [{ id: "a", file: "assets/media/../../package.json" }, { id: "b", file: "/etc/hosts.jpg" }, { id: "c", file: "lib/media.js" }] } } });

@@ -370,7 +370,7 @@ test("tenants and teams are isolated", async () => {
   const other = await importLink({ ...B, settings: dmtvSettings, input: { url: "https://article.example.com/tiktok-fund" }, deps });
   assert.equal(other.duplicate, false);
   const flyer = (await listAssets(B)).find((a) => a.assetType === "post");
-  if (flyer) assert.match(flyer.templateKey, /^core_/, "DMTV packages use its own template pack");
+  if (flyer) assert.match(flyer.templateKey, /^poster_/, "DMTV packages use its own template pack");
 });
 
 test("a run in progress blocks a second one until it goes stale", async () => {
