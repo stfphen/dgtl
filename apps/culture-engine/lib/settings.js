@@ -23,7 +23,7 @@ export const ASSET_TYPES = ["post", "quote_card", "carousel", "stat_card", "brie
 // the brief need layouts a template pack may not have (the flyer pack does not).
 const DEFAULT_ASSET_TYPES = ["post", "quote_card", "carousel"];
 export const CAPTION_PLATFORMS = ["instagram", "linkedin", "tiktok", "youtube_shorts", "x", "story"];
-export const TEMPLATE_PACKS = ["dgtl_editorial", "flyer_square", "atlas_editorial", "slash_bar", "gallery_wall", "grain_poster"];
+export const TEMPLATE_PACKS = ["dgtl_editorial", "flyer_square", "atlas_editorial", "slash_bar", "gallery_wall", "grain_poster", "neon_block"];
 export const SIGNALS = ["sends", "saves", "comments"];
 
 // Where a desk's Auto photo looks, in order (the picker opens on the first one
@@ -506,6 +506,8 @@ export function resolveCultureBrand(tenant = {}, block = tenant?.culture || {}) 
   // Fills (rules, bars) may be a brighter colour than accent text can be: a
   // light-ground brand whose accent fails as text sets rule to the bright one.
   colors.rule = safeHex(own.colors?.rule, colors.kicker);
+  // A second accent, for a pack that fades the accent into it. Unset, it is the accent: a flat fill.
+  colors.accent2 = safeHex(own.colors?.accent2, colors.accent);
   // The light ground is checked against itself, not against the dark one.
   for (const [key, from] of Object.entries(PAPER_FROM)) colors[key] = safeHex(own.colors?.[key], colors[from]);
   colors.ink = ensureContrast(colors.ink, colors.paper, 7);
