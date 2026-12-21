@@ -12,8 +12,9 @@ This is the DGTL monorepo. It holds **four** surfaces under one brand:
    `stfphen/culture-engine`), `apps/dgtlize/` (a mirror of
    DGTLize, a local Mac app that cuts Reels and TikToks to the beat, whose home is now
    `stfphen/dgtlize`), `apps/sample-forge/` (a mirror of Sample Forge, a local Mac app that
-   generates loopable samples from reference tracks, whose home is now `stfphen/sample-forge`)
-   and `apps/slate/` (a mirror of Slate, a local Mac app for content strategy, planning and
+   generates loopable samples from reference tracks, whose home is now `stfphen/sample-forge`),
+   `apps/dgtl-remix/` (a mirror of DGTL Remix, a local Mac app that splits two songs into stems
+   and mixes a mashup, whose home is `stfphen/dgtl-remix`) and `apps/slate/` (a mirror of Slate, a local Mac app for content strategy, planning and
    preproduction, whose home is `stfphen/slate`).
 4. **`sites/`** — per-client deliverables that aren't tenant funnels: static client websites and
    one-off client tools. Currently `sites/polishstone/` and `sites/on-home-decor/`.
@@ -195,6 +196,13 @@ with the audio engine in `lib/engine/` running as Web Audio in the page. Its lib
 `~/.sample-forge` and its exports go to `~/Music/Sample Forge`. It has no keys and no network calls.
 `npm run build:dmg` makes a self-contained DMG (its own universal node, not notarized) to give to
 another Mac, in its gitignored `dist/`.
+`apps/dgtl-remix/` is DGTL Remix, forked from Sample Forge: two decks, each loaded from a file or a
+YouTube link, split into vocals, beat, bass and melody by Demucs (htdemucs) in a Python worker
+(`.venv`, torch 2.2.2 pinned for the Intel Mac). The kept stems are synced to the master deck's tempo
+and key with ffmpeg's rubberband, mixed, and mastered to −14 LUFS and −1 dBTP. Its library is
+`~/.dgtl-remix` and its exports go to `~/Music/DGTL Remix`. It has no keys. Its only network use is
+yt-dlp fetching a link the owner pastes (personal use, for audio they have rights to) and the one-time
+model download.
 `apps/slate/` is Slate, built like Sample Forge: a native window around a local Node server and a
 React page. A project is a canvas of nodes in four stages (Plan, Write, Bible, Board) that takes an
 idea from a brain dump to a strategy, treatment, script, character and set bible, moodboards and
@@ -265,6 +273,12 @@ there, then run `tools/sync-sample-forge.sh [path to the clone]` on a dgtl branc
 Build `Sample Forge.app` from the clone, never from the mirror. Its own `CLAUDE.md` says how to test
 without touching the owner's live library in `~/.sample-forge`.
 
+**`apps/dgtl-remix/` is a mirror too.** DGTL Remix's home is its own private repository,
+`stfphen/dgtl-remix` (`~/Code/dgtl-remix` on the owner's Mac), forked from `stfphen/sample-forge` on
+2026-12-15 with its history. The same three steps apply, with `tools/sync-dgtl-remix.sh [path to the
+clone]`. Build `DGTL Remix.app` from the clone, never from the mirror. Its own `CLAUDE.md` says how to
+test without touching the owner's live library in `~/.dgtl-remix`.
+
 **`apps/slate/` is a mirror too.** Since 2026-12-14 Slate's home is its own private repository,
 `stfphen/slate` (`~/Code/slate` on the owner's Mac), split from here with its history. The same
 three steps apply, with `tools/sync-slate.sh [path to the clone]`; Slate's own `CLAUDE.md` (it comes
@@ -317,6 +331,7 @@ Report the exact commands you ran and their output. Do not claim a check passed 
 | `apps/culture-engine/` | A mirror: work and test in the `stfphen/culture-engine` clone first (its CI must be green). After `tools/sync-culture-engine.sh`, run `cd apps/culture-engine && npm ci && npm test` (296, none skipped: the three brand-kit drift tests run here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |
 | `apps/dgtlize/` | A mirror: work and test in the `stfphen/dgtlize` clone first (its CI must be green). After `tools/sync-dgtlize.sh`, run `cd apps/dgtlize && .venv/bin/python -m unittest discover -s tests -t tests` (123, about 3 min, needs ffmpeg; the token-drift test runs here, unlike upstream). For a UI or `native/` change, also run `bash native/build-app.sh` in the clone and open the app |
 | `apps/sample-forge/` | A mirror: work and test in the `stfphen/sample-forge` clone first (its CI must be green). After `tools/sync-sample-forge.sh`, run `cd apps/sample-forge && npm ci && npm test` (48; the token-drift test runs here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |
+| `apps/dgtl-remix/` | A mirror: work and test in the `stfphen/dgtl-remix` clone first (its CI must be green). After `tools/sync-dgtl-remix.sh`, run `cd apps/dgtl-remix && npm ci && npm test` (40, 39 pass and 1 skips, the real Demucs run; needs ffmpeg with rubberband; the token-drift test runs here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |
 | `apps/slate/` | A mirror: work and test in the `stfphen/slate` clone first (its CI must be green). After `tools/sync-slate.sh`, run `cd apps/slate && npm test` (92; the two stylesheet pins run here, unlike upstream). For a UI or `native/` change, `npm run build:app` in the clone and open the app |
 | `journal/`, `pitches/` | `python3 tools/check-links.py` — must report `missing=0` |
 | `social/` | `python3 social/render.py social/batch-NN` — no `WARN` lines, then look at `dist/contact-sheet.png` |

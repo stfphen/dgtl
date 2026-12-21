@@ -1,0 +1,13 @@
+# DGTL Remix's Python worker: stem separation (Demucs) and link fetching (yt-dlp).
+# Pinned for macOS on Intel (x86_64): torch 2.2.2 is the last release with
+# x86_64 macOS wheels, and it needs numpy 1.x. Apple Silicon runs these too.
+# Python 3.11 or 3.12 only (native/build-app.sh picks one by name): torch 2.2.2
+# has no wheels for newer Pythons.
+torch==2.2.2
+torchaudio==2.2.2
+numpy==1.26.4
+demucs==4.0.1
+soundfile==0.14.0
+# YouTube changes often and breaks old yt-dlp releases: the app's "Update
+# yt-dlp" action upgrades this one package inside the venv.
+yt-dlp==2026.12.12
