@@ -21,11 +21,12 @@ import { shortDate } from "./templates/common.js";
 import * as dgtlEditorial from "./templates/dgtlEditorial.js";
 import * as flyerSquare from "./templates/flyerSquare.js";
 import * as atlasEditorial from "./templates/atlasEditorial.js";
+import * as neonBlock from "./templates/neonBlock.js";
 import * as slashBar from "./templates/slashBar.js";
 import * as galleryWall from "./templates/galleryWall.js";
 import * as grainPoster from "./templates/grainPoster.js";
 
-export const PACKS = { dgtl_editorial: dgtlEditorial, flyer_square: flyerSquare, atlas_editorial: atlasEditorial, slash_bar: slashBar, gallery_wall: galleryWall, grain_poster: grainPoster };
+export const PACKS = { dgtl_editorial: dgtlEditorial, flyer_square: flyerSquare, atlas_editorial: atlasEditorial, slash_bar: slashBar, gallery_wall: galleryWall, grain_poster: grainPoster, neon_block: neonBlock };
 
 export function packFor(settings) {
   return PACKS[settings.templatePack] || dgtlEditorial;

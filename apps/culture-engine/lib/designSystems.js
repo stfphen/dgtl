@@ -532,7 +532,10 @@ export function buildDeskProfile(draft = {}, { logo = "" } = {}) {
     textGhost: mix(textMuted, background, 0.45).toUpperCase(),
     kicker: hexOr(c.kicker, accent),
     accent,
-    rule: hexOr(c.rule, accent)
+    rule: hexOr(c.rule, accent),
+    accent2: hexOr(c.accent2, accent),
+    // The ink on the accent, when the brand names its own (checked for contrast when the brand is resolved).
+    ...(isHex(c.onAccent) ? { onAccent: hexOr(c.onAccent) } : {})
   };
   const packs = Array.isArray(draft.sourcePacks) ? draft.sourcePacks.map(String).filter((k) => PACK_KEYS.includes(k)) : [];
   const handle = str(draft.handle, 60);
@@ -564,7 +567,7 @@ export function buildDeskProfile(draft = {}, { logo = "" } = {}) {
       ...(Array.isArray(draft.photoSources) && draft.photoSources.some((k) => PHOTO_SOURCES.includes(String(k).toLowerCase()))
         ? { photoSources: draft.photoSources.map((k) => String(k).toLowerCase()).filter((k) => PHOTO_SOURCES.includes(k)) }
         : {}),
-      brand: { scheme, vignette: draft.vignette === true, logo, colors, type: draft.type || {} }
+      brand: { scheme, vignette: draft.vignette === true, logo, colors, type: draft.type || {}, ...(str(draft.band, 120) ? { band: str(draft.band, 120) } : {}) }
     }
   };
 }
