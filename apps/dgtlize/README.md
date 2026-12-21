@@ -37,6 +37,29 @@ In a browser, files are copied in through an upload; the app reads them where th
 macOS asks once whether DGTLize may read your Desktop, Documents or Downloads the first time
 you add clips from there. Allow it, or clips from those folders can't be read.
 
+### Giving it to someone else
+
+```bash
+bash native/build-dmg.sh                           # Apple Silicon
+DGTLIZE_DMG_ARCH=x86_64 bash native/build-dmg.sh   # Intel
+```
+
+`build-app.sh` makes an app that only works on this Mac. `build-dmg.sh` makes a self-contained
+one for one chip, in `dist/DGTLize-<version>-<apple-silicon|intel>.dmg` (gitignored), with an
+Applications shortcut and `Open me first.txt`. The app carries the code committed at `HEAD`, a
+relocatable Python 3.12 with numpy and OpenCV, and static ffmpeg and ffprobe, and uses nothing
+else on the other Mac. The build downloads those once into `build/downloads/` from
+python-build-standalone, PyPI and ffmpeg.martin-riedl.de, each pinned by version and SHA-256 at
+the top of the script; the app itself still makes no network calls. Code for the other chip
+can't run here, so the build checks every binary it ships: its architecture, that it links
+nothing outside macOS and the app, its signature, and the macOS it needs, which sets the app's
+minimum (13 on Apple Silicon, 14 on Intel, set by the OpenCV wheels). On this Mac's own chip it
+also runs the bundled Python and ffmpeg.
+
+It is signed ad hoc, not notarized. On the other Mac, `xattr -dr com.apple.quarantine
+/Applications/DGTLize.app` once after copying it in is the reliable way past Gatekeeper, because
+macOS can otherwise stop the bundled Python and ffmpeg one by one; `Open me first.txt` says so.
+
 ## Using it
 
 1. **Clips.** *Add clips* (⌘O), drag files or folders onto the window, or pick them in the
@@ -211,7 +234,7 @@ dgtlize/
   server.py    local HTTP server and job runner
   media.py     ffmpeg plumbing
 ui/            the panel: index.html, app.js, app.css, transition.js/.css, tokens and Manrope
-native/        DGTLizeApp.swift and build-app.sh
+native/        DGTLizeApp.swift, build-app.sh (this Mac), build-dmg.sh (a DMG for another Mac), make-icon.sh
 tests/         synthetic fixtures made on the fly; nothing downloaded
 ```
 

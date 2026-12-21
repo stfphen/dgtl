@@ -11,7 +11,8 @@
 //   - files dragged in from Finder arrive as paths too (window.DGTLize.dropped).
 // confirm() gets a real sheet, and outside links open in the browser.
 //
-// Built by native/build-app.sh into DGTLize.app (gitignored).
+// Built by native/build-app.sh into DGTLize.app (gitignored), or by native/build-dmg.sh into a
+// self-contained copy with its own Python and ffmpeg (dist/, gitignored).
 
 import Cocoa
 import UniformTypeIdentifiers
@@ -81,13 +82,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Movies/DGTLize")
     }
 
+    /// A path baked into Info.plist. build-app.sh bakes absolute paths into this checkout;
+    /// build-dmg.sh bakes relative ones, which live inside this app's Resources.
+    private func bakedPath(_ key: String) -> String? {
+        guard let value = Bundle.main.object(forInfoDictionaryKey: key) as? String, !value.isEmpty else { return nil }
+        if value.hasPrefix("/") { return value }
+        return Bundle.main.resourceURL?.appendingPathComponent(value).path
+    }
+
+    /// True for the build from build-dmg.sh, which carries its own Python, code and ffmpeg.
+    private var selfContained: Bool {
+        Bundle.main.object(forInfoDictionaryKey: "DZSelfContained") as? Bool ?? false
+    }
+
     /// The DGTLize folder (a clone of stfphen/dgtlize). DGTLIZE_HOME wins, then the path baked
     /// in at build time, then the folder the app bundle sits in.
     private var appRoot: URL? {
         let fm = FileManager.default
         var candidates: [String] = []
-        if let home = ProcessInfo.processInfo.environment["DGTLIZE_HOME"], !home.isEmpty { candidates.append(home) }
-        if let baked = Bundle.main.object(forInfoDictionaryKey: "DZAppRoot") as? String { candidates.append(baked) }
+        if !selfContained, let home = ProcessInfo.processInfo.environment["DGTLIZE_HOME"], !home.isEmpty {
+            candidates.append(home)
+        }
+        if let baked = bakedPath("DZAppRoot") { candidates.append(baked) }
         candidates.append(Bundle.main.bundleURL.deletingLastPathComponent().path)
         return candidates
             .map { URL(fileURLWithPath: $0) }
@@ -98,7 +114,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     private func python(in root: URL) -> String? {
         let fm = FileManager.default
         var candidates: [String] = []
-        if let baked = Bundle.main.object(forInfoDictionaryKey: "DZPythonPath") as? String { candidates.append(baked) }
+        if let baked = bakedPath("DZPythonPath") { candidates.append(baked) }
         candidates.append(root.appendingPathComponent(".venv/bin/python").path)
         return candidates.first { fm.isExecutableFile(atPath: $0) }
     }
@@ -107,8 +123,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     private var ffmpeg: String? {
         let fm = FileManager.default
         var candidates: [String] = []
-        if let baked = Bundle.main.object(forInfoDictionaryKey: "DZFFmpegPath") as? String { candidates.append(baked) }
-        candidates += ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"]
+        if let baked = bakedPath("DZFFmpegPath") { candidates.append(baked) }
+        // The self-contained build uses only its own ffmpeg, so a broken copy shows up.
+        if !selfContained { candidates += ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"] }
         return candidates.first { fm.isExecutableFile(atPath: $0) }
     }
 
@@ -130,18 +147,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     // MARK: - Server
 
     private func startServer() -> Bool {
+        // The self-contained build can only be repaired by installing it again.
+        let reinstall = "This copy of DGTLize is incomplete. Drag DGTLize from its disk image to Applications again."
         guard let root = appRoot else {
-            showSplash("Can't find DGTLize",
-                       detail: "Set DGTLIZE_HOME to your DGTLize folder, or rebuild the app with native/build-app.sh.")
+            showSplash("Can't find DGTLize", detail: selfContained ? reinstall
+                       : "Set DGTLIZE_HOME to your DGTLize folder, or rebuild the app with native/build-app.sh.")
             return false
         }
         guard let python = python(in: root) else {
-            showSplash("The Python environment is missing",
-                       detail: "Run native/build-app.sh in \(root.path) again. It creates .venv and installs numpy and OpenCV.")
+            showSplash("The Python environment is missing", detail: selfContained ? reinstall
+                       : "Run native/build-app.sh in \(root.path) again. It creates .venv and installs numpy and OpenCV.")
             return false
         }
         guard let ffmpeg else {
-            showSplash("ffmpeg not found", detail: "Install it with  brew install ffmpeg  then reopen DGTLize.")
+            showSplash("ffmpeg not found", detail: selfContained ? reinstall
+                       : "Install it with  brew install ffmpeg  then reopen DGTLize.")
             return false
         }
 
@@ -155,7 +175,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         env["DGTLIZE_FFMPEG"] = ffmpeg
         env["PYTHONUNBUFFERED"] = "1"
         let ffmpegDir = URL(fileURLWithPath: ffmpeg).deletingLastPathComponent().path
-        env["PATH"] = "\(ffmpegDir):/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+        if selfContained {
+            // Only what's inside the app: no Homebrew tools, no user site-packages, and no
+            // bytecode written into the signed bundle (build-dmg.sh compiles it ahead).
+            env["PATH"] = "\(ffmpegDir):/usr/bin:/bin"
+            env["PYTHONNOUSERSITE"] = "1"
+            env["PYTHONDONTWRITEBYTECODE"] = "1"
+            env.removeValue(forKey: "PYTHONHOME")
+            env.removeValue(forKey: "PYTHONPATH")
+        } else {
+            env["PATH"] = "\(ffmpegDir):/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+        }
 
         let stdin = Pipe()
         let process = Process()
