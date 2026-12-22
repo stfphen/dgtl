@@ -32,14 +32,14 @@ credited as **Pat Gillett**. The page, slug (`patrick-gillett`) and schema use *
 
 ## Backlink kit — hand this to Patrick
 
-**Page URL** (once published): `https://pitch.dgtlmedia.io/journal/creators/patrick-gillett.html`
+**Page URL** (once published): `https://dgtlinfluence.com/packs/patrick-gillett/`
 
 **Ready-to-post caption** (IG story or bio link):
 > Featured in the DGTL Influence Journal — "Patrick Gillett helped build one of Canada's biggest rap-rock bands." 🎸
-> Read it: pitch.dgtlmedia.io/journal/creators/patrick-gillett
+> Read it: dgtlinfluence.com/packs/patrick-gillett/
 
 **Link-in-bio / press line:**
-> As featured in the DGTL Influence Journal → pitch.dgtlmedia.io/journal/creators/patrick-gillett
+> As featured in the DGTL Influence Journal → dgtlinfluence.com/packs/patrick-gillett/
 
 **Suggested anchor text:** *"Patrick Gillett"* or *"Patrick Gillett — DGTL Influence Journal"*.
 

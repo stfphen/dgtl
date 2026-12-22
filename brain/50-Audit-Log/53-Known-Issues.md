@@ -3,7 +3,7 @@ title: 53 · Known Issues, Risks & Tech Debt
 type: log
 tags: [audit, security]
 status: living
-updated: 2026-12-17
+updated: 2026-12-21
 source: docs/SECURITY_REVIEW.md, docs/audits/2026-07-02-codebase-audit.md, status docs
 ---
 
@@ -428,7 +428,12 @@ link checker intentionally does not scan templates under `engine/`.
 - **R2 upload path untested against a real bucket** (`SMOKE_R2=1 ./tests/smoke.sh`) — the signer is vector-proven offline, but the bucket CORS policy is the classic prod-only failure; test with one real presigned PUT during provisioning.
 - **Roster launches with 6 creators** (Casper still `draft`); brief wants 10–15 before launch — 4–9 more packs are content work via the dgtl-creator-features skill, not code.
 - **OG image for join.dgtlinfluence.com not produced** (`assets/img/og-join.jpg` referenced in plan, page currently ships without an og:image).
-- **Journal index canonicals still point at `pitch.dgtlmedia.io`** while pack.json canonicalUrls now say `dgtlinfluence.com` — the blanket canonical rewrite remains its own PR per the 2026-08-01 decision.
+- **RESOLVED 2026-12-21 — Journal canonicals pointed at `pitch.dgtlmedia.io`** while pack.json canonicalUrls said `dgtlinfluence.com`. Every live page's canonical, `og:url`, share links and JSON-LD now name its own `dgtlinfluence.com` URL (branch `claude/angry-tesla-1686ab`; see [[51-Timeline]]). Only `journal/_templates/examples/*` and `_templates/library.html` keep the old host, on purpose.
+- 🟡 **OPEN — six journal pages have no share image (2026-12-21).** `index.html`, `cases/a-day-with-swae-lee.html`, and Sorisa's hub and three case pages named `og:image` files that were never in the repo (`og/journal.jpg`, `og/swae-lee.jpg`, `media/sorisa/hero.jpg`). The dead references were removed and the Twitter card set to `summary`. Add real, cleared images, then restore `og:image`, `twitter:image`, the JSON-LD `image` (and the Swae Lee `VideoObject` `thumbnailUrl`), and `OG_IMAGE` in `packs/sorisa/media/sorisa.fields.json` (now empty).
+- **RESOLVED 2026-12-21 — the creator-feature template in `engine/` seeded the old host.** `engine/dgtl-creator-features/assets/creator-feature-template.html` now names `https://dgtlinfluence.com/` in its JSON-LD.
+- 🟡 **OPEN — four new journal packs are published in the repo but not owner-reviewed (2026-12-21).** `elixr`, `dmtv`, `shane-shaw`, `k6-visuals`. Before a deploy: (1) ELiXR — confirm the DGTL/ELiXR Gallery relationship may be stated, that shop prices may be quoted, and that the seven painting images (JPEG copies from `~/Code/paint-up-promo/game/gallery/`, collages containing third-party imagery) may run; (2) DMTV — audience figures are DMTV's own, and the page discloses that DGTL developed dmtv.ca; (3) Shane Shaw — every personal fact comes from one DMTV team page that now 404s (archived copy cited); no portrait, no handle; (4) K6 Visuals — five of eight credits rest on K6's own portfolio, and nobody at K6 has been contacted. DMTV, K6 and Shane Shaw hot-link YouTube thumbnails.
+- 🟡 **OPEN — unpublished journal pages still load by direct URL (2026-12-21).** `packs/casper/`, `packs/burns-twins/` and `_templates/examples/peter-mckinnon.html` are unlinked and `noindex` but still in `journal/`, which the deploy copies whole. Exclude drafts from the image, or delete the folders, to make them 404.
+- 🟡 **`platform/lib/tenants/dmtvStudio.js` links the wrong YouTube channel (found 2026-12-21).** It names `youtube.com/@DMTVyt`, an unrelated fan channel; DMTV's is `@dmtvpresents`. Its stats and prices (3M+/10K/110K, $300) are also behind dmtv.ca (5M+/30K/500K, free submissions). Not changed here.
 
 - ✅ **RESOLVED (2026-08-25): "the dgtl.report/audit deploy token doesn't work."** Probed before
   rebuilding anything: `deploy.dgtl.report/health` returns 200, `dgtl.report/` and

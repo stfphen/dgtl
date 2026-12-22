@@ -1,0 +1,22 @@
+{
+  "slug": "dmtv",
+  "name": "DMTV",
+  "type": "creator",
+  "status": "published",
+  "hub": "index.html",
+  "features": [],
+  "cases": [],
+  "sources": "sources.md",
+  "backlinkKit": "backlink-kit.md",
+  "hasMedia": false,
+  "updated": "2026-12-21",
+  "canonicalUrl": "https://dgtlinfluence.com/packs/dmtv/",
+  "category": "music",
+  "kicker": "Music Media · Toronto",
+  "shortBio": "The Toronto media company behind A Minute of Music — one minute, one artist, one session on camera.",
+  "ghost": "5M+",
+  "avatarUrl": "https://i.ytimg.com/vi/T_xIf3tkGls/maxresdefault.jpg",
+  "handle": "@dmtv",
+  "primaryPlatform": "instagram",
+  "readTime": "6 min"
+}
