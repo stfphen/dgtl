@@ -1,0 +1,125 @@
+{
+  "slug": "youtube-collabs-will-show-up-on-every-collaborators-channel-in-2027",
+  "status": "published",
+  "dek": "From January, a collaboration lands in the Videos, Shorts and Live tabs of everyone credited on it, not just the uploader. The views and the money still go to one channel.",
+  "faq": [
+    {
+      "a": "YouTube's help page says starting in January 2027, in the Videos, Shorts and Live tabs, by default.",
+      "q": "When do YouTube collaborations start appearing on collaborators' channels?"
+    },
+    {
+      "a": "No. YouTube says the channel where the video was posted receives the revenue and it is not split between collaborators.",
+      "q": "Do collaborators share the ad revenue from a YouTube collaboration?"
+    },
+    {
+      "a": "Yes. In YouTube Studio on desktop, go to Customization, then Profile, and turn off the collaborations option. You stay credited on the video.",
+      "q": "Can I keep collaborations off my channel's Videos tab?"
+    }
+  ],
+  "body": [
+    {
+      "text": "YouTube is changing where a collaboration lives. Starting in January 2027, a video made with the platform's Collaborations feature will appear by default in the Videos, Shorts and Live tabs of every creator credited on it, including the ones who did not upload it. YouTube's [help page](https://support.google.com/youtube/answer/16554898) says these videos will be sorted by date alongside each channel's regular uploads.",
+      "type": "p"
+    },
+    {
+      "text": "[Tubefilter](https://www.tubefilter.com/2026/12/21/youtube-collaboration-visibility-default-setting/), which spotted the update, reports that a collaborator's channel could already show these videos, but only on a separate shelf. YouTube made the change quietly, by updating its help page, with no launch post.",
+      "type": "p"
+    },
+    {
+      "text": "The number of creators an uploader can invite onto one video, per YouTube's help page.",
+      "type": "stat",
+      "figure": "10"
+    },
+    {
+      "text": "What changes in January",
+      "type": "h2"
+    },
+    {
+      "text": "The difference is placement. A shelf is something a visitor has to scroll to. The Videos tab is the channel. For a creator who guests on a bigger channel's video, that appearance now sits in their own upload history next to everything they made themselves, where a new visitor or a brand checking them out will see it first.",
+      "type": "p"
+    },
+    {
+      "text": "The feature itself works as before. The uploader invites collaborators from YouTube Studio, and each one shows on the video with a subscribe button once they accept. It covers long videos, Shorts and archived live streams. An invite link that goes unused expires after 14 days, and a collaborator can withdraw at any time.",
+      "type": "p"
+    },
+    {
+      "text": "What does not change",
+      "type": "h2"
+    },
+    {
+      "text": "The economics stay with the uploader. YouTube's help page is blunt about it: all public views are attributed to the channel that posted the video, that channel receives the revenue, and revenue is not split between collaborators. Appearing on your Videos tab does not make the video yours in analytics or in AdSense.",
+      "type": "p"
+    },
+    {
+      "text": "YouTube also keeps expectations modest on reach. It says the aim is to recommend a collaboration to the audiences of everyone involved, and adds that creators may not notice changes in search or recommendations at first.",
+      "type": "p"
+    },
+    {
+      "text": "You can turn it off",
+      "type": "h2"
+    },
+    {
+      "text": "The new placement is a default, not a requirement. In YouTube Studio on desktop, under Customization and then the Profile tab, a collaborator can switch off the option to show collaborations they have joined in their channel tabs. They stay credited on the video, and it still appears on the collaborations shelf.",
+      "type": "p"
+    },
+    {
+      "cite": "Rene Ritchie, YouTube Creator Liaison, on Threads, as reported by Tubefilter",
+      "text": "You get to choose.",
+      "type": "quote"
+    },
+    {
+      "text": "Our read for creators and brands",
+      "type": "h2"
+    },
+    {
+      "text": "This part is our view, not YouTube's. The update makes the guest side of a collab more valuable as a showcase and no more valuable as income. That shifts what is worth negotiating before a shoot. If the uploader keeps every view and every ad dollar, the collaborator's return is audience and proof of work, and both now show up on their own channel by default.",
+      "type": "p"
+    },
+    {
+      "text": "It also makes a channel's Videos tab something to curate. A creator with a tight format may not want ten guest spots between their own uploads. One building a case for brand work may want exactly that. For brands, YouTube's paid promotion option already links a partner's channel to a video, and a collab with two creators now puts sponsored work in front of visitors to both channels without a second upload.",
+      "type": "p"
+    },
+    {
+      "type": "callout",
+      "items": [
+        "Decide who uploads. That channel gets the views and the revenue.",
+        "Agree any fee or revenue share off the platform. YouTube will not split it for you.",
+        "Check the Collaborations toggle in YouTube Studio and choose what your tabs should show from January.",
+        "If a brand is involved, confirm which channel carries the paid promotion label."
+      ],
+      "title": "Before your next collab"
+    }
+  ],
+  "tags": [
+    "YouTube",
+    "Collaborations",
+    "Creator strategy",
+    "Brand deals"
+  ],
+  "title": "YouTube collabs will show up on every collaborator's channel in 2027",
+  "section": "Platforms",
+  "sources": [
+    {
+      "url": "https://support.google.com/youtube/answer/16554898",
+      "name": "YouTube Help",
+      "title": "Manage Collaborations"
+    },
+    {
+      "url": "https://www.tubefilter.com/2026/12/21/youtube-collaboration-visibility-default-setting/",
+      "name": "Tubefilter",
+      "title": "YouTube is making collaborations more visible on channels that don't belong to the video owner"
+    }
+  ],
+  "description": "From January 2027 YouTube shows a collaboration on every credited creator's channel tabs by default. What changes, what does not, and what creators and brands should settle before the next collab.",
+  "titleAccent": "every collaborator's channel",
+  "datePublished": "2026-12-22T01:20:33+00:00",
+  "dateModified": "2026-12-22T01:20:33+00:00",
+  "author": "DGTL Influence",
+  "social": [],
+  "origin": {
+    "engine": "culture-engine",
+    "desk": "influence-journal",
+    "itemId": "citm_dbd4276689cc49d2bf3a",
+    "articleId": "cart_6429e758f687420080cb"
+  }
+}
