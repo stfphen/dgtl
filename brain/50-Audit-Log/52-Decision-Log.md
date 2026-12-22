@@ -3,7 +3,7 @@ title: 52 · Decision Log
 type: log
 tags: [audit]
 status: living
-updated: 2026-12-17
+updated: 2026-12-21
 ---
 
 # Decision Log
@@ -12,6 +12,7 @@ The "why" behind how things are built. Append new decisions at the top with a da
 
 | Date | Decision | Rationale |
 |---|---|---|
+| 2026-12-21 | **Each DGTL Mac app keeps its own port, and DGTL Remix moves to 8799 (dev 8800).** The Culture Engine is on 8791, DGTLize 8793, Sample Forge 8795 (dev 8796), Slate 8797 (dev 8798). | DGTL Remix had copied Slate's 8797/8798, so the two installed apps couldn't be open at once. The owner chose to move DGTL Remix, the newer app, rather than install it as it was (stfphen/dgtl-remix#1). Each app's server binds only its port on 127.0.0.1, and its window checks `/healthz` for its own name, so a clash shows up as an app that won't start, never as the wrong app's page. |
 | 2026-12-17 | **DGTLize goes to other Macs as a self-contained DMG for one chip, carrying its own Python, numpy, OpenCV and static ffmpeg; ELiXR's first test copy is Apple Silicon only.** `native/build-dmg.sh` (stfphen/dgtlize#5) downloads python-build-standalone's CPython 3.12, the PyPI wheels `requirements.txt` pins and Martin Riedl's static ffmpeg 9.1, each pinned by SHA-256, and checks every binary for the target chip. | The in-place app depends on the owner's `.venv` and Homebrew's ffmpeg, and asking a tester to install Homebrew, Python and ffmpeg defeats a test. A relocatable runtime keeps the server code unchanged. The owner chose Apple Silicon only over universal: half the size, and ELiXR has an M-series Mac. Code for that chip can't run on the owner's Intel Mac, so an Intel twin from the same script carries the real test (123 tests and a render on the bundled parts). Not notarized (no Developer ID yet); the GPL ffmpeg is tracked in Known Issues. |
 | 2026-12-15 | **DGTL Remix's home is `stfphen/dgtl-remix` (private), forked from Sample Forge with its history; `apps/dgtl-remix/` in dgtl is a one-way mirror refreshed by `tools/sync-dgtl-remix.sh`.** | The owner asked for it to be "forked into its own new repo as a dgtl app". Same arrangement as Sample Forge, DGTLize and Slate. |
 | 2026-12-15 | **DGTL Remix separates stems locally with Demucs (htdemucs) on the CPU, and does its audio work in ffmpeg on the server, not Web Audio in the page.** | Nothing leaves the Mac and there are no keys or per-track costs. A cloud stem API was the alternative. Time-stretching and pitch-shifting need rubberband, which Web Audio doesn't have. The cost is about one second of compute per second of audio on the Intel i9 and a ~1 GB venv, so stems are cached per track. |
