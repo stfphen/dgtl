@@ -57,7 +57,40 @@ One-liner from the Mac:
 ssh root@37.27.198.189 'cd /opt/dgtl && git pull && cd deploy/journal && docker compose up -d --build'
 ```
 
-**Optional — auto-deploy on push.** New Coolify resource → *Docker Compose* → this repo, branch
+### Auto-deploy on merge
+
+`.github/workflows/deploy-journal.yml` redeploys when `journal/` or `deploy/journal/` changes on
+`main`, then checks that `/`, `/sitemap.xml` and `/robots.txt` answer 200. It runs
+`deploy/journal/deploy.sh` on the VPS over SSH, with a key that can do nothing else. Until the
+setup below is done the job warns and passes.
+
+One-time setup (the owner's, since it creates a key and changes the VPS):
+
+```bash
+# 1. On the Mac: a key used for this and nothing else.
+ssh-keygen -t ed25519 -N "" -C "github-journal-deploy" -f ~/.ssh/journal_deploy
+
+# 2. On the VPS: allow that key to run the deploy script, and only that.
+#    Append ONE line to /root/.ssh/authorized_keys (paste the .pub contents at the end):
+#    command="/opt/dgtl/deploy/journal/deploy.sh",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty ssh-ed25519 AAAA… github-journal-deploy
+
+# 3. On the Mac: the host key GitHub will pin.
+ssh-keyscan -t ed25519 37.27.198.189
+```
+
+Then in GitHub, repository Settings > Secrets and variables > Actions:
+
+| Kind | Name | Value |
+|---|---|---|
+| Secret | `JOURNAL_DEPLOY_SSH_KEY` | the contents of `~/.ssh/journal_deploy` (the private key) |
+| Secret | `JOURNAL_DEPLOY_KNOWN_HOSTS` | the line `ssh-keyscan` printed |
+| Variable | `JOURNAL_DEPLOY_TARGET` | `root@37.27.198.189` |
+
+Delete `~/.ssh/journal_deploy` from the Mac once the secret is saved. Because of the forced
+command, whatever the workflow sends after the host name is ignored: the VPS runs `deploy.sh`.
+The script fast-forwards `/opt/dgtl` to `origin/main` and rebuilds only the Journal container.
+
+**Alternative: Coolify.** New Coolify resource → *Docker Compose* → this repo, branch
 `main`, compose file `deploy/journal/docker-compose.yml`. Run `docker compose down` on the manual
 container first, or both will claim the `dgtlinfluence.com` router.
 

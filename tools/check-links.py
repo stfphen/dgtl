@@ -26,6 +26,7 @@ SCOPES = [
     ("journal", [
         "journal/packs/**/*.html",
         "journal/*.html",
+        "journal/articles/**/*.html",
         "journal/cases/*.html",
         "journal/_templates/*.html",
         "journal/_templates/examples/*.html",

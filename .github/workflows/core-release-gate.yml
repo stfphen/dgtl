@@ -43,6 +43,8 @@ jobs:
         run: python3 tools/check-links.py
       - name: Validate generated Journal roster
         run: python3 tools/build-roster.py --check
+      - name: Validate generated Journal articles, sitemap and robots
+        run: python3 tools/build-journal.py --check
       - name: Validate DGTL Pay compliance copy
         run: python3 tools/check-compliance.py
 
