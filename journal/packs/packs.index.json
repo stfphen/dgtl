@@ -1,13 +1,15 @@
 {
   "publication": "DGTL Influence Journal",
-  "updated": "2026-08-03",
+  "updated": "2026-12-21",
   "packs": [
     "5a1ive",
-    "burns-twins",
-    "casper",
+    "dmtv",
     "dom-vallie",
+    "elixr",
+    "k6-visuals",
     "patrick-gillett",
     "shane-boyer",
+    "shane-shaw",
     "sorisa"
   ],
   "cases": [

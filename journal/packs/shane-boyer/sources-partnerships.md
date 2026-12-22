@@ -41,8 +41,8 @@ Companion to the five new `creators/shane-boyer-*.html` pieces (Polaroid, Ray-Ba
 
 Each page ranks best when Shane links to it. Give him the URLs (once published) and a ready-to-post line per piece:
 
-- Polaroid → `https://pitch.dgtlmedia.io/journal/creators/shane-boyer-polaroid/`
-  > "How my Polaroid Go film hit 11.7M — featured in the DGTL Influence Journal. Read it: pitch.dgtlmedia.io/journal/creators/shane-boyer-polaroid"
+- Polaroid → `https://dgtlinfluence.com/packs/shane-boyer/features/polaroid.html`
+  > "How my Polaroid Go film hit 11.7M — featured in the DGTL Influence Journal. Read it: dgtlinfluence.com/packs/shane-boyer/features/polaroid.html"
 - Ray-Ban Meta → `.../shane-boyer-ray-ban-meta/`
   > "Filming NYC hands-free with Ray-Ban Meta — the DGTL Influence Journal broke down why it works."
 - Canada Goose → `.../shane-boyer-canada-goose/`
@@ -57,7 +57,7 @@ Each page ranks best when Shane links to it. Give him the URLs (once published) 
 ## Publish checklist
 
 - [ ] Upload each `creators/shane-boyer-*.standalone.html` to **deploy.dgtlmedia.io**; note the slug.
-- [ ] Confirm canonical / og:url / JSON-LD @id match the live slug (already set to pitch.dgtlmedia.io).
+- [ ] Confirm canonical / og:url / JSON-LD @id match the live URL (set to dgtlinfluence.com on 2026-12-21).
 - [ ] Paste each page's JSON-LD into Google's Rich Results Test (Article + Person + FAQ).
 - [ ] Send Shane the backlink kit; ask him to link back from bio/site.
 - [ ] Confirm usage rights for the embedded stills with Shane (editorial feature; final publication rights DGTL's to confirm).

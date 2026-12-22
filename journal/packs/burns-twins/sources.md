@@ -32,14 +32,14 @@ so one page with both names in the copy, schema and `sameAs`. (Logged in `52-Dec
 
 ## Backlink kit — hand this to Will & Joe
 
-**Page URL** (once published): `https://pitch.dgtlmedia.io/journal/creators/burns-twins.html`
+**Page URL** (once published): `https://dgtlinfluence.com/packs/burns-twins/`
 
 **Ready-to-post caption** (TikTok/IG story or bio link):
 > Featured in the DGTL Influence Journal — "The Burns Twins built an act out of looking identical." 👯
-> Read it: pitch.dgtlmedia.io/journal/creators/burns-twins
+> Read it: dgtlinfluence.com/packs/burns-twins/
 
 **Link-in-bio / press line:**
-> As featured in the DGTL Influence Journal → pitch.dgtlmedia.io/journal/creators/burns-twins
+> As featured in the DGTL Influence Journal → dgtlinfluence.com/packs/burns-twins/
 
 **Suggested anchor text:** *"The Burns Twins"* or *"Burns Twins — DGTL Influence Journal"*.
 

@@ -26,14 +26,14 @@ Part of **DGTL Season 1**.
 
 ## Backlink kit — hand this to Dom Vallie
 
-**Page URL** (once published): `https://pitch.dgtlmedia.io/journal/creators/dom-vallie.html`
+**Page URL** (once published): `https://dgtlinfluence.com/packs/dom-vallie/`
 
 **Ready-to-post caption** (IG/TikTok story, bio link, or X):
 > Featured in the DGTL Influence Journal — "Dom Vallie: two JUNO nods, one singular sound." 🎧
-> Read it: pitch.dgtlmedia.io/journal/creators/dom-vallie
+> Read it: dgtlinfluence.com/packs/dom-vallie/
 
 **Link-in-bio / press line:**
-> As featured in the DGTL Influence Journal → pitch.dgtlmedia.io/journal/creators/dom-vallie
+> As featured in the DGTL Influence Journal → dgtlinfluence.com/packs/dom-vallie/
 
 **Suggested anchor text** for any inbound link: *"Dom Vallie"* or *"Dom Vallie — DGTL Influence Journal"*.
 

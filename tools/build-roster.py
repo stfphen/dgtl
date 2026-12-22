@@ -201,7 +201,7 @@ def render(packs) -> str:
       </div>
       <div class="col"><h4>Journal</h4><a href="index.html#creators">Creators</a><a href="roster.html">Roster</a><a href="index.html#cases">Case Studies</a></div>
       <div class="col"><h4>Join</h4><a href="{JOIN_URL}">Apply as a creator</a><a href="{JOIN_URL}apply.html?type=brand">Apply as a brand</a><a href="{JOIN_URL}terms.html">Rights &amp; terms</a></div>
-      <div class="col"><h4>DGTL</h4><a href="https://dgtlgroup.io/services/">Services</a><a href="https://dgtlgroup.io/work/">Work</a><a href="https://dgtlgroup.io/book-a-call">Book a Call</a></div>
+      <div class="col"><h4>DGTL</h4><a href="https://dgtlgroup.io/services/">Services</a><a href="https://dgtlgroup.io/work/">Work</a><a href="https://dgtlgroup.io/book-a-call">Book a Call</a><a href="https://dgtl.press/">Join the Network</a></div>
     </div>
     <div class="base"><span>© 2026 DGTL. All Rights Reserved.</span><span>Toronto · Powered by DGTL Influence</span></div>
   </div>
