@@ -1,0 +1,56 @@
+# Deploy the Influence Journal (dgtlinfluence.com) when journal/ changes on main.
+#
+# The site is static files served by an nginx container on the VPS (deploy/journal/). This job
+# opens an SSH session with a key that is pinned, in the VPS's authorized_keys, to one command:
+# deploy/journal/deploy.sh. It cannot open a shell. One-time setup: deploy/journal/README.md,
+# "Auto-deploy on merge". Until the two secrets exist the job says so and passes, so a merge is
+# never blocked by a deploy that was never set up.
+name: deploy-journal
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'journal/**'
+      - 'deploy/journal/**'
+      - '.github/workflows/deploy-journal.yml'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-journal
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy over SSH
+        env:
+          SSH_KEY: ${{ secrets.JOURNAL_DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.JOURNAL_DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_TARGET: ${{ vars.JOURNAL_DEPLOY_TARGET }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SSH_KEY" ] || [ -z "$KNOWN_HOSTS" ] || [ -z "$DEPLOY_TARGET" ]; then
+            echo "::warning::Journal auto-deploy is not set up (see deploy/journal/README.md). Deploy by hand."
+            exit 0
+          fi
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/journal_deploy
+          chmod 600 ~/.ssh/journal_deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/journal_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o BatchMode=yes "$DEPLOY_TARGET" deploy
+
+      - name: Confirm the live site answers
+        if: ${{ vars.JOURNAL_DEPLOY_TARGET != '' }}
+        run: |
+          set -euo pipefail
+          for path in / /sitemap.xml /robots.txt; do
+            code="$(curl -s -o /dev/null -m 20 -w '%{http_code}' "https://dgtlinfluence.com$path")"
+            echo "$path -> $code"
+            [ "$code" = "200" ]
+          done

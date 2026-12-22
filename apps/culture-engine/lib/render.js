@@ -10,6 +10,7 @@
 // feed, or a 9:16 story or reel with the layout inside that size's safe zone.
 
 import crypto from "node:crypto";
+import jpeg from "jpeg-js";
 import { Resvg } from "@resvg/resvg-js";
 import { cultureFontFiles, fontFilesFor, renderableText } from "./fonts.js";
 import { photoCredit, photoHref } from "./media.js";
@@ -222,6 +223,23 @@ export function svgToPng(svg, { width, families } = {}) {
     font: { fontFiles, loadSystemFonts: false, defaultFontFamily: "Manrope", sansSerifFamily: "Manrope", serifFamily: "Manrope" }
   });
   return resvg.render().asPng();
+}
+
+/**
+ * The same drawing as a JPEG: the one image format Instagram's publishing API
+ * accepts. No chroma subsampling, so thin gold type on black stays sharp.
+ */
+export const JPEG_QUALITY = 92;
+export function svgToJpeg(svg, { width, families, quality = JPEG_QUALITY } = {}) {
+  const fontFiles = Array.isArray(families) ? fontFilesFor(families) : cultureFontFiles();
+  if (!fontFiles.length) throw new RenderError("Culture fonts are missing (assets/fonts). Graphics cannot render text without them.");
+  const image = new Resvg(svg, {
+    ...(width ? { fitTo: { mode: "width", value: width } } : {}),
+    // A JPEG has no transparency: anything a pack leaves clear is drawn on black.
+    background: "#000000",
+    font: { fontFiles, loadSystemFonts: false, defaultFontFamily: "Manrope", sansSerifFamily: "Manrope", serifFamily: "Manrope" }
+  }).render();
+  return Buffer.from(jpeg.encode({ data: image.pixels, width: image.width, height: image.height }, quality).data);
 }
 
 // Rendered PNGs are deterministic per (asset version, brand, slide, width).

@@ -95,9 +95,10 @@ const DESK_TOOL_BRIEF = [
   "You can also work the desk with its own tools:",
   "- culture_desk, culture_items and culture_graphics read the desk, its stories and its review queue; culture_view_graphic shows you a graphic.",
   "- culture_import_link brings a story in from a link and makes graphics for it; culture_package_item makes graphics for a story already on the desk; culture_edit_captions rewrites the captions on a graphic that is still in Review.",
-  "- Everything you make waits in Review for the editor. You cannot approve, reject, export or post, so never say a graphic is approved, scheduled or posted.",
+  "- On a desk with a journal, culture_articles reads its articles and culture_write_article saves a long-form article about one story. Before you write one: read the story, then search the web for what else is known and read what you find. State only what a source supports, name every source, and never invent a figure, a quote or a name. A desk with no journal refuses the tool; say so and offer graphics instead.",
+  "- Everything you make waits in Review for the editor. You cannot approve, reject, export, publish or post, so never say a graphic or an article is approved, scheduled, published or posted.",
   "- Bring in a link only when the editor gave it to you or agreed to it, never one you came across in a search on your own.",
-  "- After you make or change graphics, say what you made (the series and titles) and that it is waiting in Review."
+  "- After you make or change graphics or an article, say what you made (the series and titles, or the headline) and that it is waiting in Review."
 ];
 
 /** The desk's brief, so answers fit its lane, audience and voice. */
@@ -283,6 +284,7 @@ function deskToolDetail(name, input) {
   if (name === "culture_import_link") return String(input.url || "");
   if (name === "culture_package_item") return String(input.item_id || "");
   if (name === "culture_edit_captions") return Object.keys(input.captions || {}).join(", ");
+  if (name === "culture_write_article") return String(input.title || "");
   if (name === "culture_view_graphic") return Number(input.slide) > 1 ? `slide ${input.slide}` : "";
   if (name === "culture_items" || name === "culture_graphics") return String(input.status || "");
   return "";
@@ -308,6 +310,8 @@ function deskResultSummary(name, block) {
   }
   if (name === "culture_package_item") return `${plural(data.graphics?.length || 0, "graphic")} waiting in Review`;
   if (name === "culture_edit_captions") return "captions saved";
+  if (name === "culture_write_article") return `article waiting in Review (${data.article?.words || 0} words, ${plural(data.article?.sources || 0, "source")})`;
+  if (name === "culture_articles") return data.article ? "read an article" : plural(data.count ?? 0, "article");
   if (name === "culture_items") return plural(data.total ?? data.items?.length ?? 0, "story");
   if (name === "culture_graphics") return plural(data.total ?? data.graphics?.length ?? 0, "graphic");
   return "";

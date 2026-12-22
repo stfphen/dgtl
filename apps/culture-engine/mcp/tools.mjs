@@ -8,7 +8,7 @@
 // Desks can be named by id ("dgtl-group") or by name ("Oction Labs"), and
 // results are trimmed to what a model needs to decide the next step.
 
-import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { CultureApiError, request } from "./client.mjs";
@@ -539,6 +539,137 @@ export const TOOLS = [
       for (let n = 2; statSync(file, { throwIfNoEntry: false }); n += 1) file = path.join(dir, name.replace(/\.zip$/, `-${n}.zip`));
       writeFileSync(file, buffer);
       return { desk: d.id, exported: Number(headers.get("x-export-count") || 0), sizes: (headers.get("x-export-sizes") || "feed").split(","), file, bytes: buffer.length };
+    }
+  },
+  {
+    name: "culture_articles",
+    description: "A desk's journal articles: long-form write-ups of its stories. Without id it lists them (status: needs_review, approved, rejected or exported) and says which journal the desk publishes to. With id it returns one in full: every block, its sources and its address.",
+    inputSchema: {
+      type: "object",
+      properties: { desk: DESK, id: { type: "string" }, status: { type: "string", enum: ["needs_review", "approved", "rejected", "exported"] } },
+      additionalProperties: false
+    },
+    async run({ desk, id, status }) {
+      const d = await resolveDesk(desk);
+      if (id) {
+        const { article, url } = await request("GET", `/articles/${encodeURIComponent(id)}`, { query: { tenantId: d.id } });
+        return { desk: d.id, url, article: { id: article.id, itemId: article.itemId, slug: article.slug, status: article.status, ...article.payload } };
+      }
+      const { journal, articles } = await request("GET", "/articles", { query: { tenantId: d.id, status } });
+      return { desk: d.id, journal: journal || "This desk has no journal, so it has no articles.", count: articles.length, articles };
+    }
+  },
+  {
+    name: "culture_write_article",
+    description:
+      "Save a researched, long-form article about one story on the desk, for the desk's journal. It lands in Review beside the story's graphics; a person approves it before it can be published. " +
+      "Research first: read the story (culture_items) and search the web for what else is known, then write in the desk's voice. Rules the app enforces: at least 300 words; the first block is a paragraph (the lead); every quote names who said it (cite); " +
+      "at least one source, each a real page you read, with its publication as name. The story's own link is added as a source for you. State only what a source supports: no invented figures, quotes or names. " +
+      "Text is plain, with **bold**, *italic* and [text](https://link) as the only marks; HTML is refused. One article per story: saving again rewrites it while it is still in Review.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        desk: DESK,
+        item_id: { type: "string", description: "The story the article is about (an id from culture_items)." },
+        title: { type: "string", description: "The headline, 12 to 140 characters." },
+        title_accent: { type: "string", description: "Optional: a few words of the title, exactly as written there, to set in the accent colour." },
+        dek: { type: "string", description: "One or two sentences under the headline, up to 320 characters." },
+        description: { type: "string", description: "The search-result description, about 150 characters." },
+        section: { type: "string", description: "One of the journal's sections (culture_articles lists them). Left out, the first is used." },
+        tags: STR_LIST,
+        body: {
+          type: "array",
+          description: 'The article, in order. p: {type, text}. h2, h3: {type, text}. quote: {type, text, cite}. list: {type, items, ordered?}. callout: {type, title, items} for key takeaways. stat: {type, figure, text} for one sourced number, e.g. figure "42%".',
+          items: {
+            type: "object",
+            properties: {
+              type: { type: "string", enum: ["p", "h2", "h3", "quote", "list", "callout", "stat"] },
+              text: { type: "string" },
+              cite: { type: "string" },
+              title: { type: "string" },
+              figure: { type: "string" },
+              items: STR_LIST,
+              ordered: { type: "boolean" }
+            },
+            required: ["type"]
+          }
+        },
+        faq: { type: "array", description: "Optional: up to 8 questions people search for, each with a direct answer.", items: { type: "object", properties: { q: { type: "string" }, a: { type: "string" } }, required: ["q", "a"] } },
+        sources: {
+          type: "array",
+          description: "Every page the article's facts came from.",
+          items: { type: "object", properties: { name: { type: "string", description: "The publication." }, title: { type: "string", description: "The page's headline." }, url: { type: "string" } }, required: ["name", "url"] }
+        }
+      },
+      required: ["item_id", "title", "dek", "description", "body", "sources"],
+      additionalProperties: false
+    },
+    async run({ desk, item_id, ...article }, { writtenBy = "mcp" } = {}) {
+      const d = await resolveDesk(desk);
+      const { article: saved, created, url } = await request("POST", "/articles", { query: { tenantId: d.id }, body: { itemId: item_id, article, writtenBy } });
+      return {
+        desk: d.id,
+        saved: created ? "new article" : "rewritten",
+        article: { id: saved.id, slug: saved.slug, status: saved.status, title: saved.title, words: saved.payload.words, sources: saved.payload.sources.length },
+        willPublishAt: url,
+        next: "It is waiting in Review. A person reads and approves it there before it can be published."
+      };
+    }
+  },
+  {
+    name: "culture_review_article",
+    description: "Approve or reject an article, or send it back to Review. Approving is the human review gate: approve only an article the user has read and agreed to.",
+    inputSchema: {
+      type: "object",
+      properties: { desk: DESK, id: { type: "string" }, action: { type: "string", enum: ["approve", "reject", "reset"] } },
+      required: ["id", "action"],
+      additionalProperties: false
+    },
+    async run({ desk, id, action }) {
+      const d = await resolveDesk(desk);
+      const status = { approve: "approved", reject: "rejected", reset: "needs_review" }[action];
+      if (!status) throw new ToolError("action must be approve, reject or reset.");
+      const { article } = await request("PATCH", `/articles/${encodeURIComponent(id)}`, { query: { tenantId: d.id }, body: { status } });
+      return { desk: d.id, article: { id: article.id, slug: article.slug, status: article.status, title: article.title } };
+    }
+  },
+  {
+    name: "culture_publish_article",
+    description:
+      "Write an approved article into a journal checkout on this Mac, as articles/<slug>/article.json plus the story's approved graphics in media/social/, and mark it exported. Nothing is uploaded or posted: the journal's own repository builds the page, and it goes live when that change is merged. " +
+      "journal_dir is the journal's folder (the one that holds articles/ and _shared/). Approve the story's graphics first if they should go with it.",
+    inputSchema: {
+      type: "object",
+      properties: { desk: DESK, id: { type: "string" }, journal_dir: { type: "string", description: "e.g. ~/dgtl/journal" } },
+      required: ["id", "journal_dir"],
+      additionalProperties: false
+    },
+    async run({ desk, id, journal_dir }) {
+      const d = await resolveDesk(desk);
+      const root = expand(journal_dir);
+      // Checked before the export, so a wrong folder never marks an article exported.
+      for (const need of ["articles", "_shared"]) {
+        if (!statSync(path.join(root, need), { throwIfNoEntry: false })?.isDirectory()) throw new ToolError(`${root} is not a journal folder: it has no ${need}/ in it.`);
+      }
+      const { slug, url, graphics, files } = await request("POST", `/articles/${encodeURIComponent(id)}/export`, { query: { tenantId: d.id }, timeoutMs: 300_000 });
+      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) throw new ToolError(`The app returned an unusable slug: ${slug}`);
+      const folder = path.join(root, "articles", slug);
+      // The graphics folder is this tool's own: clear it, so a graphic taken out of the story does not linger.
+      rmSync(path.join(folder, "media", "social"), { recursive: true, force: true });
+      for (const file of files) {
+        const target = path.resolve(folder, file.path);
+        if (!target.startsWith(`${folder}${path.sep}`)) throw new ToolError(`Refused a path outside the article folder: ${file.path}`);
+        mkdirSync(path.dirname(target), { recursive: true });
+        writeFileSync(target, Buffer.from(file.data, "base64"));
+      }
+      return {
+        desk: d.id,
+        folder,
+        files: files.map((f) => f.path),
+        graphics,
+        willPublishAt: url,
+        next: "In the journal's repository run its builder and link check (for the DGTL journal: python3 tools/build-journal.py, then python3 tools/check-links.py), commit the folder with the regenerated pages, and open a pull request. It is live when that merges."
+      };
     }
   },
   {

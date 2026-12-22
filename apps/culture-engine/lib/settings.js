@@ -631,6 +631,24 @@ export function cleanThresholds(raw = {}, fallback) {
   return { generate: pick("generate"), draft: pick("draft"), watchlist: pick("watchlist") };
 }
 
+/**
+ * A desk's journal: where its articles are published (lib/articles.js). None
+ * unless the desk names one with an http(s) address; a desk without one has
+ * no articles. `url` is the folder articles live under, with a closing slash.
+ */
+function cleanJournal(raw, brandName) {
+  if (!raw || typeof raw !== "object") return null;
+  const url = String(raw.url || "").trim();
+  if (!/^https?:\/\/[^\s"<>]+$/i.test(url)) return null;
+  const name = String(raw.name || brandName || "Journal").trim();
+  return {
+    name,
+    url: url.endsWith("/") ? url : `${url}/`,
+    author: String(raw.author || brandName || name).trim(),
+    sections: list(raw.sections, [], { max: 12 })
+  };
+}
+
 function cleanDisclaimer(raw, franchises) {
   const text = String(raw?.text || "").trim();
   if (!text) return null;
@@ -774,6 +792,7 @@ export function cultureSettingsForTenant(tenant = {}) {
     rules: list(block.rules, d.rules, { max: 20 }),
     signoff: String(block.signoff || d.signoff).trim(),
     disclaimer: cleanDisclaimer(block.disclaimer, franchises),
+    journal: cleanJournal(block.journal, tenant?.brand?.name),
     maxItemsPerSource: intBetween(block.maxItemsPerSource, d.maxItemsPerSource, 1, 50),
     maxAnalysedPerRun: intBetween(block.maxAnalysedPerRun, d.maxAnalysedPerRun, 0, 500),
     maxPackagesPerRun: intBetween(block.maxPackagesPerRun, d.maxPackagesPerRun, 0, 50),

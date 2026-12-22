@@ -8,14 +8,18 @@
 // Pinned to the chat's desk. The `desk` argument is taken out of every schema and
 // filled in here, so a chat on one desk cannot read or change another.
 //
-// The chat can make graphics and send them to Review, never past it:
+// The chat can make graphics and articles and send them to Review, never past it:
 //   - in:  read the desk, its stories and its graphics; look at a graphic; bring
-//          in a link; package a story; rewrite captions on a graphic in Review
-//   - out: approve, reject or reset; export; switching desks on or off; adding or
+//          in a link; package a story; rewrite captions on a graphic in Review;
+//          read the desk's articles; write a story's article (the owner added
+//          these two on 2026-12-21)
+//   - out: approve, reject or reset, for graphics and for articles; export;
+//          publishing an article; switching desks on or off; adding or
 //          changing sources; design-system imports (they read local files);
 //          refreshing fonts; and a full pull (it can run ten minutes)
 // Captions can only change on a graphic that is still in Review: an approved
-// graphic would otherwise go out on export with copy nobody saw again.
+// graphic would otherwise go out on export with copy nobody saw again. An
+// article is the same: the app refuses a rewrite once a person has approved it.
 
 import { z } from "zod";
 import { request } from "../mcp/client.mjs";
@@ -30,10 +34,12 @@ export const CHAT_DESK_TOOLS = Object.freeze([
   "culture_view_graphic",
   "culture_import_link",
   "culture_package_item",
-  "culture_edit_captions"
+  "culture_edit_captions",
+  "culture_articles",
+  "culture_write_article"
 ]);
 /** The tools that change the desk: after one succeeds, the Review tab has news. */
-export const CHAT_WRITE_TOOLS = Object.freeze(["culture_import_link", "culture_package_item", "culture_edit_captions"]);
+export const CHAT_WRITE_TOOLS = Object.freeze(["culture_import_link", "culture_package_item", "culture_edit_captions", "culture_write_article"]);
 /** An import can take 300 s; the SDK's per-call timeout is a hard limit. */
 export const DESK_TOOL_TIMEOUT_MS = 330_000;
 
@@ -90,7 +96,7 @@ export function deskTools(tenantId) {
         const clean = { ...args };
         for (const key of ["desk", ...drop]) delete clean[key];
         await GUARDS[name]?.(tenantId, clean);
-        return base.run({ ...clean, desk: tenantId });
+        return base.run({ ...clean, desk: tenantId }, { writtenBy: "chat" });
       }
     };
   });
@@ -123,7 +129,8 @@ export function deskMcpServer(sdk, tenantId) {
     version: "1",
     alwaysLoad: true,
     instructions:
-      "The Culture Engine desk the editor has open. Everything you make waits in Review for the editor: you cannot approve, reject, export or post. " +
+      "The Culture Engine desk the editor has open. Everything you make, graphics and articles alike, waits in Review for the editor: you cannot approve, reject, export, publish or post. " +
+      "For an article, research the story on the web first and state only what a source supports. " +
       "Bring in a link only when the editor gave it or agreed to it.",
     tools: deskTools(tenantId).map((t) => sdk.tool(t.name, t.description, z.fromJSONSchema(t.inputSchema).shape, (args) => callDeskTool(t, args)))
   });

@@ -287,3 +287,27 @@
 .culture-steps { display: grid; gap: 8px; margin: 0; padding-left: 20px; color: var(--core-muted); font-size: 13px; line-height: 1.55; }
 .culture-steps code, .culture-path { padding: 1px 6px; border-radius: var(--r-control); background: var(--surface-3); color: var(--core-text); font-size: 12px; word-break: break-all; }
 .core-form input.culture-code { font-family: ui-monospace, "JetBrains Mono", monospace; font-size: 12px; letter-spacing: 0.02em; }
+
+/* Articles (ui/Articles.jsx): a desk's journal write-ups, above the graphics in Review and Approved. */
+.culture-articles__list { margin: 0; padding: 0; list-style: none; }
+.culture-articles__list > li { padding: 14px 20px; border-bottom: 1px solid var(--core-line); }
+.culture-articles__list > li:last-child { border-bottom: 0; }
+.culture-articles__row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; color: var(--core-muted); }
+.culture-articles__text { flex: 1 1 320px; min-width: 0; display: grid; gap: 3px; }
+.culture-articles__text strong { color: var(--core-text); font-size: 14px; font-weight: 700; }
+.culture-article__read { max-width: 720px; margin: 14px 0 6px 32px; display: grid; gap: 10px; color: var(--core-text); font-size: 14px; line-height: 1.65; }
+.culture-article__read p, .culture-article__read h3, .culture-article__read h4, .culture-article__read ul, .culture-article__read ol, .culture-article__read blockquote { margin: 0; }
+.culture-article__read h3 { font-size: 17px; font-weight: 800; margin-top: 8px; }
+.culture-article__read h4 { font-size: 14px; font-weight: 800; margin-top: 6px; }
+.culture-article__read ul, .culture-article__read ol { padding-left: 20px; display: grid; gap: 4px; }
+.culture-article__read blockquote { padding-left: 14px; border-left: 2px solid var(--core-line); color: var(--core-muted); }
+.culture-article__read cite { display: block; margin-top: 4px; color: var(--core-dim); font-size: 12px; font-style: normal; }
+.culture-article__dek { color: var(--core-muted); font-size: 15px; }
+.culture-article__read .culture-dim { overflow-wrap: anywhere; }
+
+/* Posting (ui/Posting.jsx): approved graphics and where each has gone. */
+.culture-posting__thumb { width: 44px; height: 55px; object-fit: cover; border-radius: var(--r-control); border: 1px solid var(--core-line); background: var(--surface-3); }
+.culture-posting__link { gap: 5px; align-items: center; text-decoration: none; }
+.culture-posting__error { margin: 0; color: var(--error); font-size: 12px; overflow-wrap: anywhere; }
+.culture-posting__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; border-top: 1px solid var(--core-line); }
+.culture-posting__foot p { margin: 0; flex: 1 1 320px; }

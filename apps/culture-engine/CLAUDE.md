@@ -26,10 +26,25 @@ first: the next sync overwrites it.
   offer claude.ai login or its usage limits. So this path never moves to a hosted server, a
   tenant-facing product or the DGTL platform. It must keep stripping every API-key variable, and
   its tools stay WebSearch plus the open desk's tools in `lib/chatTools.js`: pinned to that desk,
-  able to make graphics and send them to Review, never to approve, export, post, or change sources,
-  desks or files. Captions change only on graphics still in Review. Widening that list is the
-  owner's decision; `tests/chat.test.js` pins all of it (the web-search-only rule it replaces was
-  changed at the owner's request on 2026-12-12).
+  able to make graphics and write a story's article and send them to Review, never to approve,
+  export, publish, post, or change sources, desks or files. Captions change only on graphics still
+  in Review, and an article only while it is in Review. Widening that list is the owner's decision;
+  `tests/chat.test.js` pins all of it (the web-search-only rule it replaces was changed at the
+  owner's request on 2026-12-12, and the two article tools were added at their request on
+  2026-12-21).
+- **An article is data, and it leaves only after a person approves it (`lib/articles.js`).** The
+  app never writes HTML and never uploads: an approved article goes out as `article.json` plus the
+  story's approved graphics, for the journal's own repository to render. Keep refusing an article
+  with no sources, and keep the text plain (three marks, no HTML). The pipeline's AI does not write
+  articles; Claude does, through `culture_write_article`.
+- **Posting is a person's click in the app window, and nothing else (`lib/posting.js`).** The owner
+  chose direct posting on 2026-12-21. Keep `POST /api/posts` refused for the MCP token, and add no
+  posting tool to the MCP server or the chat. Nothing posts on a timer, from a pull or from the
+  pipeline. Keep the one-slot-per-graphic-and-network rule, the confirmation in the window, and the
+  read of the public address before Meta is called. Account tokens live in
+  `~/.culture-engine/posting.json`, never in the repo; they go to `graph.facebook.com` in a header
+  and never into a URL, a stored post, the page or an error. Tests use a fake Meta: never post from
+  a test, a script or a dev run. Adding a network, scheduling or auto-posting is the owner's call.
 - **The MCP server (`mcp/`) drives the running app through a per-launch token.** The app writes it to
   `~/.culture-engine/mcp.json` (mode 0600). Never copy that file into the repo or into an MCP config.
 - **The browser extension (`extension/`) has its own token, and it opens two routes only.** The
