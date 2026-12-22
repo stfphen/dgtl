@@ -124,6 +124,20 @@ the index, sitemap and cross-links are generated from the manifests.
 - Before marking publishing work complete: run `python3 tools/check-links.py` — it must report
   `missing=0`. If you added a pack, confirm `pack.json` exists and the journal index links it.
 
+## Journal articles — data in, pages out
+
+`journal/articles/<slug>/` holds `article.json` (the manifest and the whole text) and `media/`.
+`tools/build-journal.py` renders the page, the archive, the home page's Latest block, `sitemap.xml`
+and `robots.txt`. The contract is `journal/articles/README.md`.
+
+- Never hand-edit a generated page (`articles/**/index.html`, `sitemap.xml`, `robots.txt`, or the
+  home page between its `ARTICLES` markers). Change `article.json` or the builder and run it again.
+- No index file: every folder with an `article.json` is an article.
+- An article names its sources. The builder refuses one with none.
+- The Culture Engine writes `article.json` and media only, never HTML.
+- A merge to `main` that touches `journal/` deploys `dgtlinfluence.com`
+  (`.github/workflows/deploy-journal.yml`).
+
 ## Pitches — same model, one folder per pitch
 
 `pitches/<slug>/` with `index.html` as the hub, `teaser.html` beside it when there is a short
@@ -334,5 +348,6 @@ Report the exact commands you ran and their output. Do not claim a check passed 
 | `apps/dgtl-remix/` | A mirror: work and test in the `stfphen/dgtl-remix` clone first (its CI must be green). After `tools/sync-dgtl-remix.sh`, run `cd apps/dgtl-remix && npm ci && npm test` (40, 39 pass and 1 skips, the real Demucs run; needs ffmpeg with rubberband; the token-drift test runs here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |
 | `apps/slate/` | A mirror: work and test in the `stfphen/slate` clone first (its CI must be green). After `tools/sync-slate.sh`, run `cd apps/slate && npm test` (92; the two stylesheet pins run here, unlike upstream). For a UI or `native/` change, `npm run build:app` in the clone and open the app |
 | `journal/`, `pitches/` | `python3 tools/check-links.py` — must report `missing=0` |
+| `journal/articles/` | `python3 tools/build-journal.py`, then `python3 tools/build-journal.py --check` and the link check |
 | `social/` | `python3 social/render.py social/batch-NN` — no `WARN` lines, then look at `dist/contact-sheet.png` |
 | a new pack | the link check, plus confirm `pack.json` exists and the journal index links it |

@@ -3,7 +3,7 @@ title: 53 · Known Issues, Risks & Tech Debt
 type: log
 tags: [audit, security]
 status: living
-updated: 2026-12-17
+updated: 2026-12-21
 source: docs/SECURITY_REVIEW.md, docs/audits/2026-07-02-codebase-audit.md, status docs
 ---
 
@@ -11,6 +11,12 @@ source: docs/SECURITY_REVIEW.md, docs/audits/2026-07-02-codebase-audit.md, statu
 
 Open problems. Full security analysis in [[61-Security-Review]]. **Update status here as items are fixed.**
 Latest sweep: `docs/audits/2026-07-02-codebase-audit.md` (branch `audit/2026-07-02`).
+
+## Influence Journal indexing (2026-12-21)
+
+- 🔴 **18 journal pages tell search engines their real copy is a dead URL.** Every pack hub, feature and case page except Casper's carries `rel="canonical"`, `og:url`, `og:image` and JSON-LD on `https://pitch.dgtlmedia.io/journal/…`, which returned 404 on 2026-12-21. The 2026-08-01 decision deferred the rewrite "until the domain serves"; it has served since 2026-08-01. Until it is done `tools/build-journal.py` leaves these pages out of `sitemap.xml` and says how many. The rewrite needs a path map, not a host swap: the old scheme is `/journal/creators/<slug>/` and `/journal/assets/media/<slug>/…`, the live one is `/packs/<slug>/` and `/packs/<slug>/media/…`. The home page's JSON-LD still lists the old URLs too.
+- 🟡 **The live site is behind `main`.** `https://dgtlinfluence.com/roster.html` is 404 although `journal/roster.html` is on `main`: the VPS was last deployed by hand. `deploy-journal.yml` fixes this once its key and secrets are added (`deploy/journal/README.md`); until then, deploy by hand after a journal merge.
+- 🟡 **`dgtlinfluence.com` expires 2027-01-17 with auto-renew off** ([[65-Domain-Fleet]]). Turn it on before publishing articles there.
 
 ## Culture Engine (2026-12-11) — now `apps/culture-engine/`, a local Mac app
 
