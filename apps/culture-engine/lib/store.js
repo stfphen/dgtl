@@ -582,6 +582,51 @@ export async function updateAsset({ teamId, tenantId, id, status, captions, user
   return getAsset({ teamId, tenantId, id });
 }
 
+// The words drawn on a graphic that a rewrite may change, and how long each may be.
+const COPY_TEXT = { hook: 200, angle: 400, quote: 400, attribution: 120, cover_hook: 200, cta: 120, stat: 40 };
+const COPY_QUOTE_KINDS = ["direct", "paraphrase", "house_line"];
+const COPY_SLIDE_KINDS = ["beat", "quote", "stat"];
+const line = (value, max) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+
+/** A copy patch, checked: only known fields, plain text, bounded. Throws on anything else. */
+export function cleanCopy(copy) {
+  if (!copy || typeof copy !== "object" || Array.isArray(copy)) throw new CultureError("invalid_copy", "Copy must be an object.", 400, "copy");
+  const out = {};
+  for (const [key, value] of Object.entries(copy)) {
+    if (key in COPY_TEXT) out[key] = line(value, COPY_TEXT[key]);
+    else if (key === "quote_kind") {
+      if (!COPY_QUOTE_KINDS.includes(value)) throw new CultureError("invalid_copy", `quote_kind must be one of ${COPY_QUOTE_KINDS.join(", ")}.`, 400, "copy");
+      out.quote_kind = value;
+    } else if (key === "points") {
+      if (!Array.isArray(value) || value.length > 6) throw new CultureError("invalid_copy", "points must be a list of up to 6 lines.", 400, "copy");
+      out.points = value.map((v) => line(v, 300)).filter(Boolean);
+    } else if (key === "slides") {
+      if (!Array.isArray(value) || value.length > 10) throw new CultureError("invalid_copy", "slides must be a list of up to 10 slides.", 400, "copy");
+      out.slides = value.map((s) => ({ kind: COPY_SLIDE_KINDS.includes(s?.kind) ? s.kind : "beat", heading: line(s?.heading, 200), body: line(s?.body, 400) })).filter((s) => s.heading || s.body);
+    } else throw new CultureError("invalid_copy", `"${key}" is not a field a rewrite can change. Use ${[...Object.keys(COPY_TEXT), "quote_kind", "points", "slides"].join(", ")}.`, 400, "copy");
+  }
+  if (!Object.keys(out).length) throw new CultureError("invalid_copy", "Give at least one field to change.", 400, "copy");
+  if (/<[a-z!/][^>]*>/i.test(JSON.stringify(out))) throw new CultureError("invalid_copy", "Copy is plain text: no HTML.", 400, "copy");
+  return out;
+}
+
+/**
+ * Rewrite the words drawn on a graphic. Only while it waits in Review: an
+ * approval covers the words a person read, so an approved graphic is sent back
+ * to Review first.
+ */
+export async function updateAssetCopy({ teamId, tenantId, id, copy }) {
+  const clean = cleanCopy(copy);
+  const asset = await getAsset({ teamId, tenantId, id });
+  if (!asset) return null;
+  if (asset.payload?.finished) throw new CultureError("copy_locked", "A finished graphic is a file: its words cannot be rewritten here.", 409);
+  if (asset.status !== "needs_review") throw new CultureError("copy_locked", "Only a graphic in Review can be rewritten. Send it back to Review first.", 409);
+  const payload = { ...asset.payload, ...clean };
+  const hook = line(payload.hook || payload.cover_hook || (payload.quote ? `\u201c${payload.quote}\u201d` : "") || asset.hook, 500);
+  await query(`update culture_assets set payload = $4::jsonb, hook = $5, updated_at = now() where team_id = $1 and tenant_id = $2 and id = $3`, [...scope(teamId, tenantId), String(id), json(payload), hook]);
+  return getAsset({ teamId, tenantId, id });
+}
+
 /**
  * Set or clear an asset's photo. The rights note changes with it, and an
  * approved graphic goes back to review: the approval covered the old picture.

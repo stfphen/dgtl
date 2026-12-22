@@ -819,7 +819,8 @@ JPEG and MP4 files into Review, inline or from a JSON manifest), `culture_packag
 the sizes each graphic is written in; feed alone by default), `culture_sources`,
 `culture_source_packs`, `culture_add_sources`, `culture_update_source`, `culture_design_systems`,
 `culture_preview_design_system`, `culture_import_design_system`, `culture_design_system_draft`,
-`culture_remove_design_system`, `culture_refresh_fonts`, and for a desk with a journal `culture_articles`,
+`culture_remove_design_system`, `culture_refresh_fonts`, `culture_edit_copy` (rewrite the words drawn on a
+graphic that is still in Review; not a chat tool), and for a desk with a journal `culture_articles`,
 `culture_write_article`, `culture_review_article` and `culture_publish_article` (see Articles). Desks can be named by id or name.
 
 Nothing is posted from the MCP either: approving is still the human gate, and export writes a ZIP
