@@ -113,9 +113,92 @@
   "description": "From January 2027 YouTube shows a collaboration on every credited creator's channel tabs by default. What changes, what does not, and what creators and brands should settle before the next collab.",
   "titleAccent": "every collaborator's channel",
   "datePublished": "2026-12-22T01:20:33+00:00",
-  "dateModified": "2026-12-22T01:20:33+00:00",
+  "dateModified": "2026-12-22T01:58:28+00:00",
   "author": "DGTL Influence",
-  "social": [],
+  "social": [
+    {
+      "file": "media/social/01-post.jpg",
+      "type": "post",
+      "size": "feed",
+      "assetId": "cast_c369ef8238a34787a321",
+      "caption": "From January 2027, a YouTube collab shows up in the Videos, Shorts and Live tabs of every creator credited on it, not only the uploader's. Views and revenue still go to the uploading channel, and you can switch the placement off in YouTube Studio.\n\nThe full breakdown is on the Journal: dgtlinfluence.com\n\nSources: YouTube Help, Tubefilter.",
+      "hashtags": "#DGTL #creatoreconomy #branding #socialmedia"
+    },
+    {
+      "file": "media/social/02-quote-card.jpg",
+      "type": "quote_card",
+      "size": "feed",
+      "assetId": "cast_f8d7f4b21f8142c3bc64",
+      "caption": "From January 2027, a YouTube collab shows up in the Videos, Shorts and Live tabs of every creator credited on it, not only the uploader's. Views and revenue still go to the uploading channel, and you can switch the placement off in YouTube Studio.\n\nThe full breakdown is on the Journal: dgtlinfluence.com\n\nSources: YouTube Help, Tubefilter.",
+      "hashtags": "#DGTL #creatoreconomy #branding #socialmedia"
+    },
+    {
+      "file": "media/social/03-carousel-1.jpg",
+      "type": "carousel",
+      "size": "feed",
+      "slide": 1,
+      "of": 7,
+      "assetId": "cast_2cf4e0dd84254d118ac1",
+      "caption": "From January 2027, a YouTube collab shows up in the Videos, Shorts and Live tabs of every creator credited on it, not only the uploader's. Views and revenue still go to the uploading channel, and you can switch the placement off in YouTube Studio.\n\nThe full breakdown is on the Journal: dgtlinfluence.com\n\nSources: YouTube Help, Tubefilter.",
+      "hashtags": "#DGTL #creatoreconomy #branding #socialmedia"
+    },
+    {
+      "file": "media/social/03-carousel-2.jpg",
+      "type": "carousel",
+      "size": "feed",
+      "slide": 2,
+      "of": 7,
+      "assetId": "cast_2cf4e0dd84254d118ac1"
+    },
+    {
+      "file": "media/social/03-carousel-3.jpg",
+      "type": "carousel",
+      "size": "feed",
+      "slide": 3,
+      "of": 7,
+      "assetId": "cast_2cf4e0dd84254d118ac1"
+    },
+    {
+      "file": "media/social/03-carousel-4.jpg",
+      "type": "carousel",
+      "size": "feed",
+      "slide": 4,
+      "of": 7,
+      "assetId": "cast_2cf4e0dd84254d118ac1"
+    },
+    {
+      "file": "media/social/03-carousel-5.jpg",
+      "type": "carousel",
+      "size": "feed",
+      "slide": 5,
+      "of": 7,
+      "assetId": "cast_2cf4e0dd84254d118ac1"
+    },
+    {
+      "file": "media/social/03-carousel-6.jpg",
+      "type": "carousel",
+      "size": "feed",
+      "slide": 6,
+      "of": 7,
+      "assetId": "cast_2cf4e0dd84254d118ac1"
+    },
+    {
+      "file": "media/social/03-carousel-7.jpg",
+      "type": "carousel",
+      "size": "feed",
+      "slide": 7,
+      "of": 7,
+      "assetId": "cast_2cf4e0dd84254d118ac1"
+    },
+    {
+      "file": "media/social/04-brief.jpg",
+      "type": "brief",
+      "size": "feed",
+      "assetId": "cast_abc56544fade46e1a816",
+      "caption": "From January 2027, a YouTube collab shows up in the Videos, Shorts and Live tabs of every creator credited on it, not only the uploader's. Views and revenue still go to the uploading channel, and you can switch the placement off in YouTube Studio.\n\nThe full breakdown is on the Journal: dgtlinfluence.com\n\nSources: YouTube Help, Tubefilter.",
+      "hashtags": "#DGTL #creatoreconomy #branding #socialmedia"
+    }
+  ],
   "origin": {
     "engine": "culture-engine",
     "desk": "influence-journal",
