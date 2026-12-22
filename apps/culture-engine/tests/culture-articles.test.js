@@ -203,3 +203,36 @@ test("the MCP server has the four article tools, and only two of them write an a
   assert.deepEqual(write.inputSchema.properties.body.items.properties.type.enum, [...ARTICLE_BLOCKS]);
   assert.match(TOOLS.find((t) => t.name === "culture_publish_article").description, /Nothing is uploaded or posted/);
 });
+
+test("a graphic's words are rewritten only in Review, and the tool list keeps that out of the chat", async () => {
+  const { item } = await store.createItem({ ...scope, item: { title: "Copy story", canonical_url: "https://news.example/copy", content_hash: "copy-1", source_name: "Example News" } });
+  const [post, carousel] = await store.createAssets({
+    ...scope,
+    itemId: item.id,
+    packageId: "pkg_copy",
+    assets: [
+      { asset_type: "post", template_key: "dgtl_signal", title: "Post", hook: "Lifted headline", payload: { hook: "Lifted headline", angle: "Lifted line.", franchise_name: "The Signal" }, captions: { instagram: "c" } },
+      { asset_type: "carousel", template_key: "dgtl_carousel", title: "Carousel", hook: "Lifted", payload: { cover_hook: "Lifted", slides: [{ kind: "beat", heading: "", body: "Lifted." }], cta: "Old?" }, captions: {} }
+    ]
+  });
+  const next = await store.updateAssetCopy({ ...scope, id: post.id, copy: { hook: "Our own headline", angle: "Our own line." } });
+  assert.equal(next.payload.hook, "Our own headline");
+  assert.equal(next.payload.angle, "Our own line.");
+  assert.equal(next.payload.franchise_name, "The Signal", "fields not given stay");
+  assert.equal(next.hook, "Our own headline");
+  assert.equal(next.status, "needs_review");
+  const deck = await store.updateAssetCopy({ ...scope, id: carousel.id, copy: { cover_hook: "New cover", slides: [{ heading: "One", body: "First." }, { kind: "stat", heading: "10", body: "Creators." }] } });
+  assert.deepEqual(deck.payload.slides, [{ kind: "beat", heading: "One", body: "First." }, { kind: "stat", heading: "10", body: "Creators." }]);
+  assert.equal(deck.payload.cta, "Old?");
+  assert.equal(deck.hook, "New cover");
+
+  await store.updateAsset({ ...scope, id: post.id, status: "approved", userId: "local" });
+  await assert.rejects(store.updateAssetCopy({ ...scope, id: post.id, copy: { hook: "After approval" } }), (e) => e.code === "copy_locked" && e.status === 409);
+  assert.equal((await store.getAsset({ ...scope, id: post.id })).payload.hook, "Our own headline");
+  assert.equal(await store.updateAssetCopy({ teamId: "local", tenantId: "dgtl-group", id: post.id, copy: { hook: "Other desk" } }), null);
+  await assert.rejects(store.updateAssetCopy({ ...scope, id: carousel.id, copy: { title: "x" } }), (e) => e.code === "invalid_copy");
+
+  const { CHAT_DESK_TOOLS } = await import("../lib/chatTools.js");
+  assert.ok(TOOLS.some((t) => t.name === "culture_edit_copy"));
+  assert.ok(!CHAT_DESK_TOOLS.includes("culture_edit_copy"), "widening the chat is the owner's call");
+});

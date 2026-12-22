@@ -522,6 +522,41 @@ export const TOOLS = [
     }
   },
   {
+    name: "culture_edit_copy",
+    description:
+      "Rewrite the words drawn on a graphic that is still in Review (send an approved one back with culture_review reset first). Fields not given stay as they are. A post or brief uses hook (the headline), angle (the line under it) and points (a brief's numbered lines); a quote_card uses quote, attribution and quote_kind (direct only for an exact line from a named source, otherwise paraphrase or house_line); a carousel uses cover_hook, slides (each kind beat, quote or stat, with heading and body; this replaces every slide) and cta. Write in the desk's own words, state only what a source supports, then look at the result with culture_view_graphic.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        desk: DESK,
+        id: { type: "string" },
+        copy: {
+          type: "object",
+          properties: {
+            hook: { type: "string" },
+            angle: { type: "string" },
+            quote: { type: "string" },
+            attribution: { type: "string" },
+            quote_kind: { type: "string", enum: ["direct", "paraphrase", "house_line"] },
+            cover_hook: { type: "string" },
+            cta: { type: "string" },
+            stat: { type: "string" },
+            points: { type: "array", items: { type: "string" }, maxItems: 6 },
+            slides: { type: "array", maxItems: 10, items: { type: "object", properties: { kind: { type: "string", enum: ["beat", "quote", "stat"] }, heading: { type: "string" }, body: { type: "string" } }, additionalProperties: false } }
+          },
+          additionalProperties: false
+        }
+      },
+      required: ["id", "copy"],
+      additionalProperties: false
+    },
+    async run({ desk, id, copy }) {
+      const d = await resolveDesk(desk);
+      const { asset } = await request("PATCH", `/assets/${encodeURIComponent(id)}`, { query: { tenantId: d.id }, body: { copy } });
+      return { desk: d.id, graphic: assetView(asset), copy: Object.fromEntries(["hook", "angle", "quote", "attribution", "quote_kind", "cover_hook", "cta", "points", "slides"].map((k) => [k, asset.payload?.[k]]).filter(([, v]) => (Array.isArray(v) ? v.length : v))) };
+    }
+  },
+  {
     name: "culture_export",
     description: "Export approved graphics as a zip (PNGs, captions, credits) to a folder on this Mac, and mark them exported. Nothing is posted. Without ids it exports every approved graphic on the desk. sizes says which sizes each drawn graphic goes out in: feed (the default), story and reel (1080 x 1920); ask for several to get each graphic once per size.",
     inputSchema: {

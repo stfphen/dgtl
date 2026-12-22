@@ -674,6 +674,8 @@ async function api(req, res, url) {
     if (id && !sub && method === "PATCH") {
       if (body.status !== undefined && !SETTABLE.includes(body.status)) throw new CultureError("invalid_status", `Status must be one of ${SETTABLE.join(", ")}.`, 400, "status");
       const ctx = await deskFor(tenantId, { allowDisabled: true });
+      // copy: the words drawn on the graphic (store.updateAssetCopy), only while it is in Review.
+      if (body.copy !== undefined && !(await store.updateAssetCopy({ teamId: ctx.teamId, tenantId: ctx.tenantId, id, copy: body.copy }))) throw new CultureError("asset_not_found", "Asset not found.", 404);
       const asset = await store.updateAsset({ teamId: ctx.teamId, tenantId: ctx.tenantId, id, status: body.status, captions: body.captions, userId: "local" });
       if (!asset) throw new CultureError("asset_not_found", "Asset not found.", 404);
       return json(res, 200, { asset });
