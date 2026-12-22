@@ -1,0 +1,159 @@
+{
+  "slug": "instagram-ai-label-rules-unlabeled-ai-loses-recommendations",
+  "status": "published",
+  "title": "Instagram AI label rules: unlabeled AI now loses recommendations",
+  "titleAccent": "loses recommendations",
+  "dek": "Since December 2, realistic AI photos, video and audio without an AI label are kept out of Instagram recommendations when Instagram detects them, and repeat cases can take the whole profile with them. The label itself carries no penalty.",
+  "description": "Instagram began keeping unlabeled realistic AI content it detects out of recommendations on December 2, 2026. What needs an AI label, what does not, and how to get reach back.",
+  "section": "Platforms",
+  "tags": [
+    "Instagram",
+    "AI content",
+    "Creator strategy",
+    "Brand deals"
+  ],
+  "datePublished": "2026-12-21T21:00:00-05:00",
+  "dateModified": "2026-12-21T21:00:00-05:00",
+  "author": "DGTL Influence",
+  "body": [
+    {
+      "type": "p",
+      "text": "Instagram has begun keeping realistic AI-generated content that it detects, and that is not labeled as AI, out of recommendations. In a [post on its Creators blog](https://creators.instagram.com/blog/evolving-our-approach-to-labeling-ai-generated-content) dated December 2, 2026, the company said that starting that day, unlabeled realistic AI content is ineligible for recommendations until the creator adds an AI label. In some cases the profile that posted it loses eligibility too."
+    },
+    {
+      "type": "p",
+      "text": "The rule also reaches further than it did. Instagram says creators already had to disclose photorealistic AI video and realistic-sounding AI audio, and must now disclose photorealistic AI images as well. [TechCrunch](https://techcrunch.com/2026/12/02/instagram-cracks-down-on-undisclosed-realistic-ai-generated-content/) and [Social Media Today](https://socialmediatoday.com/news/instagram-expands-enforcement-of-ai-content-labels/876230) both covered the announcement the same day. Social Media Today described it as stepped-up enforcement of a labeling requirement that not every creator had been following."
+    },
+    {
+      "type": "h2",
+      "text": "What changed on December 2"
+    },
+    {
+      "type": "p",
+      "text": "Two things changed: what must be labeled, and what happens when it is not. On the first, still images joined video and audio. On the second, Instagram now acts on its own detection. When its systems find realistic AI content with no label, the creator is notified that the content's reach is limited, and the post stays out of recommendations until it is labeled. TechCrunch describes that as losing recommendations to new audiences."
+    },
+    {
+      "type": "p",
+      "text": "Repeat cases cost more. Instagram says that if a creator repeatedly shares unlabeled AI content of this kind, the profile and all of its content may become ineligible for recommendations."
+    },
+    {
+      "type": "p",
+      "text": "Instagram's own rule of thumb is short. If someone could reasonably mistake the content for a real photo, a real video or a real audio recording, it needs a label. The post is written about organic content. It does not say how ads are treated, so we would not assume either way."
+    },
+    {
+      "type": "h2",
+      "text": "What does not need an AI label"
+    },
+    {
+      "type": "p",
+      "text": "Instagram names two exemptions: content with only minor AI edits, and content that is clearly stylized, such as cartoons or animation. The post does not define where a minor edit ends, which leaves a grey area for heavily retouched photos."
+    },
+    {
+      "type": "p",
+      "text": "The label is not the penalty. Instagram says it does not penalize content for carrying one. What costs reach is the missing label, not the AI."
+    },
+    {
+      "type": "quote",
+      "text": "AI content labels are neutral and informational.",
+      "cite": "Instagram, on its Creators blog, December 2, 2026"
+    },
+    {
+      "type": "h2",
+      "text": "How to get recommendations back"
+    },
+    {
+      "type": "p",
+      "text": "Creators are notified when a post or a profile becomes ineligible, and Instagram says they can check their profile status at any time to see which content needs a label. From there it gives two options."
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "**Add the AI label.** Once realistic AI content is labeled, it is eligible for recommendations again. Labeling the flagged posts can also make a profile eligible again.",
+        "**Request a review.** If the content is not AI, ask Instagram to look again. It says most reviews are processed quickly, and that a post cleared on review returns to recommendations with no label."
+      ]
+    },
+    {
+      "type": "p",
+      "text": "Instagram is open about the limits of its detection. It says its technology can make mistakes and can miss content that should be labeled. Social Media Today makes the same point from the creator's side: wider enforcement could produce false positives that catch people who used no AI at all. That is what the review route is for."
+    },
+    {
+      "type": "h2",
+      "text": "New notices before you post"
+    },
+    {
+      "type": "p",
+      "text": "Some AI labels are applied automatically. Instagram says that since 2024 it has labeled content when it detects industry-standard signals, such as C2PA and IPTC, showing that AI was involved. Creators told the company they were surprised when an editing tool attached those signals to a file. So the Instagram and Edits apps now show an AI notice before a post or reel is published. Tapping it shows whether the file carries AI signals and, where available, which tool added them."
+    },
+    {
+      "type": "p",
+      "text": "There is also a label for the opposite case. Instagram recently added a camera capture label to posts and reels it can confirm came from a camera. For now it covers only photos and videos taken with the Instagram camera, and people see it when they tap for more details. Instagram says a post without it is not being marked as AI, creators have nothing to turn on, and the label does not affect reach."
+    },
+    {
+      "type": "p",
+      "text": "Facebook is changing as well. TechCrunch reports that Meta is replacing the \"AI creator\" label with \"AI-generated Page\" for Pages that post content featuring AI-generated people."
+    },
+    {
+      "type": "h2",
+      "text": "Our read for creators and brands"
+    },
+    {
+      "type": "p",
+      "text": "This part is our view, not Instagram's. Recommendations are how a post reaches people who do not already follow the account, so the cost of a missed label is discovery. Since Instagram says the label carries no penalty, labeling first is the cheap option and waiting to be flagged is the expensive one. The grey area is the minor edit. When a realistic image has been substantially generated or rebuilt with AI, we would label it."
+    },
+    {
+      "type": "p",
+      "text": "For brands, this belongs in the brief. Ask whether AI will be used to make realistic visuals or voiceover, and agree who adds the label before the post goes live. A creator whose profile has lost recommendations has less reach to offer, so it is fair to ask about account status before signing. The same goes for assets a brand supplies: if the brand's own product shots were made with AI, the creator posting them is the one who gets flagged."
+    },
+    {
+      "type": "callout",
+      "title": "Key takeaways",
+      "items": [
+        "Since December 2, 2026, Instagram keeps unlabeled realistic AI images, video and audio out of recommendations.",
+        "Repeatedly posting unlabeled AI content can make a whole profile ineligible.",
+        "Minor AI edits and clearly stylized work such as cartoons or animation are exempt.",
+        "The fix is to add the label, or to request a review if Instagram got it wrong.",
+        "Check the AI notice in Instagram or Edits before you publish, so a label never comes as a surprise."
+      ]
+    },
+    {
+      "type": "p",
+      "text": "For more platform changes, read the [Influence Journal](https://dgtlinfluence.com/), including our breakdown of [YouTube's collaborations update](https://dgtlinfluence.com/articles/youtube-collabs-will-show-up-on-every-collaborators-channel-in-2027/)."
+    }
+  ],
+  "faq": [
+    {
+      "q": "Does adding an AI label reduce reach on Instagram?",
+      "a": "Instagram says no. Its Creators blog states that AI labels are neutral and informational and that it does not penalize content for carrying one. Reach is limited when realistic AI content has no label."
+    },
+    {
+      "q": "What AI content has to be labeled on Instagram?",
+      "a": "As of December 2, 2026, photorealistic AI images, photorealistic AI video and realistic-sounding AI audio. Instagram's test is whether someone could reasonably mistake it for a real photo, video or audio recording."
+    },
+    {
+      "q": "What happens if I do not label AI content on Instagram?",
+      "a": "If Instagram detects it, the post is ineligible for recommendations until you add a label, and you are notified. Instagram says repeated cases can make your profile and all of its content ineligible."
+    },
+    {
+      "q": "What if Instagram flags my post as AI by mistake?",
+      "a": "You can request a review. Instagram says most reviews are processed quickly and that a post cleared on review becomes eligible for recommendations again without a label."
+    }
+  ],
+  "sources": [
+    {
+      "name": "Instagram for Creators",
+      "title": "Evolving Our Approach to Labeling AI-Generated Content on Instagram",
+      "url": "https://creators.instagram.com/blog/evolving-our-approach-to-labeling-ai-generated-content"
+    },
+    {
+      "name": "TechCrunch",
+      "title": "Instagram cracks down on undisclosed realistic AI-generated content",
+      "url": "https://techcrunch.com/2026/12/02/instagram-cracks-down-on-undisclosed-realistic-ai-generated-content/"
+    },
+    {
+      "name": "Social Media Today",
+      "title": "Instagram ups enforcement of AI content labeling",
+      "url": "https://socialmediatoday.com/news/instagram-expands-enforcement-of-ai-content-labels/876230"
+    }
+  ]
+}
