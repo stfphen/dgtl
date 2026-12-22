@@ -6,22 +6,22 @@ sends traffic both ways.
 
 ## Live URLs (after deploy)
 
-- Feature page: `https://pitch.dgtlmedia.io/journal/creators/sorisa/`
-- The night he first took the stage: `https://pitch.dgtlmedia.io/journal/cases/sorisa-lees-palace-dom-corleo/`
-- The Rise of Sorisa: `https://pitch.dgtlmedia.io/journal/cases/sorisa-the-rise/`
-- Sorisa at Rolling Loud: `https://pitch.dgtlmedia.io/journal/cases/sorisa-rolling-loud/`
+- Feature page: `https://dgtlinfluence.com/packs/sorisa/`
+- The night he first took the stage: `https://dgtlinfluence.com/packs/sorisa/cases/lees-palace-dom-corleo.html`
+- The Rise of Sorisa: `https://dgtlinfluence.com/packs/sorisa/cases/the-rise.html`
+- Sorisa at Rolling Loud: `https://dgtlinfluence.com/packs/sorisa/cases/rolling-loud.html`
 
 ## For Sorisa (or his team) to post / add to link-in-bio
 
 **Instagram / TikTok caption**
 > Featured in the DGTL Influence Journal. They were shooting my first-ever set at Lee's Palace before any of this — full story ↓
-> pitch.dgtlmedia.io/journal/creators/sorisa
+> dgtlinfluence.com/packs/sorisa/
 
 **Story / link sticker text**
 > DGTL Influence Journal — my feature →
 
 **Press / "as seen in" line for a site or EPK**
-> As featured in the DGTL Influence Journal → https://pitch.dgtlmedia.io/journal/creators/sorisa/
+> As featured in the DGTL Influence Journal → https://dgtlinfluence.com/packs/sorisa/
 
 ## For the people in the story (tag when sharing)
 
@@ -30,19 +30,19 @@ sends traffic both ways.
 - Freem — Toronto artist on the Sept 23 bill
 
 Suggested tag line for the Lee's Palace piece:
-> The night Sorisa first hit the stage at Lee's Palace — @luv.yves and @wake.taylor were in the room. DGTL was too. → pitch.dgtlmedia.io/journal/cases/sorisa-lees-palace-dom-corleo
+> The night Sorisa first hit the stage at Lee's Palace — @luv.yves and @wake.taylor were in the room. DGTL was too. → dgtlinfluence.com/packs/sorisa/cases/lees-palace-dom-corleo.html
 
 ## For DGTL's own channels
 
 **X / LinkedIn**
-> New in the Influence Journal: Sorisa — Toronto's 16-year-old breakout. Bedroom SoundCloud → Atlantic Records → Rolling Loud → a sold-out Lee's Palace. We were shooting his first set before the world caught on. → pitch.dgtlmedia.io/journal/creators/sorisa
+> New in the Influence Journal: Sorisa — Toronto's 16-year-old breakout. Bedroom SoundCloud → Atlantic Records → Rolling Loud → a sold-out Lee's Palace. We were shooting his first set before the world caught on. → dgtlinfluence.com/packs/sorisa/
 
 ## Cross-links already wired (internal authority)
 
 - Journal hub (`index.html`) → Sorisa is the **featured** article + a creator card + all 3 case cards.
 - Feature page ⇄ all 3 articles (related cards, both directions).
 - Existing "A Day With Swae Lee" case → links to the Sorisa Lee's Palace piece (music-to-music).
-- Every page's canonical / og:url / JSON-LD `@id` set to the real pitch.dgtlmedia.io slug.
+- Every page's canonical / og:url / JSON-LD `@id` set to the live dgtlinfluence.com URL.
 
 ## Reminder
 

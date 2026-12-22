@@ -25,14 +25,14 @@ Companion to `creators/shane-boyer.html`. Keep for the record; hand the creator 
 
 The page ranks best when Shane links to it (a real editorial backlink) and it links to him (it does — TikTok + X in the schema and body). Give him:
 
-**Page URL** (once published): `https://pitch.dgtlmedia.io/journal/creators/shane-boyer/`
+**Page URL** (once published): `https://dgtlinfluence.com/packs/shane-boyer/`
 
 **Ready-to-post caption** (IG/TikTok bio link, story, or X):
 > Featured in the DGTL Influence Journal — "Shane Boyer films New York like nowhere else." 🎥🗽
-> Read it: pitch.dgtlmedia.io/journal/creators/shane-boyer
+> Read it: dgtlinfluence.com/packs/shane-boyer/
 
 **Link-in-bio / press line:**
-> As featured in the DGTL Influence Journal → pitch.dgtlmedia.io/journal/creators/shane-boyer
+> As featured in the DGTL Influence Journal → dgtlinfluence.com/packs/shane-boyer/
 
 **Suggested anchor text** for any site linking in: *"Shane Boyer"* or *"Shane Boyer — DGTL Influence Journal"* (exact-name anchors reinforce ranking for his name).
 
