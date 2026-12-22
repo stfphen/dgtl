@@ -59,7 +59,7 @@ const handlers = {
       serverInfo: { name: "culture-engine", version: VERSION },
       instructions:
         "Drives the Culture Engine running on this Mac: desks (brands), their sources, pulls, the review queue, graphics and design-system imports. " +
-        "Start with culture_status. Nothing is ever posted: approving is the human review gate, so approve only what the user has seen and agreed to, and export writes a zip to a folder. " +
+        "Start with culture_status. This server cannot post: posting to a social account is a button in the app window that only a person presses. Approving is the human review gate, so approve only what the user has seen and agreed to, and export writes a zip to a folder. " +
         "To demo a brand: culture_preview_design_system with its token files and lane, show the previews, then culture_import_design_system, culture_set_desk_enabled, culture_add_sources {starters: true}, culture_pull, culture_graphics and culture_view_graphic."
     };
   },

@@ -4,7 +4,7 @@
 //
 //   Desk      pull now, import one link, what the last runs did
 //   Feed      everything pulled, best score first, with why it scored that way
-//   Review    the queue: every graphic waits here for a person
+//   Review    the queue: every graphic waits here for a person (and, on a desk with a journal, every article: Articles.jsx)
 //   Approved  ready to post: export a ZIP of PNGs + captions
 //   Sources   where the desk reads from
 //   Settings  the desk's lane, scoring and look; switch the engine on/off
@@ -16,6 +16,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ChatPanel from "./ChatPanel.jsx";
 import { Check, ChevronLeft, ChevronRight, Download, ExternalLink, Film, Image as ImageIcon, Newspaper, RefreshCw, Search, Sparkles, X } from "lucide-react";
 import { api, q } from "./api.js";
+import { Articles } from "./Articles.jsx";
+import { Posting } from "./Posting.jsx";
 import { CaptureSettings } from "./CaptureSettings.jsx";
 import { DesignSystems, SourcePacks } from "./DesignSystems.jsx";
 
@@ -1892,9 +1894,16 @@ export default function CultureWorkspace({ tenants: initialTenants, caps, status
       ) : tab === "feed" ? (
         <Feed key={`${tenantId}:${revision}`} tenantId={tenantId} settings={settings} caps={caps} enabled={enabled} setNotice={setNotice} onChanged={onChanged} arrivals={arrivals} />
       ) : tab === "review" ? (
-        <Queue key={`${tenantId}:review:${revision}`} tenantId={tenantId} status="needs_review" settings={settings} caps={caps} setNotice={setNotice} onChanged={onChanged} onOpen={setView} arrivals={arrivals} />
+        <div className="culture-stack">
+          {settings.journal ? <Articles key={`${tenantId}:articles:review:${revision}`} tenantId={tenantId} status="needs_review" caps={caps} setNotice={setNotice} onChanged={onChanged} arrivals={arrivals} /> : null}
+          <Queue key={`${tenantId}:review:${revision}`} tenantId={tenantId} status="needs_review" settings={settings} caps={caps} setNotice={setNotice} onChanged={onChanged} onOpen={setView} arrivals={arrivals} />
+        </div>
       ) : tab === "approved" ? (
-        <Queue key={`${tenantId}:approved`} tenantId={tenantId} status="approved" settings={settings} caps={caps} setNotice={setNotice} onChanged={onChanged} onOpen={setView} />
+        <div className="culture-stack">
+          {settings.journal ? <Articles key={`${tenantId}:articles:approved`} tenantId={tenantId} status="approved" caps={caps} setNotice={setNotice} onChanged={onChanged} /> : null}
+          <Posting key={`${tenantId}:posting:${revision}`} tenantId={tenantId} caps={caps} setNotice={setNotice} />
+          <Queue key={`${tenantId}:approved`} tenantId={tenantId} status="approved" settings={settings} caps={caps} setNotice={setNotice} onChanged={onChanged} onOpen={setView} />
+        </div>
       ) : tab === "sources" ? (
         <Sources key={tenantId} tenantId={tenantId} settings={settings} caps={caps} enabled={enabled} setNotice={setNotice} onChanged={onChanged} />
       ) : tab === "chat" ? (

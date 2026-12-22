@@ -40,9 +40,11 @@ const DESK_ACTIONS = {
   culture_view_graphic: "looked at a graphic",
   culture_import_link: "brought in a link",
   culture_package_item: "made graphics for a story",
-  culture_edit_captions: "rewrote captions"
+  culture_edit_captions: "rewrote captions",
+  culture_articles: "read the articles",
+  culture_write_article: "wrote an article"
 };
-const DESK_WRITES = new Set(["culture_import_link", "culture_package_item", "culture_edit_captions"]);
+const DESK_WRITES = new Set(["culture_import_link", "culture_package_item", "culture_edit_captions", "culture_write_article"]);
 
 /** Did this answer make or change graphics? Read from its tools, so a reopened chat shows it too. */
 const changedDesk = (message) => (message.tools || []).some((t) => t.desk && t.ok && DESK_WRITES.has(t.name));

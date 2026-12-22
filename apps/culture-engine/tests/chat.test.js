@@ -356,7 +356,8 @@ test("a long first message makes a short title", () => {
 // Desk tools: make graphics and send them to Review, never past it
 // ---------------------------------------------------------------------------
 
-const REVIEW_GATE = ["culture_review", "culture_export"];
+// An article has the same gate as a graphic: the chat writes it, a person approves and publishes it.
+const REVIEW_GATE = ["culture_review", "culture_export", "culture_review_article", "culture_publish_article"];
 const NEVER_FROM_CHAT = [
   ...REVIEW_GATE,
   "culture_set_desk_enabled",
@@ -382,7 +383,9 @@ test("with a desk, a turn adds exactly the desk tools: no approve, export, sourc
   assert.deepEqual(chatAllowedTools(), ["WebSearch"]);
   for (const name of NEVER_FROM_CHAT) assert.ok(!CHAT_DESK_TOOLS.includes(name), `${name} stays out of the chat`);
   for (const name of CHAT_DESK_TOOLS) assert.ok(TOOLS.some((t) => t.name === name), `${name} is an MCP server tool`);
-  assert.deepEqual([...CHAT_WRITE_TOOLS].sort(), ["culture_edit_captions", "culture_import_link", "culture_package_item"]);
+  assert.deepEqual([...CHAT_WRITE_TOOLS].sort(), ["culture_edit_captions", "culture_import_link", "culture_package_item", "culture_write_article"]);
+  // The whole list, pinned: widening it is the owner's decision (articles were added on 2026-12-21).
+  assert.deepEqual([...CHAT_DESK_TOOLS], ["culture_desk", "culture_items", "culture_graphics", "culture_view_graphic", "culture_import_link", "culture_package_item", "culture_edit_captions", "culture_articles", "culture_write_article"]);
 });
 
 test("the desk server loads its tools up front and outlasts a slow import", () => {
@@ -530,7 +533,8 @@ test("a turn with a desk: Claude imports a link, the log shows it, and done says
   assert.deepEqual(Object.keys(call.options.mcpServers), [DESK_SERVER]);
   assert.deepEqual(call.options.allowedTools, ["WebSearch", ...CHAT_DESK_TOOLS.map(deskToolName)]);
   assert.match(call.options.systemPrompt, /waits in Review/);
-  assert.match(call.options.systemPrompt, /cannot approve, reject, export or post/);
+  assert.match(call.options.systemPrompt, /cannot approve, reject, export, publish or post/);
+  assert.match(call.options.systemPrompt, /culture_write_article saves a long-form article[\s\S]*never invent a figure, a quote or a name/);
   assert.ok(call.options.maxTurns >= 16, "room for search, import, look and edit in one turn");
 
   const tool = events.find((e) => e.type === "tool");

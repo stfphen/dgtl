@@ -659,6 +659,184 @@ export async function markExported({ teamId, tenantId, ids }) {
 }
 
 // ---------------------------------------------------------------------------
+// Articles (lib/articles.js): one per story, reviewed like a graphic
+// ---------------------------------------------------------------------------
+
+function mapArticle(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    teamId: row.team_id,
+    tenantId: row.tenant_id,
+    itemId: row.item_id,
+    slug: row.slug,
+    title: row.title,
+    payload: row.payload || {},
+    status: row.status,
+    writtenBy: row.written_by,
+    decidedBy: row.decided_by,
+    decidedAt: iso(row.decided_at),
+    publishedAt: iso(row.published_at),
+    exportedAt: iso(row.exported_at),
+    media: Array.isArray(row.media) ? row.media : [],
+    createdAt: iso(row.created_at),
+    updatedAt: iso(row.updated_at),
+    ...(row.item_title !== undefined ? { itemTitle: row.item_title, itemUrl: row.item_url, sourceName: row.item_source_name } : {})
+  };
+}
+
+const ARTICLE_SELECT = `select a.*, i.title as item_title, i.original_url as item_url, i.source_name as item_source_name
+       from culture_articles a join culture_items i on i.id = a.item_id`;
+
+export async function listArticles({ teamId, tenantId, status, limit = 100 }) {
+  const params = [...scope(teamId, tenantId)];
+  const where = ["a.team_id = $1", "a.tenant_id = $2"];
+  if (status) {
+    params.push(Array.isArray(status) ? status.map(String) : [String(status)]);
+    where.push(`a.status = any($${params.length}::text[])`);
+  }
+  params.push(Math.min(Math.max(Number(limit) || 100, 1), 500));
+  const { rows } = await query(`${ARTICLE_SELECT} where ${where.join(" and ")} order by a.updated_at desc limit $${params.length}`, params);
+  return rows.map(mapArticle);
+}
+
+export async function getArticle({ teamId, tenantId, id }) {
+  const { rows } = await query(`${ARTICLE_SELECT} where a.team_id = $1 and a.tenant_id = $2 and a.id = $3`, [...scope(teamId, tenantId), String(id)]);
+  return mapArticle(rows[0]);
+}
+
+export async function getArticleForItem({ teamId, tenantId, itemId }) {
+  const { rows } = await query(`${ARTICLE_SELECT} where a.team_id = $1 and a.tenant_id = $2 and a.item_id = $3`, [...scope(teamId, tenantId), String(itemId)]);
+  return mapArticle(rows[0]);
+}
+
+/**
+ * Save a story's article. A first save takes a slug (made unique on the desk)
+ * and keeps it: a rewrite changes the words, never the address. A rewrite puts
+ * the article back in Review, and is refused once a person has approved it, so
+ * nothing signed off changes unseen.
+ */
+export async function saveArticle({ teamId, tenantId, itemId, slug, payload, writtenBy = null }) {
+  const existing = await getArticleForItem({ teamId, tenantId, itemId });
+  if (existing) {
+    if (existing.status === "approved" || existing.status === "exported") {
+      throw new CultureError("article_locked", `This story's article is ${existing.status}. Send it back to Review before rewriting it.`, 409);
+    }
+    await query(
+      `update culture_articles set title = $4, payload = $5::jsonb, status = 'needs_review', written_by = $6, decided_by = null, decided_at = null, updated_at = now()
+        where team_id = $1 and tenant_id = $2 and id = $3`,
+      [...scope(teamId, tenantId), existing.id, String(payload.title).slice(0, 300), json(payload), writtenBy]
+    );
+    return { article: await getArticle({ teamId, tenantId, id: existing.id }), created: false };
+  }
+  let unique = slug;
+  for (let n = 2; ; n += 1) {
+    const { rows } = await query(`select 1 from culture_articles where team_id = $1 and tenant_id = $2 and slug = $3`, [...scope(teamId, tenantId), unique]);
+    if (!rows.length) break;
+    unique = `${slug}-${n}`;
+  }
+  const id = newId("cart");
+  await query(
+    `insert into culture_articles (id, team_id, tenant_id, item_id, slug, title, payload, written_by) values ($1, $2, $3, $4, $5, $6, $7::jsonb, $8)`,
+    [id, ...scope(teamId, tenantId), String(itemId), unique, String(payload.title).slice(0, 300), json(payload), writtenBy]
+  );
+  return { article: await getArticle({ teamId, tenantId, id }), created: true };
+}
+
+/** Approve, reject or send back to Review. Approval records who decided. */
+export async function setArticleStatus({ teamId, tenantId, id, status, userId }) {
+  if (!["needs_review", "approved", "rejected"].includes(status)) throw new CultureError("invalid_status", "Status must be needs_review, approved or rejected.", 400, "status");
+  const decided = status !== "needs_review";
+  const { rowCount } = await query(
+    `update culture_articles set status = $4, decided_by = $5, decided_at = ${decided ? "now()" : "null"}, updated_at = now()
+      where team_id = $1 and tenant_id = $2 and id = $3`,
+    [...scope(teamId, tenantId), String(id), status, decided ? userId || null : null]
+  );
+  return rowCount ? getArticle({ teamId, tenantId, id }) : null;
+}
+
+/** An export went out: the first one dates the article, every one stamps it. */
+export async function markArticleExported({ teamId, tenantId, id, at = new Date(), media = [] }) {
+  await query(
+    `update culture_articles set status = 'exported', published_at = coalesce(published_at, $4), exported_at = $4, media = $5::jsonb, updated_at = now()
+      where team_id = $1 and tenant_id = $2 and id = $3`,
+    [...scope(teamId, tenantId), String(id), iso(at), json(media)]
+  );
+  return getArticle({ teamId, tenantId, id });
+}
+
+// ---------------------------------------------------------------------------
+// Posts: a graphic sent to a social account (lib/posting.js)
+// ---------------------------------------------------------------------------
+
+function mapPost(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    teamId: row.team_id,
+    tenantId: row.tenant_id,
+    assetId: row.asset_id,
+    network: row.network,
+    status: row.status,
+    account: row.account,
+    remoteId: row.remote_id,
+    permalink: row.permalink,
+    caption: row.caption,
+    imageUrls: Array.isArray(row.image_urls) ? row.image_urls : [],
+    error: row.error,
+    postedBy: row.posted_by,
+    postedAt: iso(row.posted_at),
+    createdAt: iso(row.created_at),
+    updatedAt: iso(row.updated_at)
+  };
+}
+
+export async function listPosts({ teamId, tenantId, assetIds, limit = 500 }) {
+  const params = [...scope(teamId, tenantId)];
+  let where = "";
+  if (Array.isArray(assetIds)) {
+    params.push(assetIds.map(String));
+    where = ` and asset_id = any($3::text[])`;
+  }
+  params.push(Math.min(Math.max(Number(limit) || 500, 1), 2000));
+  const { rows } = await query(`select * from culture_posts where team_id = $1 and tenant_id = $2${where} order by updated_at desc limit $${params.length}`, params);
+  return rows.map(mapPost);
+}
+
+/**
+ * Take the one slot a graphic has on a network, before the network is called.
+ * Returns the claimed row, or { taken: <the row in the way> } when the graphic
+ * is already posted there or a post is under way. A failed post is always
+ * claimable again; one left 'posting' only with `retry`, which a person gives
+ * after checking the account.
+ */
+export async function claimPost({ teamId, tenantId, assetId, network, account, caption, imageUrls, userId, retry = false }) {
+  const { rows } = await query(
+    `insert into culture_posts (id, team_id, tenant_id, asset_id, network, status, account, caption, image_urls, posted_by)
+     values ($1, $2, $3, $4, $5, 'posting', $6, $7, $8::jsonb, $9)
+     on conflict (team_id, tenant_id, asset_id, network) do update
+       set status = 'posting', account = excluded.account, caption = excluded.caption, image_urls = excluded.image_urls,
+           posted_by = excluded.posted_by, error = null, updated_at = now()
+     where culture_posts.status = 'failed' or (culture_posts.status = 'posting' and $10::boolean)
+     returning *`,
+    [newId("cpst"), ...scope(teamId, tenantId), String(assetId), String(network), account || null, caption || "", json(imageUrls || []), userId || null, Boolean(retry)]
+  );
+  if (rows[0]) return mapPost(rows[0]);
+  const existing = await query(`select * from culture_posts where team_id = $1 and tenant_id = $2 and asset_id = $3 and network = $4`, [...scope(teamId, tenantId), String(assetId), String(network)]);
+  return { taken: mapPost(existing.rows[0]) };
+}
+
+export async function finishPost({ teamId, tenantId, id, status, remoteId = null, permalink = null, error = null }) {
+  const { rows } = await query(
+    `update culture_posts set status = $4, remote_id = $5, permalink = $6, error = $7,
+            posted_at = case when $4 = 'posted' then now() else posted_at end, updated_at = now()
+      where team_id = $1 and tenant_id = $2 and id = $3 returning *`,
+    [...scope(teamId, tenantId), String(id), status, remoteId, permalink, error ? String(error).slice(0, 600) : null]
+  );
+  return mapPost(rows[0]);
+}
+
+// ---------------------------------------------------------------------------
 // Runs + overview
 // ---------------------------------------------------------------------------
 

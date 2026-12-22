@@ -15,3 +15,6 @@ oauth-token.txt
 *.pem
 *.crx
 .DS_Store
+
+# Social account tokens belong in ~/.culture-engine, never here
+posting.json
