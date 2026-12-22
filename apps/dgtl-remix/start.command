@@ -3,7 +3,7 @@
 # ./start.command. Ctrl-C (or closing the Terminal window) stops it.
 set -euo pipefail
 cd "$(dirname "$0")"
-PORT="${DGTL_REMIX_PORT:-8797}"
+PORT="${DGTL_REMIX_PORT:-8799}"
 export DGTL_REMIX_PORT="$PORT"
 
 [ -d node_modules ] || npm ci --no-audit --no-fund

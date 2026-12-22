@@ -41,7 +41,7 @@ build writes the paths of this folder, the `node` that built it, the worker's Py
 into `Info.plist`. After a `git pull` or moving the folder, run `npm run build:app` again.
 
 Without the app: `npm run setup` once, then `./start.command` (or `npm start`) and open
-http://127.0.0.1:8797. For development, `npm run dev` serves on port 8798 with a throwaway library
+http://127.0.0.1:8799. For development, `npm run dev` serves on port 8800 with a throwaway library
 in `.dgtl-remix/`.
 
 There is no DMG to give to another Mac. Torch and the venv don't travel, so each Mac builds its own.

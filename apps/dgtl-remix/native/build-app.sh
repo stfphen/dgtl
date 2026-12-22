@@ -39,7 +39,10 @@ for candidate in /opt/homebrew/bin/ffmpeg /usr/local/bin/ffmpeg "$(command -v ff
   if [ -n "$candidate" ] && [ -x "$candidate" ]; then FFMPEG="$candidate"; break; fi
 done
 [ -n "$FFMPEG" ] || { echo "ffmpeg not found. Install it:  brew install ffmpeg"; exit 1; }
-"$FFMPEG" -hide_banner -filters 2>/dev/null | grep -q " rubberband " || {
+# Read the whole list before searching it. Under pipefail, piping ffmpeg straight into grep -q
+# fails even when the filter is there: grep stops at the first match and ffmpeg dies of SIGPIPE.
+FILTERS="$("$FFMPEG" -hide_banner -filters 2>/dev/null || true)"
+grep -q " rubberband " <<<"$FILTERS" || {
   echo "This ffmpeg ($FFMPEG) has no rubberband filter, which the decks need for time-stretching. Install Homebrew's:  brew install ffmpeg"
   exit 1
 }
