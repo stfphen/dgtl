@@ -1,0 +1,211 @@
+{
+  "slug": "influencer-usage-rights-and-whitelisting-explained",
+  "status": "published",
+  "title": "Influencer usage rights and whitelisting, explained",
+  "titleAccent": "usage rights",
+  "dek": "What content usage rights are, how a brand runs a creator's post as an ad on Meta, TikTok and YouTube, and what both sides should agree before any budget goes behind it.",
+  "description": "Influencer usage rights and whitelisting explained: how Meta partnership ads, TikTok Spark Ads and YouTube partnership ads work, and what to agree first.",
+  "section": "Guides",
+  "tags": [
+    "Usage rights",
+    "Whitelisting",
+    "Partnership ads",
+    "Spark Ads",
+    "Brand deals"
+  ],
+  "datePublished": "2026-12-21T21:00:00-05:00",
+  "dateModified": "2026-12-21T21:00:00-05:00",
+  "author": "DGTL Influence",
+  "body": [
+    {
+      "type": "p",
+      "text": "Influencer usage rights are the permissions a creator gives a brand to use their content beyond the creator's own post: where it can appear, in what form and for how long. Whitelisting, which many in the trade now call allowlisting, is one particular use. The brand puts ad budget behind the creator's post and the ad runs under the creator's handle. Meta calls this partnership ads, TikTok calls it Spark Ads, and Google calls it partnership ads or creator partnerships boost on YouTube. On all three, the creator has to grant permission first."
+    },
+    {
+      "type": "p",
+      "text": "That permission is a switch in an app, not a contract. Google's [help page](https://support.google.com/google-ads/answer/15223349?hl=en) says the advertiser is responsible for securing sufficient rights to use a video as an ad, which may take a separate agreement with the creator. Everything below is from the platforms' help pages as of December 2026."
+    },
+    {
+      "type": "h2",
+      "text": "Usage rights and whitelisting are different asks"
+    },
+    {
+      "type": "p",
+      "text": "In practice a brand can want three things from one piece of content: to repost it on the brand's own channels, to cut it into the brand's own ads, or to run the creator's original post as an ad from the creator's account. The third is whitelisting. Each is a separate permission, and a fee for a post does not automatically cover any of them."
+    },
+    {
+      "type": "p",
+      "text": "The UK's [Influencer Marketing Code of Conduct](https://www.isba.org.uk/system/files/media/documents/2024-11/2024%20Influencer%20Code%20of%20Conduct_0.pdf), a British industry code from ISBA and the Influencer Marketing Trade Body, puts both halves in writing. Brands should not repost content a creator made organically without explicit permission first. For contracted work, brands commit to being clear about how the content will be used, including where it will be posted, how often and for how long."
+    },
+    {
+      "type": "h2",
+      "text": "Meta: partnership ads on Instagram and Facebook"
+    },
+    {
+      "type": "p",
+      "text": "Meta's [help page](https://help.instagram.com/442108830566254) describes two kinds of permission. Content-level permission covers a single post, story or reel. The creator grants it by sharing a partnership ad code, or by turning on the *Allow brand partner to boost* toggle on branded content that tags the advertiser. Account-level permission is broader. The advertiser sends a request, and once the creator accepts, the advertiser can create ads from the creator's handle without existing content, or from any existing content that tags the brand."
+    },
+    {
+      "type": "p",
+      "text": "With either kind, Meta says the advertiser can hide comments on the ads and on the creator's original post, and the creator can unhide them. With content-level permission the advertiser can edit the content for ads while the original post stays the same. An ad code can be used by up to two advertisers at a time, according to Meta's page on [content-level permissions](https://help.instagram.com/606568693172555). The pages we read give no expiry date for a permission. They say creators can [revoke it at any time](https://help.instagram.com/1159476377787773), so any end date has to come from the contract."
+    },
+    {
+      "type": "h2",
+      "text": "TikTok: Spark Ads"
+    },
+    {
+      "type": "p",
+      "text": "TikTok's [Spark Ads](https://ads.tiktok.com/help/article/spark-ads) run an organic post as an ad, with the creator's authorization. The creator opens the post's ad settings, turns on ad authorization and generates a video code. TikTok's [setup guide](https://ads.tiktok.com/help/article/how-to-create-spark-ads-for-smart-campaigns-on-tiktok-ads-manager) says the creator picks how long the code lasts: 7, 30, 60 or 365 days. The advertiser pastes the code into TikTok Ads Manager."
+    },
+    {
+      "type": "stat",
+      "figure": "365 days",
+      "text": "The default authorization period on a Spark Ads request sent through TikTok's Content Suite, per TikTok's help page."
+    },
+    {
+      "type": "p",
+      "text": "Brands can also ask through [Content Suite](https://ads.tiktok.com/help/article/how-to-use-content-suite-to-create-and-launch-spark-ads), where requests default to 365 days. TikTok's [page for creators](https://ads.tiktok.com/help/article/brand-collaboration-through-tiktok-content-suite) adds an account-level option that lasts until the creator switches it off. The same page says authorization can be revoked only for videos that are not in active use as paid ads. A creator may not be able to pull a video out of a live campaign from the app."
+    },
+    {
+      "type": "p",
+      "text": "Two more details from TikTok's [creation guide](https://ads.tiktok.com/help/article/spark-ads-creation-guide) belong in the conversation. The caption cannot be edited once the post is authorized as an ad. And views, likes, comments, shares and follows from the ad are credited to the creator's original post."
+    },
+    {
+      "type": "h2",
+      "text": "YouTube: Creator Partnerships"
+    },
+    {
+      "type": "p",
+      "text": "YouTube's version sits inside YouTube Creator Partnerships, which a [Google post](https://blog.google/products/ads-commerce/brands-connect-youtube-creators-brandconnect/) introduced as BrandConnect in March 2025 and described as a set of tools that connect brands with creators. The mechanism is a link between the creator's video and the brand's Google Ads account. YouTube's [help page](https://support.google.com/youtube/answer/15672082?hl=en) says either side can start it. The creator can share brand partner access when uploading or afterwards, and the brand can send a request that the creator accepts or declines."
+    },
+    {
+      "type": "p",
+      "text": "Once linked, the brand sees the video's non-public metrics and can promote it in Google Ads campaigns, and the ads display from the creator's channel. Google's [linking page](https://support.google.com/google-ads/answer/3063482?hl=en) says linking does not let the advertiser delete or modify the video, and that one video can be linked to more than one Google Ads account. YouTube says the creator can remove access at any time, though it notes the video may still be promoted in other ad contexts. The pages describe no built-in end date here either."
+    },
+    {
+      "type": "h2",
+      "text": "What to agree before a post becomes an ad"
+    },
+    {
+      "type": "p",
+      "text": "This list is ordinary practice, not a platform rule. The platforms handle the permission. The agreement handles the terms."
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "**Which content.** Named posts, or everything that tags the brand. On Meta that is the difference between content-level and account-level permission.",
+        "**Which platforms.** Permission on one says nothing about another.",
+        "**How long.** A start date and an end date. On TikTok, match the code's duration to it. On Meta and YouTube, set a date for removing access.",
+        "**Edits.** Whether the brand may recut the video or change the caption and call to action.",
+        "**Comments.** Who moderates comments on the ad and on the original post.",
+        "**The fee.** Whether paid usage is included in the post fee or priced separately. None of the help pages we read sets a rate for it, so it is a negotiation.",
+        "**Disclosure.** How the ad is labelled. In Canada, [Ad Standards](https://adstandards.ca/resources/influencer-marketing/) says a material connection must be disclosed clearly, prominently and close to the claim.",
+        "**The exit.** How either side ends it early, and how fast the brand must stop the ads."
+      ]
+    },
+    {
+      "type": "callout",
+      "title": "Key takeaways",
+      "items": [
+        "Usage rights cover any use beyond the creator's own post. Whitelisting is one use: the creator's post run as an ad from the creator's handle.",
+        "Of the three, only TikTok's help pages describe a built-in duration. On Meta and YouTube the end date lives in the contract.",
+        "The platform switch grants access. It does not set the fee, the term or the edits. Put those in writing first."
+      ]
+    },
+    {
+      "type": "p",
+      "text": "This is general information, not legal advice. More guides for creators and brands are on [the Journal](https://dgtlinfluence.com/)."
+    }
+  ],
+  "faq": [
+    {
+      "q": "What are influencer usage rights?",
+      "a": "They are the permissions a creator gives a brand to use content beyond the creator's own post, such as reposting it, using it in the brand's ads, or running the original post as an ad. The ISBA and IMTB Influencer Marketing Code of Conduct says brands should be clear about where content will be posted, how often and for how long."
+    },
+    {
+      "q": "What is whitelisting an influencer?",
+      "a": "Whitelisting, also called allowlisting, is when a brand runs a creator's post as a paid ad under the creator's handle, with the creator's permission. Meta calls it partnership ads, TikTok calls it Spark Ads, and on YouTube it runs through partnership ads, also called creator partnerships boost."
+    },
+    {
+      "q": "How long does a TikTok Spark Ads code last?",
+      "a": "TikTok's help pages say the creator chooses 7, 30, 60 or 365 days when generating the video code. Requests a brand sends through Content Suite default to 365 days."
+    },
+    {
+      "q": "Can a creator revoke partnership ad permission?",
+      "a": "On Meta, the help pages say creators can revoke content-level and account-level permissions at any time. On YouTube, creators can remove brand partner access at any time. On TikTok, the help page says authorization can be turned off only for videos that are not in active use as paid ads."
+    }
+  ],
+  "sources": [
+    {
+      "name": "Instagram Help Center",
+      "title": "About partnership ad permissions",
+      "url": "https://help.instagram.com/442108830566254"
+    },
+    {
+      "name": "Instagram Help Center",
+      "title": "Manage content-level permissions for partnership ads",
+      "url": "https://help.instagram.com/606568693172555"
+    },
+    {
+      "name": "Instagram Help Center",
+      "title": "Stop an advertiser from running partnership ads from your Facebook or Instagram account",
+      "url": "https://help.instagram.com/1159476377787773"
+    },
+    {
+      "name": "TikTok Business Help Center",
+      "title": "About Spark Ads",
+      "url": "https://ads.tiktok.com/help/article/spark-ads"
+    },
+    {
+      "name": "TikTok Business Help Center",
+      "title": "How to create Spark Ads for Smart+ Campaigns in TikTok Ads Manager",
+      "url": "https://ads.tiktok.com/help/article/how-to-create-spark-ads-for-smart-campaigns-on-tiktok-ads-manager"
+    },
+    {
+      "name": "TikTok Business Help Center",
+      "title": "How to create Spark Ads for Manual and Search Campaigns in TikTok Ads Manager",
+      "url": "https://ads.tiktok.com/help/article/spark-ads-creation-guide"
+    },
+    {
+      "name": "TikTok Business Help Center",
+      "title": "How to use Content Suite to create and launch Spark Ads",
+      "url": "https://ads.tiktok.com/help/article/how-to-use-content-suite-to-create-and-launch-spark-ads"
+    },
+    {
+      "name": "TikTok Business Help Center",
+      "title": "How to enable brand collaboration through TikTok Content Suite",
+      "url": "https://ads.tiktok.com/help/article/brand-collaboration-through-tiktok-content-suite"
+    },
+    {
+      "name": "Google Ads Help",
+      "title": "Creator partnerships boost",
+      "url": "https://support.google.com/google-ads/answer/15223349?hl=en"
+    },
+    {
+      "name": "Google Ads Help",
+      "title": "Product Linking: Link YouTube channels or videos and Google Ads accounts",
+      "url": "https://support.google.com/google-ads/answer/3063482?hl=en"
+    },
+    {
+      "name": "YouTube Help",
+      "title": "Sharing brand partner access to your video",
+      "url": "https://support.google.com/youtube/answer/15672082?hl=en"
+    },
+    {
+      "name": "Google, The Keyword",
+      "title": "How brands can collaborate with the perfect creator using YouTube BrandConnect",
+      "url": "https://blog.google/products/ads-commerce/brands-connect-youtube-creators-brandconnect/"
+    },
+    {
+      "name": "ISBA and IMTB",
+      "title": "Influencer Marketing Code of Conduct, Version 4, November 2024 (PDF)",
+      "url": "https://www.isba.org.uk/system/files/media/documents/2024-11/2024%20Influencer%20Code%20of%20Conduct_0.pdf"
+    },
+    {
+      "name": "Ad Standards",
+      "title": "Influencer Marketing",
+      "url": "https://adstandards.ca/resources/influencer-marketing/"
+    }
+  ]
+}

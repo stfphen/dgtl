@@ -1,0 +1,192 @@
+{
+  "slug": "how-to-measure-influencer-marketing-roi",
+  "status": "published",
+  "title": "How to measure influencer marketing ROI: what to count",
+  "titleAccent": "influencer marketing ROI",
+  "dek": "Pick the outcome first, then measure exposure, engagement and conversion separately. And check what each platform means by a view, because Instagram, YouTube and TikTok do not count the same thing.",
+  "description": "How to measure influencer marketing ROI: reach and views as each platform defines them, engagement, tracked sales and brand lift, with the limits of each.",
+  "section": "For brands",
+  "tags": [
+    "Measurement",
+    "Influencer marketing ROI",
+    "Campaign metrics",
+    "Views"
+  ],
+  "datePublished": "2026-12-21T21:00:00-05:00",
+  "dateModified": "2026-12-21T21:00:00-05:00",
+  "author": "DGTL Influence",
+  "body": [
+    {
+      "type": "p",
+      "text": "To measure influencer marketing ROI, decide what the campaign is meant to change before it runs, then report three layers separately: how many people saw the content, what they did with it, and what it produced for the business. ROI is the last layer set against the full cost. The first two explain it, and they need care, because Instagram, YouTube and TikTok each count a view in a different way."
+    },
+    {
+      "type": "p",
+      "text": "Measurement is the industry's most cited problem. In an [IAB survey](https://www.iab.com/wp-content/uploads/2026/11/IAB_The_Creator_Economys_Next_Chapter.pdf) of 53 creator economy leaders fielded from July to September 2026, 67% named measurement and attribution as something that is not working in creator marketing, nearly twice the share of any other issue. The IAB describes its findings as directional because the sample is small."
+    },
+    {
+      "type": "stat",
+      "figure": "67%",
+      "text": "Share of the 53 industry leaders in the IAB's 2026 creator economy survey who named measurement and attribution as not working."
+    },
+    {
+      "type": "h2",
+      "text": "Start with the outcome, then pick the metrics"
+    },
+    {
+      "type": "p",
+      "text": "Two published frameworks give the structure. The ANA's influencer measurement guidelines, [announced in July 2022](https://ana.net/content/show/id/74274) and endorsed by the Media Rating Council, group organic influencer metrics into three sets. Awareness covers total reach, cost per reach, total video views and total impressions. Engagement covers cost per engagement, campaign sentiment and engagement rate. Conversion covers traffic, conversions, cost per conversion, sales and return on investment."
+    },
+    {
+      "type": "p",
+      "text": "[AMEC's Integrated Evaluation Framework](https://amecorg.com/amecframework/), a free planning tool, runs the same idea as a chain: objectives, inputs, activities, outputs, out-takes, outcomes and impact. Outputs are counts such as reach and posts. Out-takes are how the audience responded. Outcomes are changes in attitude, preference or intent. Impact is the effect on the organisation's own objectives, such as sales. A report that stops at outputs has not measured a return."
+    },
+    {
+      "type": "h2",
+      "text": "Reach and views: what each platform counts"
+    },
+    {
+      "type": "p",
+      "text": "These definitions are from each platform's own help pages as we read them on December 21, 2026. They change, so check the page before you build a report on one."
+    },
+    {
+      "type": "p",
+      "text": "**Instagram.** [Instagram's help page](https://help.instagram.com/788388387972460) defines Views as the number of times content was played or displayed, across reels, posts, stories, live videos and ads. Viewers is the number of unique accounts that saw the content on screen at least once. For a reel, that holds whether or not the reel was played, and the page says views may include several by the same account. Meta's [November 2024 announcement](https://creators.facebook.com/blog/introducing-views-to-simplify-content) of Views on Facebook, which says the metric is calculated the same way on Instagram, counts a photo or text post each time it appears on a screen, repeat views included. Instagram notes that its viewers figures are estimated."
+    },
+    {
+      "type": "p",
+      "text": "**YouTube.** [YouTube's help page](https://support.google.com/youtube/answer/2991785?hl=en) says views are counted the moment a video starts to play, across Shorts, long videos and live streams. Beginning November 2026, public view counts on watch pages also include co-views, an estimate of people watching together on TV screens. YouTube keeps a stricter number in its analytics: [engaged views](https://support.google.com/youtube/answer/12220281?hl=en) count the times viewers stayed past the initial seconds, with loops and co-views left out."
+    },
+    {
+      "type": "p",
+      "text": "**TikTok.** TikTok's ads help page on [video play metrics](https://ads.tiktok.com/help/article/video-play?lang=en) defines video views as the number of times a video started to play, with replays excluded. It reports 2-second and 6-second views as separate metrics. Its page on [reach](https://ads.tiktok.com/help/article/what-is-reach?lang=en) defines it as unique accounts exposed to an ad at least once and says the number is estimated and sampled. Both pages describe TikTok's ad reporting. We did not find a TikTok help page that defines views for organic posts, so ask the creator or TikTok which definition a reported number uses."
+    },
+    {
+      "type": "quote",
+      "text": "Each platform counts a view differently",
+      "cite": "IAB, The Creator Economy's Next Chapter, November 2026"
+    },
+    {
+      "type": "p",
+      "text": "So an Instagram view can include the same account several times, a TikTok ad view excludes replays, and a YouTube public view can include an estimate of extra people in the room. One combined total mixes three measures. Report views per platform, and use the unique figures (viewers, unique reach, reach) when the question is how many people."
+    },
+    {
+      "type": "h2",
+      "text": "Engagement: useful, with a denominator problem"
+    },
+    {
+      "type": "p",
+      "text": "Instagram defines interactions as the actions people take on content, such as likes, comments, saves and shares, and reports accounts engaged as a unique count. The limit is the rate. An engagement rate needs a denominator, and followers, reach and views each give a different answer. [OpenSponsorship](https://opensponsorship.com/blog/nano-micro-mega-influencer-pricing-data), in a July 2026 analysis of 1,527 paid creator deliverables, chose not to report engagement as a percentage of reach because its reach data was incomplete, and used engagement per view and cost per engagement instead. Whichever base you use, state it and keep it the same for every creator in the report."
+    },
+    {
+      "type": "h2",
+      "text": "Clicks, codes and tracked sales"
+    },
+    {
+      "type": "p",
+      "text": "Conversion metrics are the only ones that connect to revenue directly: traffic, conversions, cost per conversion and sales, in the ANA's list. Their limit is attribution: a sale that happens later, or without a click, is not credited to the post. The IAB report records the complaint that leaders judge creator spend with last-click attribution built for paid media. It recommends that last click not be the only test, and encourages longer attribution windows, incrementality testing, brand lift and mix modelling where they are available."
+    },
+    {
+      "type": "h2",
+      "text": "Brand lift and what it cannot tell you"
+    },
+    {
+      "type": "p",
+      "text": "Brand lift measures a change in what people think, not what they clicked. Google's [Brand Lift tool](https://support.google.com/google-ads/answer/9049825?hl=en), for example, surveys people who saw a campaign's ads and people who were eligible but did not, and reads the difference on measures such as ad recall, awareness and consideration. That tool measures paid video ads and is not available to every Google Ads account. The insights pages described above list no lift measure for organic posts."
+    },
+    {
+      "type": "p",
+      "text": "A standard may be coming. The IAB says it will work with the Media Rating Council to publish cross-platform definitions of a view, an impression, reach and watch time, and has put that work on its 2027 roadmap. Until then, the definitions are each platform's own."
+    },
+    {
+      "type": "callout",
+      "title": "Key takeaways",
+      "items": [
+        "Set the objective and the outcome metric before the campaign, then report awareness, engagement and conversion separately.",
+        "Never add views across platforms. Instagram, YouTube and TikTok define a view differently.",
+        "Use unique counts (viewers, unique reach, reach) to answer how many people saw it.",
+        "State the denominator behind every engagement rate.",
+        "Do not judge creator work on last click alone. Add a longer window, an incrementality test or a lift study where you can."
+      ]
+    },
+    {
+      "type": "p",
+      "text": "DGTL Influence is the influencer marketing subsidiary of DGTL, a Toronto digital marketing agency. Read more for brands and creators in the [Journal](https://dgtlinfluence.com/)."
+    }
+  ],
+  "faq": [
+    {
+      "q": "How do you measure influencer marketing ROI?",
+      "a": "Set the outcome before the campaign, then measure three layers: awareness (reach, views, impressions), engagement, and conversion (traffic, conversions, sales). ROI compares the conversion result with the full cost. The ANA's 2022 influencer measurement guidelines group metrics in these three sets."
+    },
+    {
+      "q": "What counts as a view on Instagram, YouTube and TikTok?",
+      "a": "As of December 21, 2026: Instagram's help page counts the number of times content was played or displayed. YouTube's help page counts a view the moment a video starts to play. TikTok's ads help page counts the number of times a video started to play, with replays excluded."
+    },
+    {
+      "q": "What influencer campaign metrics should a brand track?",
+      "a": "The ANA's guidelines list total reach, video views and impressions for awareness; engagement rate, cost per engagement and sentiment for engagement; and traffic, conversions, cost per conversion, sales and ROI for conversion."
+    },
+    {
+      "q": "Why is influencer marketing hard to measure?",
+      "a": "Platforms define metrics differently and sales often happen after the click window. In a 2026 IAB survey of 53 industry leaders, 67% named measurement and attribution as not working, and a common definition of a view was the most requested standard."
+    }
+  ],
+  "sources": [
+    {
+      "name": "IAB",
+      "title": "The Creator Economy's Next Chapter",
+      "url": "https://www.iab.com/wp-content/uploads/2026/11/IAB_The_Creator_Economys_Next_Chapter.pdf"
+    },
+    {
+      "name": "ANA",
+      "title": "ANA Offers First Guidelines for Measuring Influencer Marketing",
+      "url": "https://ana.net/content/show/id/74274"
+    },
+    {
+      "name": "AMEC",
+      "title": "AMEC's Integrated Evaluation Framework",
+      "url": "https://amecorg.com/amecframework/"
+    },
+    {
+      "name": "Instagram Help Center",
+      "title": "About Instagram insights",
+      "url": "https://help.instagram.com/788388387972460"
+    },
+    {
+      "name": "Meta for Creators",
+      "title": "Introducing Views to simplify content distribution metrics",
+      "url": "https://creators.facebook.com/blog/introducing-views-to-simplify-content"
+    },
+    {
+      "name": "YouTube Help",
+      "title": "How engagement metrics are counted",
+      "url": "https://support.google.com/youtube/answer/2991785?hl=en"
+    },
+    {
+      "name": "YouTube Help",
+      "title": "Understand your YouTube content performance",
+      "url": "https://support.google.com/youtube/answer/12220281?hl=en"
+    },
+    {
+      "name": "TikTok Business Help Center",
+      "title": "Video play metrics",
+      "url": "https://ads.tiktok.com/help/article/video-play?lang=en"
+    },
+    {
+      "name": "TikTok Business Help Center",
+      "title": "About the Reach metric",
+      "url": "https://ads.tiktok.com/help/article/what-is-reach?lang=en"
+    },
+    {
+      "name": "Google Ads Help",
+      "title": "About Brand Lift",
+      "url": "https://support.google.com/google-ads/answer/9049825?hl=en"
+    },
+    {
+      "name": "OpenSponsorship",
+      "title": "Nano vs Micro vs Mega Influencers: What 1,527 Creator Campaigns Reveal About Cost and ROI",
+      "url": "https://opensponsorship.com/blog/nano-micro-mega-influencer-pricing-data"
+    }
+  ]
+}

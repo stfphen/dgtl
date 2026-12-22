@@ -1,0 +1,186 @@
+{
+  "slug": "tiktok-likeness-detection-how-creators-find-ai-deepfakes",
+  "status": "published",
+  "title": "TikTok Likeness Detection: how creators can find AI deepfakes",
+  "titleAccent": "find AI deepfakes",
+  "dek": "TikTok is rolling out an opt-in tool that alerts eligible creators when AI-generated content may be using their face. It needs an ID check, it does not look back, and it is not open to everyone yet.",
+  "description": "TikTok's Likeness Detection alerts eligible creators to AI videos that may use their face. Who can use it, how to turn it on, and what it will not catch.",
+  "section": "Platforms",
+  "tags": [
+    "TikTok",
+    "AI content",
+    "Deepfakes",
+    "Creator safety"
+  ],
+  "datePublished": "2026-12-21T21:00:00-05:00",
+  "dateModified": "2026-12-21T21:00:00-05:00",
+  "author": "DGTL Influence",
+  "body": [
+    {
+      "type": "p",
+      "text": "TikTok now has a tool that tells a creator when AI-generated content on the platform may be using their face. It is called Likeness Detection. TikTok's [newsroom post](https://newsroom.tiktok.com/more-tools-to-provide-clarity-and-control-around-ai-generated-content?lang=en-GB) says the company is starting to roll it out globally to eligible creators and public figures, and that it is opt-in. A creator who enrolls is notified of content and accounts that may be using their likeness, can review them inside the tool, and can report them to TikTok's safety teams."
+    },
+    {
+      "type": "p",
+      "text": "On timing: [Music Business Worldwide](https://www.musicbusinessworldwide.com/tiktok-rolls-out-likeness-detection-deepfake-tool-globally-launches-public-ai-content-checker/) reports that TikTok announced the rollout on November 19, 2026, at its Safety and Innovation Forum in London, after a test with US creators that began in July. TikTok's UK newsroom post is dated November 20, 2026. The European English edition of the same post is dated December 4, 2026."
+    },
+    {
+      "type": "h2",
+      "text": "Who can use Likeness Detection"
+    },
+    {
+      "type": "p",
+      "text": "Not everyone, at least not yet. TikTok's [help page](https://www.tiktok.com/support/faq_detail?query=detection&id=7670780803776944661&category=web_account) says the tool is available to certain verified accounts and creators aged 18 or older, and that eligible users will see the option in their settings. The newsroom post adds that public figures are included, among them government, politician and political party accounts."
+    },
+    {
+      "type": "p",
+      "text": "Neither page gives a follower threshold or a list of countries. [Net Influencer](https://www.netinfluencer.com/tiktok-launches-public-ai-content-checker-begins-global-rollout-of-likeness-detection/) noted the same gap, reporting that the announcement sets out no specific eligibility criteria. For a creator in Canada or anywhere else, the practical test is to look in the app."
+    },
+    {
+      "type": "stat",
+      "figure": "18+",
+      "text": "The minimum age for Likeness Detection, per TikTok's help page. It is limited to certain verified accounts and creators."
+    },
+    {
+      "type": "h2",
+      "text": "How to turn it on"
+    },
+    {
+      "type": "p",
+      "text": "TikTok's help page gives the path, as of December 2026."
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        "In the TikTok app, open your profile, tap the menu button, then **Settings and privacy**.",
+        "Tap **TikTok Studio**, then **More tools**, then **Likeness Detection**.",
+        "Agree to the terms, which include consent to the processing of your biometric data.",
+        "Verify your identity with a government-issued ID and a facial scan."
+      ]
+    },
+    {
+      "type": "p",
+      "text": "The identity check is run by a third-party provider that the help page names as Jumio. TikTok says Jumio is bound by contract to use the information only for this verification. On enrollment, TikTok creates what it calls a mathematical representation of the creator's face, and says it uses that only to scan AI-generated content for a match. The newsroom post says TikTok does not keep ID documents."
+    },
+    {
+      "type": "stat",
+      "figure": "30 days",
+      "text": "The window in which TikTok says it deletes the face representation and related data after a creator turns the tool off or closes their account."
+    },
+    {
+      "type": "h2",
+      "text": "What it will not catch"
+    },
+    {
+      "type": "p",
+      "text": "The help page is specific about the limits, and they matter more than the headline."
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "**No look-back.** Scanning starts when you enroll. Content posted before that is not checked.",
+        "**AI-flagged content only.** The tool scans content that has been tagged or detected as AI-generated. A fake that TikTok has not identified as AI is outside its view.",
+        "**Enrolled people only.** It cannot identify anyone who has not signed up.",
+        "**Faces.** The help page describes it as finding AI-generated content that may show your face. It does not mention voice."
+      ]
+    },
+    {
+      "type": "p",
+      "text": "A match is not a takedown. The creator reviews possible matches and files a report, and TikTok's teams decide. The help page says they remove reported content, once confirmed, that depicts private individuals without consent, or public figures in harmful or misleading contexts. Its examples include content that fabricates statements, endorsements or positions the person never made."
+    },
+    {
+      "type": "h2",
+      "text": "What stays the same"
+    },
+    {
+      "type": "p",
+      "text": "The older routes are still there. People who are not eligible, or who do not use TikTok at all, can still report nonconsensual AI-generated content through TikTok's privacy reporting form, according to the newsroom post."
+    },
+    {
+      "type": "p",
+      "text": "The same post launched a public checker. Anyone can upload an image or video, with no TikTok account, to see whether it was made or edited with TikTok's AI features. It reads C2PA Content Credentials and TikTok's own invisible watermark. Music Business Worldwide reports TikTok's caveat that it detects only content made with TikTok and ByteDance tools, so it is not a general AI detector."
+    },
+    {
+      "type": "p",
+      "text": "TikTok's pitch is about confidence. Tom C. Varghese, its AI lead for global public policy, said \"people need to trust what they see and know their likeness is protected,\" as quoted by Music Business Worldwide."
+    },
+    {
+      "type": "p",
+      "text": "TikTok is not first here. Music Business Worldwide notes that YouTube began rolling out its own likeness detection tool in October 2025 and widened access through 2026."
+    },
+    {
+      "type": "h2",
+      "text": "Our read for creators and brands"
+    },
+    {
+      "type": "p",
+      "text": "This part is our view, not TikTok's. For a creator, a face is the asset every brand deal rests on, and a fake endorsement spends that trust without permission. If the option shows in your settings, the question is whether the ID and face scan are an acceptable price for the alerts. Read the data terms first. Because the tool does not look back, each week of waiting is a week it never checks."
+    },
+    {
+      "type": "p",
+      "text": "For brands, TikTok's help page lists fabricated endorsements of public figures among the content its teams remove. But the tool is built around the person depicted: they enroll with their own ID, and the matches appear in their account. It is reasonable to ask long-term partners and ambassadors whether they are eligible and enrolled, and to agree who reports what if a fake ad using their face appears."
+    },
+    {
+      "type": "callout",
+      "title": "Key takeaways",
+      "items": [
+        "Likeness Detection is opt-in, for certain verified accounts and creators aged 18 or older.",
+        "Look under Settings and privacy, then TikTok Studio, then More tools.",
+        "Enrollment needs a government ID and a facial scan through Jumio.",
+        "It scans only AI-flagged content posted after you enroll.",
+        "A match still needs a report. Anyone else can use TikTok's privacy reporting form."
+      ]
+    },
+    {
+      "type": "p",
+      "text": "More platform changes are on the [Influence Journal](https://dgtlinfluence.com/)."
+    }
+  ],
+  "faq": [
+    {
+      "q": "What is TikTok Likeness Detection?",
+      "a": "An opt-in TikTok tool that alerts enrolled creators and public figures when AI-generated content or accounts on TikTok may be using their likeness, so they can review it and report it to TikTok's safety teams."
+    },
+    {
+      "q": "Who is eligible for TikTok Likeness Detection?",
+      "a": "TikTok's help page says certain verified accounts and creators aged 18 or older. If you are eligible, the option appears in your settings. TikTok has not published a follower threshold or a country list."
+    },
+    {
+      "q": "How do I turn on Likeness Detection on TikTok?",
+      "a": "In the app, go to Profile, Menu, Settings and privacy, TikTok Studio, More tools, then Likeness Detection. You agree to the terms, then verify your identity with a government-issued ID and a facial scan."
+    },
+    {
+      "q": "Does TikTok Likeness Detection remove deepfakes automatically?",
+      "a": "No. It shows possible matches and you file a report. TikTok says its teams remove reported content, once confirmed, that breaks its rules. It also does not scan content posted before you enrolled."
+    }
+  ],
+  "sources": [
+    {
+      "name": "TikTok Newsroom",
+      "title": "More tools to provide clarity and control around AI-generated content",
+      "url": "https://newsroom.tiktok.com/more-tools-to-provide-clarity-and-control-around-ai-generated-content?lang=en-GB"
+    },
+    {
+      "name": "TikTok Newsroom (European English edition)",
+      "title": "More tools to provide clarity and control around AI-generated content",
+      "url": "https://newsroom.tiktok.com/TikTok-more-tools-to-provide-clarity-and-control-around-ai-generated-content?lang=en"
+    },
+    {
+      "name": "TikTok Support",
+      "title": "Likeness Detection for AI-generated content (AIGC)",
+      "url": "https://www.tiktok.com/support/faq_detail?query=detection&id=7670780803776944661&category=web_account"
+    },
+    {
+      "name": "Music Business Worldwide",
+      "title": "TikTok rolls out Likeness Detection deepfake tool globally, launches public AI-content checker",
+      "url": "https://www.musicbusinessworldwide.com/tiktok-rolls-out-likeness-detection-deepfake-tool-globally-launches-public-ai-content-checker/"
+    },
+    {
+      "name": "Net Influencer",
+      "title": "TikTok Launches Public AI Content Checker, Begins Global Rollout of Likeness Detection",
+      "url": "https://www.netinfluencer.com/tiktok-launches-public-ai-content-checker-begins-global-rollout-of-likeness-detection/"
+    }
+  ]
+}
