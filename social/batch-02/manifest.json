@@ -1,0 +1,119 @@
+{
+ "batch": "batch-02",
+ "status": "hero images for the ten Journal articles of 2026-12-21; not yet approved by the owner",
+ "created": "2026-12-21",
+ "source": "index.html",
+ "render": "python3 social/render.py social/batch-02",
+ "factSource": "each article's own article.json and its sources list, under journal/articles/<slug>/",
+ "rules": [
+  "Every figure or claim on a hero repeats one already in its article, which names its source.",
+  "No photography.",
+  "Brand values come only from engine/dgtl-brand-kit/assets/dgtl-tokens.css; the format only from the kit's x format (1600x900)."
+ ],
+ "use": "Each rendered PNG is saved as a JPEG at journal/articles/<article>/media/hero.jpg and named in that article's hero field.",
+ "formats": {
+  "x": "1600x900, 16:9, the article page's hero ratio; --sc-x-margin all round"
+ },
+ "assets": [
+  {
+   "id": "01-instagram-ai-labels",
+   "format": "x",
+   "article": "instagram-ai-label-rules-unlabeled-ai-loses-recommendations",
+   "kicker": "Platforms · Instagram",
+   "lede": "Instagram's rule for realistic AI content, from December 2, 2026.",
+   "facts": [
+    "Article lead: Instagram's Creators blog post of 2 December 2026 says unlabeled realistic AI content is ineligible for recommendations until labeled."
+   ]
+  },
+  {
+   "id": "02-tiktok-likeness-detection",
+   "format": "x",
+   "article": "tiktok-likeness-detection-how-creators-find-ai-deepfakes",
+   "kicker": "Platforms · TikTok",
+   "lede": "TikTok's opt-in tool for finding AI content that uses your face.",
+   "facts": [
+    "Article lead: TikTok's newsroom describes Likeness Detection as an opt-in tool for eligible creators and public figures."
+   ]
+  },
+  {
+   "id": "03-eu-digital-fairness-act",
+   "format": "x",
+   "article": "eu-digital-fairness-act-influencer-marketing-rules",
+   "kicker": "Brand deals · European Union",
+   "lede": "Proposed 11 November 2026. Not law yet.",
+   "facts": [
+    "Article: the Commission published the proposal, COM(2026) 1100, on 11 November 2026; Parliament and the Council still have to agree."
+   ]
+  },
+  {
+   "id": "04-disclosure-rules-canada",
+   "format": "x",
+   "article": "influencer-disclosure-rules-canada",
+   "kicker": "Guides · Canada",
+   "lede": "How sponsored posts are disclosed in Canada.",
+   "facts": [
+    "Article: Ad Standards' Influencer Marketing Disclosure Guidelines describe #ad on its own as the \"gold standard\"."
+   ]
+  },
+  {
+   "id": "05-influencer-brief",
+   "format": "x",
+   "article": "how-to-write-an-influencer-brief",
+   "kicker": "Guides",
+   "lede": "What a brand's brief to a creator should contain.",
+   "facts": [
+    "Article structure: seven numbered sections, presented as practice."
+   ]
+  },
+  {
+   "id": "06-usage-rights-whitelisting",
+   "format": "x",
+   "article": "influencer-usage-rights-and-whitelisting-explained",
+   "kicker": "Guides",
+   "lede": "Usage rights and whitelisting, platform by platform.",
+   "facts": [
+    "Article: Meta partnership ads, TikTok Spark Ads and YouTube Creator Partnerships let a brand run a creator's post as an ad with the creator's permission."
+   ]
+  },
+  {
+   "id": "07-music-video-grants",
+   "format": "x",
+   "article": "music-video-grants-canada-who-funds-them-and-who-qualifies",
+   "kicker": "Toronto · Funding",
+   "lede": "The top of FACTOR's Video program, at 50% of an eligible budget.",
+   "facts": [
+    "Article: FACTOR's Video program pays 50% of an eligible budget, up to $30,000 for Artist 3 (factor.ca, 2026-2027 guidelines)."
+   ]
+  },
+  {
+   "id": "08-film-permit-toronto",
+   "format": "x",
+   "article": "film-permit-toronto-music-video-when-you-need-one",
+   "kicker": "Toronto · Production",
+   "lede": "When a Toronto music video shoot needs the City's sign-off.",
+   "facts": [
+    "Article: the City of Toronto Film Office's rules on when filming needs a permit."
+   ]
+  },
+  {
+   "id": "09-campaign-cost",
+   "format": "x",
+   "article": "how-much-does-an-influencer-campaign-cost",
+   "kicker": "For brands",
+   "lede": "Median paid fee per deliverable, smallest to largest creator tier. OpenSponsorship, 2025 to 2026.",
+   "facts": [
+    "Article: OpenSponsorship's analysis of deals created January 2025 to June 2026 gives a median of $134 for creators under 10K followers and $2,727 for 1M and over."
+   ]
+  },
+  {
+   "id": "10-measure-roi",
+   "format": "x",
+   "article": "how-to-measure-influencer-marketing-roi",
+   "kicker": "For brands",
+   "lede": "of 53 industry leaders named measurement and attribution. IAB, 2026.",
+   "facts": [
+    "Article: the IAB's 'The Creator Economy's Next Chapter' (survey of 53 leaders, July to September 2026) has 67% naming measurement and attribution."
+   ]
+  }
+ ]
+}
