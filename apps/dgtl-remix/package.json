@@ -9,7 +9,7 @@
   },
   "scripts": {
     "start": "node server/server.mjs",
-    "dev": "DGTL_REMIX_DATA_DIR=.dgtl-remix DGTL_REMIX_EXPORT_DIR=.dgtl-remix/exports DGTL_REMIX_PORT=8798 node server/server.mjs",
+    "dev": "DGTL_REMIX_DATA_DIR=.dgtl-remix DGTL_REMIX_EXPORT_DIR=.dgtl-remix/exports DGTL_REMIX_PORT=8800 node server/server.mjs",
     "setup": "bash native/setup-worker.sh",
     "build:ui": "node server/build-ui.mjs",
     "build:app": "bash native/build-app.sh",

@@ -23,14 +23,17 @@ test("the build writes the keys the window reads, under DGTL Remix's own bundle 
   }
   assert.doesNotMatch(build + swift, /sample-forge|SampleForge|Sample Forge\.app|SFAppRoot|SAMPLE_FORGE/, "nothing still points at Sample Forge");
   assert.doesNotMatch(build, /CFBundleDocumentTypes/, "DGTL Remix doesn't register to open files");
+  assert.doesNotMatch(build, /\|\s*grep -q/, "under pipefail a piped grep -q kills the writer with SIGPIPE");
 });
 
 test("the window and the server agree on the port, the health string and the folders", async () => {
   const swift = await read("native/DGTLRemixApp.swift");
   const server = await read("server/server.mjs");
   const paths = await read("lib/paths.js");
-  assert.match(swift, /\?\? "8797"/);
-  assert.match(server, /DGTL_REMIX_PORT \|\| 8797/);
+  assert.match(swift, /\?\? "8799"/);
+  assert.match(server, /DGTL_REMIX_PORT \|\| 8799/);
+  // Slate holds 8797 and 8798; the dev server stays off both.
+  assert.match(await read("package.json"), /DGTL_REMIX_PORT=8800 /);
   assert.match(swift, /== "dgtl-remix"/);
   assert.match(server, /res\.end\("dgtl-remix"\)/);
   assert.match(swift, /\.dgtl-remix/);

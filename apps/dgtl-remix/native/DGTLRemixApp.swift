@@ -29,7 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     private var attempts = 0
     private var ready = false
 
-    private let port = ProcessInfo.processInfo.environment["DGTL_REMIX_PORT"] ?? "8797"
+    private let port = ProcessInfo.processInfo.environment["DGTL_REMIX_PORT"] ?? "8799"
     private var appURL: URL { URL(string: "http://127.0.0.1:\(port)/")! }
     /// Absolute only: the server resolves a relative DGTL_REMIX_DATA_DIR against
     /// the app folder, which this side can't see, so a relative one is ignored here.

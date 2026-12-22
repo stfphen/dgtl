@@ -27,7 +27,9 @@ import { DIST, buildUi, uiIsStale } from "./build-ui.mjs";
 
 const { RemixError } = library;
 
-export const PORT = Number(process.env.DGTL_REMIX_PORT || 8797);
+// 8799, and 8800 for `npm run dev`. Slate holds 8797 and 8798, which this app shared until
+// 2026-12-21, so the two couldn't be open at once. Keep the ports in step with native/.
+export const PORT = Number(process.env.DGTL_REMIX_PORT || 8799);
 const HOST = "127.0.0.1";
 const SESSION = crypto.randomBytes(24).toString("hex");
 // Named per port: browsers share cookies across ports on one host, so two
