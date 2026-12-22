@@ -189,7 +189,10 @@ instead of committing them.
 `apps/<product>/`, self-contained, with its own README and deploy instructions. `apps/dgtl-os/` is
 `terminal.html` + `api/` (Cloudflare Worker) + `local/` (Mac-local Node server). `apps/culture-engine/`
 is the Culture Engine: a native window (`native/`, built like ClipVault's) around a local Node server
-with a PGlite database in `~/.culture-engine`. It left `platform/` on 2026-12-11. `apps/dgtlize/` is
+with a PGlite database in `~/.culture-engine`. It left `platform/` on 2026-12-11. Its Influence Journal
+desk writes articles for `journal/articles/` (it exports `article.json` and JPEG graphics, never HTML),
+and its Post panel sends an approved graphic to the desk's Instagram or Facebook Page from the
+address the journal serves it at. `apps/dgtlize/` is
 DGTLize, the same native-window format around a local Python server (stdlib HTTP, numpy, OpenCV,
 ffmpeg). It cuts up to 50 clips to a song at one of three paces (Driving, Flowing, Slow burn) and
 writes MP4s plus `.otio`/FCP7 XML timelines. The montage is hard cuts only, chosen from in/out points,
@@ -247,10 +250,14 @@ Engine's own `CLAUDE.md` restates the rules below for sessions working in its re
   third-party products to offer claude.ai login or its usage limits, so that path never moves into
   `platform/`, a hosted server or anything a tenant touches. Keep it stripping every API-key variable.
   Its tools stay WebSearch plus the open desk's tools in `lib/chatTools.js`, pinned to that desk.
-  It can make graphics and send them to Review. It can never approve, export or post, and never
-  change sources, desks or files. Captions change only on graphics still in Review. The owner
-  widened it from web search only on 2026-12-12, as logged in the Decision Log, and widening it
-  again is their call. Slate's chat is the same path with its own addition, also logged there:
+  It can make graphics, and write a story's article for a desk with a journal, and send them to
+  Review. It can never approve, export, publish or post, and never change sources, desks or files.
+  Captions change only on graphics still in Review, and an article only while it is in Review. The
+  owner widened it from web search only on 2026-12-12 and added the two article tools on
+  2026-12-21, both logged in the Decision Log, and widening it again is their call.
+- **Posting is a person's click in the Culture Engine's window.** The owner chose direct posting on
+  2026-12-21. No MCP tool, chat tool, timer or pipeline step posts, and `POST /api/posts` is refused
+  for the MCP token. Account tokens live in `~/.culture-engine/posting.json`, never in a repo. Slate's chat is the same path with its own addition, also logged there:
   thirteen in-process tools (its own `lib/chatTools.js`) that read and write the one open project.
   Neither chat has a file, shell or fetch tool, and neither uses an outside MCP server.
 - An app must not import from `platform/`. If they need shared code, that is a conversation, not a
@@ -342,7 +349,7 @@ Report the exact commands you ran and their output. Do not claim a check passed 
 | Touched | Run |
 |---|---|
 | `platform/` | `cd platform && npm test` (688, 3 of which need `PASSES_PG_TEST_URL`) **and** `npm run build` |
-| `apps/culture-engine/` | A mirror: work and test in the `stfphen/culture-engine` clone first (its CI must be green). After `tools/sync-culture-engine.sh`, run `cd apps/culture-engine && npm ci && npm test` (296, none skipped: the three brand-kit drift tests run here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |
+| `apps/culture-engine/` | A mirror: work and test in the `stfphen/culture-engine` clone first (its CI must be green). After `tools/sync-culture-engine.sh`, run `cd apps/culture-engine && npm ci && npm test` (316, none skipped: the three brand-kit drift tests run here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |
 | `apps/dgtlize/` | A mirror: work and test in the `stfphen/dgtlize` clone first (its CI must be green). After `tools/sync-dgtlize.sh`, run `cd apps/dgtlize && .venv/bin/python -m unittest discover -s tests -t tests` (123, about 3 min, needs ffmpeg; the token-drift test runs here, unlike upstream). For a UI or `native/` change, also run `bash native/build-app.sh` in the clone and open the app |
 | `apps/sample-forge/` | A mirror: work and test in the `stfphen/sample-forge` clone first (its CI must be green). After `tools/sync-sample-forge.sh`, run `cd apps/sample-forge && npm ci && npm test` (48; the token-drift test runs here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |
 | `apps/dgtl-remix/` | A mirror: work and test in the `stfphen/dgtl-remix` clone first (its CI must be green). After `tools/sync-dgtl-remix.sh`, run `cd apps/dgtl-remix && npm ci && npm test` (40, 39 pass and 1 skips, the real Demucs run; needs ffmpeg with rubberband; the token-drift test runs here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |

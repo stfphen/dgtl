@@ -24,6 +24,7 @@ import { EXTENSION_ORIGIN, captureInput, captureResult, captureToken, isCaptureR
 import { CHAT_MAX_PROMPT, chatStatus, runChatTurn } from "../lib/chat.js";
 import { closeCultureDb, openCultureDb } from "../lib/db.js";
 import { autoPickFramePhotos, autoPickPhoto, photoQueries } from "../lib/autoPhoto.js";
+import { ARTICLE_STATUSES, articleSummary, cleanArticle, journalFolder, journalZip, slugify } from "../lib/articles.js";
 import { buildExportZip, draftDownload, sizeSuffix } from "../lib/export.js";
 import { finishedFilePath, finishedFrames, importFinished, isFinished } from "../lib/finished.js";
 import { APP_ROOT, dataDir, isTestCopy } from "../lib/paths.js";
@@ -31,6 +32,7 @@ import { auditSource, keepItem } from "../lib/advisor.js";
 import { importLink, packageItem, regateItems, rightsNotesFor, runPull, videoCoverFor } from "../lib/pipeline.js";
 import { followSources } from "../lib/follow.js";
 import { instagramStatus } from "../lib/instagram.js";
+import { MAX_POSTS_PER_REQUEST, NETWORK_KEYS, postAsset, postView, postingStatus } from "../lib/posting.js";
 import { DESK_ID_PREFIX, buildDeskProfile, deskWarnings, draftBrain, parseTokens, saveLogo, suggestDraft, validateDesk } from "../lib/designSystems.js";
 import { fontFamilies, refreshFonts } from "../lib/fonts.js";
 import { brandFamilies, cachedPng, clearRenderCache, isLayoutFor, layoutsFor, listSizes, packFor, photoFramesFor, renderAsset, supportsFramePhotos, supportsPhoto, svgToPng } from "../lib/render.js";
@@ -115,6 +117,7 @@ export function settingsView(settings) {
     postFormats: settings.postFormats,
     assetTypes: settings.assetTypes,
     captionPlatforms: settings.captionPlatforms,
+    journal: settings.journal ? { name: settings.journal.name, url: settings.journal.url, sections: settings.journal.sections } : null,
     hashtags: settings.hashtags,
     templatePack: settings.templatePack,
     // The sizes a graphic goes out in, with each one's canvas under this desk's pack (lib/sizes.js).
@@ -171,6 +174,9 @@ const sameSecret = (given, secret) => {
   return a.length === b.length && b.length > 0 && crypto.timingSafeEqual(a, b);
 };
 
+/** POST /api/posts: the one request that makes something public. */
+export const isPostingRoute = (method, url) => String(method || "GET").toUpperCase() !== "GET" && /^\/api\/posts(?:[/?]|$)/.test(String(url || ""));
+
 const UNPAIRED = "The extension is not paired with this app. Copy the pairing code from Culture Engine > Settings > Browser extension.";
 
 /**
@@ -201,6 +207,8 @@ export function refuse(req, port = PORT, session = SESSION, token = MCP_TOKEN, c
       // Claude subscription and stays with the window. So does the pairing code.
       const chat = url === "/api/chat" || url.startsWith("/api/chat/") || url.startsWith("/api/chat?");
       if (chat) return [403, "The chat is for the app window only."];
+      // Posting to a social account is a person's click in the window, never a tool's call.
+      if (isPostingRoute(req.method, url)) return [403, "Posting is for the app window only."];
       return isPairingRoute(url) ? [403, "The pairing code is shown in the app window only."] : null;
     }
     if (sameSecret(bearer, capture)) return isCaptureRoute(req.method, url) ? null : [403, "The extension's token opens the capture routes only."];
@@ -711,6 +719,99 @@ async function api(req, res, url) {
       const updated = await store.setAssetPhoto({ ...scope, id, photo, rightsNotes: rightsNotesFor(item, asset.payload, photo, photo ? asset.payload?.slide_photos : []) });
       if (!updated) throw new CultureError("asset_exported", "This graphic was already exported, so its photo stays as it is.", 409);
       return json(res, 200, { asset: withPhotoFlag([updated], ctx.settings)[0] });
+    }
+  }
+
+  // /api/posts · approved graphics sent to the desk's social accounts (lib/posting.js).
+  //   GET   which networks are connected, what has been posted, and which graphics have a
+  //         public address to post from
+  //   POST  { assetIds, networks, retry? } · post now. The window only: refuse() turns the MCP
+  //         token away, and the chat has no tool for it.
+  if (resource === "posts" && !id) {
+    const ctx = await deskFor(tenantId, { allowDisabled: true });
+    const scope = { teamId: ctx.teamId, tenantId: ctx.tenantId };
+    if (method === "GET") {
+      const hosted = {};
+      for (const article of await store.listArticles({ ...scope, status: ["exported"] })) {
+        for (const m of article.media) hosted[m.assetId] = (hosted[m.assetId] || 0) + 1;
+      }
+      return json(res, 200, { networks: postingStatus(ctx.tenantId), posts: (await store.listPosts(scope)).map(postView), hosted });
+    }
+    if (method === "POST") {
+      const assetIds = [...new Set((Array.isArray(body.assetIds) ? body.assetIds : []).map(String))];
+      const networks = [...new Set((Array.isArray(body.networks) ? body.networks : []).map(String))];
+      if (!assetIds.length) throw new CultureError("no_graphics", "Choose at least one graphic to post.", 400, "assetIds");
+      if (!networks.length || networks.some((n) => !NETWORK_KEYS.includes(n))) throw new CultureError("unknown_network", `Posting goes to ${NETWORK_KEYS.join(" or ")}.`, 400, "networks");
+      if (assetIds.length * networks.length > MAX_POSTS_PER_REQUEST) throw new CultureError("too_many_posts", `Post up to ${MAX_POSTS_PER_REQUEST} at a time.`, 400, "assetIds");
+      const results = [];
+      // One after another, oldest first: a feed reads in the order things were made.
+      const assets = (await store.listAssets({ ...scope, ids: assetIds })).reverse();
+      for (const asset of assets) {
+        for (const network of networks) {
+          try {
+            const post = await postAsset({ ...scope, asset, network, userId: "local", retry: body.retry === true });
+            results.push({ assetId: asset.id, network, ok: post.status === "posted", post: postView(post), ...(post.status === "posted" ? {} : { error: post.error }) });
+          } catch (error) {
+            if (!(error instanceof CultureError)) throw error;
+            results.push({ assetId: asset.id, network, ok: false, error: error.message, code: error.code });
+          }
+        }
+      }
+      return json(res, 200, { results, posted: results.filter((r) => r.ok).length, failed: results.filter((r) => !r.ok).length });
+    }
+  }
+
+  // /api/articles · a story written up for the desk's journal (lib/articles.js). Saved into
+  // Review by the chat or the MCP server; approved, and then exported as a journal folder, by a
+  // person. `writtenBy` is the caller's own word for itself, kept for the record.
+  if (resource === "articles") {
+    const ctx = await deskFor(tenantId, { allowDisabled: true });
+    const scope = { teamId: ctx.teamId, tenantId: ctx.tenantId };
+    const journal = ctx.settings.journal;
+    if (!id && method === "GET") {
+      const status = url.searchParams.get("status") || undefined;
+      const wanted = status ? status.split(",") : undefined;
+      if (wanted?.some((s) => !ARTICLE_STATUSES.includes(s))) throw new CultureError("invalid_status", `Status must be one of ${ARTICLE_STATUSES.join(", ")}.`, 400, "status");
+      return json(res, 200, { journal: journal ? { name: journal.name, url: journal.url, sections: journal.sections } : null, articles: (await store.listArticles({ ...scope, status: wanted })).map(articleSummary) });
+    }
+    if (!journal) throw new CultureError("no_journal", `${ctx.tenant.brand?.name || "This desk"} has no journal, so it has no articles.`, 409);
+    if (!id && method === "POST") {
+      const item = await store.getItem({ ...scope, id: String(body.itemId || "") });
+      if (!item) throw new CultureError("item_not_found", "That story is not on this desk.", 404, "itemId");
+      const payload = cleanArticle(body.article, { item, sections: journal.sections });
+      const { article, created } = await store.saveArticle({ ...scope, itemId: item.id, slug: slugify(body.article?.slug || payload.title), payload, writtenBy: String(body.writtenBy || "").slice(0, 60) || null });
+      return json(res, created ? 201 : 200, { article, created, url: `${journal.url}${article.slug}/` });
+    }
+    const article = id ? await store.getArticle({ ...scope, id }) : null;
+    if (!article) throw new CultureError("article_not_found", "Article not found.", 404);
+    if (!sub && method === "GET") return json(res, 200, { article, url: `${journal.url}${article.slug}/` });
+    if (!sub && method === "PATCH") {
+      if (!SETTABLE.includes(body.status)) throw new CultureError("invalid_status", `Status must be one of ${SETTABLE.join(", ")}.`, 400, "status");
+      return json(res, 200, { article: await store.setArticleStatus({ ...scope, id, status: body.status, userId: "local" }) });
+    }
+    // POST /api/articles/:id/export · the journal folder: article.json and the story's approved
+    // graphics. ?format=zip for the window's download; JSON (files as base64) for the MCP server,
+    // which writes them into a journal checkout. Either way the article is marked exported.
+    if (sub === "export" && method === "POST") {
+      if (article.status !== "approved" && article.status !== "exported") throw new CultureError("article_not_approved", "Approve the article before exporting it.", 409);
+      const item = await store.getItem({ ...scope, id: article.itemId });
+      const assets = (await store.listAssets({ ...scope, itemId: article.itemId })).reverse(); // oldest first
+      for (const asset of assets) await ensureAssetPhotos(asset, { library: ctx.settings.mediaLibrary });
+      const now = new Date();
+      const folder = journalFolder(article, { journal, settings: ctx.settings, item: item || {}, assets, publishedAt: article.publishedAt, now });
+      await store.markArticleExported({ ...scope, id, at: now, media: folder.media });
+      const graphics = Object.keys(folder.files).length - 1;
+      if (url.searchParams.get("format") === "zip") {
+        res.writeHead(200, {
+          "content-type": "application/zip",
+          "content-disposition": `attachment; filename="${folder.slug}.zip"`,
+          "cache-control": "no-store",
+          "x-article-url": folder.url,
+          "x-article-graphics": String(graphics)
+        });
+        return res.end(journalZip(folder));
+      }
+      return json(res, 200, { slug: folder.slug, url: folder.url, graphics, files: Object.entries(folder.files).map(([name, bytes]) => ({ path: name, data: Buffer.from(bytes).toString("base64") })) });
     }
   }
 

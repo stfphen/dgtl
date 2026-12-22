@@ -2,7 +2,8 @@
 
 Research what moved in a desk's lane, score it for that desk's audience, and turn the best of it
 into on-brand graphics with captions per platform. Every graphic waits in a review queue; approved
-ones export as a ZIP of PNGs, captions and a manifest. Nothing posts itself.
+ones export as a ZIP of PNGs, captions and a manifest. Nothing posts itself: an approved graphic
+goes to a social account only when you click Post (see Posting).
 
 A **local Mac app**: one person, one Mac, no sign-in, no server to host. It used to be the
 `/culture` module of the DGTL Growth Platform (PR #51). It was taken out of `platform/` on
@@ -37,6 +38,7 @@ series, sources, template pack). Built-in desks are profiles in `profiles/`, reg
 | Desk | Default | Look |
 |---|---|---|
 | DGTL Group (`profiles/dgtl-group.js`) | on | `dgtl_editorial`, 1080×1350, black and gold, Manrope |
+| Influence Journal (`profiles/influence-journal.js`) | on | `dgtl_editorial`, DGTL's look; the creator-economy lane, and the one desk with a journal (see Articles) |
 | DMTV (`profiles/dmtv.js`) | off | `grain_poster`, 1080×1350, DMTV's 2026 post style: Anton questions on textured grounds, its site's DM mark and ink/paper |
 | Oction Agency (`profiles/oction-agency.js`) | off | `dgtl_editorial` in the Signal kit v2.0: white, ink, Signal Deep, Technor Light, Inter, JetBrains Mono caps, nothing over 500 |
 | Oction Labs (`profiles/oction-labs.js`) | off | `dgtl_editorial`, ink ground, coral accent, the same type |
@@ -530,6 +532,95 @@ named `…-cover` beside a video is that video's poster. The caller may also set
   files in the ZIP and marks them `"template": "finished"` in the manifest.
 - They arrive as `needs_review` like everything else. Approving is still the human gate.
 
+## Articles: a story written up for the desk's journal
+
+A desk that names a journal in its profile (`culture.journal`: a name, the address its articles
+live under, an author and its sections) can carry one long-form article per story. Today that is
+the Influence Journal desk, which writes for `https://dgtlinfluence.com/articles/`.
+
+- **Claude writes it, from research.** Ask in the **Chat** tab ("write this one up for the
+  Journal"), or from Claude Code through the MCP server. Claude reads the story, searches the web,
+  and saves the article with `culture_write_article`. The app's own pipeline never writes one, so
+  this works without an API key.
+- **The app checks what arrives** (`lib/articles.js`): at least 300 words, a paragraph first, every
+  quote with its speaker, at least one source that is an http(s) link, a section the journal has.
+  The story's own link is always added to the sources. Text is plain, with `**bold**`, `*italic*`
+  and `[text](https://link)` as its only marks; HTML is refused. The blocks are `p`, `h2`, `h3`,
+  `quote`, `list`, `callout` and `stat`.
+- **It waits in Review**, above the graphics. **Read** opens it; only a person approves it. Saving
+  again rewrites it while it is in Review and is refused once it is approved. Its address is fixed
+  on the first save, so a new headline never moves it.
+- **Approved, it goes out as a folder**, never as a web page:
+
+  ```
+  <slug>/article.json            the whole article as data
+  <slug>/media/social/NN-….jpg   the story's approved graphics, feed size, each with its caption in article.json
+  ```
+
+  **For the journal (ZIP)** in the Approved tab downloads it; `culture_publish_article` writes it
+  straight into a journal checkout (`journal_dir`, the folder holding `articles/` and `_shared/`).
+  Either marks the article exported. The first export dates the article; a later one keeps that
+  date and moves the modified date.
+- **Nothing is uploaded.** The journal's own repository renders the page from `article.json` (for
+  the DGTL journal, `python3 tools/build-journal.py` in `stfphen/dgtl`; its
+  `journal/articles/README.md` is the format), and the article is live when that change is merged.
+  Approve the story's graphics before exporting if they should travel with it: the journal hosts
+  them beside the article, which gives each a public address.
+
+## Posting: an approved graphic to the desk's own accounts
+
+The **Post** panel in the Approved tab sends an approved graphic to Instagram or a Facebook Page,
+with the caption it was approved with. The owner chose this on 2026-12-21. Approval and the click
+stay a person's:
+
+- **Only from the app window.** `POST /api/posts` is refused for the MCP token, and neither the
+  MCP server nor the chat has a tool for it. Nothing posts on a timer or from a pull.
+- **Once per account.** A graphic has one slot per network (`culture_posts`, migration 008). A
+  second click is refused with the link to the post. A failed post can be retried. A post that got
+  no answer from Meta is marked as in doubt: look at the account first, then post again.
+- **Every click is confirmed**, naming the account. **Post all** sends every graphic not yet tried
+  on that network, oldest first, up to 25 at a time.
+- **From its address on the journal.** Instagram does not take an upload: it fetches a JPEG from a
+  public address. So a graphic can be posted once its story's article has been published to the
+  journal with the graphic approved (see Articles), and the site has deployed. The app reads the
+  address itself first and stops if the image is not there. A desk with no journal cannot post yet.
+- **Limits are checked before sending**: an Instagram caption of 2,200 characters, 30 hashtags and
+  20 mentions, and 20 slides in a carousel. A carousel posts as a carousel; on Facebook, as one
+  post with every slide.
+
+Not built: Threads, LinkedIn, TikTok and X, scheduling, and deleting a post from here.
+
+### Connecting an account
+
+This needs your own Meta developer app; the Culture Engine has none of its own. In short:
+
+1. At developers.facebook.com, create a Business app. The Instagram account must be a
+   professional account linked to the Facebook Page.
+2. Get a long-lived token with `instagram_basic`, `instagram_content_publish`,
+   `pages_read_engagement` and, for the Page, `pages_manage_posts` and `pages_show_list`. A Page
+   access token made from a long-lived user token does not expire.
+3. Save it per desk in `~/.culture-engine/posting.json`, then reopen the app:
+
+   ```json
+   {
+     "desks": {
+       "influence-journal": {
+         "instagram": { "igUserId": "1784…", "accessToken": "…", "handle": "yourhandle" },
+         "facebook": { "pageId": "1020…", "accessToken": "…", "name": "Your Page" }
+       }
+     }
+   }
+   ```
+
+   ```bash
+   chmod 600 ~/.culture-engine/posting.json
+   ```
+
+The key of each entry is the desk's id, so one desk never posts as another. `handle` and `name`
+are only what the window shows. The token is read by the local server, sent only to
+`graph.facebook.com` in a header, and never reaches the page, a post's record or an error message.
+The dev copy (`npm run dev`) reads its own folder, so it has no accounts unless you put a file there.
+
 ## AI
 
 With no key, every step (summary, score, package) runs a built-in heuristic: no network, no cost.
@@ -570,7 +661,10 @@ your org"); **Check again** re-reads it. On a Mac where `claude` isn't signed in
   look at a graphic, make graphics for a story already on the desk, and rewrite captions on a
   graphic still in Review. The log shows each step ("▸ brought in a link … · 2 graphics waiting in
   Review"), and a **Sent to Review** line with an **Open Review** button follows.
-- **Only you approve.** The chat has no tool to approve, reject, export or post, none to change
+- **It can write an article and send it to Review.** On a desk with a journal, the chat also has
+  `culture_articles` and `culture_write_article` (see Articles). It is told to research first and
+  to state only what a source supports. The owner added these two on 2026-12-21.
+- **Only you approve.** The chat has no tool to approve, reject, export, publish or post, none to change
   sources or desks, and no full pull (it can run ten minutes). Captions only change on a graphic
   still in Review: an approved one has to go back to Review first, so nothing you signed off
   changes unseen. It is told to bring in only links you gave it or agreed to. Each desk tool is a
@@ -725,7 +819,8 @@ JPEG and MP4 files into Review, inline or from a JSON manifest), `culture_packag
 the sizes each graphic is written in; feed alone by default), `culture_sources`,
 `culture_source_packs`, `culture_add_sources`, `culture_update_source`, `culture_design_systems`,
 `culture_preview_design_system`, `culture_import_design_system`, `culture_design_system_draft`,
-`culture_remove_design_system` and `culture_refresh_fonts`. Desks can be named by id or name.
+`culture_remove_design_system`, `culture_refresh_fonts`, and for a desk with a journal `culture_articles`,
+`culture_write_article`, `culture_review_article` and `culture_publish_article` (see Articles). Desks can be named by id or name.
 
 Nothing is posted from the MCP either: approving is still the human gate, and export writes a ZIP
 to a folder (`~/Downloads` by default).
@@ -815,7 +910,8 @@ More in `extension/README.md`.
 | `~/.culture-engine/server.log` | the server log for the current launch (app menu > Show Server Log) |
 | `~/.culture-engine/chat` | the empty folder chats run in (their Claude Code sessions sit under it in `~/.claude/projects`) |
 | `~/Downloads` | PNG and ZIP downloads from the app window |
-| `lib/` | the engine: sources, video links, normalise, analyse, package, render, sizes, export, store |
+| `~/.culture-engine/posting.json` | the social accounts each desk posts to (you write it; see Posting) |
+| `lib/` | the engine: sources, video links, normalise, analyse, package, render, sizes, export, posting, store |
 | `lib/vendor/` | copies of platform helpers (SSRF guard, zip, brand kit, brand assets): keep in step by hand |
 | `migrations/` | the schema, applied on every start (idempotent) |
 | `ui/` | the React workspace, bundled by esbuild into `ui/dist` on start when stale |

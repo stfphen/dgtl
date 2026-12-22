@@ -53,7 +53,7 @@ Commit the folder and the regenerated files together. The release gate runs
   ],
   "faq": [{ "q": "A question people search for?", "a": "A direct answer." }],
   "sources": [{ "name": "Adweek", "title": "The story's headline", "url": "https://…" }],
-  "social": [{ "file": "media/social/01-signal-post.png", "type": "post", "size": "feed", "caption": "…" }],
+  "social": [{ "file": "media/social/01-signal-post.jpg", "type": "post", "size": "feed", "caption": "…" }],
   "origin": { "engine": "culture-engine", "desk": "influence-journal", "itemId": "…" }
 }
 ```
@@ -69,7 +69,8 @@ Commit the folder and the regenerated files together. The release gate runs
   the share image.
 - **`social`** lists the graphics made for the story. They are served from
   `https://dgtlinfluence.com/articles/<slug>/media/…`, which is the public address a platform's
-  posting API needs for an image. `origin` records what wrote the article; the builder ignores it.
+  posting API needs for an image. The Culture Engine writes them as JPEGs, the one format
+  Instagram's API takes. `origin` records what wrote the article; the builder ignores it.
 
 Read time, the article schema (`Article`, `BreadcrumbList`, `FAQPage`), canonical and Open Graph
 tags, the related cards and the sitemap entry are all derived. Nothing in the manifest repeats them.
