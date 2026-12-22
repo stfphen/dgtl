@@ -66,8 +66,10 @@ The page is `populate.py` output plus four edits, because the template assumes a
 verified personal profile and this pack has neither. After re-running populate (it exits 2 on the
 three deliberately unfilled tokens), re-apply:
 
-1. Remove the `og:image` and `twitter:image` meta tags and the Article `"image"` property; set
-   `twitter:card` to `summary`.
+1. Point the `og:image` and `twitter:image` meta tags at
+   `https://dgtlinfluence.com/packs/shane-shaw/media/og.jpg` (a words-only share graphic rendered
+   from `social/batch-03`; there is still no photograph), keep `twitter:card` as
+   `summary_large_image`, and remove the Article `"image"` property.
 2. In the Person node, replace `url`, `sameAs` and the DGTL `affiliation` with
    `"worksFor": { "@type": "Organization", "name": "DMTV", "url": "https://dmtv.ca/" }`.
 3. Inside the JSON-LD block, turn `&amp;` back into `&`.

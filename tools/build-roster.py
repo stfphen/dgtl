@@ -110,7 +110,9 @@ def render(packs) -> str:
 <meta property="og:title" content="The DGTL Creator Roster">
 <meta property="og:description" content="{n} vetted creators with published profiles on the DGTL Influence Journal.">
 <meta property="og:url" content="{BASE_URL}/roster.html">
+<meta property="og:image" content="{BASE_URL}/_shared/og/roster.jpg">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="{BASE_URL}/_shared/og/roster.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">

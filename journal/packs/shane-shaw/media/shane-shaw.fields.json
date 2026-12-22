@@ -1,5 +1,5 @@
 {
-  "_build": "After populate.py, apply the four post-populate edits listed under 'Rebuild notes' in ../sources.md (no og/twitter image, Person schema without sameAs and with worksFor DMTV, Sorisa related card). SAMEAS_*, PERSON_URL, OG_IMAGE, LINK_*_LABEL and CREATOR_SITE_URL are left out on purpose: no personal account or site of Shane Shaw's could be verified.",
+  "_build": "After populate.py, apply the four post-populate edits listed under 'Rebuild notes' in ../sources.md (share image is the words-only media/og.jpg, Person schema without sameAs and with worksFor DMTV, Sorisa related card). SAMEAS_*, PERSON_URL, OG_IMAGE, LINK_*_LABEL and CREATOR_SITE_URL are left out on purpose: no personal account or site of Shane Shaw's could be verified.",
   "tokens": {
     "TITLE": "Shane Shaw: The Scout Behind DMTV",
     "META_DESCRIPTION": "Shane Shaw is the A&amp;R and talent scout at Toronto's DMTV and co-host of A Minute of Music, the one-minute series for emerging artists.",
