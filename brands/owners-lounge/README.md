@@ -42,6 +42,9 @@ python3 brands/owners-lounge/tools/build.py
 The build needs Python Playwright with Chromium, and a network connection for Inter. It prints
 `clean` when nothing spills outside its frame. The nine starting posts are defined in `build.py`.
 
+The six `canvas/HK-Teaser-*` artboards are the Edition 01 teasers, a feed post and a story each. They
+state no city, date or venue, and the build writes them to `edition-01-teasers/` with captions.
+
 The artboards in `canvas/` are edited on the design canvas
 (<https://claude.ai/artifact/FBMgnw4SoRH7TxQ9ZLEjsq>), where a photo can be dropped into each photo
 box. Copy them back here after a change there.

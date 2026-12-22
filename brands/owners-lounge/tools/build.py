@@ -18,7 +18,7 @@ INT = "font-family: 'Inter', sans-serif"
 
 if os.path.exists(KIT):
     shutil.rmtree(KIT)
-for d in ["logos/svg", "logos/png", "profile", "feed-starting", "templates/feed", "templates/stories", "fonts", "brand", "_html"]:
+for d in ["logos/svg", "logos/png", "profile", "feed-starting", "templates/feed", "templates/stories", "edition-01-teasers", "fonts", "brand", "_html"]:
     os.makedirs(os.path.join(KIT, d))
 for fn in os.listdir(SVG):
     shutil.copy(os.path.join(SVG, fn), os.path.join(KIT, "logos/svg", fn))
@@ -103,6 +103,14 @@ for stem, h in [("HK-Feed-Event-Photo", 1350), ("HK-Feed-Event-Type", 1350), ("H
     jobs.append((canvas_body(stem), "templates/feed/%s.png" % stem[3:].lower(), 1080, h, False))
 for stem in ["HK-Story-Event", "HK-Story-Requests", "HK-Story-Room", "HK-Story-Partner"]:
     jobs.append((canvas_body(stem), "templates/stories/%s.png" % stem[3:].lower(), 1080, 1920, False))
+TEASERS = {"edition": "Edition 01. City, date and room to follow.", "date": "The date is being set. City, date and room to follow.", "follow": "Hear it first. Follow @ownerslounge."}
+for fn in sorted(os.listdir(SRC)):
+    if fn.startswith("HK-Teaser-"):
+        stem = fn[:-len(".dc.html")]
+        jobs.append((canvas_body(stem), "edition-01-teasers/%s.png" % stem[len("HK-Teaser-"):].lower(), 1080, 1920 if "Story" in stem else 1350, False))
+open(os.path.join(KIT, "edition-01-teasers", "captions.txt"), "w").write(
+    "Edition 01 teasers. They state no city, date or venue. Each has a feed and a story version.\n\n"
+    + "\n".join("feed-%s.png, story-%s.png\n  %s\n  #ownerslounge\n" % (k, k, c) for k, c in TEASERS.items()))
 for fn in sorted(os.listdir(SVG)):
     svg = open(os.path.join(SVG, fn)).read()
     vw, vh = [float(x) for x in re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', svg).groups()]
@@ -148,6 +156,7 @@ logos/svg        Wordmark, seal, horizontal and stacked lockups, outlined (no fo
 logos/png        The same, transparent PNG.
 profile          avatar.png (upload as the profile photo) and four highlight covers.
 feed-starting    Nine finished 1080 x 1350 posts and captions.txt. Post 01 first, 09 last.
+edition-01-teasers  Three teasers for the first event, feed and story, with captions. No city, date or venue stated.
 templates/feed   Layout references with [PLACEHOLDERS] and empty photo boxes. Not ready to post.
 templates/stories  The same for stories. Text stays clear of the top 250 px and bottom 340 px.
 fonts            Marcellus Regular (SIL Open Font License, licence included). Body and captions use Inter.
