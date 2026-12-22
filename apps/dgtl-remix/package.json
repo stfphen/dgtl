@@ -1,0 +1,25 @@
+{
+  "name": "dgtl-remix",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DGTL Remix \u2014 two decks, stems split with Demucs, and a mashup synced, mixed and mastered with ffmpeg. A local Mac app, forked from Sample Forge.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.9.0"
+  },
+  "scripts": {
+    "start": "node server/server.mjs",
+    "dev": "DGTL_REMIX_DATA_DIR=.dgtl-remix DGTL_REMIX_EXPORT_DIR=.dgtl-remix/exports DGTL_REMIX_PORT=8798 node server/server.mjs",
+    "setup": "bash native/setup-worker.sh",
+    "build:ui": "node server/build-ui.mjs",
+    "build:app": "bash native/build-app.sh",
+    "test": "node --test \"tests/*.test.js\"",
+    "test:worker": "DGTL_REMIX_DEMUCS=1 node --test tests/worker.test.js"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "lucide-react": "^1.90.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

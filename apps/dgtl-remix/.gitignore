@@ -1,0 +1,19 @@
+node_modules/
+ui/dist/
+# Native window wrapper (build artifact — rebuild with npm run build:app)
+DGTL Remix.app/
+# The worker's Python environment (rebuild with npm run setup)
+.venv/
+__pycache__/
+# Runtime data (tracks, stems, the Demucs model) lives in ~/.dgtl-remix;
+# npm run dev keeps its copy here.
+.dgtl-remix/
+*.wav
+*.mp3
+# Rules this folder used to inherit from dgtl's root .gitignore
+.DS_Store
+._*
+*.log
+.env
+.env.*
+!.env.example
