@@ -184,6 +184,17 @@ instead of committing them.
 - **No third-party photography.** Creator media in `journal/packs/*/media` belongs to the creators.
 - A batch is a sample until the owner approves it. The manifest's `status` says so.
 
+## `brands/` — kits for DGTL's other brands
+
+`brands/<brand>/` holds the identity of a brand DGTL runs that is not DGTL itself: tokens, outlined
+logos, fonts, the social artboards and a build script. Currently `brands/owners-lounge/`, the
+`@ownerslounge` event series, in its own ink, paper and platinum look.
+
+- These brands do not use the DGTL tokens, and the black and gold rules above do not apply to them.
+  Nothing in `platform/`, `journal/`, `pitches/` or `social/` imports from `brands/`.
+- Rendered PNGs and zips go in the brand's gitignored `dist/`. Regenerate them, do not commit them.
+- Event facts are never invented. A placeholder stays in square brackets until the owner gives it.
+
 ## `apps/` — standalone products
 
 `apps/<product>/`, self-contained, with its own README and deploy instructions. `apps/dgtl-os/` is

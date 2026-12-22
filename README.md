@@ -70,6 +70,9 @@ dgtl/
 │   ├── polishstone/            # 13-page static site, deploys at its own domain root
 │   └── on-home-decor/          # local SEO launch tracker
 │
+├── brands/                     # brand kits for DGTL's other brands (not DGTL's own look)
+│   └── owners-lounge/          # the @ownerslounge event series: tokens, logos, Instagram starter build
+│
 ├── engine/                     # the pack-generating skill, versioned with its output
 ├── deploy/                     # domain + deploy blueprints, runbooks, the decks hosting rig + deploy portal
 ├── skill-mods/                 # hero-rotation patch, migrate-to-main-domain scripts
