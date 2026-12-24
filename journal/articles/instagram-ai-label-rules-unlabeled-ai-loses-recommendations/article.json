@@ -4,7 +4,7 @@
   "title": "Instagram AI label rules: unlabeled AI now loses recommendations",
   "titleAccent": "loses recommendations",
   "dek": "Since December 2, realistic AI photos, video and audio without an AI label are kept out of Instagram recommendations when Instagram detects them, and repeat cases can take the whole profile with them. The label itself carries no penalty.",
-  "description": "Instagram began keeping unlabeled realistic AI content it detects out of recommendations on December 2, 2026. What needs an AI label, what does not, and how to get reach back.",
+  "description": "Since December 2, 2026, Instagram keeps unlabeled realistic AI content it detects out of recommendations. What needs a label and how to get reach back.",
   "section": "Platforms",
   "tags": [
     "Instagram",
@@ -24,6 +24,12 @@
     {
       "type": "p",
       "text": "The rule also reaches further than it did. Instagram says creators already had to disclose photorealistic AI video and realistic-sounding AI audio, and must now disclose photorealistic AI images as well. [TechCrunch](https://techcrunch.com/2026/12/02/instagram-cracks-down-on-undisclosed-realistic-ai-generated-content/) and [Social Media Today](https://socialmediatoday.com/news/instagram-expands-enforcement-of-ai-content-labels/876230) both covered the announcement the same day. Social Media Today described it as stepped-up enforcement of a labeling requirement that not every creator had been following."
+    },
+    {
+      "type": "figure",
+      "src": "media/source.jpg",
+      "alt": "Screenshot: Instagram's announcement of the AI label change on its Creators blog",
+      "caption": "Instagram's Creators blog post of December 2, 2026 announcing the change, captured December 24, 2026. Screenshot of [the source page](https://creators.instagram.com/blog/evolving-our-approach-to-labeling-ai-generated-content), © Instagram, shown for reference."
     },
     {
       "type": "h2",

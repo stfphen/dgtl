@@ -12,7 +12,10 @@ serves at the **domain root**, not a subpath.
 
 ## Status: LIVE since 2026-08-01
 
-`https://dgtlinfluence.com/` and `https://www.dgtlinfluence.com/` serve this container, with a
+`https://dgtlinfluence.com/` serves this container. `www.dgtlinfluence.com` and plain `http://`
+answer with one permanent (301) redirect to the same path on `https://dgtlinfluence.com/`
+(the `journal-canonical` middleware in `docker-compose.yml`), and nginx adds a missing trailing
+slash with a relative redirect so the visitor stays on https. The site has a
 LetsEncrypt cert (`CN=dgtlinfluence.com`, issued 2026-08-01). Deployed by hand on the VPS with
 `docker compose up -d --build`; Coolify's proxy picks the container up from the Traefik labels,
 so no Coolify dashboard resource was needed.
@@ -142,12 +145,8 @@ not read, so `nginx.conf` reapplies those rules (plus `X-Frame-Options`) itself.
 | `docker-compose.yml` | container + Traefik labels on the `coolify` network |
 | `404.html` | branded 404 (a deploy artifact, so it lives here, not in `journal/`) |
 
-## Known followup — canonical URLs
+## Canonical URLs
 
-Pages that were already built for the old scheme still carry
-`https://pitch.dgtlmedia.io/journal/creators/<slug>/` canonical and `og:url` values, and the older
-`pack.json` files have empty `canonicalUrl`. Only `packs/casper/` points at `dgtlinfluence.com`.
-
-Rewriting the rest is a **deliberate, separate decision** — Shane Boyer's pages may already be
-indexed under the old URLs, and a blanket find-and-replace would change what Google has. Do that as
-its own PR, with redirects from the old paths, once the domain is actually serving.
+Settled on 2026-12-21: every page's canonical and `og:url` is its own address on
+`https://dgtlinfluence.com/`, and the sitemap lists only those pages. The redirects above make the
+apex over https the single address a crawler can reach.

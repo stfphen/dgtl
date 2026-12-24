@@ -1,0 +1,91 @@
+{
+ "batch": "batch-03",
+ "status": "share images for nine Journal pages; not yet approved by the owner",
+ "created": "2026-12-21",
+ "source": "index.html",
+ "render": "python3 social/render.py social/batch-03",
+ "factSource": "each page's own title and description",
+ "rules": [
+  "Words only: each image repeats the title of the page it belongs to and adds no claim.",
+  "No photography.",
+  "Brand values come only from engine/dgtl-brand-kit/assets/dgtl-tokens.css; the format only from the kit's linkedin format (1200x627)."
+ ],
+ "use": "Each rendered PNG is saved as a JPEG at `file` and named in that page's og:image and twitter:image.",
+ "formats": {
+  "linkedin": "1200x627, the link-preview size; --sc-linkedin-margin all round"
+ },
+ "assets": [
+  {
+   "id": "01-journal-home",
+   "format": "linkedin",
+   "page": "journal/index.html",
+   "file": "journal/_shared/og/journal.jpg",
+   "kicker": "The Influence Journal",
+   "lede": "Profiles and case studies from DGTL Influence."
+  },
+  {
+   "id": "02-articles",
+   "format": "linkedin",
+   "page": "journal/articles/index.html",
+   "file": "journal/_shared/og/articles.jpg",
+   "kicker": "The Influence Journal",
+   "lede": "Reporting and analysis on the creator economy."
+  },
+  {
+   "id": "03-roster",
+   "format": "linkedin",
+   "page": "journal/roster.html",
+   "file": "journal/_shared/og/roster.jpg",
+   "kicker": "The Influence Journal",
+   "lede": "Every creator with a published profile on the Journal."
+  },
+  {
+   "id": "04-shane-shaw",
+   "format": "linkedin",
+   "page": "journal/packs/shane-shaw/index.html",
+   "file": "journal/packs/shane-shaw/media/og.jpg",
+   "kicker": "Profile",
+   "lede": "The scout behind DMTV."
+  },
+  {
+   "id": "05-sorisa",
+   "format": "linkedin",
+   "page": "journal/packs/sorisa/index.html",
+   "file": "journal/packs/sorisa/media/og.jpg",
+   "kicker": "Profile",
+   "lede": "Toronto's 16-year-old breakout."
+  },
+  {
+   "id": "06-sorisa-lees-palace",
+   "format": "linkedin",
+   "page": "journal/packs/sorisa/cases/lees-palace-dom-corleo.html",
+   "file": "journal/packs/sorisa/media/og-lees-palace-dom-corleo.jpg",
+   "kicker": "Case study · Sorisa",
+   "lede": "The night Sorisa first took the stage."
+  },
+  {
+   "id": "07-sorisa-rolling-loud",
+   "format": "linkedin",
+   "page": "journal/packs/sorisa/cases/rolling-loud.html",
+   "file": "journal/packs/sorisa/media/og-rolling-loud.jpg",
+   "kicker": "Case study · Sorisa",
+   "lede": "A 16-year-old's festival debut."
+  },
+  {
+   "id": "08-sorisa-the-rise",
+   "format": "linkedin",
+   "page": "journal/packs/sorisa/cases/the-rise.html",
+   "file": "journal/packs/sorisa/media/og-the-rise.jpg",
+   "kicker": "Case study · Sorisa",
+   "lede": "From brokeboyhappy to Atlantic Records."
+  },
+  {
+   "id": "09-swae-lee",
+   "format": "linkedin",
+   "page": "journal/cases/a-day-with-swae-lee.html",
+   "file": "journal/cases/media/a-day-with-swae-lee-og.jpg",
+   "kicker": "Case study",
+   "lede": "One Toronto day, a whole campaign."
+  }
+ ]
+}

@@ -27,6 +27,12 @@
       "text": "That permission is a switch in an app, not a contract. Google's [help page](https://support.google.com/google-ads/answer/15223349?hl=en) says the advertiser is responsible for securing sufficient rights to use a video as an ad, which may take a separate agreement with the creator. Everything below is from the platforms' help pages as of December 2026."
     },
     {
+      "type": "figure",
+      "src": "media/source.jpg",
+      "alt": "Screenshot: YouTube Help page on sharing brand partner access to a video",
+      "caption": "YouTube Help's page on sharing brand partner access to a video, captured December 24, 2026. Screenshot of [the source page](https://support.google.com/youtube/answer/15672082?hl=en), © Google, shown for reference."
+    },
+    {
       "type": "h2",
       "text": "Usage rights and whitelisting are different asks"
     },

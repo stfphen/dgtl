@@ -31,6 +31,12 @@
       "text": "Share of the 53 industry leaders in the IAB's 2026 creator economy survey who named measurement and attribution as not working."
     },
     {
+      "type": "figure",
+      "src": "media/source.jpg",
+      "alt": "Screenshot: AMEC's Integrated Evaluation Framework home page",
+      "caption": "AMEC's Integrated Evaluation Framework site, captured December 24, 2026. Screenshot of [the source page](https://amecorg.com/amecframework/), © AMEC, shown for reference."
+    },
+    {
       "type": "h2",
       "text": "Start with the outcome, then pick the metrics"
     },

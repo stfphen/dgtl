@@ -180,6 +180,18 @@ CHEVRON = ('<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="
            'stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>')
 
 
+TITLE_MAX = 65
+
+
+def page_title(headline) -> str:
+    """The <title>: the headline plus the longest site suffix that keeps it within TITLE_MAX
+    characters, since search results cut a longer title. A long headline stands alone."""
+    for suffix in (" | DGTL Influence Journal", " | DGTL"):
+        if len(headline) + len(suffix) <= TITLE_MAX:
+            return headline + suffix
+    return headline
+
+
 def head(root, title, description, canonical, og_type, image, jsonld, robots="index, follow, max-image-preview:large"):
     og_image = ""
     if image:
@@ -421,7 +433,7 @@ def render_article(a, others) -> str:
     related_cards = "\n".join(related[:3])
     share = e(url)
 
-    return head(root, f"{plain(a['title'])} | DGTL Influence Journal", a["description"], url, "article",
+    return head(root, page_title(plain(a['title'])), a["description"], url, "article",
                 a["_image"], article_jsonld(a)) + nav(root, "../index.html") + f'''
 <main>
   <div class="wrap">
@@ -508,7 +520,7 @@ def render_archive(articles) -> str:
     robots = "index, follow, max-image-preview:large" if articles else "noindex, follow"
     return head(root, "Articles | DGTL Influence Journal",
                 "Reporting and analysis on the creator economy and influencer marketing, from the DGTL Influence Journal.",
-                url, "website", None, jsonld, robots) + nav(root, "index.html") + f'''
+                url, "website", f"{BASE_URL}/_shared/og/articles.jpg", jsonld, robots) + nav(root, "index.html") + f'''
 <main>
   <section class="masthead wrap">
     <img class="spark-bg" src="{root}_shared/logos/spark.svg" alt="" aria-hidden="true">

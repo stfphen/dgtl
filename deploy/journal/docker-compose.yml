@@ -16,15 +16,25 @@ services:
     labels:
       traefik.enable: "true"
       traefik.docker.network: "coolify"
-      # Apex + www. dgtlinfluence.com is reserved for the Influence Journal; dgtlmag.com and
-      # pitch.dgtlmag.com keep serving their own things, untouched.
-      traefik.http.routers.dgtl-journal.rule: "Host(`dgtlinfluence.com`) || Host(`www.dgtlinfluence.com`)"
+      # The apex is the one address. dgtlmag.com and pitch.dgtlmag.com keep serving their own
+      # things, untouched.
+      traefik.http.routers.dgtl-journal.rule: "Host(`dgtlinfluence.com`)"
       traefik.http.routers.dgtl-journal.entrypoints: "https"
       traefik.http.routers.dgtl-journal.tls.certresolver: "letsencrypt"
+      # www over https answers with one permanent redirect to the apex, so search engines see a
+      # single site and not a copy. It keeps its own certificate so the redirect can be served.
+      traefik.http.routers.dgtl-journal-www.rule: "Host(`www.dgtlinfluence.com`)"
+      traefik.http.routers.dgtl-journal-www.entrypoints: "https"
+      traefik.http.routers.dgtl-journal-www.tls.certresolver: "letsencrypt"
+      traefik.http.routers.dgtl-journal-www.middlewares: "journal-canonical"
+      # Plain http, apex or www, goes straight to https on the apex in one permanent hop.
       traefik.http.routers.dgtl-journal-http.rule: "Host(`dgtlinfluence.com`) || Host(`www.dgtlinfluence.com`)"
       traefik.http.routers.dgtl-journal-http.entrypoints: "http"
-      traefik.http.routers.dgtl-journal-http.middlewares: "journal-redirect"
-      traefik.http.middlewares.journal-redirect.redirectscheme.scheme: "https"
+      traefik.http.routers.dgtl-journal-http.middlewares: "journal-canonical"
+      # $$ is compose's escape for a literal $, so Traefik receives ${1}.
+      traefik.http.middlewares.journal-canonical.redirectregex.regex: "^https?://(?:www\\.)?dgtlinfluence\\.com/(.*)"
+      traefik.http.middlewares.journal-canonical.redirectregex.replacement: "https://dgtlinfluence.com/$${1}"
+      traefik.http.middlewares.journal-canonical.redirectregex.permanent: "true"
       traefik.http.services.dgtl-journal.loadbalancer.server.port: "80"
 
 networks:
