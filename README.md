@@ -57,6 +57,13 @@ greys and gold `#F0CF50` (hex literals are fine inside an SVG file, since it can
 variables). One clear motif that says what the app does. It is shown cropped with
 `object-fit: cover`, so keep the subject away from the edges.
 
+**One exception: Oction Studio.** Its box wears Oction Studio's own identity, not DGTL's: ink,
+Signal teal `#00C2A8` and the Oction Agency mark (`assets/boxes/oction-mark.svg`), with DGTL on
+it only as the maker ("Developed by DGTL", "By DGTL" on the spine). The overrides are the
+`.os-box` rules in that page's own `<style>` block; `suite.css` is unchanged. Its page is a
+self-hosted product sold by inquiry, so it has an inquiry form where the others have a download
+section, and it is not in `releases/suite.json`.
+
 ## Page skeleton for `apps/<slug>/index.html`
 
 ```html
