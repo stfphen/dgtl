@@ -72,9 +72,20 @@
       "commit": "3b5ca8c",
       "updated": "2026-12-14",
       "platform": "macOS",
-      "distribution": "dmg-unbuilt",
-      "distribution_note": "A self-contained DMG can be built with npm run build:dmg. No build has been made for this version yet.",
-      "artifacts": []
+      "distribution": "dmg",
+      "distribution_note": "One self-contained DMG for Intel and Apple Silicon, with its own node. Signed ad hoc and not notarized, so macOS asks before the first launch. The download page has the steps.",
+      "artifacts": [
+        {
+          "id": "macos-universal",
+          "label": "Intel and Apple Silicon",
+          "filename": "Sample-Forge-0.1.0.dmg",
+          "url": "https://downloads.dgtl.mov/sample-forge/0.1.0/Sample-Forge-0.1.0.dmg",
+          "size_bytes": 53970302,
+          "sha256": "0cde3849d0e380901bd66f600841cdc16241d4f06085709043ef184258b72942",
+          "built": "2026-12-23",
+          "notarized": false
+        }
+      ]
     },
     {
       "slug": "dgtl-remix",
