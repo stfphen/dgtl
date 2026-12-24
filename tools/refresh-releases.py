@@ -46,6 +46,11 @@ APPS = {
         "root": HOME / "Documents" / "clip-vault",
         "refs": ["origin/main", "HEAD"],
         "version": ("pyproject.toml", r'(?m)^version\s*=\s*"([^"]+)"'),
+        "dmg_dirs": [HOME / "Code" / "clipvault-dmg" / "dist", HOME / "Documents" / "clip-vault" / "dist"],
+        "dmgs": [
+            ("macos-arm64", "Apple Silicon", "ClipVault-{version}-apple-silicon.dmg"),
+            ("macos-x86_64", "Intel", "ClipVault-{version}-intel.dmg"),
+        ],
     },
     "dgtlize": {
         "root": HOME / "Code" / "dgtlize",

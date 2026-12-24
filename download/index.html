@@ -495,8 +495,8 @@
             <tr>
               <th scope="row"><a href="#clipvault">ClipVault</a></th>
               <td>macOS 12 Monterey or newer</td>
-              <td>Intel, or Apple Silicon through Rosetta 2</td>
-              <td>Python 3.11 or 3.12, Node.js 20 or newer and the Xcode Command Line Tools to build it. FFmpeg and ExifTool for real scans, not for sample mode.</td>
+              <td>One DMG per chip: Apple Silicon or Intel</td>
+              <td>DMG: nothing else. It carries its own Python, FFmpeg and ExifTool, but not AI visual search. From source: Python 3.11 or 3.12, Node.js 20 or newer and the Xcode Command Line Tools, plus FFmpeg and ExifTool for real scans.</td>
               <td>Under 1 GB for the app, including its Python environment</td>
             </tr>
             <tr>
@@ -569,10 +569,10 @@
         <div class="faq-item">
           <h3><button class="faq-q" aria-expanded="false" aria-controls="dq2" id="dqb2">Why do some apps have no DMG? <span class="ind" aria-hidden="true">+</span></button></h3>
           <div class="faq-a" id="dq2" role="region" aria-labelledby="dqb2" hidden>
-            <p>A DMG has to carry everything the app runs on. DGTLize and Sample Forge each have a build
+            <p>A DMG has to carry everything the app runs on. ClipVault, DGTLize and Sample Forge each have a build
      script that does this, and their cards show whether a build exists for the current version.</p>
      <p>DGTL Remix has no portable build: its stem splitter runs on Torch in its own Python
-     environment, which does not travel, so each Mac builds its own. ClipVault, Slate and Culture
+     environment, which does not travel, so each Mac builds its own. Slate and Culture
      Engine are built from their repositories and run that folder's code in place. DGTL OS is a
      page in the browser with an optional Mac-local server, so there is nothing to install.</p>
           </div>
