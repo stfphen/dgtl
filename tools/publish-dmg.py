@@ -27,8 +27,11 @@ the script stops: a new build gets a new version, and so a new path.
 import argparse
 import datetime
 import hashlib
+import http.client
 import importlib.util
 import json
+import socket
+import ssl
 import subprocess
 import sys
 import urllib.error
@@ -59,11 +62,33 @@ def sha256_file(path):
     return digest.hexdigest()
 
 
-def remote_sha256(url):
+def opener_for(connect_to):
+    """A normal opener, or one that dials connect_to in place of a DNS lookup.
+
+    The certificate is still checked against the URL's hostname, so pinning the
+    address cannot make a wrong server pass. It is for a Mac whose resolver has
+    not caught up with a new DNS record yet.
+    """
+    if not connect_to:
+        return urllib.request.build_opener()
+
+    class Pinned(http.client.HTTPSConnection):
+        def connect(self):
+            raw = socket.create_connection((connect_to, self.port), self.timeout)
+            self.sock = ssl.create_default_context().wrap_socket(raw, server_hostname=self.host)
+
+    class Handler(urllib.request.HTTPSHandler):
+        def https_open(self, request):
+            return self.do_open(Pinned, request)
+
+    return urllib.request.build_opener(Handler())
+
+
+def remote_sha256(url, connect_to=None):
     """SHA-256 and size of what the public address serves, or None if it is not there."""
     request = urllib.request.Request(url, headers={"User-Agent": AGENT})
     try:
-        with urllib.request.urlopen(request, timeout=60) as response:
+        with opener_for(connect_to).open(request, timeout=300) as response:
             digest, size = hashlib.sha256(), 0
             for block in iter(lambda: response.read(1 << 20), b""):
                 digest.update(block)
@@ -80,8 +105,11 @@ def upload(host, remote_dir, key, path):
     folder = "%s/%s" % (remote_dir.rstrip("/"), key.rsplit("/", 1)[0])
     steps = [
         ["ssh", host, "mkdir -p '%s'" % folder],
-        ["rsync", "--ignore-existing", "--chmod=F644", "--partial", "--progress",
+        ["rsync", "--ignore-existing", "--partial", "--progress",
          str(path), "%s:%s/" % (host, folder)],
+        # nginx reads the folder as another user. Set the mode here, not with rsync's
+        # --chmod: the rsync that ships with macOS does not take the F644 form.
+        ["ssh", host, "chmod 755 '%s' && chmod 644 '%s/%s'" % (folder, folder, path.name)],
     ]
     for command in steps:
         print("    $ " + " ".join(command))
@@ -99,6 +127,9 @@ def main():
     parser.add_argument("--host", default=DEFAULT_HOST, help="SSH target (default: %(default)s)")
     parser.add_argument("--remote-dir", default=DEFAULT_REMOTE_DIR)
     parser.add_argument("--base-url", default=DEFAULT_BASE)
+    parser.add_argument("--connect-to", metavar="IP",
+                        help="dial this address for the public check instead of looking the "
+                             "name up; the certificate is still checked against the hostname")
     parser.add_argument("--dmg-dir", action="append", default=[], metavar="slug=path",
                         help="look for a slug's DMGs here instead (repeatable)")
     args = parser.parse_args()
@@ -149,7 +180,7 @@ def main():
                 pending += 1
                 continue
 
-            found = remote_sha256(url)
+            found = remote_sha256(url, args.connect_to)
             if found and found[0] != artifact["sha256"]:
                 print("    STOP: that address already serves different bytes (%s)." % found[0])
                 print("          A path is never overwritten. Bump the version and rebuild.")
@@ -164,7 +195,7 @@ def main():
                     print("    STOP: the upload failed. Nothing was written to the manifest.")
                     failed += 1
                     continue
-                found = remote_sha256(url)
+                found = remote_sha256(url, args.connect_to)
                 if not found or found[0] != artifact["sha256"]:
                     print("    STOP: uploaded, but the public address does not serve the same bytes yet.")
                     print("          Check the DNS record and the publish-host container, then run with --link-only.")
@@ -182,7 +213,7 @@ def main():
         print("\nwrote %d url(s) to %s" % (changed, MANIFEST))
     elif pending:
         print("\n%d file(s) ready. Nothing changed. Run again with --upload." % pending)
-    else:
+    elif not failed:
         print("\nnothing to do")
     return 1 if failed else 0
 
