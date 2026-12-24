@@ -26,6 +26,12 @@
       "text": "Every figure below comes from a named report, in dollars as published. We did not find a Canadian-specific benchmark among them. None is DGTL's pricing."
     },
     {
+      "type": "figure",
+      "src": "media/source.jpg",
+      "alt": "Screenshot: OpenSponsorship's article on pricing data from 1,527 creator campaigns",
+      "caption": "OpenSponsorship's article on its pricing data, captured December 24, 2026. Screenshot of [the source page](https://opensponsorship.com/blog/nano-micro-mega-influencer-pricing-data), © OpenSponsorship, shown for reference."
+    },
+    {
       "type": "h2",
       "text": "What the published influencer rates say in 2026"
     },
