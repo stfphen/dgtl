@@ -8,3 +8,9 @@ RedirectMatch 404 ^/\.(?!well-known/)
 <Files "suite.json">
   Header set Cache-Control "no-cache"
 </Files>
+
+# Pages, styles and scripts: browsers keep a copy but ask for a newer one on every visit.
+# Hostinger's default is 7 days for CSS and JS, which paired a new page with an old stylesheet.
+<FilesMatch "\.(html|css|js)$">
+  Header set Cache-Control "no-cache"
+</FilesMatch>

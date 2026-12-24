@@ -46,6 +46,13 @@ Pages fetch `releases/suite.json`, so serve over HTTP.
 - **The only external request is Manrope from Google Fonts.** No hotlinked images, no analytics.
 - Page-specific styles go in one `<style>` block in that page, with a per-app class prefix.
 
+## Caching
+
+`.htaccess` sends `no-cache` for pages, CSS and JS, so a browser checks for a newer copy on every
+visit and an edit shows up as soon as it deploys. The `?v=2` on the stylesheet and script links
+dates from the switch on 2026-12-24: it gets past copies saved under Hostinger's old 7-day default.
+A new page should use the same links. The number does not need raising for ordinary edits.
+
 ## The arcade promo
 
 The home page's `#arcade` section promotes the DGTL Arcade (`https://dgtl.pics/`). Its three games,
