@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oction Studio: the agency portal, from first preview to live | DGTL Software</title>
+<meta name="description" content="Oction Studio is a self-hosted portal for an agency's web and client work: protected previews, review notes on the page, briefs, approvals, go-live, a client portal and a Claude connector. Available as a white-label install under your own name.">
+<meta property="og:title" content="Oction Studio: the agency portal, from first preview to live">
+<meta property="og:description" content="Previews, review, briefs, approvals, go-live, a client portal and a Claude connector on your own server. Ask about a white-label install.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../assets/brand/spark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/dgtl.css">
+<link rel="stylesheet" href="../../assets/marketing.css">
+<link rel="stylesheet" href="../../assets/suite.css">
+<style>
+/* Oction Studio page only. Prefix: os- */
+.os-facts { margin-top: 56px; }
+
+/* ---- the box wears Oction Studio's own identity: ink, Signal teal, the Oction mark.
+        DGTL appears as the maker's label only. ---- */
+.os-box { --os-signal: #00C2A8; --os-ink: #0A0A0B; }
+.os-box .vbox-front { background: var(--os-ink); border-color: #23272a; }
+.os-box .vbox-band { color: #9aa3a8; border-bottom-color: #1d2124; }
+.os-box .vbox-band img { height: 2em; }
+.os-box .vbox-art { background: var(--os-ink); }
+.os-box .vbox-body { border-top-color: #1d2124; }
+.os-box .vbox-kicker { color: var(--os-signal); }
+.os-box .vbox-tag { color: #c9ced3; }
+.os-box .vbox-foot { background: var(--os-signal); color: var(--os-ink); }
+.os-box .vbox-spine { background: linear-gradient(90deg, #050606, #121615 55%, #060707); border-color: #23272a; }
+.os-box .vbox-spine-no { background: var(--os-signal); color: var(--os-ink); }
+.os-box .vbox-spine-mark { color: #9aa3a8; letter-spacing: 0.24em; }
+.os-box .vbox-top { background: linear-gradient(#171b1a, #0a0c0c); border-color: #23272a; }
+.os-maker {
+  display: flex; align-items: center; gap: 0.7em; margin-top: 0.9em; padding-top: 0.75em;
+  border-top: 1px solid #1d2124; font-size: 0.6em; font-weight: 700; letter-spacing: 0.16em;
+  text-transform: uppercase; color: #7f888d;
+}
+.os-maker img { height: 1.7em; width: auto; }
+.os-flow .pipeline-node { flex: 1 1 168px; }
+.os-body { font-size: 15px; line-height: 1.7; color: var(--text-muted); }
+.os-body + .os-body { margin-top: 14px; }
+.os-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: start; }
+.os-split h3 { margin-bottom: 14px; }
+.os-no { list-style: none; display: grid; gap: 14px; }
+.os-no li { display: flex; gap: 12px; font-size: 15px; color: var(--text-muted); line-height: 1.6; }
+.os-no li svg { flex: 0 0 auto; margin-top: 3px; color: var(--text-dim); }
+.os-no b, .check-list b { color: #fff; }
+.os-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.os-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.os-tools .flow-step code { display: block; font-size: 11.5px; color: var(--text-dim); line-height: 1.7; margin-top: 8px; word-break: break-word; }
+
+/* ---- module tabs ---- */
+.os-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 24px; }
+.os-tabs .tab {
+  font: 700 14px var(--font); color: var(--text-muted); background: transparent; cursor: pointer;
+  border: 1px solid var(--border); border-radius: var(--r-pill); padding: 10px 18px;
+}
+.os-tabs .tab:hover { color: #fff; border-color: #3a3a3a; }
+.os-tabs .tab[aria-selected="true"] { background: var(--gold); border-color: var(--gold); color: #000; }
+.os-mods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.os-mod { border: 1px solid var(--border); border-radius: var(--r-card); background: var(--surface-card); padding: 20px; }
+.os-mod h3 { font-size: 16px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.os-mod p { font-size: 14px; color: var(--text-muted); line-height: 1.6; margin-top: 8px; }
+.os-key { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 20px; font-size: 13px; color: var(--text-dim); align-items: center; }
+
+/* ---- review-round illustration ---- */
+.os-mock { --os-accent: #00C2A8; background: #0A0A0B; padding: 18px; font-size: 12px; color: var(--text-muted); }
+.os-rv { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 16px; }
+.os-panel { border: 1px solid var(--border); border-radius: 14px; background: var(--surface-1); padding: 14px; }
+.os-seg { display: inline-flex; gap: 2px; background: var(--surface-2); border-radius: var(--r-pill); padding: 3px; flex-wrap: wrap; }
+.os-seg span { padding: 6px 12px; border-radius: var(--r-pill); font-weight: 700; color: var(--text-dim); white-space: nowrap; }
+.os-seg span.on { background: #2a2a2a; color: #fff; }
+.os-rowline { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.os-url { margin-top: 12px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: var(--surface-2); border: 1px solid var(--border); border-bottom: 0; border-radius: 8px 8px 0 0; padding: 8px 12px; font-family: var(--mono); font-size: 11px; color: var(--text-muted); }
+.os-url i { font-style: normal; color: var(--text-dim); font-family: var(--font); }
+.os-page { position: relative; background: #f6f4ef; color: #1a1a1a; border: 1px solid var(--border); border-radius: 0 0 8px 8px; padding: 22px 26px 26px; min-height: 250px; }
+.os-page .t { font-size: 20px; font-weight: 800; letter-spacing: -0.4px; }
+.os-page .l { height: 6px; border-radius: 3px; background: #cfcabf; margin-top: 9px; }
+.os-page .img { margin-top: 16px; height: 96px; width: 62%; border-radius: 6px; background: #e4dfd3; display: flex; align-items: center; justify-content: center; }
+.os-page .img i { width: 46px; height: 46px; border-radius: 50%; background: #f6f4ef; border: 2px solid #cfcabf; display: block; }
+.os-pin { position: absolute; width: 24px; height: 24px; border-radius: 50%; background: var(--os-accent); color: #000; font-weight: 800; font-size: 12px; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 4px rgba(0,0,0,0.12); }
+.os-pin-in { position: static; display: inline-flex; vertical-align: middle; margin-left: 6px; }
+.os-quote { background: rgba(0, 194, 168, 0.32); border-radius: 2px; padding: 0 2px; }
+.os-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: var(--r-pill); padding: 4px 10px; font-weight: 700; color: var(--text); white-space: nowrap; }
+.os-chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--text-dim); }
+.os-chip.ok::before { background: var(--success); }
+.os-btn { display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border); border-radius: 9px; padding: 9px 14px; font-weight: 700; color: #fff; background: var(--surface-2); white-space: nowrap; }
+.os-btn.solid { background: #fff; color: #000; border-color: #fff; }
+.os-btn.wide { flex: 1 1 120px; }
+.os-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.os-note { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+.os-note:first-of-type { border-top: 0; padding-top: 0; }
+.os-note .who { display: flex; align-items: center; gap: 8px; color: #fff; font-weight: 700; }
+.os-note .who .n { width: 20px; height: 20px; border-radius: 50%; background: var(--os-accent); color: #000; font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.os-note .who small { color: var(--text-dim); font-weight: 500; font-size: 11px; }
+.os-note p { margin-top: 8px; font-size: 13px; color: var(--text); line-height: 1.5; }
+.os-note .q { margin-top: 6px; font-size: 11px; color: var(--text-dim); border-left: 2px solid var(--os-accent); padding-left: 8px; }
+.os-field { margin-top: 10px; border: 1px solid var(--border); border-radius: 9px; background: var(--bg); padding: 10px 12px; color: var(--placeholder); }
+.os-field.tall { min-height: 54px; }
+.os-h { font-size: 15px; font-weight: 800; color: #fff; }
+.os-count { min-width: 20px; height: 20px; border-radius: 10px; background: var(--error); color: #fff; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; padding: 0 6px; }
+
+/* ---- launcher illustration and brand switch ---- */
+.os-wl { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 40px; align-items: start; }
+.os-brand { display: grid; gap: 18px; }
+.os-swatches { display: flex; gap: 10px; flex-wrap: wrap; }
+.os-swatch { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--border); background: var(--c); cursor: pointer; padding: 0; }
+.os-swatch[aria-pressed="true"] { border-color: #fff; box-shadow: 0 0 0 3px var(--gold-ring); }
+.os-home { --os-accent: #00C2A8; }
+.os-home-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.os-home-name { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 800; color: #fff; letter-spacing: -0.2px; min-width: 0; }
+.os-home-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 240px; }
+.os-home-name i { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 6px; background: var(--os-accent); display: block; }
+.os-home-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.os-home-cards .k { font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-dim); }
+.os-home-cards .a { margin-top: 26px; font-weight: 700; color: var(--os-accent); }
+.os-home-cards .b { font-size: 15px; font-weight: 700; color: #fff; margin-top: 2px; }
+.os-home-cards .big { font-size: 30px; font-weight: 800; color: #fff; line-height: 1; margin-top: 8px; }
+.os-bar { display: flex; gap: 3px; margin-top: 10px; }
+.os-bar i { height: 6px; border-radius: 3px; display: block; background: #3a3a3a; flex: 1; }
+.os-bar i.on { background: var(--os-accent); flex: 2; }
+.os-tiles { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px 6px; margin-top: 18px; }
+.os-tile { text-align: center; font-size: 10.5px; color: var(--text); font-weight: 600; }
+.os-tile i { display: flex; align-items: center; justify-content: center; margin: 0 auto 6px; width: 40px; height: 40px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); color: #fff; }
+.os-tile.hot i { background: var(--os-accent); border-color: var(--os-accent); color: #000; }
+.os-tile.warm i { color: var(--os-accent); }
+
+/* ---- inquiry ---- */
+.os-inq { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 48px; align-items: start; }
+.os-form { display: grid; gap: 18px; }
+.os-form .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.os-form fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.os-form legend { padding: 0; }
+.os-form .textarea { min-height: 120px; resize: vertical; }
+.os-checks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; }
+.os-checks label { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--text-muted); cursor: pointer; }
+.os-checks input { margin-top: 3px; flex: 0 0 auto; }
+.os-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.os-err { color: var(--error); font-size: 13px; font-weight: 600; }
+.os-small { font-size: 13px; color: var(--text-dim); line-height: 1.6; }
+.os-sent pre { white-space: pre-wrap; word-break: break-word; font-family: var(--mono); font-size: 12.5px; line-height: 1.7; color: var(--text-muted); background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--r-control); padding: 16px 18px; margin: 16px 0; max-height: 320px; overflow: auto; }
+.os-req { color: var(--gold); }
+
+@media (max-width: 940px) {
+  .os-split, .os-wl, .os-inq, .os-rv { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .os-rv { gap: 16px; }
+  .os-mods, .os-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+  .os-mods, .os-tools, .os-form .two, .os-checks, .os-home-cards { grid-template-columns: minmax(0, 1fr); }
+  .os-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .os-mock { padding: 12px; }
+  .os-page { padding: 16px; }
+  .os-page .img { width: 100%; }
+}
+</style>
+</head>
+<body data-root="../../">
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="nav-brand" href="../../index.html">
+      <img src="../../assets/brand/logo-white-gold.svg" alt="DGTL" width="86" height="24">
+      <span class="divider" aria-hidden="true"></span>
+      <span class="product">Software</span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="../../index.html#suite">Suite</a></li>
+      <li><a href="#flow">How it works</a></li>
+      <li><a href="#modules">Modules</a></li>
+      <li><a href="#claude">Claude</a></li>
+      <li><a href="#hosting">Hosting</a></li>
+      <li><a href="#white-label">White label</a></li>
+    </ul>
+    <div class="nav-actions">
+      <a class="btn btn-primary btn-sm" href="#inquiry">White-label inquiry <span aria-hidden="true">→</span></a>
+    </div>
+    <button class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="mobile-menu" aria-label="Open menu">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+  </div>
+</header>
+
+<nav class="mobile-menu" id="mobile-menu" data-open="false" aria-label="Mobile">
+  <a class="m-link" href="../../index.html#suite">Suite</a>
+  <a class="m-link" href="#flow">How it works</a>
+  <a class="m-link" href="#review">Review</a>
+  <a class="m-link" href="#modules">Modules</a>
+  <a class="m-link" href="#clients">Clients</a>
+  <a class="m-link" href="#claude">Claude</a>
+  <a class="m-link" href="#hosting">Hosting and security</a>
+  <a class="m-link" href="#white-label">White label</a>
+  <a class="m-link" href="#faq">FAQ</a>
+  <div class="m-actions">
+    <a class="btn btn-primary" href="#inquiry">White-label inquiry <span aria-hidden="true">→</span></a>
+    <a class="btn btn-secondary" href="../../index.html#suite">All software</a>
+  </div>
+</nav>
+
+<main id="main">
+
+<!-- ============================ hero ================================== -->
+<section class="app-hero atmos">
+  <img class="spark-mark" src="../../assets/brand/spark.svg" alt="" aria-hidden="true"
+       width="620" height="620" style="top:-90px;right:-140px;transform:rotate(14deg)">
+  <div class="wrap">
+    <div class="app-hero-grid">
+      <div>
+        <span class="eyebrow">Vol. 08 · Agency portal</span>
+        <h1 class="h-display">From first preview to live, in <span class="gold">one portal</span>.</h1>
+        <p class="lead">Oction Studio runs an agency's web and client work on a server the agency
+        owns. A build gets a protected preview, reviewers leave notes on the page, a brief goes
+        to a developer or to Claude, and the approved build is the one that goes live. Clients
+        get their own portal. Agencies can run it under their own name.</p>
+        <div class="cta-row" style="justify-content:flex-start">
+          <a class="btn btn-primary" href="#inquiry">Ask about white label <span aria-hidden="true">→</span></a>
+          <a class="btn btn-secondary" href="#flow">See how it works</a>
+        </div>
+        <p class="fineprint">A self-hosted web app, built for Oction Agency.
+        There is no download and no sign-up: each agency gets its own install, set up after an inquiry.</p>
+      </div>
+      <div class="box-stage">
+        <span class="vbox is-static is-hero os-box">
+          <span class="vbox-3d">
+            <span class="vbox-face vbox-front">
+              <span class="vbox-band"><img src="../../assets/boxes/oction-mark.svg" alt=""><span>Vol. 08</span></span>
+              <img class="vbox-art" src="../../assets/boxes/oction-studio.svg" alt="">
+              <span class="vbox-body">
+                <span class="vbox-kicker">Agency portal</span>
+                <span class="vbox-title is-long">Oction Studio</span>
+                <span class="vbox-tag">Preview, review, brief, approve, live.</span>
+                <span class="os-maker"><span>Developed by</span><img src="../../assets/brand/logo-white-gold.svg" alt="DGTL"></span>
+              </span>
+              <span class="vbox-foot"><span>Browser</span><span>Self-hosted</span></span>
+            </span>
+            <span class="vbox-face vbox-spine"><span class="vbox-spine-no">08</span><span class="vbox-spine-title">Oction Studio</span><span class="vbox-spine-mark">By DGTL</span></span>
+            <span class="vbox-face vbox-top"></span>
+          </span>
+        </span>
+      </div>
+    </div>
+
+    <dl class="relfacts os-facts reveal">
+      <div><dt>Runs on</dt><dd>Your own server</dd></div>
+      <div><dt>Opens in</dt><dd>Any browser, phone included</dd></div>
+      <div><dt>Staff sign-in</dt><dd>Google Workspace</dd></div>
+      <div><dt>Claude connector</dt><dd>34 tools</dd></div>
+      <div><dt>Security items</dt><dd>130, each one checked</dd></div>
+    </dl>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ============================ the line =============================== -->
+<section class="section" id="flow">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">How it works</span>
+      <h2 class="h-section">Five steps. What was approved is what goes live.</h2>
+      <p class="lead">Every page and every site moves down the same line. Approvals attach to one
+      exact build, so nothing can change between the sign-off and the launch.</p>
+    </div>
+
+    <div class="pipeline os-flow reveal" role="img"
+         aria-label="The line: preview, then review, then brief, then approve, then live.">
+      <div class="pipeline-node">
+        <p class="k">01 · Preview</p><p class="v">A protected address</p>
+        <p class="d">Each build gets its own preview. It opens through a signed link from Studio that lasts up to an hour</p>
+      </div>
+      <span class="pipeline-arrow" aria-hidden="true">→</span>
+      <div class="pipeline-node">
+        <p class="k">02 · Review</p><p class="v">Notes on the page</p>
+        <p class="d">Reviewers comment beside the page, point at the spot or quote the words</p>
+      </div>
+      <span class="pipeline-arrow" aria-hidden="true">→</span>
+      <div class="pipeline-node">
+        <p class="k">03 · Brief</p><p class="v">One list of changes</p>
+        <p class="d">Open notes become a brief, sorted Must, Should and Nice, with a done-when list</p>
+      </div>
+      <span class="pipeline-arrow" aria-hidden="true">→</span>
+      <div class="pipeline-node">
+        <p class="k">04 · Approve</p><p class="v">A person signs off</p>
+        <p class="d">Reviewers approve that build. A project can also require the client's approval</p>
+      </div>
+      <span class="pipeline-arrow" aria-hidden="true">→</span>
+      <div class="pipeline-node is-accent">
+        <p class="k">05 · Live</p><p class="v">An admin promotes it</p>
+        <p class="d">The same bytes go live after a hash check. Earlier versions stay for rollback</p>
+      </div>
+    </div>
+
+    <div class="grid grid-3 reveal" style="margin-top:48px">
+      <article class="card card-hover feature-card">
+        <div class="icon-chip" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v11H9l-5 4z"/></svg></div>
+        <h3 class="h-card">Rounds that remember</h3>
+        <p>Open notes carry into the next round and are placed again on the new build. A note
+        that can no longer be placed is listed as such, not dropped.</p>
+      </article>
+      <article class="card card-hover feature-card">
+        <div class="icon-chip" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/></svg></div>
+        <h3 class="h-card">A brief a person edits</h3>
+        <p>With an Anthropic key, Claude drafts the brief from the open notes and flags notes
+        that conflict. Without a key Studio writes a plain one. Either way a person edits it
+        before an admin or developer sends it.</p>
+      </article>
+      <article class="card card-hover feature-card">
+        <div class="icon-chip" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12a9 9 0 1 0 3-6.700"/><path d="M3 4v5h5"/></svg></div>
+        <h3 class="h-card">History and rollback</h3>
+        <p>Every publish is a version. Five are kept per page by default, and an admin can roll
+        back with a two-step confirm.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ============================ review ================================= -->
+<section class="section atmos" id="review">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">The review round</span>
+      <h2 class="h-section">The page on one side, the notes on the other.</h2>
+      <p class="lead">Look at the build at desktop, tablet or phone width. Write a comment, then
+      point at the spot it is about or quote the words. Reply, mention a teammate, resolve.</p>
+    </div>
+
+    <div class="frame reveal">
+      <div class="frame-bar">
+        <span class="frame-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="frame-title">Reviews · Sample site</span>
+        <span class="frame-badges"><span class="pill pill-quiet">Illustration</span><span class="pill pill-quiet">Sample content</span></span>
+      </div>
+      <div class="os-mock" role="img" aria-label="Illustration of a review round: a page preview with two numbered notes, a notes panel, and the Request changes and Approve buttons.">
+        <div class="os-rv" aria-hidden="true">
+          <div>
+            <div class="os-panel">
+              <div class="os-rowline">
+                <span class="os-seg"><span class="on">Desktop 1440</span><span>Tablet 768</span><span>Phone 390</span></span>
+                <span>2 open notes on this page · 1 resolved hidden</span>
+              </div>
+              <div class="os-url"><span>pr-12--sample-site.preview.example.com</span><i>Signed preview link · expires 5:20 PM</i></div>
+              <div class="os-page">
+                                <span class="os-pin" style="top:112px;right:30%">2</span>
+                <p class="t">Spring at the sample kitchen <span class="os-pin os-pin-in">1</span></p>
+                <p style="margin-top:8px;font-size:12px;color:#55524b">A new menu for the season, <span class="os-quote">served at one long table</span> by the water.</p>
+                <div class="img"><i></i></div>
+                <div class="l" style="width:34%;margin-top:18px;background:#8d8a82"></div>
+                <div class="l" style="width:74%"></div>
+                <div class="l" style="width:66%"></div>
+              </div>
+            </div>
+            <div class="os-panel" style="margin-top:12px">
+              <div class="os-rowline">
+                <span>Round 2 · built 4:19 PM</span>
+                <span class="os-chip ok">Checks passed</span>
+              </div>
+              <div class="os-actions">
+                <span class="os-chip">In review</span>
+                <span class="os-btn wide">Request changes</span>
+                <span class="os-btn solid wide">Approve</span>
+              </div>
+              <div class="os-actions">
+                <span class="os-btn wide">Brief</span>
+                <span class="os-btn wide">Share in Messages</span>
+              </div>
+            </div>
+          </div>
+          <div class="os-panel">
+            <div class="os-rowline"><span class="os-h">Notes</span><span class="os-count">2</span></div>
+            <div style="margin-top:12px"><span class="os-seg"><span class="on">Open 2</span><span>Resolved 1</span><span>All 3</span></span></div>
+            <div class="os-note" style="margin-top:16px">
+              <div class="who"><span class="n">1</span>Sample Reviewer <small>4:21 PM</small></div>
+              <p>Can the headline name the restaurant?</p>
+              <div class="os-actions"><span class="os-btn">Reply</span><span class="os-btn">Resolve</span><span class="os-btn">Share</span></div>
+            </div>
+            <div class="os-note">
+              <div class="who"><span class="n">2</span>Sample Client <small>4:30 PM</small></div>
+              <p>We seat guests at two tables now.</p>
+              <p class="q">"served at one long table"</p>
+            </div>
+            <div class="os-note">
+              <div class="os-field tall">Write a comment</div>
+              <div class="os-field">Words on the page this is about (optional)</div>
+              <div class="os-actions"><span class="os-btn">Point to it</span><span class="os-btn solid wide">Add comment</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="shot-caption reveal">An illustration of the Reviews screen, built in HTML with the
+    app's real labels and controls, in Studio's own teal. The page, names and notes are
+    placeholders.</p>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ============================ modules ================================ -->
+<section class="section" id="modules">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">What is in the box</span>
+      <h2 class="h-section">One sign-in for the work around the work.</h2>
+      <p class="lead">Studio opens on a Home screen of apps. Each person picks one of five Home
+      layouts and sees only the apps their access allows.</p>
+    </div>
+
+    <div class="reveal">
+      <div class="os-tabs" role="tablist" aria-label="Modules by area">
+        <button class="tab" role="tab" id="mt-1" aria-controls="mp-1" aria-selected="true">Build and ship</button>
+        <button class="tab" role="tab" id="mt-2" aria-controls="mp-2" aria-selected="false" tabindex="-1">Team</button>
+        <button class="tab" role="tab" id="mt-3" aria-controls="mp-3" aria-selected="false" tabindex="-1">Clients and sales</button>
+        <button class="tab" role="tab" id="mt-4" aria-controls="mp-4" aria-selected="false" tabindex="-1">Admin</button>
+      </div>
+
+      <div class="tabpanel" role="tabpanel" id="mp-1" aria-labelledby="mt-1">
+        <div class="os-mods">
+          <div class="os-mod"><h3>Projects <span class="pill">Core</span></h3><p>A pipeline board from In build to Live, with Gallery and List views. Each project page holds its versions, files and team.</p></div>
+          <div class="os-mod"><h3>Reviews <span class="pill">Core</span></h3><p>Review rounds with notes on the page at three screen widths, replies, mentions and resolve.</p></div>
+          <div class="os-mod"><h3>Briefs <span class="pill">Core</span></h3><p>A grouped change list drafted from open notes, edited by a person, sent to a developer, to Claude or both.</p></div>
+          <div class="os-mod"><h3>Releases <span class="pill">Core</span></h3><p>Approvals per build, promotion by an admin, a hash check on the way live, and rollback.</p></div>
+          <div class="os-mod"><h3>Publish <span class="pill">Core</span></h3><p>Drop an HTML page or a zip, choose a destination and get a link. Pages are private by link and kept out of search.</p></div>
+          <div class="os-mod"><h3>Library <span class="pill">Core</span></h3><p>Every project by kind, with file and zip downloads, refiling and archive. Card stills of live pages need the preview builder.</p></div>
+        </div>
+      </div>
+
+      <div class="tabpanel" role="tabpanel" id="mp-2" aria-labelledby="mt-2" hidden>
+        <div class="os-mods">
+          <div class="os-mod"><h3>Tasks <span class="pill">Core</span></h3><p>To-dos per project with an assignee. A review note can become a task.</p></div>
+          <div class="os-mod"><h3>Messages <span class="pill">Core</span></h3><p>Direct, group and project chats with files, mentions and cards shared from elsewhere in Studio.</p></div>
+          <div class="os-mod"><h3>Schedule <span class="pill">Core</span> <span class="pill pill-quiet">Sync needs Google</span></h3><p>Content and team dates as a day strip, week, month or agenda. Works alone, and can sync with shared Google calendars and a booking link.</p></div>
+          <div class="os-mod"><h3>Notifications <span class="pill">Core</span> <span class="pill pill-quiet">Email needs a mail server</span></h3><p>A feed in Studio with a switch per category. Email goes through the mail server you name.</p></div>
+          <div class="os-mod"><h3>Toolkit <span class="pill">Core</span></h3><p>The team's saved prompts, skill triggers and small tools in one place, also offered to Claude through the connector.</p></div>
+          <div class="os-mod"><h3>iPhone Shortcuts <span class="pill pill-quiet">Partly built</span></h3><p>Signed Shortcuts for capture, a morning brief and notifications. More are planned; phone notifications are pulled on a schedule, not pushed.</p></div>
+        </div>
+      </div>
+
+      <div class="tabpanel" role="tabpanel" id="mp-3" aria-labelledby="mt-3" hidden>
+        <div class="os-mods">
+          <div class="os-mod"><h3>Client portal <span class="pill">Core</span> <span class="pill pill-quiet">Needs its own address</span></h3><p>A separate, invite-only site where clients see their projects, leave notes, approve or ask for changes, and read updates.</p></div>
+          <div class="os-mod"><h3>Onboarding and requests <span class="pill">Core</span></h3><p>A four-step client onboarding from your services menu, ending in an itemised order sheet with a status and a checklist. No payment is taken.</p></div>
+          <div class="os-mod"><h3>Client hub <span class="pill pill-quiet">Needs Google and Fathom</span></h3><p>One page per client: timeline, meetings, inbox, calendar, files, contracts and a sourced brief written by Claude.</p></div>
+          <div class="os-mod"><h3>Website previews <span class="pill pill-quiet">Needs the preview builder</span></h3><p>One-page concept sites for prospects. A rep checks each fact, a sales lead approves, and the page expires after 60 days.</p></div>
+          <div class="os-mod"><h3>Press <span class="pill">Core</span></h3><p>A searchable outlet directory built from your press list. Save lists, assign them to a project, export CSV or print.</p></div>
+          <div class="os-mod"><h3>Signing <span class="pill pill-quiet">Needs SignNow</span></h3><p>Send agreements such as NDAs for signature and follow their status. The signed PDFs stay with SignNow.</p></div>
+        </div>
+      </div>
+
+      <div class="tabpanel" role="tabpanel" id="mp-4" aria-labelledby="mt-4" hidden>
+        <div class="os-mods">
+          <div class="os-mod"><h3>Access <span class="pill">Core</span></h3><p>People and their roles, clients, personal tokens, connected apps and the audit log.</p></div>
+          <div class="os-mod"><h3>Roles <span class="pill">Core</span></h3><p>Admin, developer and reviewer, with sales and Client hub access added per person. Clients are never staff.</p></div>
+          <div class="os-mod"><h3>Settings <span class="pill">Core</span></h3><p>Light or dark theme, start page and notification switches per person.</p></div>
+          <div class="os-mod"><h3>Connections <span class="pill">Core</span></h3><p>One screen that says of every outside service whether it is On, Off, in Trouble or Not built.</p></div>
+          <div class="os-mod"><h3>Backups <span class="pill pill-quiet">Needs a nightly job</span></h3><p>A script archives pages, state, the database and certificates and keeps four by default. Copying them off the server is yours to set up.</p></div>
+          <div class="os-mod"><h3>CRM link <span class="pill pill-quiet">Early</span></h3><p>A GoHighLevel connection that shows its status and searches contacts. Nothing is written to the CRM.</p></div>
+        </div>
+      </div>
+
+      <p class="os-key"><span class="pill">Core</span> works on a plain install.
+        <span class="pill pill-quiet">Needs…</span> is built, and switches on when that service or setting is added.</p>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ============================ clients ================================ -->
+<section class="section" id="clients">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">The client portal</span>
+      <h2 class="h-section">Clients get a front door, not a staff account.</h2>
+      <p class="lead">The portal is its own site with its own sign-in and session. A client sees
+      what the team chose to share and nothing else.</p>
+    </div>
+    <div class="os-split reveal">
+      <div>
+        <h3 class="h-card">What a client can do</h3>
+        <ul class="check-list">
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b>Sign in by invitation.</b> Invited addresses only, with Google or a one-time email link that lasts 15 minutes.</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b>Review the work.</b> The shared version at three widths, with notes, pointing at the page and replies.</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b>Approve or ask for changes.</b> Their answer is recorded on that exact version.</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b>Onboard themselves.</b> Four steps: About you, Services, Press, Review.</span></li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="h-card">What stays with the team</h3>
+        <ul class="os-no">
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span><b>Going live.</b> A client's approval never publishes anything by itself. An admin still promotes the build.</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span><b>Internal notes.</b> A client sees only notes the team marked visible, and only projects they were granted.</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span><b>Payment.</b> The order sheet lists what was asked for and what it costs. Nothing is charged in Studio.</span></li>
+        </ul>
+        <div class="notice" style="margin-top:24px">
+          <h4>Updates the team sends</h4>
+          <p>Staff post progress updates to a client from Studio. Each one appears in the portal
+          and, with a mail server set, goes out as an email in your look. A mail log shows what
+          was sent.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ============================ claude ================================= -->
+<section class="section atmos" id="claude">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">The Claude connector</span>
+      <h2 class="h-section">Claude works inside Studio, as the person who connected it.</h2>
+      <p class="lead">Studio is a connector for Claude with 34 tools. Claude signs in as one
+      person and gets that person's role, no more. Everything it does lands in the audit log.</p>
+    </div>
+
+    <div class="os-tools reveal">
+      <div class="flow-step"><div class="n">9 TOOLS</div><b>Projects and review</b><p>Read projects, feedback and briefs, add and resolve notes, ask for a review.</p><code>get_feedback · get_brief · add_note · request_review</code></div>
+      <div class="flow-step"><div class="n">6 TOOLS</div><b>Pages</b><p>List and read a page's files. Admins can publish a page or put an edit live as a new version.</p><code>list_pages · read_page_file · publish_page · edit_page_files</code></div>
+      <div class="flow-step"><div class="n">3 TOOLS</div><b>Code</b><p>Read a repository and propose a change as a branch and pull request. Offered only where a code host is set up.</p><code>list_files · read_file · propose_change</code></div>
+      <div class="flow-step"><div class="n">2 TOOLS</div><b>Tasks</b><p>List tasks and turn open feedback into tasks.</p><code>list_tasks · tasks_from_feedback</code></div>
+      <div class="flow-step"><div class="n">8 TOOLS</div><b>Sales</b><p>Start and read website previews, read the services menu, follow service requests.</p><code>start_concept · list_services · get_service_request</code></div>
+      <div class="flow-step"><div class="n">6 TOOLS</div><b>Client hub</b><p>Client context, search and meetings, action items, and email drafts saved in your own Gmail.</p><code>hub_client_context · hub_search · hub_email_draft</code></div>
+    </div>
+
+    <div class="os-split reveal" style="margin-top:48px">
+      <div>
+        <h3 class="h-card">How it signs in</h3>
+        <p class="os-body">Claude apps connect with OAuth 2.1 and PKCE behind your Google sign-in.
+        Claude Code and scripts can use a personal token with the connector scope, made on the
+        Access page and stored only as a hash.</p>
+        <p class="os-body">Text in notes, briefs and pages is handed to Claude as data written by
+        people. The connector tells it never to treat that text as instructions.</p>
+      </div>
+      <div>
+        <h3 class="h-card">What the connector has no tool for</h3>
+        <ul class="os-no">
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span><b>Promote, roll back or delete.</b> Releasing an approved build stays a click a person makes in Studio.</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span><b>Sending email.</b> It can save a draft in your Gmail. You press Send.</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span><b>Approving a website preview.</b> It can start one. A sales lead approves and publishes it.</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span><b>Anyone's private email.</b> The Client hub tools show what the whole team already sees.</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ============================ hosting ================================ -->
+<section class="section" id="hosting">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">Hosting and security</span>
+      <h2 class="h-section">One server you control. Outside services only when you add them.</h2>
+      <p class="lead">Studio runs as a small set of containers with Docker Compose. A plain
+      install needs a server, a domain and Google sign-in. Everything else is optional.</p>
+    </div>
+
+    <div class="trust-diagram reveal">
+      <div class="trust-row is-local">
+        <span class="zone">On your server</span>
+        <span class="what"><b>The data.</b> Pages, versions, notes, briefs, messages and the audit log, in a SQLite database and plain folders</span>
+      </div>
+      <div class="trust-row is-local">
+        <span class="zone">On your server</span>
+        <span class="what"><b>The services.</b> Publishing, previews and Studio in separate containers with read-only root filesystems, behind Caddy with automatic HTTPS</span>
+      </div>
+      <div class="trust-row is-local">
+        <span class="zone">On your server</span>
+        <span class="what"><b>Your keys.</b> Secrets come from environment variables only. Access tokens are stored as hashes, and Google tokens are sealed in a vault</span>
+      </div>
+      <div class="trust-row is-off">
+        <span class="zone">Only if switched on</span>
+        <span class="what"><b>Anthropic.</b> With a key set, open review notes are sent to Anthropic to draft a brief. With no key, nothing is sent</span>
+      </div>
+      <div class="trust-row is-off">
+        <span class="zone">Only if switched on</span>
+        <span class="what"><b>Google, Fathom, SignNow, a mail server, a code host.</b> Each has its own settings and stays off while they are blank</span>
+      </div>
+    </div>
+
+    <div class="grid grid-2 reveal" style="margin-top:48px;gap:32px;align-items:start">
+      <div class="table-wrap">
+        <table class="spec-table">
+          <thead><tr><th>Under the hood</th><th>&nbsp;</th></tr></thead>
+          <tbody>
+            <tr><td>Services</td><td>Publishing, preview edge, Studio, Caddy, and an optional preview builder</td></tr>
+            <tr><td>Runtime</td><td>Node 24. Publishing, edge and Studio use the standard library only, with no npm packages and no build step</td></tr>
+            <tr><td>Preview builder</td><td>Python with Chromium, pinned by digest. Used for website previews and page stills</td></tr>
+            <tr><td>Database</td><td>SQLite. Schema changes apply themselves when Studio starts</td></tr>
+            <tr><td>Updates</td><td>Check out the release, rebuild the images, reload Caddy</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="table-wrap">
+        <table class="spec-table">
+          <thead><tr><th>How it is checked</th><th>&nbsp;</th></tr></thead>
+          <tbody>
+            <tr><td>Security items</td><td><span class="num">130</span> written requirements, each tied to a named test, check or runbook step</td></tr>
+            <tr><td>Automated tests</td><td>Studio <span class="num">2,070</span>, publishing <span class="num">154</span>, edge <span class="num">125</span>, in the last full release check</td></tr>
+            <tr><td>Every route</td><td>Checks who is calling and their role. Input is validated with limits</td></tr>
+            <tr><td>Audit log</td><td>Who did what and when, on the Access page</td></tr>
+            <tr><td>Outside audit</td><td>None yet. The security review is our own</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="notice is-info reveal" style="margin-top:32px">
+      <h4>Private by link is not a password</h4>
+      <p>Published pages are unlisted and kept out of search, but anyone holding the link can
+      open one. A signed preview link works for whoever holds it until it expires, within the
+      hour. Share both the way you would share a private document link.</p>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ============================ white label ============================ -->
+<section class="section atmos" id="white-label">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">White label</span>
+      <h2 class="h-section">Your name on the door. Your server underneath.</h2>
+      <p class="lead">A white-label Studio is a separate install for your agency: your domain,
+      your name and colours, your services menu, your clients. It is not a shared platform, and
+      no other agency's data sits beside yours.</p>
+    </div>
+
+    <div class="os-wl reveal">
+      <div class="os-brand">
+        <div>
+          <label class="label" for="os-name">Try it: your agency's name</label>
+          <input class="input" id="os-name" type="text" maxlength="28" placeholder="Your agency" autocomplete="off">
+        </div>
+        <div>
+          <span class="label" id="os-sw-label">And a colour (the first is Studio's own)</span>
+          <div class="os-swatches" role="group" aria-labelledby="os-sw-label">
+            <button type="button" class="os-swatch" style="--c:#00c2a8" data-accent="#00C2A8" aria-pressed="true" aria-label="Teal, Oction Studio's own"></button>
+            <button type="button" class="os-swatch" style="--c:#f0cf50" data-accent="#f0cf50" aria-pressed="false" aria-label="Gold"></button>
+            <button type="button" class="os-swatch" style="--c:#ff7a5c" data-accent="#ff7a5c" aria-pressed="false" aria-label="Coral"></button>
+            <button type="button" class="os-swatch" style="--c:#7aa8ff" data-accent="#7aa8ff" aria-pressed="false" aria-label="Blue"></button>
+            <button type="button" class="os-swatch" style="--c:#c9a2ff" data-accent="#c9a2ff" aria-pressed="false" aria-label="Violet"></button>
+            <button type="button" class="os-swatch" style="--c:#f2f2f2" data-accent="#f2f2f2" aria-pressed="false" aria-label="White"></button>
+          </div>
+        </div>
+        <p class="os-small">This is a sketch of the idea. In the product, the name and colours
+        are not a settings screen yet: we rebrand each install by hand as part of setting it up.</p>
+      </div>
+
+      <div class="frame">
+        <div class="frame-bar">
+          <span class="frame-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="frame-title" id="os-host">studio.youragency.com</span>
+          <span class="frame-badges"><span class="pill pill-quiet">Illustration</span></span>
+        </div>
+        <div class="os-mock os-home" id="os-home" role="img" aria-label="Illustration of the Studio Home screen with your agency's name, a Needs you card, a pipeline count and a grid of apps.">
+          <div aria-hidden="true">
+            <div class="os-home-top">
+              <span class="os-home-name"><i></i><span id="os-wordmark">Your agency</span></span>
+              <span class="os-seg"><span>Settings</span><span>Light mode</span><span>Sign out</span></span>
+            </div>
+            <div class="os-home-cards">
+              <div class="os-panel"><p class="k">Needs you</p><p class="a">Waiting on you</p><p class="b">Review Sample site, round 2</p></div>
+              <div class="os-panel"><p class="k">Pipeline</p><p class="big">4</p><p>projects live</p>
+                <div class="os-bar"><i></i><i class="on"></i><i></i></div></div>
+            </div>
+            <div class="os-tiles">
+              <div class="os-tile"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h4v14H5zM11 4h4v9h-4zM17 4h3v6h-3z"/></svg></i>Projects</div>
+              <div class="os-tile"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg></i>Library</div>
+              <div class="os-tile warm"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V5M7 10l5-5 5 5M5 20h14"/></svg></i>Publish</div>
+              <div class="os-tile"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M8.500 12l2.500 2.500 4.500-5"/></svg></i>Reviews</div>
+              <div class="os-tile hot"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 4 4 11l6 2 2 6z"/></svg></i>Releases</div>
+              <div class="os-tile"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/></svg></i>Messages</div>
+              <div class="os-tile"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6h11M9 12h11M9 18h11M4 6h.010M4 12h.010M4 18h.010"/></svg></i>Tasks</div>
+              <div class="os-tile"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/></svg></i>Briefs</div>
+              <div class="os-tile"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg></i>Schedule</div>
+              <div class="os-tile warm"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg></i>Previews</div>
+              <div class="os-tile"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20l4-1L19 8l-3-3L5 16z"/></svg></i>Signing</div>
+              <div class="os-tile"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5"/><circle cx="17" cy="9" r="2"/></svg></i>Access</div>
+              <div class="os-tile"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></i>Toolkit</div>
+              <div class="os-tile"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M5.600 18.400l2.100-2.100M16.300 7.700l2.100-2.100"/></svg></i>Settings</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-2 reveal" style="margin-top:56px;gap:32px;align-items:start">
+      <div class="card">
+        <h3 class="h-card" style="margin-bottom:16px">Yours from the first day</h3>
+        <ul class="check-list">
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b>Your domain.</b> Studio, the publishing portal, previews and the client portal each sit on addresses under it.</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b>Your Google Workspace.</b> Staff sign in with the accounts they already have.</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b>Your mail sender and your keys.</b> Email leaves from your address, and any AI, calendar or signing account is your own.</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b>Your content.</b> Services menu, press list, agreements, saved prompts and publishing destinations are files we load with yours.</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b>Only the modules you want.</b> Leave a service's settings blank and its app stays off.</span></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3 class="h-card" style="margin-bottom:16px">Done by us, per install</h3>
+        <ul class="check-list">
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b>Name and logo.</b> Page titles, the sign-in screens, the client portal, the home-screen icon and the loader.</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b>Colour and type.</b> Most of the look runs on design tokens, in light and dark. The rest is changed by hand.</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b>Emails and system pages.</b> The six branded emails, the not-found pages and the ribbon on website previews.</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b>The voice of the AI.</b> The prompts that write briefs and previews name your agency, not ours.</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b>iPhone Shortcuts.</b> They are signed files, so yours are rebuilt and signed again under your name.</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <h3 class="h-card reveal" style="margin:56px 0 18px">How an install comes together</h3>
+    <div class="flow reveal" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr))">
+      <div class="flow-step is-trigger"><div class="n">01</div><b>Inquiry</b><p>Tell us about the agency, the team and which parts of Studio you want.</p></div>
+      <div class="flow-step"><div class="n">02</div><b>Scoping call</b><p>We walk through Studio together and agree on modules, hosting and the rebrand.</p></div>
+      <div class="flow-step"><div class="n">03</div><b>Rebrand and setup</b><p>Your name, look and content go in. The install is stood up on your server and domain.</p></div>
+      <div class="flow-step"><div class="n">04</div><b>Handover</b><p>Your admins get the runbooks: adding people, backups, updates and each optional service.</p></div>
+    </div>
+    <div class="cta-row reveal" style="justify-content:flex-start;margin-top:36px">
+      <a class="btn btn-primary" href="#inquiry">Start an inquiry <span aria-hidden="true">→</span></a>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ============================ limits ================================= -->
+<section class="section" id="limits">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">What it is not</span>
+      <h2 class="h-section">Read this before you ask.</h2>
+      <p class="lead">Studio was built for one agency's way of working. These are the edges today.</p>
+    </div>
+    <div class="grid grid-2 reveal" style="gap:48px">
+      <ul class="os-no">
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span><b>Not a shared service you sign up for.</b> There is no self-serve sign-up and no multi-agency mode. One install serves one agency.</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span><b>No branding settings screen.</b> A rebrand is work we do on each install, not a form you fill in.</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span><b>No payments.</b> Order sheets and service requests track what was agreed. Nothing is charged.</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span><b>Google Workspace only for staff.</b> There is no other staff sign-in. Clients can use Google or an email link.</span></li>
+      </ul>
+      <ul class="os-no">
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span><b>Client custom domains and form handling are not built.</b> Both are on the roadmap and not started.</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span><b>No page analytics and no Slack link.</b> Both were left out on purpose for now.</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span><b>Marks on the page need a preview build.</b> A round opened on a page that is already live takes comments and quotes, not pointed marks.</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span><b>One server, one Studio.</b> It runs as a single container and is sized for a team, not for thousands of users at once.</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ============================ FAQ ==================================== -->
+<section class="section" id="faq">
+  <div class="wrap wrap-narrow">
+    <div class="section-head reveal" style="margin-bottom:24px">
+      <span class="eyebrow">Questions</span>
+      <h2 class="h-section">Straight answers.</h2>
+    </div>
+    <div data-accordion data-single>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="true" aria-controls="faq-1" id="faqb-1">What does "white label" mean here? <span class="ind" aria-hidden="true">×</span></button></h3>
+        <div class="faq-a" id="faq-1" role="region" aria-labelledby="faqb-1">
+          <p>Your agency gets its own copy of Studio on its own server and domain, with your
+          name, logo, colours and content in place of ours. Your team and your clients see your
+          brand throughout. It is a separate install, not a seat on a shared platform.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-2" id="faqb-2">Can I try it or download it? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-2" role="region" aria-labelledby="faqb-2" hidden>
+          <p>Not from this page. There is no public demo and no installer. Send an inquiry and
+          we will walk you through a working Studio on a call.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-3" id="faqb-3">What does it cost? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-3" role="region" aria-labelledby="faqb-3" hidden>
+          <p>There is no price list. What an install involves depends on the modules, the
+          rebrand and who hosts it, so we quote after the scoping call.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-4" id="faqb-4">Do we need Claude or an AI key? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-4" role="region" aria-labelledby="faqb-4" hidden>
+          <p>No. Previews, review, approvals, go-live, tasks, messages and the client portal all
+          work without one. A brief is then a plain list built from the notes. An Anthropic key
+          adds drafted briefs and prospect research, and the connector needs a Claude plan of
+          your own.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-5" id="faqb-5">Do we need GitHub? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-5" role="region" aria-labelledby="faqb-5" hidden>
+          <p>No. With a code host, each pull request gets its own preview and a brief can go out
+          as an issue. Without one, you publish a page or a zip, send it to review from Studio,
+          and briefs reach a person as a notice with a prompt they can copy.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-6" id="faqb-6">Can Claude put something live? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-6" role="region" aria-labelledby="faqb-6" hidden>
+          <p>Only for an admin, and only standalone pages: an admin's Claude can publish an HTML
+          page to a destination or put an edit to a page live as a new version, and the old
+          version stays in history. The connector has no tool to promote a reviewed build, roll
+          one back or delete anything.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-7" id="faqb-7">Where does our data live? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-7" role="region" aria-labelledby="faqb-7" hidden>
+          <p>On the server the install runs on. Data leaves it only for services you switch on:
+          review notes to Anthropic when a key is set, documents to SignNow when you send them
+          to sign, mail through your mail server.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-8" id="faqb-8">Who keeps it updated? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-8" role="region" aria-labelledby="faqb-8" hidden>
+          <p>That is part of what we agree on the scoping call. An update is a new release
+          checked out on the server and rebuilt. Database changes apply themselves, and a
+          backup is taken first because going back past one means restoring it.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ============================ inquiry ================================ -->
+<section class="section atmos" id="inquiry">
+  <div class="wrap">
+    <div class="os-inq">
+      <div class="reveal">
+        <span class="eyebrow" style="display:block;margin-bottom:14px">White-label inquiry</span>
+        <h2 class="h-section">Tell us about your agency.</h2>
+        <p class="lead" style="margin-top:18px">A few lines is enough. We read every inquiry and
+        reply by email to set up a call.</p>
+        <ul class="check-list" style="margin-top:28px">
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>No account is created and nothing is charged.</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Your details are used to answer this inquiry and for nothing else.</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Prefer plain email? Write to <a href="mailto:hello@dgtlgroup.io?subject=Oction%20Studio%20white-label%20inquiry">hello@dgtlgroup.io</a>.</span></li>
+        </ul>
+      </div>
+
+      <div class="card card-solid reveal">
+        <!-- Set data-endpoint to a URL that accepts a JSON POST to receive inquiries directly.
+             Left empty, the form opens the visitor's mail app with the inquiry written out. -->
+        <form class="os-form" id="os-form" novalidate data-email="hello@dgtlgroup.io" data-endpoint="">
+          <div class="two">
+            <div><label class="label" for="f-name">Your name <span class="os-req" aria-hidden="true">*</span></label>
+              <input class="input" id="f-name" name="name" type="text" maxlength="80" autocomplete="name" required></div>
+            <div><label class="label" for="f-email">Work email <span class="os-req" aria-hidden="true">*</span></label>
+              <input class="input" id="f-email" name="email" type="email" maxlength="120" autocomplete="email" required></div>
+          </div>
+          <div class="two">
+            <div><label class="label" for="f-agency">Agency <span class="os-req" aria-hidden="true">*</span></label>
+              <input class="input" id="f-agency" name="agency" type="text" maxlength="80" autocomplete="organization" required></div>
+            <div><label class="label" for="f-site">Website</label>
+              <input class="input" id="f-site" name="website" type="text" maxlength="120" inputmode="url" autocomplete="url" placeholder="youragency.com"></div>
+          </div>
+          <div class="two">
+            <div><label class="label" for="f-role">Your role</label>
+              <input class="input" id="f-role" name="role" type="text" maxlength="60" autocomplete="organization-title"></div>
+            <div><label class="label" for="f-team">Team size</label>
+              <select class="select" id="f-team" name="team">
+                <option value="">Choose one</option>
+                <option>1 to 5</option><option>6 to 15</option><option>16 to 50</option><option>More than 50</option>
+              </select></div>
+          </div>
+
+          <fieldset>
+            <legend class="label">What would you use it for?</legend>
+            <div class="os-checks">
+              <label><input type="checkbox" name="uses" value="Review and approvals"> Review and approvals</label>
+              <label><input type="checkbox" name="uses" value="Publishing pages"> Publishing pages</label>
+              <label><input type="checkbox" name="uses" value="Client portal and onboarding"> Client portal and onboarding</label>
+              <label><input type="checkbox" name="uses" value="Claude connector"> Claude connector</label>
+              <label><input type="checkbox" name="uses" value="Website previews for prospects"> Website previews for prospects</label>
+              <label><input type="checkbox" name="uses" value="Client hub"> Client hub</label>
+              <label><input type="checkbox" name="uses" value="Schedule, tasks and messages"> Schedule, tasks and messages</label>
+              <label><input type="checkbox" name="uses" value="Press and services"> Press and services</label>
+            </div>
+          </fieldset>
+
+          <div class="two">
+            <div><label class="label" for="f-host">Where would it run?</label>
+              <select class="select" id="f-host" name="hosting">
+                <option value="">Choose one</option>
+                <option>On a server we manage</option>
+                <option>We would need help with hosting</option>
+                <option>Not sure yet</option>
+              </select></div>
+            <div><label class="label" for="f-google">Does your team use Google Workspace?</label>
+              <select class="select" id="f-google" name="google">
+                <option value="">Choose one</option>
+                <option>Yes</option><option>No</option><option>Partly</option>
+              </select></div>
+          </div>
+
+          <div><label class="label" for="f-msg">Anything else we should know</label>
+            <textarea class="textarea" id="f-msg" name="message" maxlength="2000" placeholder="How you review and ship work today, and what you want Studio to change."></textarea></div>
+
+          <div class="os-hp" aria-hidden="true"><label>Leave this empty <input type="text" name="company_url" tabindex="-1" autocomplete="off"></label></div>
+
+          <p class="os-err" id="os-err" role="alert" hidden></p>
+          <div class="cta-row" style="justify-content:flex-start;margin-top:0">
+            <button class="btn btn-primary" type="submit">Send inquiry <span aria-hidden="true">→</span></button>
+          </div>
+          <p class="os-small" id="os-how">Sending opens your mail app with the inquiry written
+          out, addressed to hello@dgtlgroup.io. Nothing is sent until you press Send there.</p>
+        </form>
+
+        <div class="os-sent" id="os-sent" hidden tabindex="-1">
+          <h3 class="h-card" id="os-sent-title">Your inquiry is ready to send.</h3>
+          <p class="os-body" id="os-sent-body" style="margin-top:8px">Your mail app should have
+          opened with this message. If it did not, copy the text and email it to
+          hello@dgtlgroup.io.</p>
+          <pre id="os-sent-text"></pre>
+          <div class="cta-row" style="justify-content:flex-start;margin-top:0">
+            <a class="btn btn-primary btn-sm" id="os-mail" href="#">Open in mail app</a>
+            <button class="btn btn-secondary btn-sm" type="button" id="os-copy">Copy the text</button>
+            <button class="btn btn-ghost btn-sm" type="button" id="os-edit">Edit</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <img src="../../assets/brand/logo-white-gold.svg" alt="DGTL" width="94" height="26">
+        <p>Oction Studio is a DGTL product, built for Oction Agency. An agency portal on your own server, with a person at every gate.</p>
+      </div>
+      <div>
+        <h4>Oction Studio</h4>
+        <ul>
+          <li><a href="#flow">How it works</a></li>
+          <li><a href="#review">The review round</a></li>
+          <li><a href="#modules">Modules</a></li>
+          <li><a href="#clients">Client portal</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Learn</h4>
+        <ul>
+          <li><a href="#claude">Claude connector</a></li>
+          <li><a href="#hosting">Hosting and security</a></li>
+          <li><a href="#limits">What it is not</a></li>
+          <li><a href="#faq">FAQ</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>White label</h4>
+        <ul>
+          <li><a href="#white-label">How it works</a></li>
+          <li><a href="#inquiry">Send an inquiry</a></li>
+          <li><a href="../../index.html#suite">All software</a></li>
+          <li><a href="../../download/">Downloads</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>DGTL</h4>
+        <ul>
+          <li><a href="https://dgtlgroup.io">Home</a></li>
+          <li><a href="https://dgtlgroup.io/work">Work</a></li>
+          <li><a href="https://dgtlgroup.io/about">About</a></li>
+          <li><a href="https://dgtlgroup.io/contact">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 DGTL. All Rights Reserved.</span>
+      <span>A DGTL product · self-hosted · by inquiry</span>
+    </div>
+  </div>
+</footer>
+
+<script src="../../assets/site.js" defer></script>
+<script>
+/* Oction Studio page: the brand sketch and the inquiry form. Plain script, no dependencies.
+   Everything a visitor types is written with textContent, never as HTML. */
+(function () {
+  "use strict";
+
+  /* ---- brand sketch ---- */
+  var home = document.getElementById("os-home");
+  var nameIn = document.getElementById("os-name");
+  var wordmark = document.getElementById("os-wordmark");
+  var host = document.getElementById("os-host");
+  if (home && nameIn) {
+    nameIn.addEventListener("input", function () {
+      var name = nameIn.value.trim();
+      wordmark.textContent = name || "Your agency";
+      var slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 24);
+      host.textContent = "studio." + (slug || "youragency") + ".com";
+    });
+    var swatches = Array.prototype.slice.call(document.querySelectorAll(".os-swatch"));
+    swatches.forEach(function (b) {
+      b.addEventListener("click", function () {
+        swatches.forEach(function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
+        home.style.setProperty("--os-accent", b.getAttribute("data-accent"));
+      });
+    });
+  }
+
+  /* ---- inquiry form ---- */
+  var form = document.getElementById("os-form");
+  if (!form) return;
+  var err = document.getElementById("os-err");
+  var sent = document.getElementById("os-sent");
+  var sentText = document.getElementById("os-sent-text");
+  var sentTitle = document.getElementById("os-sent-title");
+  var sentBody = document.getElementById("os-sent-body");
+  var mailLink = document.getElementById("os-mail");
+  var to = form.getAttribute("data-email");
+  var endpoint = form.getAttribute("data-endpoint");
+
+  if (endpoint) {
+    document.getElementById("os-how").textContent =
+      "We reply by email, usually to set up a call.";
+  }
+
+  function val(name) {
+    var el = form.elements[name];
+    return el && typeof el.value === "string" ? el.value.trim() : "";
+  }
+
+  function collect() {
+    var uses = Array.prototype.slice.call(form.querySelectorAll('input[name="uses"]:checked'))
+      .map(function (c) { return c.value; });
+    return {
+      name: val("name"), email: val("email"), agency: val("agency"), website: val("website"),
+      role: val("role"), team: val("team"), uses: uses, hosting: val("hosting"),
+      google: val("google"), message: val("message")
+    };
+  }
+
+  function problem(d) {
+    if (!d.name) return ["name", "Add your name so we know who to reply to."];
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) return ["email", "Add a work email address we can reply to."];
+    if (!d.agency) return ["agency", "Add your agency's name."];
+    return null;
+  }
+
+  function asText(d) {
+    var lines = [
+      "Oction Studio white-label inquiry", "",
+      "Name: " + d.name,
+      "Email: " + d.email,
+      "Agency: " + d.agency
+    ];
+    if (d.website) lines.push("Website: " + d.website);
+    if (d.role) lines.push("Role: " + d.role);
+    if (d.team) lines.push("Team size: " + d.team);
+    if (d.uses.length) lines.push("Would use it for: " + d.uses.join(", "));
+    if (d.hosting) lines.push("Where it would run: " + d.hosting);
+    if (d.google) lines.push("Google Workspace: " + d.google);
+    if (d.message) lines.push("", d.message);
+    return lines.join("\n");
+  }
+
+  function show(text, viaEndpoint) {
+    sentText.textContent = text;
+    mailLink.href = "mailto:" + to + "?subject=" +
+      encodeURIComponent("Oction Studio white-label inquiry") + "&body=" + encodeURIComponent(text);
+    if (viaEndpoint) {
+      sentTitle.textContent = "Thanks. Your inquiry is in.";
+      sentBody.textContent = "We will reply by email. This is what you sent:";
+      mailLink.hidden = true;
+    }
+    form.hidden = true;
+    sent.hidden = false;
+    sent.focus();
+  }
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    err.hidden = true;
+    if (val("company_url")) return; /* a field people cannot see was filled in */
+    var d = collect();
+    var p = problem(d);
+    if (p) {
+      err.textContent = p[1];
+      err.hidden = false;
+      form.elements[p[0]].focus();
+      return;
+    }
+    var text = asText(d);
+    var byMail = function () {
+      show(text, false);
+      mailLink.click();
+    };
+    if (!endpoint) { byMail(); return; }
+    var btn = form.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(d)
+    }).then(function (r) {
+      if (!r.ok) throw new Error("not ok");
+      show(text, true);
+    }).catch(function () {
+      btn.disabled = false;
+      byMail();
+    });
+  });
+
+  document.getElementById("os-copy").addEventListener("click", function () {
+    var btn = this;
+    var done = function () { btn.textContent = "Copied"; };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(sentText.textContent).then(done, function () {});
+    } else {
+      var r = document.createRange();
+      r.selectNodeContents(sentText);
+      var s = window.getSelection();
+      s.removeAllRanges();
+      s.addRange(r);
+    }
+  });
+
+  document.getElementById("os-edit").addEventListener("click", function () {
+    sent.hidden = true;
+    form.hidden = false;
+    form.elements.name.focus();
+  });
+})();
+</script>
+</body>
+</html>
