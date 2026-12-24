@@ -1,0 +1,415 @@
+{
+ "about": "The share card (og:image) of every Journal page. Build with python3 tools/build-share-cards.py. See README.md.",
+ "status": "not yet approved by the owner",
+ "rules": [
+  "Words only: a card repeats its page's own title and description and adds no claim.",
+  "No photography.",
+  "Mark one key phrase in a title with *asterisks*: the card's one gold moment.",
+  "Brand values come only from the kit's tokens; the size is the kit's linkedin format (1200x627)."
+ ],
+ "themes": {
+  "noir": "black ground, white headline, key phrase in gold",
+  "gold": "black ground, gold headline, key phrase in white",
+  "graphite": "charcoal ground in a hairline frame, white headline, key phrase in gold",
+  "mono": "black ground, all-white headline under a short gold rule"
+ },
+ "defaults": {
+  "site": "noir",
+  "article": "noir",
+  "profile": "gold",
+  "feature": "graphite",
+  "case": "mono"
+ },
+ "cards": [
+  {
+   "page": "journal/index.html",
+   "file": "journal/_shared/og/journal.jpg",
+   "kind": "site",
+   "kicker": "The Influence Journal",
+   "title": [
+    "Creators. Case studies.",
+    "*The work behind the numbers.*"
+   ],
+   "lede": "Profiles and case studies from DGTL Influence."
+  },
+  {
+   "page": "journal/articles/index.html",
+   "file": "journal/_shared/og/articles.jpg",
+   "kind": "site",
+   "kicker": "The Influence Journal",
+   "title": [
+    "The *Articles.*"
+   ],
+   "lede": "Reporting and analysis on the creator economy."
+  },
+  {
+   "page": "journal/roster.html",
+   "file": "journal/_shared/og/roster.jpg",
+   "kind": "site",
+   "kicker": "The Influence Journal",
+   "title": [
+    "The Creator *Roster.*"
+   ],
+   "lede": "Every creator with a published profile on the Journal."
+  },
+  {
+   "page": "journal/articles/eu-digital-fairness-act-influencer-marketing-rules/index.html",
+   "file": "journal/articles/eu-digital-fairness-act-influencer-marketing-rules/media/og.jpg",
+   "kind": "article",
+   "kicker": "Brand deals · European Union",
+   "title": [
+    "Digital",
+    "*Fairness Act.*"
+   ],
+   "lede": "Proposed 11 November 2026. Not law yet."
+  },
+  {
+   "page": "journal/articles/film-permit-toronto-music-video-when-you-need-one/index.html",
+   "file": "journal/articles/film-permit-toronto-music-video-when-you-need-one/media/og.jpg",
+   "kind": "article",
+   "kicker": "Toronto · Production",
+   "title": [
+    "Film permit,",
+    "*or no permit.*"
+   ],
+   "lede": "When a Toronto music video shoot needs the City's sign-off."
+  },
+  {
+   "page": "journal/articles/how-much-does-an-influencer-campaign-cost/index.html",
+   "file": "journal/articles/how-much-does-an-influencer-campaign-cost/media/og.jpg",
+   "kind": "article",
+   "kicker": "For brands",
+   "title": [
+    "$134 to *$2,727*"
+   ],
+   "lede": "Median paid fee per deliverable, smallest to largest creator tier. OpenSponsorship, 2025 to 2026."
+  },
+  {
+   "page": "journal/articles/how-to-measure-influencer-marketing-roi/index.html",
+   "file": "journal/articles/how-to-measure-influencer-marketing-roi/media/og.jpg",
+   "kind": "article",
+   "kicker": "For brands",
+   "title": [
+    "*67%*"
+   ],
+   "lede": "of 53 industry leaders named measurement and attribution. IAB, 2026."
+  },
+  {
+   "page": "journal/articles/how-to-write-an-influencer-brief/index.html",
+   "file": "journal/articles/how-to-write-an-influencer-brief/media/og.jpg",
+   "kind": "article",
+   "kicker": "Guides",
+   "title": [
+    "The brief,",
+    "*in seven parts.*"
+   ],
+   "lede": "What a brand's brief to a creator should contain."
+  },
+  {
+   "page": "journal/articles/influencer-disclosure-rules-canada/index.html",
+   "file": "journal/articles/influencer-disclosure-rules-canada/media/og.jpg",
+   "kind": "article",
+   "kicker": "Guides · Canada",
+   "title": [
+    "*#ad*"
+   ],
+   "lede": "How sponsored posts are disclosed in Canada."
+  },
+  {
+   "page": "journal/articles/influencer-usage-rights-and-whitelisting-explained/index.html",
+   "file": "journal/articles/influencer-usage-rights-and-whitelisting-explained/media/og.jpg",
+   "kind": "article",
+   "kicker": "Guides",
+   "title": [
+    "Your post.",
+    "*Their ad.*"
+   ],
+   "lede": "Usage rights and whitelisting, platform by platform."
+  },
+  {
+   "page": "journal/articles/instagram-ai-label-rules-unlabeled-ai-loses-recommendations/index.html",
+   "file": "journal/articles/instagram-ai-label-rules-unlabeled-ai-loses-recommendations/media/og.jpg",
+   "kind": "article",
+   "kicker": "Platforms · Instagram",
+   "title": [
+    "No AI label.",
+    "*No recommendations.*"
+   ],
+   "lede": "Instagram's rule for realistic AI content, from December 2, 2026."
+  },
+  {
+   "page": "journal/articles/music-video-grants-canada-who-funds-them-and-who-qualifies/index.html",
+   "file": "journal/articles/music-video-grants-canada-who-funds-them-and-who-qualifies/media/og.jpg",
+   "kind": "article",
+   "kicker": "Toronto · Funding",
+   "title": [
+    "*$30,000*"
+   ],
+   "lede": "The top of FACTOR's Video program, at 50% of an eligible budget."
+  },
+  {
+   "page": "journal/articles/tiktok-likeness-detection-how-creators-find-ai-deepfakes/index.html",
+   "file": "journal/articles/tiktok-likeness-detection-how-creators-find-ai-deepfakes/media/og.jpg",
+   "kind": "article",
+   "kicker": "Platforms · TikTok",
+   "title": [
+    "Likeness",
+    "*Detection.*"
+   ],
+   "lede": "TikTok's opt-in tool for finding AI content that uses your face."
+  },
+  {
+   "page": "journal/articles/youtube-collabs-will-show-up-on-every-collaborators-channel-in-2027/index.html",
+   "file": "journal/articles/youtube-collabs-will-show-up-on-every-collaborators-channel-in-2027/media/og.jpg",
+   "kind": "article",
+   "kicker": "Platforms · YouTube",
+   "title": [
+    "YouTube collabs,",
+    "*on every channel.*"
+   ],
+   "lede": "From January 2027, on every credited creator's channel tabs by default."
+  },
+  {
+   "page": "journal/cases/a-day-with-swae-lee.html",
+   "file": "journal/cases/media/a-day-with-swae-lee-og.jpg",
+   "kind": "case",
+   "kicker": "Case study",
+   "title": [
+    "A Day With",
+    "*Swae Lee.*"
+   ],
+   "lede": "One Toronto day, a whole campaign."
+  },
+  {
+   "page": "journal/packs/5a1ive/index.html",
+   "file": "journal/packs/5a1ive/media/og.jpg",
+   "kind": "profile",
+   "kicker": "Profile",
+   "title": [
+    "*5a1ive.*"
+   ],
+   "lede": "The custom G-Shock designer from Toronto."
+  },
+  {
+   "page": "journal/packs/5a1ive/features/eyewear.html",
+   "file": "journal/packs/5a1ive/media/og-eyewear.jpg",
+   "kind": "feature",
+   "kicker": "Feature · 5a1ive",
+   "title": [
+    "5a1ive",
+    "*Eyewear.*"
+   ],
+   "lede": "Wire-wrapped frames by 55555stuff."
+  },
+  {
+   "page": "journal/packs/5a1ive/features/gshock.html",
+   "file": "journal/packs/5a1ive/media/og-gshock.jpg",
+   "kind": "feature",
+   "kicker": "Feature · 5a1ive",
+   "title": [
+    "Custom",
+    "*G-Shocks.*"
+   ],
+   "lede": "Inside the crystal craft."
+  },
+  {
+   "page": "journal/packs/5a1ive/features/scene.html",
+   "file": "journal/packs/5a1ive/media/og-scene.jpg",
+   "kind": "feature",
+   "kicker": "Feature · 5a1ive",
+   "title": [
+    "5a1ive x",
+    "*Iceman.*"
+   ],
+   "lede": "Custom G-Shocks for Drake's launch."
+  },
+  {
+   "page": "journal/packs/burns-twins/index.html",
+   "file": "journal/packs/burns-twins/media/og.jpg",
+   "kind": "profile",
+   "kicker": "Profile",
+   "title": [
+    "The Burns *Twins.*"
+   ],
+   "lede": "Toronto's prank duo."
+  },
+  {
+   "page": "journal/packs/casper/index.html",
+   "file": "journal/packs/casper/media/og.jpg",
+   "kind": "profile",
+   "kicker": "Profile",
+   "title": [
+    "*Casper.*"
+   ],
+   "lede": "The most recognisable creator nobody can recognise."
+  },
+  {
+   "page": "journal/packs/dmtv/index.html",
+   "file": "journal/packs/dmtv/media/og.jpg",
+   "kind": "profile",
+   "kicker": "Profile",
+   "title": [
+    "*DMTV.*"
+   ],
+   "lede": "Toronto's Minute of Music network."
+  },
+  {
+   "page": "journal/packs/dom-vallie/index.html",
+   "file": "journal/packs/dom-vallie/media/og.jpg",
+   "kind": "profile",
+   "kicker": "Profile",
+   "title": [
+    "Dom *Vallie.*"
+   ],
+   "lede": "Two JUNO nods, one sound."
+  },
+  {
+   "page": "journal/packs/elixr/index.html",
+   "file": "journal/packs/elixr/media/og.jpg",
+   "kind": "profile",
+   "kicker": "Profile",
+   "title": [
+    "*ELiXR.*"
+   ],
+   "lede": "The anonymous Toronto artist."
+  },
+  {
+   "page": "journal/packs/k6-visuals/index.html",
+   "file": "journal/packs/k6-visuals/media/og.jpg",
+   "kind": "profile",
+   "kicker": "Profile",
+   "title": [
+    "K6 *Visuals.*"
+   ],
+   "lede": "Toronto music video director."
+  },
+  {
+   "page": "journal/packs/patrick-gillett/index.html",
+   "file": "journal/packs/patrick-gillett/media/og.jpg",
+   "kind": "profile",
+   "kicker": "Profile",
+   "title": [
+    "Patrick *Gillett.*"
+   ],
+   "lede": "Co-founder of Down with Webster."
+  },
+  {
+   "page": "journal/packs/shane-boyer/features/canada-goose.html",
+   "file": "journal/packs/shane-boyer/media/og-canada-goose.jpg",
+   "kind": "feature",
+   "kicker": "Feature · Shane Boyer",
+   "title": [
+    "Shane Boyer x",
+    "*Canada Goose.*"
+   ],
+   "lede": "Skating New York for Canada Goose."
+  },
+  {
+   "page": "journal/packs/shane-boyer/features/dji.html",
+   "file": "journal/packs/shane-boyer/media/og-dji.jpg",
+   "kind": "feature",
+   "kicker": "Feature · Shane Boyer",
+   "title": [
+    "Shane Boyer x",
+    "*DJI.*"
+   ],
+   "lede": "The gear behind the POV."
+  },
+  {
+   "page": "journal/packs/shane-boyer/features/polaroid.html",
+   "file": "journal/packs/shane-boyer/media/og-polaroid.jpg",
+   "kind": "feature",
+   "kicker": "Feature · Shane Boyer",
+   "title": [
+    "Shane Boyer x",
+    "*Polaroid.*"
+   ],
+   "lede": "The 11.7M-view film."
+  },
+  {
+   "page": "journal/packs/shane-boyer/features/ray-ban-meta.html",
+   "file": "journal/packs/shane-boyer/media/og-ray-ban-meta.jpg",
+   "kind": "feature",
+   "kicker": "Feature · Shane Boyer",
+   "title": [
+    "Shane Boyer x",
+    "*Ray-Ban Meta.*"
+   ],
+   "lede": "New York, filmed hands-free."
+  },
+  {
+   "page": "journal/packs/shane-boyer/features/ysl.html",
+   "file": "journal/packs/shane-boyer/media/og-ysl.jpg",
+   "kind": "feature",
+   "kicker": "Feature · Shane Boyer",
+   "title": [
+    "Shane Boyer x",
+    "*YSL.*"
+   ],
+   "lede": "Saint Laurent FW23, shot his way."
+  },
+  {
+   "page": "journal/packs/shane-boyer/index.html",
+   "file": "journal/packs/shane-boyer/media/og.jpg",
+   "kind": "profile",
+   "kicker": "Profile",
+   "title": [
+    "Shane *Boyer.*"
+   ],
+   "lede": "New York in every frame."
+  },
+  {
+   "page": "journal/packs/shane-shaw/index.html",
+   "file": "journal/packs/shane-shaw/media/og.jpg",
+   "kind": "profile",
+   "kicker": "Profile",
+   "title": [
+    "Shane *Shaw.*"
+   ],
+   "lede": "The scout behind DMTV."
+  },
+  {
+   "page": "journal/packs/sorisa/cases/lees-palace-dom-corleo.html",
+   "file": "journal/packs/sorisa/media/og-lees-palace-dom-corleo.jpg",
+   "kind": "case",
+   "kicker": "Case study · Sorisa",
+   "title": [
+    "Dom Corleo at",
+    "*Lee's Palace.*"
+   ],
+   "lede": "The night Sorisa first took the stage."
+  },
+  {
+   "page": "journal/packs/sorisa/cases/rolling-loud.html",
+   "file": "journal/packs/sorisa/media/og-rolling-loud.jpg",
+   "kind": "case",
+   "kicker": "Case study · Sorisa",
+   "title": [
+    "Sorisa at",
+    "*Rolling Loud.*"
+   ],
+   "lede": "A 16-year-old's festival debut."
+  },
+  {
+   "page": "journal/packs/sorisa/cases/the-rise.html",
+   "file": "journal/packs/sorisa/media/og-the-rise.jpg",
+   "kind": "case",
+   "kicker": "Case study · Sorisa",
+   "title": [
+    "The Rise of",
+    "*Sorisa.*"
+   ],
+   "lede": "From brokeboyhappy to Atlantic Records."
+  },
+  {
+   "page": "journal/packs/sorisa/index.html",
+   "file": "journal/packs/sorisa/media/og.jpg",
+   "kind": "profile",
+   "kicker": "Profile",
+   "title": [
+    "*Sorisa.*"
+   ],
+   "lede": "Toronto's 16-year-old breakout."
+  }
+ ]
+}

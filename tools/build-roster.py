@@ -111,8 +111,12 @@ def render(packs) -> str:
 <meta property="og:description" content="{n} vetted creators with published profiles on the DGTL Influence Journal.">
 <meta property="og:url" content="{BASE_URL}/roster.html">
 <meta property="og:image" content="{BASE_URL}/_shared/og/roster.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta property="og:image:alt" content="The Creator Roster. Every creator with a published profile on the Journal. DGTL Influence Journal.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="{BASE_URL}/_shared/og/roster.jpg">
+<meta name="twitter:image:alt" content="The Creator Roster. Every creator with a published profile on the Journal. DGTL Influence Journal.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">

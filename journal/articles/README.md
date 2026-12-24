@@ -66,7 +66,9 @@ Commit the folder and the regenerated files together. The release gate runs
 - **Text is plain text** with three marks: `**bold**`, `*italic*` and `[text](https://link)`.
   Everything else is escaped, so nothing in a manifest can inject markup.
 - **Media** paths start with `media/` and must exist. With no `hero`, the first `social` graphic is
-  the share image.
+  the share image. When `media/og.jpg` exists it is the share image instead:
+  the article's 1200×627 share card, made by `tools/build-share-cards.py` from
+  `social/share-cards/cards.json`.
 - **`social`** lists the graphics made for the story. They are served from
   `https://dgtlinfluence.com/articles/<slug>/media/…`, which is the public address a platform's
   posting API needs for an image. The Culture Engine writes them as JPEGs, the one format

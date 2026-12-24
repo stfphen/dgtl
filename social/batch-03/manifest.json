@@ -1,6 +1,6 @@
 {
  "batch": "batch-03",
- "status": "share images for nine Journal pages; not yet approved by the owner",
+ "status": "superseded on 2026-12-24 by social/share-cards (tools/build-share-cards.py), which now makes these nine cards and the rest; kept for reference, do not render over the live files",
  "created": "2026-12-21",
  "source": "index.html",
  "render": "python3 social/render.py social/batch-03",

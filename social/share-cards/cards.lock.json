@@ -1,0 +1,150 @@
+{
+ "journal/_shared/og/articles.jpg": {
+  "sha": "2eaea6e88759335b",
+  "spec": "971cb7e207b93381"
+ },
+ "journal/_shared/og/journal.jpg": {
+  "sha": "32b1f2263153498d",
+  "spec": "c0e0e11ee32d258f"
+ },
+ "journal/_shared/og/roster.jpg": {
+  "sha": "11c66c55a716117d",
+  "spec": "18212b8d345243a6"
+ },
+ "journal/articles/eu-digital-fairness-act-influencer-marketing-rules/media/og.jpg": {
+  "sha": "283f00cfa6c3ce53",
+  "spec": "0084c6848dbe90b9"
+ },
+ "journal/articles/film-permit-toronto-music-video-when-you-need-one/media/og.jpg": {
+  "sha": "817a7410c3962ea4",
+  "spec": "7db19ac9cb98a38d"
+ },
+ "journal/articles/how-much-does-an-influencer-campaign-cost/media/og.jpg": {
+  "sha": "59009e8f90144c5d",
+  "spec": "1d4e60a41b9b8b45"
+ },
+ "journal/articles/how-to-measure-influencer-marketing-roi/media/og.jpg": {
+  "sha": "9f625e507e732715",
+  "spec": "be22b9668c74a965"
+ },
+ "journal/articles/how-to-write-an-influencer-brief/media/og.jpg": {
+  "sha": "5c79416b6153abd4",
+  "spec": "39a2fd705dd053cc"
+ },
+ "journal/articles/influencer-disclosure-rules-canada/media/og.jpg": {
+  "sha": "5abaffd7f14a6672",
+  "spec": "a1ffb095e24df110"
+ },
+ "journal/articles/influencer-usage-rights-and-whitelisting-explained/media/og.jpg": {
+  "sha": "24cdde20b9049203",
+  "spec": "477e16a5e4b5ec9a"
+ },
+ "journal/articles/instagram-ai-label-rules-unlabeled-ai-loses-recommendations/media/og.jpg": {
+  "sha": "7a26646a80887124",
+  "spec": "b89f166ab81f7588"
+ },
+ "journal/articles/music-video-grants-canada-who-funds-them-and-who-qualifies/media/og.jpg": {
+  "sha": "ff3e21d3dcbbff53",
+  "spec": "950eb53a8c374fa6"
+ },
+ "journal/articles/tiktok-likeness-detection-how-creators-find-ai-deepfakes/media/og.jpg": {
+  "sha": "631ff3d3da60a720",
+  "spec": "13d34b8ce9ccb6c5"
+ },
+ "journal/articles/youtube-collabs-will-show-up-on-every-collaborators-channel-in-2027/media/og.jpg": {
+  "sha": "3f5cb0fe25f043bc",
+  "spec": "a41f28557827428c"
+ },
+ "journal/cases/media/a-day-with-swae-lee-og.jpg": {
+  "sha": "899dadf4d9f8d9bf",
+  "spec": "2658564e55c6901a"
+ },
+ "journal/packs/5a1ive/media/og-eyewear.jpg": {
+  "sha": "52ee1f0f3edc4db5",
+  "spec": "2960cf7759e5aedc"
+ },
+ "journal/packs/5a1ive/media/og-gshock.jpg": {
+  "sha": "035f4043adaf9145",
+  "spec": "77514deaa90f45e1"
+ },
+ "journal/packs/5a1ive/media/og-scene.jpg": {
+  "sha": "a3180c6943b4e231",
+  "spec": "a47b8edf84512b47"
+ },
+ "journal/packs/5a1ive/media/og.jpg": {
+  "sha": "bc00e87f5d24cc8b",
+  "spec": "66d15de6959511a9"
+ },
+ "journal/packs/burns-twins/media/og.jpg": {
+  "sha": "6784f134bc51be04",
+  "spec": "3400a4d5bf9f12c8"
+ },
+ "journal/packs/casper/media/og.jpg": {
+  "sha": "128eeffa74ad754a",
+  "spec": "d4657b2371971297"
+ },
+ "journal/packs/dmtv/media/og.jpg": {
+  "sha": "b3a056a6fe94729f",
+  "spec": "3f8357338c9610cd"
+ },
+ "journal/packs/dom-vallie/media/og.jpg": {
+  "sha": "fe678f4c5e61b4d1",
+  "spec": "0606c1eaecf2b0b2"
+ },
+ "journal/packs/elixr/media/og.jpg": {
+  "sha": "3e7f198e8e5dc233",
+  "spec": "a2ebdc52eded3fa4"
+ },
+ "journal/packs/k6-visuals/media/og.jpg": {
+  "sha": "ffb42cc4aa96ca9f",
+  "spec": "330b8384065eb99c"
+ },
+ "journal/packs/patrick-gillett/media/og.jpg": {
+  "sha": "3e03a38cc78c3f0e",
+  "spec": "852d4f5eb2275b0d"
+ },
+ "journal/packs/shane-boyer/media/og-canada-goose.jpg": {
+  "sha": "70009c565ede3d61",
+  "spec": "435b79c3b90fe394"
+ },
+ "journal/packs/shane-boyer/media/og-dji.jpg": {
+  "sha": "b1bc986d12e19397",
+  "spec": "7aaf1292f92cdc4b"
+ },
+ "journal/packs/shane-boyer/media/og-polaroid.jpg": {
+  "sha": "3c1373b66f7af982",
+  "spec": "332b8e55321b4a08"
+ },
+ "journal/packs/shane-boyer/media/og-ray-ban-meta.jpg": {
+  "sha": "59cf812d4da2b2e6",
+  "spec": "3e5c12a5633c879a"
+ },
+ "journal/packs/shane-boyer/media/og-ysl.jpg": {
+  "sha": "460eb65383f0df08",
+  "spec": "7b603f03a4a88128"
+ },
+ "journal/packs/shane-boyer/media/og.jpg": {
+  "sha": "b2b7bfaaa105437c",
+  "spec": "1ac6d800a79d3919"
+ },
+ "journal/packs/shane-shaw/media/og.jpg": {
+  "sha": "ee4c19135ec2c472",
+  "spec": "4fca2c1130985f33"
+ },
+ "journal/packs/sorisa/media/og-lees-palace-dom-corleo.jpg": {
+  "sha": "a12576205e3c7f7b",
+  "spec": "50e2a27d1e3b518f"
+ },
+ "journal/packs/sorisa/media/og-rolling-loud.jpg": {
+  "sha": "96ff3af83d245828",
+  "spec": "6edf375b73921b57"
+ },
+ "journal/packs/sorisa/media/og-the-rise.jpg": {
+  "sha": "954db7b4184246c0",
+  "spec": "9e002715c8fa942f"
+ },
+ "journal/packs/sorisa/media/og.jpg": {
+  "sha": "3ac458f96316b5ff",
+  "spec": "504c8a487e048ada"
+ }
+}
