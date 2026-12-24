@@ -14,9 +14,12 @@
     "Canada"
   ],
   "datePublished": "2026-12-21T21:00:00-05:00",
-  "dateModified": "2026-12-21T21:00:00-05:00",
+  "dateModified": "2026-12-24T18:30:00-05:00",
   "author": "DGTL Influence",
-  "hero": {"src": "media/hero.jpg", "alt": "DGTL Influence Journal graphic for the article: Influencer disclosure rules in Canada: labelling sponsored posts"},
+  "hero": {
+    "src": "media/main.jpg",
+    "alt": "Drawing of a phone showing a video post with a large gold #ad label at the top"
+  },
   "body": [
     {
       "type": "p",
@@ -25,12 +28,6 @@
     {
       "type": "p",
       "text": "This guide reports what those two bodies have published, as of December 2026. It is general information, not legal advice."
-    },
-    {
-      "type": "figure",
-      "src": "media/source.jpg",
-      "alt": "Screenshot: Ad Standards' influencer marketing resources page",
-      "caption": "Ad Standards' influencer marketing page, which links its disclosure guidelines, captured December 24, 2026. Screenshot of [the source page](https://adstandards.ca/resources/influencer-marketing/), © Ad Standards, shown for reference."
     },
     {
       "type": "h2",
@@ -83,6 +80,13 @@
       "text": "Ad Standards names #Ambassador, #Partner, #Spon, #PR, #Promo and #Collab as ambiguous. It also rules out a disclosure buried in a block of hashtags, a blanket statement in a bio, and tagging the brand with nothing else. The Bureau says tagging a brand, a discount code or an affiliate link is unlikely to be enough, and adds that a disclosure should be visible on every device without tapping to expand the post, and on every platform the content is shared to."
     },
     {
+      "type": "figure",
+      "src": "media/graphic.jpg",
+      "shape": "square",
+      "alt": "Tags Ad Standards treats as clear: #ad, #sponsored, #BrandAmbassador and #BrandPartner with the brand's name, #Gifted, #InvitedGuest. Not clear enough: #Ambassador, #Partner, #Spon, #PR, #Promo, #Collab.",
+      "caption": "Hashtags on Ad Standards' clear and ambiguous lists, from its [Influencer Marketing Disclosure Guidelines](https://adstandards.ca/wp-content/uploads/Ad-Standards-Influencer-Marketing-Disclosure-Guidelines-2025-10-08.pdf), fall 2025."
+    },
+    {
       "type": "stat",
       "figure": "30 seconds",
       "text": "The window at the start of a video in which Ad Standards' guidelines say a disclosure should be spoken or shown on screen."
@@ -104,7 +108,7 @@
       "ordered": false,
       "items": [
         "**Instagram.** Its [creator site](https://creators.instagram.com/earn-money/branded-content) says a Paid Partnership label is needed when a creator is paid in any form, and that anything received from a business partner counts, money or otherwise.",
-        "**TikTok.** Its [help page](https://ads.tiktok.com/help/article/about-the-content-disclosure-setting-for-creators), last updated April 2026, says creators must turn on the commercial content disclosure setting when promoting a brand, product or service. A flagged video's creator gets 24 hours to respond before it becomes ineligible for the For You feed.",
+        "**TikTok.** Its [help page](https://ads.tiktok.com/resources/help/article/about-the-content-disclosure-setting-for-creators), last updated April 2026, says creators must turn on the commercial content disclosure setting when promoting a brand, product or service. A flagged video's creator gets 24 hours to respond before it becomes ineligible for the For You feed.",
         "**YouTube.** Its [help page](https://support.google.com/youtube/answer/154235) says creators have to select the paid promotion option in the video details, which adds a label at the start of the video."
       ]
     },
@@ -151,7 +155,7 @@
     },
     {
       "type": "p",
-      "text": "More guides for creators and the brands that hire them are on the [Journal](https://dgtlinfluence.com/)."
+      "text": "Brands should settle the label [in the brief](https://dgtlinfluence.com/articles/how-to-write-an-influencer-brief/) before anyone films. Europe is going further: see [the influencer rules proposed in the EU](https://dgtlinfluence.com/articles/eu-digital-fairness-act-influencer-marketing-rules/). More guides are on the [Journal](https://dgtlinfluence.com/)."
     }
   ],
   "faq": [
@@ -221,12 +225,18 @@
     {
       "name": "TikTok Business Help Center",
       "title": "About the Commercial Content Disclosure setting for creators",
-      "url": "https://ads.tiktok.com/help/article/about-the-content-disclosure-setting-for-creators"
+      "url": "https://ads.tiktok.com/resources/help/article/about-the-content-disclosure-setting-for-creators"
     },
     {
       "name": "YouTube Help",
       "title": "Add branded content restrictions & disclosure labels",
       "url": "https://support.google.com/youtube/answer/154235"
+    }
+  ],
+  "review": [
+    {
+      "by": "2027-10-01",
+      "what": "a new edition of the Ad Standards guidelines"
     }
   ]
 }

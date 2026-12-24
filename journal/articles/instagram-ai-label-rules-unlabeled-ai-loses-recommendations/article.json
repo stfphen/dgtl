@@ -13,9 +13,12 @@
     "Brand deals"
   ],
   "datePublished": "2026-12-21T21:00:00-05:00",
-  "dateModified": "2026-12-21T21:00:00-05:00",
+  "dateModified": "2026-12-24T18:30:00-05:00",
   "author": "DGTL Influence",
-  "hero": {"src": "media/hero.jpg", "alt": "DGTL Influence Journal graphic for the article: Instagram AI label rules: unlabeled AI now loses recommendations"},
+  "hero": {
+    "src": "media/main.jpg",
+    "alt": "Drawing of two pictures side by side: one carries a gold AI label, the other is faded out"
+  },
   "body": [
     {
       "type": "p",
@@ -58,6 +61,13 @@
     {
       "type": "p",
       "text": "The label is not the penalty. Instagram says it does not penalize content for carrying one. What costs reach is the missing label, not the AI."
+    },
+    {
+      "type": "figure",
+      "src": "media/graphic.jpg",
+      "shape": "square",
+      "alt": "Label it: photorealistic AI images, photorealistic AI video, realistic-sounding AI audio. No label needed: minor AI edits only, or clearly stylized work such as cartoons or animation.",
+      "caption": "What Instagram says needs an AI label, from its [Creators blog post](https://creators.instagram.com/blog/evolving-our-approach-to-labeling-ai-generated-content) of December 2, 2026."
     },
     {
       "type": "quote",
@@ -110,7 +120,7 @@
     },
     {
       "type": "p",
-      "text": "For brands, this belongs in the brief. Ask whether AI will be used to make realistic visuals or voiceover, and agree who adds the label before the post goes live. A creator whose profile has lost recommendations has less reach to offer, so it is fair to ask about account status before signing. The same goes for assets a brand supplies: if the brand's own product shots were made with AI, the creator posting them is the one who gets flagged."
+      "text": "For brands, this belongs in [the brief](https://dgtlinfluence.com/articles/how-to-write-an-influencer-brief/). Ask whether AI will be used to make realistic visuals or voiceover, and agree who adds the label before the post goes live. A creator whose profile has lost recommendations has less reach to offer, so it is fair to ask about account status before signing. The same goes for assets a brand supplies: if the brand's own product shots were made with AI, the creator posting them is the one who gets flagged."
     },
     {
       "type": "callout",
@@ -125,7 +135,7 @@
     },
     {
       "type": "p",
-      "text": "For more platform changes, read the [Influence Journal](https://dgtlinfluence.com/), including our breakdown of [YouTube's collaborations update](https://dgtlinfluence.com/articles/youtube-collabs-will-show-up-on-every-collaborators-channel-in-2027/)."
+      "text": "For more platform changes, read the [Influence Journal](https://dgtlinfluence.com/), including [how TikTok helps creators find AI deepfakes of themselves](https://dgtlinfluence.com/articles/tiktok-likeness-detection-how-creators-find-ai-deepfakes/) and [YouTube's collaborations update](https://dgtlinfluence.com/articles/youtube-collabs-will-show-up-on-every-collaborators-channel-in-2027/)."
     }
   ],
   "faq": [
@@ -161,6 +171,12 @@
       "name": "Social Media Today",
       "title": "Instagram ups enforcement of AI content labeling",
       "url": "https://socialmediatoday.com/news/instagram-expands-enforcement-of-ai-content-labels/876230"
+    }
+  ],
+  "review": [
+    {
+      "by": "2027-06-02",
+      "what": "changes to Instagram's labeling rule"
     }
   ]
 }

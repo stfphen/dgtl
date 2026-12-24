@@ -13,9 +13,12 @@
     "Creator safety"
   ],
   "datePublished": "2026-12-21T21:00:00-05:00",
-  "dateModified": "2026-12-21T21:00:00-05:00",
+  "dateModified": "2026-12-24T18:30:00-05:00",
   "author": "DGTL Influence",
-  "hero": {"src": "media/hero.jpg", "alt": "DGTL Influence Journal graphic for the article: TikTok Likeness Detection: how creators can find AI deepfakes"},
+  "hero": {
+    "src": "media/main.jpg",
+    "alt": "Drawing of a face inside a gold scanning frame, with two dotted copies of it on either side"
+  },
   "body": [
     {
       "type": "p",
@@ -65,6 +68,13 @@
         "Agree to the terms, which include consent to the processing of your biometric data.",
         "Verify your identity with a government-issued ID and a facial scan."
       ]
+    },
+    {
+      "type": "figure",
+      "src": "media/graphic.jpg",
+      "shape": "square",
+      "alt": "Turning on Likeness Detection: 1, Settings and privacy, from your profile menu. 2, TikTok Studio, then More tools, then Likeness Detection. 3, agree to the terms, which include consent to use biometric data. 4, verify your identity with a government ID and a facial scan.",
+      "caption": "The four steps, from [TikTok's help page](https://www.tiktok.com/support/faq_detail?query=detection&id=7670780803776944661&category=web_account). The option shows only if your account is eligible."
     },
     {
       "type": "p",
@@ -142,7 +152,7 @@
     },
     {
       "type": "p",
-      "text": "More platform changes are on the [Influence Journal](https://dgtlinfluence.com/)."
+      "text": "Instagram has taken a different route: it [keeps unlabeled AI content out of recommendations](https://dgtlinfluence.com/articles/instagram-ai-label-rules-unlabeled-ai-loses-recommendations/). More platform changes are on the [Influence Journal](https://dgtlinfluence.com/)."
     }
   ],
   "faq": [
@@ -188,6 +198,12 @@
       "name": "Net Influencer",
       "title": "TikTok Launches Public AI Content Checker, Begins Global Rollout of Likeness Detection",
       "url": "https://www.netinfluencer.com/tiktok-launches-public-ai-content-checker-begins-global-rollout-of-likeness-detection/"
+    }
+  ],
+  "review": [
+    {
+      "by": "2027-03-24",
+      "what": "eligibility and countries as the rollout widens"
     }
   ]
 }

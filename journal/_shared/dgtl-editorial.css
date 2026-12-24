@@ -88,6 +88,7 @@ img{max-width:100%;display:block}
                    font-weight:700;padding-left:12px;border-left:1px solid var(--border)}
 .nav-links{display:flex;align-items:center;gap:30px}
 .nav-links a{font-size:14px;font-weight:500;color:var(--text-muted);transition:color .15s}
+.nav-links a.btn-primary,.nav-links a.btn-primary:hover{color:var(--bg)}
 .nav-links a:hover,.nav-links a[aria-current]{color:#fff}
 .nav-toggle{display:none;background:none;border:0;cursor:pointer;width:40px;height:40px;
             align-items:center;justify-content:center;color:#fff}
@@ -123,7 +124,7 @@ img{max-width:100%;display:block}
 /* ==========================================================================
    ARTICLE FEATURE HEADER
    ========================================================================== */
-.feature{position:relative;padding:56px 0 8px;overflow:hidden}
+.feature{position:relative;padding-top:56px;padding-bottom:8px;overflow:hidden}
 .feature .spark-bg{position:absolute;top:-120px;right:-80px;width:460px;opacity:.05;
                    transform:rotate(14deg);pointer-events:none;z-index:0}
 .feature > *{position:relative;z-index:1}
@@ -198,7 +199,7 @@ img{max-width:100%;display:block}
 /* ==========================================================================
    STATEMENT LINE (ui-components: ghost text + gold finale + cursor)
    ========================================================================== */
-.statement{text-align:center;padding:60px 0}
+.statement{text-align:center;padding-top:60px;padding-bottom:60px}
 .statement p{font-size:clamp(30px,5vw,60px);font-weight:700;color:var(--text-ghost);letter-spacing:-1px;
              line-height:1.15;max-width:20ch;margin:0 auto}
 .statement .fin{color:var(--gold)}
@@ -209,7 +210,7 @@ img{max-width:100%;display:block}
 /* ==========================================================================
    LONG-FORM BODY
    ========================================================================== */
-.article{padding:40px 0 8px}
+.article{padding-top:40px;padding-bottom:8px}
 .article p{font-size:18px;line-height:1.75;color:#E4E4E4;margin:0 0 26px}
 .article p a{color:var(--gold);text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(240,207,80,.4)}
 .article p a:hover{text-decoration-color:var(--gold)}
@@ -256,7 +257,8 @@ figure.inline figcaption{font-size:13px;color:var(--text-dim);margin-top:12px;pa
 /* ==========================================================================
    PORTFOLIO-AS-EDITORIAL GALLERY
    ========================================================================== */
-.section{padding:20px 0}
+/* Top and bottom only: these sit on .wrap and .read, whose side padding is the phone margin. */
+.section{padding-top:20px;padding-bottom:20px}
 .section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:26px;flex-wrap:wrap}
 .section-head h2{font-size:clamp(24px,3.2vw,34px);font-weight:800;color:#fff;letter-spacing:-.5px}
 .section-head p{color:var(--text-dim);font-size:15px;max-width:52ch;margin-top:8px}
@@ -369,7 +371,7 @@ figure.inline figcaption{font-size:13px;color:var(--text-dim);margin-top:12px;pa
 /* ==========================================================================
    HUB masthead + featured
    ========================================================================== */
-.masthead{position:relative;padding:76px 0 44px;text-align:center;overflow:hidden}
+.masthead{position:relative;padding-top:76px;padding-bottom:44px;text-align:center;overflow:hidden}
 .masthead .spark-bg{position:absolute;top:-90px;left:50%;transform:translateX(-50%) rotate(12deg);width:560px;opacity:.05;pointer-events:none}
 .masthead h1{font-size:clamp(40px,7vw,80px);font-weight:800;letter-spacing:-2px;color:#fff;line-height:1;position:relative}
 .masthead .sub{font-size:clamp(17px,2.2vw,20px);color:var(--text-muted);max-width:600px;margin:22px auto 0;position:relative}

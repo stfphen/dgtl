@@ -13,9 +13,14 @@
     "Production"
   ],
   "datePublished": "2026-12-21T21:00:00-05:00",
-  "dateModified": "2026-12-21T21:00:00-05:00",
+  "dateModified": "2026-12-24T18:30:00-05:00",
   "author": "DGTL Influence",
-  "hero": {"src": "media/hero.jpg", "alt": "DGTL Influence Journal graphic for the article: Film permit Toronto: when a music video shoot needs one"},
+  "hero": {
+    "src": "media/main.jpg",
+    "alt": "A Toronto street lined with traffic cones, with crew members standing beside a camera vehicle",
+    "caption": "A TV series shoot on a Toronto street, May 2017.",
+    "credit": "Photo: [booledozer](https://www.flickr.com/photos/booledozer/34923233591/), CC0."
+  },
   "body": [
     {
       "type": "p",
@@ -24,12 +29,6 @@
     {
       "type": "p",
       "text": "For a music video the City's listed fees are a $100 production registration plus $100 for a grid permit, $150 for a location permit or $200 for a parks permit. The Film Office needs at least two full business days to issue a permit, and neighbours need 48 hours' written notice."
-    },
-    {
-      "type": "figure",
-      "src": "media/source.jpg",
-      "alt": "Screenshot: The City of Toronto's Plan Your Shoot page, listing its film permit topics",
-      "caption": "The topics on the City of Toronto's Plan Your Shoot page, captured December 24, 2026. Screenshot of [the source page](https://www.toronto.ca/business-economy/industry-sector-support/film/plan-your-shoot/), © City of Toronto, shown for reference."
     },
     {
       "type": "h2",
@@ -46,6 +45,13 @@
         "**Location permit.** Required when you film for more than one hour on City property, or use City streets to support filming on private property. It is specific to a place and a time, and it includes parking permissions for production vehicles.",
         "**Parks permit.** A location permit for a City park, which the Film Office coordinates with Parks & Recreation."
       ]
+    },
+    {
+      "type": "figure",
+      "src": "media/graphic.jpg",
+      "shape": "square",
+      "alt": "Which permit a music video needs. All on private property, 7 a.m. to 11 p.m. with parking included: none. Quick street shots of an hour or less per site: grid permit, $100. Over an hour at one site, or street parking for a private shoot: location permit, $150. In a City park: parks permit, $200. Registration is another $100.",
+      "caption": "The City's fees for music videos. Source: [Plan Your Shoot](https://www.toronto.ca/business-economy/industry-sector-support/film/plan-your-shoot/), City of Toronto, read December 21, 2026."
     },
     {
       "type": "p",
@@ -134,7 +140,7 @@
     },
     {
       "type": "p",
-      "text": "This is general information drawn from the pages above as they read on December 21, 2026, not legal advice. Fees and timelines change, so confirm them with the Film Office before you book a crew. More guides are in the [Journal](https://dgtlinfluence.com/)."
+      "text": "This is general information drawn from the pages above as they read on December 21, 2026, not legal advice. Fees and timelines change, so confirm them with the Film Office before you book a crew. If the budget is the harder part, see [who funds music videos in Canada](https://dgtlinfluence.com/articles/music-video-grants-canada-who-funds-them-and-who-qualifies/). More guides are in the [Journal](https://dgtlinfluence.com/)."
     }
   ],
   "faq": [
@@ -185,6 +191,16 @@
       "name": "TTC",
       "title": "Small Productions and Non-Commercial Filming",
       "url": "https://www.ttc.ca/doing-business-with-the-ttc/filming-on-ttc-property/Small-Productions-and-Non-Commercial-Filming"
+    }
+  ],
+  "review": [
+    {
+      "by": "2027-02-01",
+      "what": "whether FilmPal takes uploads again"
+    },
+    {
+      "by": "2027-07-31",
+      "what": "City of Toronto permit fees"
     }
   ]
 }

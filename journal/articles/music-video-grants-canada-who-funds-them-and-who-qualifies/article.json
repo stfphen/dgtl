@@ -13,9 +13,12 @@
     "Toronto"
   ],
   "datePublished": "2026-12-21T21:00:00-05:00",
-  "dateModified": "2026-12-21T21:00:00-05:00",
+  "dateModified": "2026-12-24T18:30:00-05:00",
   "author": "DGTL Influence",
-  "hero": {"src": "media/hero.jpg", "alt": "DGTL Influence Journal graphic for the article: Music video grants in Canada: who funds them and who qualifies"},
+  "hero": {
+    "src": "media/main.jpg",
+    "alt": "Drawing of a film clapperboard with a gold dollar sign on it"
+  },
   "body": [
     {
       "type": "p",
@@ -23,9 +26,10 @@
     },
     {
       "type": "figure",
-      "src": "media/source.jpg",
-      "alt": "Screenshot: FACTOR's Video program page",
-      "caption": "FACTOR's page for its Video program, captured December 24, 2026. Screenshot of [the source page](https://www.factor.ca/programs/artist-programs/video/), © FACTOR, shown for reference."
+      "src": "media/graphic.jpg",
+      "shape": "square",
+      "alt": "FACTOR video funding by artist rating. Artist 3: Video program, half the budget, up to $30,000. Artist 2: Video program, half the budget, up to $20,000. General: Artist Development, 75% of costs, up to $5,000, closed for 2026-27. General or Artist 2: Juried Sound Recording, half of video costs, up to $20,000, closed for 2026-27.",
+      "caption": "What each FACTOR rating opens, from the 2026-2027 program pages linked in this article. The Artist 2 and 3 routes take applications on a rolling basis."
     },
     {
       "type": "h2",
@@ -114,11 +118,17 @@
     },
     {
       "type": "p",
-      "text": "This part is our read, not the funders'. Every open FACTOR route is a matching grant. FACTOR pays half, or three quarters in Artist Development, and only for costs incurred after you apply. So the order matters: profile and rating first, then the application, then the shoot."
+      "text": "This part is our read, not the funders'. Every open FACTOR route is a matching grant. FACTOR pays half, or three quarters in Artist Development, and only for costs incurred after you apply. So the order matters: profile and rating first, then the application, then the shoot. If the shoot is in Toronto, leave time for [the film permit](https://dgtlinfluence.com/articles/film-permit-toronto-music-video-when-you-need-one/) too."
     },
     {
       "type": "p",
       "text": "The Canadian-supplier rule makes the choice of director part of the application. For scale, K6 Visuals, a Toronto music video director and production company [profiled in the Journal](https://dgtlinfluence.com/packs/k6-visuals/), says on its own site that its videos start at $1,000 CAD. A General-rated artist at that level is looking at Artist Development, not the Video program."
+    },
+    {
+      "type": "embed",
+      "url": "https://www.youtube.com/watch?v=5oZapVhbyOI",
+      "title": "Ysn Yellowtape, Going Down, official music video",
+      "caption": "Ysn Yellowtape, \"Going Down\", directed by [K6 Visuals](https://dgtlinfluence.com/packs/k6-visuals/). Shown as an example of a Toronto director's work, not as a grant-funded video."
     },
     {
       "type": "callout",
@@ -204,6 +214,16 @@
       "name": "K6 Visuals",
       "title": "Services",
       "url": "https://k6visuals.com/services/"
+    }
+  ],
+  "review": [
+    {
+      "by": "2027-01-14",
+      "what": "FACTOR's cut-off for this fiscal year has passed"
+    },
+    {
+      "by": "2027-04-01",
+      "what": "FACTOR's 2027-2028 guidelines, and the \"Closed for 2026-27\" labels on the graphic"
     }
   ]
 }

@@ -13,9 +13,12 @@
     "Brand deals"
   ],
   "datePublished": "2026-12-21T21:00:00-05:00",
-  "dateModified": "2026-12-21T21:00:00-05:00",
+  "dateModified": "2026-12-24T18:30:00-05:00",
   "author": "DGTL Influence",
-  "hero": {"src": "media/hero.jpg", "alt": "DGTL Influence Journal graphic for the article: How much does an influencer campaign cost in 2026?"},
+  "hero": {
+    "src": "media/main.jpg",
+    "alt": "Drawing of a long receipt with its total marked in gold"
+  },
   "body": [
     {
       "type": "p",
@@ -26,12 +29,6 @@
       "text": "Every figure below comes from a named report, in dollars as published. We did not find a Canadian-specific benchmark among them. None is DGTL's pricing."
     },
     {
-      "type": "figure",
-      "src": "media/source.jpg",
-      "alt": "Screenshot: OpenSponsorship's article on pricing data from 1,527 creator campaigns",
-      "caption": "OpenSponsorship's article on its pricing data, captured December 24, 2026. Screenshot of [the source page](https://opensponsorship.com/blog/nano-micro-mega-influencer-pricing-data), © OpenSponsorship, shown for reference."
-    },
-    {
       "type": "h2",
       "text": "What the published influencer rates say in 2026"
     },
@@ -40,9 +37,11 @@
       "text": "**OpenSponsorship** published an analysis of its own deal data in July 2026, covering 1,527 completed paid deliverables from deals created between January 2025 and June 2026. It reports medians, not averages. The median cash fee per deliverable was $134 for creators under 10,000 followers, $150 for 10,000 to 50,000, $417 for 50,000 to 250,000, $517 for 250,000 to 1 million, and $2,727 above 1 million. The fees exclude gifted product, the data leans toward sports, wellness, food and lifestyle, and the top tier rests on 53 deliverables."
     },
     {
-      "type": "stat",
-      "figure": "$134 to $2,727",
-      "text": "Median cash fee per paid deliverable, from creators under 10,000 followers to those over 1 million, in OpenSponsorship's July 2026 analysis of 1,527 deliverables."
+      "type": "figure",
+      "src": "media/graphic.jpg",
+      "shape": "square",
+      "alt": "Bar chart of the median cash fee per paid deliverable by follower count: under 10,000, $134. 10,000 to 50,000, $150. 50,000 to 250,000, $417. 250,000 to 1 million, $517. Over 1 million, $2,727.",
+      "caption": "Median cash fee per paid deliverable, by follower count. One company's own deals, gifted product not counted, and only 53 deliverables in the top group. Data: [OpenSponsorship](https://opensponsorship.com/blog/nano-micro-mega-influencer-pricing-data), July 2026."
     },
     {
       "type": "p",
@@ -81,7 +80,7 @@
     },
     {
       "type": "p",
-      "text": "**Usage rights, paid amplification and exclusivity.** In the IAB survey, usage rights were the contract clause named most often as a source of friction (61% of respondents), ahead of exclusivity (48%) and safelisting or paid amplification rights (35%). Nearly half of the respondents who described their process said rate, usage and exclusivity are argued on every deal. There is no survey we could find that prices these terms. The closest thing is vendor guidance: [impact.com's guide for creators](https://impact.com/influencer/how-much-to-charge-for-usage-rights-influencer/) says usage rights commonly add 20 to 50 percent of the base rate, boosting or allowlisting is charged at 5 to 20 percent of the brand's ad spend behind the content, and exclusivity adds 20 to 100 percent. That is one company's advice with no sample behind it. Treat it as an opening position, not a market rate."
+      "text": "**Usage rights, paid amplification and exclusivity.** In the IAB survey, usage rights were the contract clause named most often as a source of friction (61% of respondents), ahead of exclusivity (48%) and safelisting or paid amplification rights (35%). Nearly half of the respondents who described their process said rate, usage and exclusivity are argued on every deal. There is no survey we could find that prices these terms. The closest thing is vendor guidance: [impact.com's guide for creators](https://impact.com/influencer/how-much-to-charge-for-usage-rights-influencer/) says usage rights commonly add 20 to 50 percent of the base rate, boosting or allowlisting is charged at 5 to 20 percent of the brand's ad spend behind the content, and exclusivity adds 20 to 100 percent. That is one company's advice with no sample behind it. Treat it as an opening position, not a market rate. [What usage rights and whitelisting cover](https://dgtlinfluence.com/articles/influencer-usage-rights-and-whitelisting-explained/) is a guide of its own."
     },
     {
       "type": "p",
@@ -101,7 +100,7 @@
     },
     {
       "type": "p",
-      "text": "Cost per view is one way to compare deals. OpenSponsorship's median cost per view ran from $0.07 for its largest tier to $0.19 for creators with 50,000 to 250,000 followers. Be careful with that yardstick across platforms. The IAB report points out that each platform counts a view differently."
+      "text": "Cost per view is one way to compare deals. OpenSponsorship's median cost per view ran from $0.07 for its largest tier to $0.19 for creators with 50,000 to 250,000 followers. Be careful with that yardstick across platforms. The IAB report points out that [each platform counts a view differently](https://dgtlinfluence.com/articles/how-to-measure-influencer-marketing-roi/)."
     },
     {
       "type": "h2",
@@ -109,7 +108,7 @@
     },
     {
       "type": "p",
-      "text": "This part is our view. Build the budget from the line items up, not from a headline rate. Decide before outreach whether you need the content for your own ads, for how long, and whether the creator must stay away from competitors, because those answers change the price. Then ask for a quote that separates what the creator receives from what everyone else receives."
+      "text": "This part is our view. Build the budget from the line items up, not from a headline rate. Decide before outreach whether you need the content for your own ads, for how long, and whether the creator must stay away from competitors, because those answers change the price. Put them [in the brief](https://dgtlinfluence.com/articles/how-to-write-an-influencer-brief/). Then ask for a quote that separates what the creator receives from what everyone else receives."
     },
     {
       "type": "callout",
@@ -170,6 +169,12 @@
       "name": "impact.com",
       "title": "How much to charge for usage rights as an influencer (+ pro negotiation tactics)",
       "url": "https://impact.com/influencer/how-much-to-charge-for-usage-rights-influencer/"
+    }
+  ],
+  "review": [
+    {
+      "by": "2027-07-01",
+      "what": "newer rate benchmarks"
     }
   ]
 }

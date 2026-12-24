@@ -14,9 +14,12 @@
     "Brand deals"
   ],
   "datePublished": "2026-12-21T21:00:00-05:00",
-  "dateModified": "2026-12-21T21:00:00-05:00",
+  "dateModified": "2026-12-24T18:30:00-05:00",
   "author": "DGTL Influence",
-  "hero": {"src": "media/hero.jpg", "alt": "DGTL Influence Journal graphic for the article: Influencer usage rights and whitelisting, explained"},
+  "hero": {
+    "src": "media/main.jpg",
+    "alt": "Drawing of a social post with a gold padlock on it, and two dotted copies behind"
+  },
   "body": [
     {
       "type": "p",
@@ -28,9 +31,10 @@
     },
     {
       "type": "figure",
-      "src": "media/source.jpg",
-      "alt": "Screenshot: YouTube Help page on sharing brand partner access to a video",
-      "caption": "YouTube Help's page on sharing brand partner access to a video, captured December 24, 2026. Screenshot of [the source page](https://support.google.com/youtube/answer/15672082?hl=en), © Google, shown for reference."
+      "src": "media/graphic.jpg",
+      "shape": "square",
+      "alt": "Running a creator's post as an ad. Meta: permission by ad code, toggle or account request, no end date given, revoke any time. TikTok: a video code from the creator, 7, 30, 60 or 365 days, cannot be ended while a paid ad is using it. YouTube: the video is linked to the brand's Google Ads account, no end date given, remove any time.",
+      "caption": "How permission works on each platform, from the Meta, TikTok and Google help pages linked in this article."
     },
     {
       "type": "h2",
@@ -62,7 +66,7 @@
     },
     {
       "type": "p",
-      "text": "TikTok's [Spark Ads](https://ads.tiktok.com/help/article/spark-ads) run an organic post as an ad, with the creator's authorization. The creator opens the post's ad settings, turns on ad authorization and generates a video code. TikTok's [setup guide](https://ads.tiktok.com/help/article/how-to-create-spark-ads-for-smart-campaigns-on-tiktok-ads-manager) says the creator picks how long the code lasts: 7, 30, 60 or 365 days. The advertiser pastes the code into TikTok Ads Manager."
+      "text": "TikTok's [Spark Ads](https://ads.tiktok.com/resources/help/article/spark-ads) run an organic post as an ad, with the creator's authorization. The creator opens the post's ad settings, turns on ad authorization and generates a video code. TikTok's [setup guide](https://ads.tiktok.com/resources/help/article/how-to-create-spark-ads-for-smart-campaigns-on-tiktok-ads-manager) says the creator picks how long the code lasts: 7, 30, 60 or 365 days. The advertiser pastes the code into TikTok Ads Manager."
     },
     {
       "type": "stat",
@@ -71,11 +75,11 @@
     },
     {
       "type": "p",
-      "text": "Brands can also ask through [Content Suite](https://ads.tiktok.com/help/article/how-to-use-content-suite-to-create-and-launch-spark-ads), where requests default to 365 days. TikTok's [page for creators](https://ads.tiktok.com/help/article/brand-collaboration-through-tiktok-content-suite) adds an account-level option that lasts until the creator switches it off. The same page says authorization can be revoked only for videos that are not in active use as paid ads. A creator may not be able to pull a video out of a live campaign from the app."
+      "text": "Brands can also ask through [Content Suite](https://ads.tiktok.com/resources/help/article/how-to-use-content-suite-to-create-and-launch-spark-ads), where requests default to 365 days. TikTok's [page for creators](https://ads.tiktok.com/resources/help/article/brand-collaboration-through-tiktok-content-suite) adds an account-level option that lasts until the creator switches it off. The same page says authorization can be revoked only for videos that are not in active use as paid ads. A creator may not be able to pull a video out of a live campaign from the app."
     },
     {
       "type": "p",
-      "text": "Two more details from TikTok's [creation guide](https://ads.tiktok.com/help/article/spark-ads-creation-guide) belong in the conversation. The caption cannot be edited once the post is authorized as an ad. And views, likes, comments, shares and follows from the ad are credited to the creator's original post."
+      "text": "Two more details belong in the conversation. TikTok's [creation guide](https://ads.tiktok.com/resources/help/article/spark-ads-creation-guide) says the caption cannot be edited once the post is authorized as an ad. And its [overview of Spark Ads](https://ads.tiktok.com/resources/help/article/spark-ads) says views, likes, comments, shares and follows from the ad are credited to the creator's original post."
     },
     {
       "type": "h2",
@@ -106,8 +110,8 @@
         "**How long.** A start date and an end date. On TikTok, match the code's duration to it. On Meta and YouTube, set a date for removing access.",
         "**Edits.** Whether the brand may recut the video or change the caption and call to action.",
         "**Comments.** Who moderates comments on the ad and on the original post.",
-        "**The fee.** Whether paid usage is included in the post fee or priced separately. None of the help pages we read sets a rate for it, so it is a negotiation.",
-        "**Disclosure.** How the ad is labelled. In Canada, [Ad Standards](https://adstandards.ca/resources/influencer-marketing/) says a material connection must be disclosed clearly, prominently and close to the claim.",
+        "**The fee.** Whether paid usage is included in the post fee or priced separately. None of the help pages we read sets a rate for it, so it is a negotiation. The little guidance there is sits in [our look at campaign costs](https://dgtlinfluence.com/articles/how-much-does-an-influencer-campaign-cost/).",
+        "**Disclosure.** How the ad is labelled. In Canada, [Ad Standards](https://adstandards.ca/resources/influencer-marketing/) says a material connection must be disclosed clearly, prominently and close to the claim. See [the disclosure rules in Canada](https://dgtlinfluence.com/articles/influencer-disclosure-rules-canada/).",
         "**The exit.** How either side ends it early, and how fast the brand must stop the ads."
       ]
     },
@@ -162,27 +166,27 @@
     {
       "name": "TikTok Business Help Center",
       "title": "About Spark Ads",
-      "url": "https://ads.tiktok.com/help/article/spark-ads"
+      "url": "https://ads.tiktok.com/resources/help/article/spark-ads"
     },
     {
       "name": "TikTok Business Help Center",
       "title": "How to create Spark Ads for Smart+ Campaigns in TikTok Ads Manager",
-      "url": "https://ads.tiktok.com/help/article/how-to-create-spark-ads-for-smart-campaigns-on-tiktok-ads-manager"
+      "url": "https://ads.tiktok.com/resources/help/article/how-to-create-spark-ads-for-smart-campaigns-on-tiktok-ads-manager"
     },
     {
       "name": "TikTok Business Help Center",
       "title": "How to create Spark Ads for Manual and Search Campaigns in TikTok Ads Manager",
-      "url": "https://ads.tiktok.com/help/article/spark-ads-creation-guide"
+      "url": "https://ads.tiktok.com/resources/help/article/spark-ads-creation-guide"
     },
     {
       "name": "TikTok Business Help Center",
       "title": "How to use Content Suite to create and launch Spark Ads",
-      "url": "https://ads.tiktok.com/help/article/how-to-use-content-suite-to-create-and-launch-spark-ads"
+      "url": "https://ads.tiktok.com/resources/help/article/how-to-use-content-suite-to-create-and-launch-spark-ads"
     },
     {
       "name": "TikTok Business Help Center",
       "title": "How to enable brand collaboration through TikTok Content Suite",
-      "url": "https://ads.tiktok.com/help/article/brand-collaboration-through-tiktok-content-suite"
+      "url": "https://ads.tiktok.com/resources/help/article/brand-collaboration-through-tiktok-content-suite"
     },
     {
       "name": "Google Ads Help",
@@ -213,6 +217,12 @@
       "name": "Ad Standards",
       "title": "Influencer Marketing",
       "url": "https://adstandards.ca/resources/influencer-marketing/"
+    }
+  ],
+  "review": [
+    {
+      "by": "2027-06-24",
+      "what": "the Meta, TikTok and Google help pages"
     }
   ]
 }
