@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 560" fill="none">
+  <defs>
+    <radialGradient id="ground" cx="300" cy="250" r="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#161616"/>
+      <stop offset="0.55" stop-color="#070707"/>
+      <stop offset="1" stop-color="#000000"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="300" cy="372" r="210" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F0CF50" stop-opacity="0.2"/>
+      <stop offset="0.5" stop-color="#F0CF50" stop-opacity="0.05"/>
+      <stop offset="1" stop-color="#F0CF50" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="feed" x1="0" y1="0" x2="0" y2="200" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="0.35" stop-color="#8A8A8A" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#D8D8D8" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="feedGold" x1="0" y1="0" x2="0" y2="200" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F0CF50" stop-opacity="0"/>
+      <stop offset="0.35" stop-color="#F0CF50" stop-opacity="0.7"/>
+      <stop offset="1" stop-color="#F0CF50"/>
+    </linearGradient>
+    <linearGradient id="platen" x1="0" y1="210" x2="0" y2="242" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3A3A3A"/>
+      <stop offset="0.18" stop-color="#242424"/>
+      <stop offset="1" stop-color="#0E0E0E"/>
+    </linearGradient>
+    <linearGradient id="bed" x1="0" y1="256" x2="0" y2="292" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#303030"/>
+      <stop offset="0.2" stop-color="#1C1C1C"/>
+      <stop offset="1" stop-color="#090909"/>
+    </linearGradient>
+    <linearGradient id="rod" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#1A1A1A"/>
+      <stop offset="0.45" stop-color="#6A6A6A"/>
+      <stop offset="1" stop-color="#151515"/>
+    </linearGradient>
+    <linearGradient id="sheet" x1="0" y1="0" x2="200" y2="200" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1B1B1B"/>
+      <stop offset="1" stop-color="#060606"/>
+    </linearGradient>
+    <linearGradient id="sheetTop" x1="0" y1="0" x2="200" y2="200" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#141414"/>
+      <stop offset="1" stop-color="#000000"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="600" height="560" fill="url(#ground)"/>
+
+  <!-- faint register marks, the print room -->
+  <g stroke="#FFFFFF" stroke-opacity="0.07" stroke-width="1">
+    <path d="M96 300h28M110 286v28"/>
+    <path d="M476 300h28M490 286v28"/>
+    <path d="M96 500h28M110 486v28"/>
+    <path d="M476 500h28M490 486v28"/>
+  </g>
+
+  <!-- feeds: nine lines converging on the press -->
+  <g stroke-width="1.5" stroke-linecap="round">
+    <path d="M60 -10C60 110 268 90 268 197" stroke="url(#feed)"/>
+    <path d="M120 -10C120 110 276 90 276 197" stroke="url(#feed)" stroke-opacity="0.7"/>
+    <path d="M180 -10C180 110 284 90 284 197" stroke="url(#feed)"/>
+    <path d="M240 -10C240 110 292 90 292 197" stroke="url(#feed)" stroke-opacity="0.6"/>
+    <path d="M300 -10C300 110 300 90 300 197" stroke="url(#feed)"/>
+    <path d="M360 -10C360 110 308 90 308 197" stroke="url(#feedGold)" stroke-width="2"/>
+    <path d="M420 -10C420 110 316 90 316 197" stroke="url(#feed)" stroke-opacity="0.6"/>
+    <path d="M480 -10C480 110 324 90 324 197" stroke="url(#feed)"/>
+    <path d="M540 -10C540 110 332 90 332 197" stroke="url(#feed)" stroke-opacity="0.7"/>
+  </g>
+  <!-- stories travelling down the feeds -->
+  <g fill="#000000" stroke="#BDBDBD" stroke-width="1.5">
+    <rect x="159" y="93" width="10" height="10" rx="1.5"/>
+    <rect x="263" y="131" width="10" height="10" rx="1.5"/>
+    <rect x="295" y="53" width="10" height="10" rx="1.5"/>
+    <rect x="451" y="53" width="10" height="10" rx="1.5"/>
+    <rect x="360" y="131" width="10" height="10" rx="1.5"/>
+  </g>
+  <rect x="329" y="93" width="10" height="10" rx="1.5" fill="#F0CF50"/>
+
+  <!-- the press -->
+  <g>
+    <!-- guide rods -->
+    <rect x="194" y="176" width="7" height="122" rx="2" fill="url(#rod)"/>
+    <rect x="399" y="176" width="7" height="122" rx="2" fill="url(#rod)"/>
+    <rect x="189" y="170" width="17" height="8" rx="2" fill="#2C2C2C" stroke="#4A4A4A"/>
+    <rect x="394" y="170" width="17" height="8" rx="2" fill="#2C2C2C" stroke="#4A4A4A"/>
+    <!-- intake collar -->
+    <rect x="254" y="196" width="92" height="16" rx="3" fill="#171717" stroke="#4E4E4E"/>
+    <rect x="262" y="200" width="76" height="3" rx="1.5" fill="#000000"/>
+    <!-- upper platen -->
+    <rect x="178" y="210" width="244" height="32" rx="4" fill="url(#platen)" stroke="#505050"/>
+    <path d="M184 214.5h232" stroke="#FFFFFF" stroke-opacity="0.22"/>
+    <circle cx="197.500" cy="226" r="3" fill="#0A0A0A" stroke="#5A5A5A"/>
+    <circle cx="402.500" cy="226" r="3" fill="#0A0A0A" stroke="#5A5A5A"/>
+    <!-- gauge ticks -->
+    <g stroke="#6A6A6A" stroke-width="1">
+      <path d="M270 230v6M280 232v4M290 232v4M300 230v6M310 232v4M320 232v4M330 230v6"/>
+    </g>
+    <!-- the sheet under pressure -->
+    <rect x="204" y="246" width="192" height="6" fill="#F0CF50" fill-opacity="0.12"/>
+    <path d="M204 249h192" stroke="#F0CF50" stroke-width="2" stroke-linecap="round"/>
+    <!-- lower bed -->
+    <rect x="166" y="256" width="268" height="36" rx="4" fill="url(#bed)" stroke="#484848"/>
+    <path d="M172 260.500h256" stroke="#FFFFFF" stroke-opacity="0.16"/>
+    <rect x="262" y="270" width="76" height="8" rx="4" fill="#000000" stroke="#3A3A3A"/>
+    <circle cx="186" cy="274" r="3" fill="#0A0A0A" stroke="#555555"/>
+    <circle cx="414" cy="274" r="3" fill="#0A0A0A" stroke="#555555"/>
+  </g>
+
+  <!-- the drop -->
+  <rect width="600" height="560" fill="url(#glow)"/>
+  <g stroke="#F0CF50" stroke-opacity="0.55" stroke-width="1.2" stroke-dasharray="2 7" stroke-linecap="round">
+    <path d="M300 294v30"/>
+  </g>
+  <g stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1" stroke-dasharray="2 7" stroke-linecap="round">
+    <path d="M272 294v42M328 294v42"/>
+  </g>
+
+  <!-- shadow under the stack -->
+  <ellipse cx="300" cy="500" rx="150" ry="22" fill="#000000" fill-opacity="0.85"/>
+
+  <!-- the stack of square graphics, lowest first -->
+  <g stroke-linejoin="round">
+    <g transform="matrix(0.6 0.3 -0.6 0.3 300 404)">
+      <rect width="200" height="200" rx="6" fill="url(#sheet)" stroke="#2E2E2E" stroke-width="2"/>
+    </g>
+    <g transform="matrix(0.6 0.3 -0.6 0.3 300 387)">
+      <rect width="200" height="200" rx="6" fill="url(#sheet)" stroke="#383838" stroke-width="2"/>
+    </g>
+    <g transform="matrix(0.6 0.3 -0.6 0.3 300 370)">
+      <rect width="200" height="200" rx="6" fill="url(#sheet)" stroke="#444444" stroke-width="2"/>
+    </g>
+    <g transform="matrix(0.6 0.3 -0.6 0.3 300 353)">
+      <rect width="200" height="200" rx="6" fill="url(#sheet)" stroke="#565656" stroke-width="2"/>
+      <rect x="20" y="150" width="110" height="9" rx="2" fill="#FFFFFF" fill-opacity="0.12"/>
+    </g>
+    <!-- the top one: approved, gold-edged -->
+    <g transform="matrix(0.6 0.3 -0.6 0.3 300 330)">
+      <rect width="200" height="200" rx="6" fill="url(#sheetTop)" stroke="#F0CF50" stroke-width="3"/>
+      <rect x="22" y="24" width="44" height="7" rx="2" fill="#F0CF50"/>
+      <rect x="148" y="22" width="30" height="11" rx="2" fill="none" stroke="#6A6A6A" stroke-width="2"/>
+      <rect x="22" y="104" width="150" height="15" rx="2" fill="#FFFFFF"/>
+      <rect x="22" y="127" width="118" height="15" rx="2" fill="#FFFFFF"/>
+      <rect x="22" y="160" width="84" height="6" rx="2" fill="#8A8A8A"/>
+      <rect x="22" y="172" width="60" height="6" rx="2" fill="#5A5A5A"/>
+      <path d="M22 86h156" stroke="#F0CF50" stroke-opacity="0.45" stroke-width="2"/>
+    </g>
+  </g>
+</svg>
