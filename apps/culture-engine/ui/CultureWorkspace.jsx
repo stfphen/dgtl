@@ -20,6 +20,7 @@ import { Articles } from "./Articles.jsx";
 import { Posting } from "./Posting.jsx";
 import { CaptureSettings } from "./CaptureSettings.jsx";
 import { DesignSystems, SourcePacks } from "./DesignSystems.jsx";
+import { HAS_CHAT } from "./portable.js";
 
 const TABS = [
   ["desk", "Desk"],
@@ -28,7 +29,7 @@ const TABS = [
   ["approved", "Approved"],
   ["sources", "Sources"],
   ["settings", "Settings"],
-  ["chat", "Chat"]
+  ...(HAS_CHAT ? [["chat", "Chat"]] : [])
 ];
 
 const RECOMMENDATION = {

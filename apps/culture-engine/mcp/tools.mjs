@@ -5,7 +5,7 @@
 // anywhere. A graphic only leaves the Mac when a person exports it, and
 // export is a tool of its own whose description says so.
 //
-// Desks can be named by id ("dgtl-group") or by name ("Oction Labs"), and
+// Desks can be named by id ("dgtl-group") or by name ("Influence Journal"), and
 // results are trimmed to what a model needs to decide the next step.
 
 import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -151,7 +151,7 @@ async function buildDraft(args) {
   return { draft: merged, origin, found };
 }
 
-const DESK = { type: "string", description: 'Desk id or name, e.g. "dgtl-group" or "Oction Labs". Optional when exactly one desk is on.' };
+const DESK = { type: "string", description: 'Desk id or name, e.g. "dgtl-group" or "Influence Journal". Optional when exactly one desk is on.' };
 const STR_LIST = { type: "array", items: { type: "string" } };
 // The sizes a graphic goes out in (the app's lib/sizes.js; tests/mcp.test.js keeps the two lists the same).
 export const SIZE_KEYS = ["feed", "story", "reel"];
@@ -519,6 +519,41 @@ export const TOOLS = [
       const d = await resolveDesk(desk);
       const { asset } = await request("PATCH", `/assets/${encodeURIComponent(id)}`, { query: { tenantId: d.id }, body: { captions } });
       return { desk: d.id, graphic: assetView(asset, { captions: true }) };
+    }
+  },
+  {
+    name: "culture_edit_copy",
+    description:
+      "Rewrite the words drawn on a graphic that is still in Review (send an approved one back with culture_review reset first). Fields not given stay as they are. A post or brief uses hook (the headline), angle (the line under it) and points (a brief's numbered lines); a quote_card uses quote, attribution and quote_kind (direct only for an exact line from a named source, otherwise paraphrase or house_line); a carousel uses cover_hook, slides (each kind beat, quote or stat, with heading and body; this replaces every slide) and cta. Write in the desk's own words, state only what a source supports, then look at the result with culture_view_graphic.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        desk: DESK,
+        id: { type: "string" },
+        copy: {
+          type: "object",
+          properties: {
+            hook: { type: "string" },
+            angle: { type: "string" },
+            quote: { type: "string" },
+            attribution: { type: "string" },
+            quote_kind: { type: "string", enum: ["direct", "paraphrase", "house_line"] },
+            cover_hook: { type: "string" },
+            cta: { type: "string" },
+            stat: { type: "string" },
+            points: { type: "array", items: { type: "string" }, maxItems: 6 },
+            slides: { type: "array", maxItems: 10, items: { type: "object", properties: { kind: { type: "string", enum: ["beat", "quote", "stat"] }, heading: { type: "string" }, body: { type: "string" } }, additionalProperties: false } }
+          },
+          additionalProperties: false
+        }
+      },
+      required: ["id", "copy"],
+      additionalProperties: false
+    },
+    async run({ desk, id, copy }) {
+      const d = await resolveDesk(desk);
+      const { asset } = await request("PATCH", `/assets/${encodeURIComponent(id)}`, { query: { tenantId: d.id }, body: { copy } });
+      return { desk: d.id, graphic: assetView(asset), copy: Object.fromEntries(["hook", "angle", "quote", "attribution", "quote_kind", "cover_hook", "cta", "points", "slides"].map((k) => [k, asset.payload?.[k]]).filter(([, v]) => (Array.isArray(v) ? v.length : v))) };
     }
   },
   {

@@ -540,3 +540,16 @@ test("a model's package is cleaned: stock headings go, a figure or quote it cann
     else process.env.ANTHROPIC_API_KEY = saved.key;
   }
 });
+
+test("the words on a graphic can be rewritten in Review only, as bounded plain text", async () => {
+  const { cleanCopy } = await import("../lib/store.js");
+  assert.deepEqual(cleanCopy({ hook: "  Two   spaces ", points: ["a", " ", "b"], slides: [{ heading: "H", body: "B" }, { kind: "quote", heading: "Q", body: "Who" }, {}] }), {
+    hook: "Two spaces",
+    points: ["a", "b"],
+    slides: [{ kind: "beat", heading: "H", body: "B" }, { kind: "quote", heading: "Q", body: "Who" }]
+  });
+  assert.equal(cleanCopy({ hook: "x".repeat(500) }).hook.length, 200);
+  for (const bad of [null, [], {}, { title: "x" }, { hook: "<b>bold</b>" }, { quote_kind: "made_up" }, { points: "one" }, { slides: Array.from({ length: 11 }, () => ({ body: "x" })) }]) {
+    assert.throws(() => cleanCopy(bad), (e) => e.code === "invalid_copy", JSON.stringify(bad));
+  }
+});

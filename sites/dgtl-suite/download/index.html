@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Get the apps | DGTL Software</title>
+<meta name="description" content="Every DGTL app on one page: installers, release facts, install steps and requirements, all read from one release manifest.">
+<link rel="icon" href="../assets/brand/spark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/dgtl.css?v=2">
+<link rel="stylesheet" href="../assets/marketing.css?v=2">
+<link rel="stylesheet" href="../assets/suite.css?v=2">
+<style>
+/* download page only: prefix dlp- */
+.dlp-hero { text-align: left; padding-bottom: 56px; }
+.hero.dlp-hero p.lead { margin: 26px 0 0; max-width: 640px; }
+.dlp-jumps { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 30px; }
+.dlp-jump { font-size: 12px; padding: 6px 12px; text-decoration: none; color: var(--text-muted); transition: border-color 0.2s, color 0.2s; }
+.dlp-jump:hover, .dlp-jump:focus-visible { border-color: var(--border-strong); color: #fff; }
+.dlp-list { display: flex; flex-direction: column; gap: 20px; }
+.dlp-card { display: grid; grid-template-columns: 176px minmax(0, 1fr); gap: 12px 28px; padding: 28px; scroll-margin-top: 96px; }
+.dlp-card:target { border-color: var(--border-strong); }
+.dlp-box { display: flex; justify-content: center; padding: 6px 22px 22px 0; }
+.dlp-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 20px; }
+.dlp-name { margin-top: 8px; font-size: 28px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+.dlp-name a { color: #fff; text-decoration: none; }
+.dlp-name a:hover { color: var(--gold); }
+.dlp-tag { margin-top: 10px; font-size: 16px; line-height: 1.6; }
+.dlp-facts { margin-top: 22px; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); }
+.dlp-facts dd { font-size: 14px; }
+.dlp-facts dd.dlp-cap::first-letter { text-transform: uppercase; }
+.dlp-mono { font-family: var(--mono); font-weight: 500; }
+.dlp-get { margin-top: 18px; }
+.dlp-get > .dl-note:first-child { margin-top: 0; }
+.dlp-more { margin-top: 18px; font-size: 14px; font-weight: 700; }
+.dlp-more a { text-decoration: none; }
+.dlp-more a:hover { text-decoration: underline; }
+.dlp-req { min-width: 860px; }
+.dlp-req th[scope="row"] { background: transparent; border-top: 1px solid var(--border); font-size: 14px; letter-spacing: 0; text-transform: none; white-space: nowrap; vertical-align: top; padding: 13px 16px; }
+.dlp-req th[scope="row"] a { color: #fff; text-decoration: none; }
+.dlp-req th[scope="row"] a:hover { color: var(--gold); }
+.dlp-req td, .dlp-req td:first-child { width: auto; color: var(--text-muted); line-height: 1.6; }
+.dlp-req td:nth-child(4) { width: 38%; }
+.dlp-ns { color: var(--text-ghost); }
+.dlp-steps li > div { min-width: 0; flex: 1 1 auto; }
+.dlp-steps .code-inline { font-size: 13px; }
+.dlp-steps pre.code { margin-top: 12px; }
+.dlp-paths { list-style: none; margin-top: 14px; display: grid; gap: 10px; }
+.dlp-paths li { font-size: 15px; line-height: 1.7; color: var(--text-muted); }
+.dlp-paths b { color: #fff; margin-right: 6px; }
+.faq-a pre.code { margin: 12px 0; }
+.faq-a p + p { margin-top: 12px; }
+@media (max-width: 760px) {
+  .dlp-card { grid-template-columns: minmax(0, 1fr); padding: 22px 18px; }
+  .dlp-box { justify-content: flex-start; padding: 4px 0 26px 8px; }
+  .dlp-name { font-size: 24px; }
+  .dlp-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dlp-facts > div:last-child { grid-column: 1 / -1; }
+  .dlp-get .dl-row .btn { width: 100%; }
+}
+</style>
+</head>
+<body data-root="../">
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="nav-brand" href="../index.html">
+      <img src="../assets/brand/logo-white-gold.svg" alt="DGTL" width="86" height="24">
+      <span class="divider" aria-hidden="true"></span>
+      <span class="product">Software</span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="../index.html#suite">Suite</a></li>
+      <li><a href="../index.html#apps">Apps</a></li>
+      <li><a href="./" aria-current="page">Download</a></li>
+    </ul>
+    <div class="nav-actions">
+      <a class="btn btn-secondary btn-sm" href="#install">Install steps</a>
+      <a class="btn btn-primary btn-sm" href="#get">Get the apps <span aria-hidden="true">→</span></a>
+    </div>
+    <button class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="mobile-menu" aria-label="Open menu">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+  </div>
+</header>
+
+<nav class="mobile-menu" id="mobile-menu" data-open="false" aria-label="Mobile">
+  <a class="m-link" href="../index.html#suite">Suite</a>
+  <a class="m-link" href="../index.html#apps">Apps</a>
+  <a class="m-link" href="./">Download</a>
+  <a class="m-link" href="#install">Install steps</a>
+  <a class="m-link" href="#requirements">Requirements</a>
+  <a class="m-link" href="#faq">Questions</a>
+  <div class="m-actions">
+    <a class="btn btn-primary" href="#get">Get the apps <span aria-hidden="true">→</span></a>
+    <a class="btn btn-secondary" href="../index.html">Back to the suite</a>
+  </div>
+</nav>
+
+<main id="main">
+
+<!-- ===================== hero ========================================== -->
+<section class="hero atmos dlp-hero">
+  <img class="spark-mark" src="../assets/brand/spark.svg" alt="" aria-hidden="true"
+       width="560" height="560" style="top:-60px;right:-120px;transform:rotate(18deg)">
+  <div class="wrap">
+    <span class="eyebrow">Get the apps</span>
+    <h1 class="h-display" style="max-width:15ch">Every DGTL app. <span class="gold">One page.</span></h1>
+    <p class="lead">Seven apps, each with its installer or the honest reason it has none. Every
+      version, date, size and checksum below is read from one release manifest.</p>
+    <p class="trust-line"><a href="../apps/oction-studio/">Oction Studio</a> is not a download: each
+      agency gets its own install after an inquiry.</p>
+    <p class="trust-line">Preview builds for Mac · not notarized · manifest updated
+      <span data-suite-manifest-date>date not loaded</span></p>
+    <div class="dlp-jumps" aria-label="Jump to an app">
+      <a class="pill pill-quiet dlp-jump" href="#clipvault">ClipVault</a>
+      <a class="pill pill-quiet dlp-jump" href="#dgtlize">DGTLize</a>
+      <a class="pill pill-quiet dlp-jump" href="#sample-forge">Sample Forge</a>
+      <a class="pill pill-quiet dlp-jump" href="#dgtl-remix">DGTL Remix</a>
+      <a class="pill pill-quiet dlp-jump" href="#slate">Slate</a>
+      <a class="pill pill-quiet dlp-jump" href="#culture-engine">Culture Engine</a>
+      <a class="pill pill-quiet dlp-jump" href="#dgtl-os">DGTL OS</a>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== one card per app ============================== -->
+<section class="section-tight" id="get" style="padding-top:0">
+  <div class="wrap dlp-list">
+
+    <article class="card card-solid dlp-card" id="clipvault">
+      <div class="dlp-box">
+        <a class="vbox" style="--w:120px" href="../apps/clipvault/" aria-label="ClipVault: open the app page">
+          <span class="vbox-3d">
+            <span class="vbox-face vbox-front">
+              <span class="vbox-band"><img src="../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 01</span></span>
+              <img class="vbox-art" src="../assets/boxes/clipvault.svg" alt="">
+              <span class="vbox-body">
+                <span class="vbox-kicker">Media library</span>
+                <span class="vbox-title">ClipVault</span>
+                <span class="vbox-tag">Your media archive, finally searchable.</span>
+              </span>
+              <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+            </span>
+            <span class="vbox-face vbox-spine"><span class="vbox-spine-no">01</span><span class="vbox-spine-title">ClipVault</span><span class="vbox-spine-mark">DGTL</span></span>
+            <span class="vbox-face vbox-top"></span>
+          </span>
+        </a>
+      </div>
+      <div class="dlp-main">
+        <div class="dlp-head">
+          <div>
+            <p class="eyebrow">Vol. 01 · Media library</p>
+            <h3 class="dlp-name"><a href="../apps/clipvault/">ClipVault</a></h3>
+          </div>
+          <span class="status-note pill-quiet" data-dlp-status="clipvault">Status not loaded</span>
+        </div>
+        <p class="muted dlp-tag">Your media archive, finally searchable.</p>
+        <dl class="relfacts dlp-facts">
+          <div><dt>Version</dt><dd><span data-suite-app="clipvault" data-suite-field="version">Not loaded</span></dd></div>
+          <div><dt>Channel</dt><dd class="dlp-cap"><span data-suite-app="clipvault" data-suite-field="channel">Not loaded</span></dd></div>
+          <div><dt>Updated</dt><dd><span data-suite-app="clipvault" data-suite-field="updated">Not loaded</span></dd></div>
+          <div><dt>Commit</dt><dd class="dlp-mono"><span data-suite-app="clipvault" data-suite-field="commit">Not loaded</span></dd></div>
+          <div><dt>Platform</dt><dd><span data-suite-app="clipvault" data-suite-field="platform">Not loaded</span></dd></div>
+        </dl>
+        <div class="dlp-get" data-suite-download="clipvault">
+          <p class="dl-note">Download details come from the release manifest and have not loaded.
+            To ask for a build, email <a href="mailto:hello@dgtlgroup.io">hello@dgtlgroup.io</a>.</p>
+        </div>
+        <p class="dlp-more"><a href="../apps/clipvault/">Learn more about ClipVault <span aria-hidden="true">→</span></a></p>
+      </div>
+    </article>
+
+    <article class="card card-solid dlp-card" id="dgtlize">
+      <div class="dlp-box">
+        <a class="vbox" style="--w:120px" href="../apps/dgtlize/" aria-label="DGTLize: open the app page">
+          <span class="vbox-3d">
+            <span class="vbox-face vbox-front">
+              <span class="vbox-band"><img src="../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 02</span></span>
+              <img class="vbox-art" src="../assets/boxes/dgtlize.svg" alt="">
+              <span class="vbox-body">
+                <span class="vbox-kicker">Video editing</span>
+                <span class="vbox-title">DGTLize</span>
+                <span class="vbox-tag">Cuts Reels and TikToks to the beat.</span>
+              </span>
+              <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+            </span>
+            <span class="vbox-face vbox-spine"><span class="vbox-spine-no">02</span><span class="vbox-spine-title">DGTLize</span><span class="vbox-spine-mark">DGTL</span></span>
+            <span class="vbox-face vbox-top"></span>
+          </span>
+        </a>
+      </div>
+      <div class="dlp-main">
+        <div class="dlp-head">
+          <div>
+            <p class="eyebrow">Vol. 02 · Video editing</p>
+            <h3 class="dlp-name"><a href="../apps/dgtlize/">DGTLize</a></h3>
+          </div>
+          <span class="status-note pill-quiet" data-dlp-status="dgtlize">Status not loaded</span>
+        </div>
+        <p class="muted dlp-tag">Cuts Reels and TikToks to the beat.</p>
+        <dl class="relfacts dlp-facts">
+          <div><dt>Version</dt><dd><span data-suite-app="dgtlize" data-suite-field="version">Not loaded</span></dd></div>
+          <div><dt>Channel</dt><dd class="dlp-cap"><span data-suite-app="dgtlize" data-suite-field="channel">Not loaded</span></dd></div>
+          <div><dt>Updated</dt><dd><span data-suite-app="dgtlize" data-suite-field="updated">Not loaded</span></dd></div>
+          <div><dt>Commit</dt><dd class="dlp-mono"><span data-suite-app="dgtlize" data-suite-field="commit">Not loaded</span></dd></div>
+          <div><dt>Platform</dt><dd><span data-suite-app="dgtlize" data-suite-field="platform">Not loaded</span></dd></div>
+        </dl>
+        <div class="dlp-get" data-suite-download="dgtlize">
+          <p class="dl-note">Download details come from the release manifest and have not loaded.
+            To ask for a build, email <a href="mailto:hello@dgtlgroup.io">hello@dgtlgroup.io</a>.</p>
+        </div>
+        <p class="dlp-more"><a href="../apps/dgtlize/">Learn more about DGTLize <span aria-hidden="true">→</span></a></p>
+      </div>
+    </article>
+
+    <article class="card card-solid dlp-card" id="sample-forge">
+      <div class="dlp-box">
+        <a class="vbox" style="--w:120px" href="../apps/sample-forge/" aria-label="Sample Forge: open the app page">
+          <span class="vbox-3d">
+            <span class="vbox-face vbox-front">
+              <span class="vbox-band"><img src="../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 03</span></span>
+              <img class="vbox-art" src="../assets/boxes/sample-forge.svg" alt="">
+              <span class="vbox-body">
+                <span class="vbox-kicker">Sound design</span>
+                <span class="vbox-title is-long">Sample Forge</span>
+                <span class="vbox-tag">Loopable samples from reference tracks.</span>
+              </span>
+              <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+            </span>
+            <span class="vbox-face vbox-spine"><span class="vbox-spine-no">03</span><span class="vbox-spine-title">Sample Forge</span><span class="vbox-spine-mark">DGTL</span></span>
+            <span class="vbox-face vbox-top"></span>
+          </span>
+        </a>
+      </div>
+      <div class="dlp-main">
+        <div class="dlp-head">
+          <div>
+            <p class="eyebrow">Vol. 03 · Sound design</p>
+            <h3 class="dlp-name"><a href="../apps/sample-forge/">Sample Forge</a></h3>
+          </div>
+          <span class="status-note pill-quiet" data-dlp-status="sample-forge">Status not loaded</span>
+        </div>
+        <p class="muted dlp-tag">Loopable samples from reference tracks.</p>
+        <dl class="relfacts dlp-facts">
+          <div><dt>Version</dt><dd><span data-suite-app="sample-forge" data-suite-field="version">Not loaded</span></dd></div>
+          <div><dt>Channel</dt><dd class="dlp-cap"><span data-suite-app="sample-forge" data-suite-field="channel">Not loaded</span></dd></div>
+          <div><dt>Updated</dt><dd><span data-suite-app="sample-forge" data-suite-field="updated">Not loaded</span></dd></div>
+          <div><dt>Commit</dt><dd class="dlp-mono"><span data-suite-app="sample-forge" data-suite-field="commit">Not loaded</span></dd></div>
+          <div><dt>Platform</dt><dd><span data-suite-app="sample-forge" data-suite-field="platform">Not loaded</span></dd></div>
+        </dl>
+        <div class="dlp-get" data-suite-download="sample-forge">
+          <p class="dl-note">Download details come from the release manifest and have not loaded.
+            To ask for a build, email <a href="mailto:hello@dgtlgroup.io">hello@dgtlgroup.io</a>.</p>
+        </div>
+        <p class="dlp-more"><a href="../apps/sample-forge/">Learn more about Sample Forge <span aria-hidden="true">→</span></a></p>
+      </div>
+    </article>
+
+    <article class="card card-solid dlp-card" id="dgtl-remix">
+      <div class="dlp-box">
+        <a class="vbox" style="--w:120px" href="../apps/dgtl-remix/" aria-label="DGTL Remix: open the app page">
+          <span class="vbox-3d">
+            <span class="vbox-face vbox-front">
+              <span class="vbox-band"><img src="../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 04</span></span>
+              <img class="vbox-art" src="../assets/boxes/dgtl-remix.svg" alt="">
+              <span class="vbox-body">
+                <span class="vbox-kicker">Mashups</span>
+                <span class="vbox-title is-long">DGTL Remix</span>
+                <span class="vbox-tag">Two songs in, one mashup out.</span>
+              </span>
+              <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+            </span>
+            <span class="vbox-face vbox-spine"><span class="vbox-spine-no">04</span><span class="vbox-spine-title">DGTL Remix</span><span class="vbox-spine-mark">DGTL</span></span>
+            <span class="vbox-face vbox-top"></span>
+          </span>
+        </a>
+      </div>
+      <div class="dlp-main">
+        <div class="dlp-head">
+          <div>
+            <p class="eyebrow">Vol. 04 · Mashups</p>
+            <h3 class="dlp-name"><a href="../apps/dgtl-remix/">DGTL Remix</a></h3>
+          </div>
+          <span class="status-note pill-quiet" data-dlp-status="dgtl-remix">Status not loaded</span>
+        </div>
+        <p class="muted dlp-tag">Two songs in, one mashup out.</p>
+        <dl class="relfacts dlp-facts">
+          <div><dt>Version</dt><dd><span data-suite-app="dgtl-remix" data-suite-field="version">Not loaded</span></dd></div>
+          <div><dt>Channel</dt><dd class="dlp-cap"><span data-suite-app="dgtl-remix" data-suite-field="channel">Not loaded</span></dd></div>
+          <div><dt>Updated</dt><dd><span data-suite-app="dgtl-remix" data-suite-field="updated">Not loaded</span></dd></div>
+          <div><dt>Commit</dt><dd class="dlp-mono"><span data-suite-app="dgtl-remix" data-suite-field="commit">Not loaded</span></dd></div>
+          <div><dt>Platform</dt><dd><span data-suite-app="dgtl-remix" data-suite-field="platform">Not loaded</span></dd></div>
+        </dl>
+        <div class="dlp-get" data-suite-download="dgtl-remix">
+          <p class="dl-note">Download details come from the release manifest and have not loaded.
+            To ask for a build, email <a href="mailto:hello@dgtlgroup.io">hello@dgtlgroup.io</a>.</p>
+        </div>
+        <p class="dlp-more"><a href="../apps/dgtl-remix/">Learn more about DGTL Remix <span aria-hidden="true">→</span></a></p>
+      </div>
+    </article>
+
+    <article class="card card-solid dlp-card" id="slate">
+      <div class="dlp-box">
+        <a class="vbox" style="--w:120px" href="../apps/slate/" aria-label="Slate: open the app page">
+          <span class="vbox-3d">
+            <span class="vbox-face vbox-front">
+              <span class="vbox-band"><img src="../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 05</span></span>
+              <img class="vbox-art" src="../assets/boxes/slate.svg" alt="">
+              <span class="vbox-body">
+                <span class="vbox-kicker">Preproduction</span>
+                <span class="vbox-title">Slate</span>
+                <span class="vbox-tag">From a brain dump to a shootable plan.</span>
+              </span>
+              <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+            </span>
+            <span class="vbox-face vbox-spine"><span class="vbox-spine-no">05</span><span class="vbox-spine-title">Slate</span><span class="vbox-spine-mark">DGTL</span></span>
+            <span class="vbox-face vbox-top"></span>
+          </span>
+        </a>
+      </div>
+      <div class="dlp-main">
+        <div class="dlp-head">
+          <div>
+            <p class="eyebrow">Vol. 05 · Preproduction</p>
+            <h3 class="dlp-name"><a href="../apps/slate/">Slate</a></h3>
+          </div>
+          <span class="status-note pill-quiet" data-dlp-status="slate">Status not loaded</span>
+        </div>
+        <p class="muted dlp-tag">From a brain dump to a shootable plan.</p>
+        <dl class="relfacts dlp-facts">
+          <div><dt>Version</dt><dd><span data-suite-app="slate" data-suite-field="version">Not loaded</span></dd></div>
+          <div><dt>Channel</dt><dd class="dlp-cap"><span data-suite-app="slate" data-suite-field="channel">Not loaded</span></dd></div>
+          <div><dt>Updated</dt><dd><span data-suite-app="slate" data-suite-field="updated">Not loaded</span></dd></div>
+          <div><dt>Commit</dt><dd class="dlp-mono"><span data-suite-app="slate" data-suite-field="commit">Not loaded</span></dd></div>
+          <div><dt>Platform</dt><dd><span data-suite-app="slate" data-suite-field="platform">Not loaded</span></dd></div>
+        </dl>
+        <div class="dlp-get" data-suite-download="slate">
+          <p class="dl-note">Download details come from the release manifest and have not loaded.
+            To ask for a build, email <a href="mailto:hello@dgtlgroup.io">hello@dgtlgroup.io</a>.</p>
+        </div>
+        <p class="dlp-more"><a href="../apps/slate/">Learn more about Slate <span aria-hidden="true">→</span></a></p>
+      </div>
+    </article>
+
+    <article class="card card-solid dlp-card" id="culture-engine">
+      <div class="dlp-box">
+        <a class="vbox" style="--w:120px" href="../apps/culture-engine/" aria-label="Culture Engine: open the app page">
+          <span class="vbox-3d">
+            <span class="vbox-face vbox-front">
+              <span class="vbox-band"><img src="../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 06</span></span>
+              <img class="vbox-art" src="../assets/boxes/culture-engine.svg" alt="">
+              <span class="vbox-body">
+                <span class="vbox-kicker">Publishing desk</span>
+                <span class="vbox-title is-long">Culture Engine</span>
+                <span class="vbox-tag">Sources in, reviewed graphics and articles out.</span>
+              </span>
+              <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+            </span>
+            <span class="vbox-face vbox-spine"><span class="vbox-spine-no">06</span><span class="vbox-spine-title">Culture Engine</span><span class="vbox-spine-mark">DGTL</span></span>
+            <span class="vbox-face vbox-top"></span>
+          </span>
+        </a>
+      </div>
+      <div class="dlp-main">
+        <div class="dlp-head">
+          <div>
+            <p class="eyebrow">Vol. 06 · Publishing desk</p>
+            <h3 class="dlp-name"><a href="../apps/culture-engine/">Culture Engine</a></h3>
+          </div>
+          <span class="status-note pill-quiet" data-dlp-status="culture-engine">Status not loaded</span>
+        </div>
+        <p class="muted dlp-tag">Sources in, reviewed graphics and articles out.</p>
+        <dl class="relfacts dlp-facts">
+          <div><dt>Version</dt><dd><span data-suite-app="culture-engine" data-suite-field="version">Not loaded</span></dd></div>
+          <div><dt>Channel</dt><dd class="dlp-cap"><span data-suite-app="culture-engine" data-suite-field="channel">Not loaded</span></dd></div>
+          <div><dt>Updated</dt><dd><span data-suite-app="culture-engine" data-suite-field="updated">Not loaded</span></dd></div>
+          <div><dt>Commit</dt><dd class="dlp-mono"><span data-suite-app="culture-engine" data-suite-field="commit">Not loaded</span></dd></div>
+          <div><dt>Platform</dt><dd><span data-suite-app="culture-engine" data-suite-field="platform">Not loaded</span></dd></div>
+        </dl>
+        <div class="dlp-get" data-suite-download="culture-engine">
+          <p class="dl-note">Download details come from the release manifest and have not loaded.
+            To ask for a build, email <a href="mailto:hello@dgtlgroup.io">hello@dgtlgroup.io</a>.</p>
+        </div>
+        <p class="dlp-more"><a href="../apps/culture-engine/">Learn more about Culture Engine <span aria-hidden="true">→</span></a></p>
+      </div>
+    </article>
+
+    <article class="card card-solid dlp-card" id="dgtl-os">
+      <div class="dlp-box">
+        <a class="vbox" style="--w:120px" href="../apps/dgtl-os/" aria-label="DGTL OS: open the app page">
+          <span class="vbox-3d">
+            <span class="vbox-face vbox-front">
+              <span class="vbox-band"><img src="../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 07</span></span>
+              <img class="vbox-art" src="../assets/boxes/dgtl-os.svg" alt="">
+              <span class="vbox-body">
+                <span class="vbox-kicker">Terminal</span>
+                <span class="vbox-title">DGTL OS</span>
+                <span class="vbox-tag">An AI command line for agency work.</span>
+              </span>
+              <span class="vbox-foot"><span>Browser</span><span>Web app</span></span>
+            </span>
+            <span class="vbox-face vbox-spine"><span class="vbox-spine-no">07</span><span class="vbox-spine-title">DGTL OS</span><span class="vbox-spine-mark">DGTL</span></span>
+            <span class="vbox-face vbox-top"></span>
+          </span>
+        </a>
+      </div>
+      <div class="dlp-main">
+        <div class="dlp-head">
+          <div>
+            <p class="eyebrow">Vol. 07 · Terminal</p>
+            <h3 class="dlp-name"><a href="../apps/dgtl-os/">DGTL OS</a></h3>
+          </div>
+          <span class="status-note pill-quiet" data-dlp-status="dgtl-os">Status not loaded</span>
+        </div>
+        <p class="muted dlp-tag">An AI command line for agency work.</p>
+        <dl class="relfacts dlp-facts">
+          <div><dt>Version</dt><dd><span data-suite-app="dgtl-os" data-suite-field="version">Not loaded</span></dd></div>
+          <div><dt>Channel</dt><dd class="dlp-cap"><span data-suite-app="dgtl-os" data-suite-field="channel">Not loaded</span></dd></div>
+          <div><dt>Updated</dt><dd><span data-suite-app="dgtl-os" data-suite-field="updated">Not loaded</span></dd></div>
+          <div><dt>Commit</dt><dd class="dlp-mono"><span data-suite-app="dgtl-os" data-suite-field="commit">Not loaded</span></dd></div>
+          <div><dt>Platform</dt><dd><span data-suite-app="dgtl-os" data-suite-field="platform">Not loaded</span></dd></div>
+        </dl>
+        <div class="dlp-get" data-suite-download="dgtl-os">
+          <p class="dl-note">Download details come from the release manifest and have not loaded.
+            To ask for a build, email <a href="mailto:hello@dgtlgroup.io">hello@dgtlgroup.io</a>.</p>
+        </div>
+        <p class="dlp-more"><a href="../apps/dgtl-os/">Learn more about DGTL OS <span aria-hidden="true">→</span></a></p>
+      </div>
+    </article>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ===================== install ======================================= -->
+<section class="section" id="install">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Install</span>
+      <h2 class="h-section">Install a DGTL app.</h2>
+      <p class="lead">For any app above with a DMG. Four steps, and one of them is checking that
+        the file you got is the file that was built.</p>
+    </div>
+
+    <ol class="numbered dlp-steps">
+      <li><div><strong>Check the file</strong>
+        <p>Each download row shows the SHA-256 of the build. Run this on the file you received and
+          compare the two. If they differ, do not open it.</p>
+        <pre class="code">shasum -a 256 ~/Downloads/&lt;file&gt;.dmg</pre>
+      </div></li>
+      <li><div><strong>Open the DMG</strong>
+        <p>Double-click it. The window holds the app, a shortcut to Applications and a short
+          <span class="code-inline">Open me first.txt</span>.</p>
+      </div></li>
+      <li><div><strong>Drag the app to Applications</strong>
+        <p>Then eject the disk image. The app is self-contained and runs from Applications.</p>
+      </div></li>
+      <li><div><strong>First launch: right-click, then Open</strong>
+        <p>The builds are not notarized, so macOS asks before the first launch. On macOS 12 to 14,
+          right-click (or Control-click) the app and choose Open. On macOS 15 and later, try to
+          open it once, then go to System Settings, Privacy &amp; Security, and choose Open Anyway.
+          You confirm once. After that it opens like any other app.</p>
+      </div></li>
+    </ol>
+
+    <div class="notice is-warning" style="margin-top:32px">
+      <h4>Not signed with a Developer ID, not notarized</h4>
+      <p>These are preview builds, signed ad hoc. macOS cannot vouch for them, which is why the
+        checksum step comes first. Only open a build whose SHA-256 matches this page.</p>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ===================== requirements ================================== -->
+<section class="section" id="requirements">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Requirements</span>
+      <h2 class="h-section">What each app needs.</h2>
+      <p class="lead">Taken from each app's own README. Where a README does not say, this table
+        does not guess.</p>
+    </div>
+    <div class="table-wrap scroll-x" tabindex="0" role="region" aria-label="Requirements by app">
+      <table class="spec-table dlp-req">
+        <thead>
+          <tr><th scope="col">App</th><th scope="col">macOS</th><th scope="col">Processor</th><th scope="col">Needs</th><th scope="col">Disk</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+              <th scope="row"><a href="#clipvault">ClipVault</a></th>
+              <td>macOS 12 Monterey or newer</td>
+              <td>One DMG per chip: Apple Silicon or Intel</td>
+              <td>DMG: nothing else. It carries its own Python, FFmpeg and ExifTool, but not AI visual search. From source: Python 3.11 or 3.12, Node.js 20 or newer and the Xcode Command Line Tools, plus FFmpeg and ExifTool for real scans.</td>
+              <td>Under 1 GB for the app, including its Python environment</td>
+            </tr>
+            <tr>
+              <th scope="row"><a href="#dgtlize">DGTLize</a></th>
+              <td>DMG: macOS 13 on Apple Silicon, macOS 14 on Intel</td>
+              <td>One DMG per chip: Apple Silicon or Intel</td>
+              <td>DMG: nothing else. It carries its own Python, numpy, OpenCV, ffmpeg and ffprobe. From source: the Xcode Command Line Tools, Python 3.11 or newer and ffmpeg.</td>
+              <td><span class="dlp-ns">Not stated</span></td>
+            </tr>
+            <tr>
+              <th scope="row"><a href="#sample-forge">Sample Forge</a></th>
+              <td><span class="dlp-ns">Not stated</span></td>
+              <td>DMG: Intel and Apple Silicon in one build</td>
+              <td>DMG: nothing else. It carries its own node. From source: Node 22.9 or newer and the Xcode Command Line Tools.</td>
+              <td><span class="dlp-ns">Not stated</span></td>
+            </tr>
+            <tr>
+              <th scope="row"><a href="#dgtl-remix">DGTL Remix</a></th>
+              <td><span class="dlp-ns">Not stated</span></td>
+              <td>Intel and Apple Silicon</td>
+              <td>Node 22.9 or newer, the Xcode Command Line Tools, Python 3.12 or 3.11, and an ffmpeg with the rubberband filter.</td>
+              <td>About 3 GB free</td>
+            </tr>
+            <tr>
+              <th scope="row"><a href="#slate">Slate</a></th>
+              <td>DMG: macOS 12 Monterey or newer</td>
+              <td>DMG: Intel and Apple Silicon in one build</td>
+              <td>DMG: nothing else. It carries its own node, but not the Claude chat. From source: Node 22.9 or newer and the Xcode Command Line Tools, plus Claude Code signed in to a Claude plan for the chat.</td>
+              <td><span class="dlp-ns">Not stated</span></td>
+            </tr>
+            <tr>
+              <th scope="row"><a href="#culture-engine">Culture Engine</a></th>
+              <td>DMG: macOS 12 Monterey or newer</td>
+              <td>DMG: Intel and Apple Silicon in one build</td>
+              <td>DMG: nothing else. It carries its own node, but not the Chat tab. Your own Anthropic API key is optional. From source: Node 22.9 or newer and the Xcode Command Line Tools.</td>
+              <td><span class="dlp-ns">Not stated</span></td>
+            </tr>
+            <tr>
+              <th scope="row"><a href="#dgtl-os">DGTL OS</a></th>
+              <td><span class="dlp-ns">Not stated</span></td>
+              <td><span class="dlp-ns">Not stated</span></td>
+              <td>A browser. The optional Mac-local server needs Node.js 18 or newer, plus Ollama for a local model or an Anthropic API key for the cloud one.</td>
+              <td>About 2 GB for the default local model, downloaded on first run</td>
+            </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ===================== FAQ =========================================== -->
+<section class="section" id="faq">
+  <div class="wrap wrap-narrow">
+    <div class="section-head">
+      <span class="eyebrow">Questions</span>
+      <h2 class="h-section">Before you install.</h2>
+    </div>
+    <div data-accordion>
+        <div class="faq-item">
+          <h3><button class="faq-q" aria-expanded="false" aria-controls="dq1" id="dqb1">Why are the builds not notarized? <span class="ind" aria-hidden="true">+</span></button></h3>
+          <div class="faq-a" id="dq1" role="region" aria-labelledby="dqb1" hidden>
+            <p>Notarization needs a paid Apple Developer ID, and these preview builds do not have one yet.
+     Each app is signed ad hoc instead. macOS has no notarization ticket to check, so it asks you
+     to confirm the first time the app opens. The <a href="#install">install steps</a> cover it.</p>
+     <p>This page will say "notarized" on a download row only when the manifest records that the file is.</p>
+          </div>
+        </div>
+        <div class="faq-item">
+          <h3><button class="faq-q" aria-expanded="false" aria-controls="dq2" id="dqb2">Why do some apps have no DMG? <span class="ind" aria-hidden="true">+</span></button></h3>
+          <div class="faq-a" id="dq2" role="region" aria-labelledby="dqb2" hidden>
+            <p>A DMG has to carry everything the app runs on. ClipVault, DGTLize, Sample Forge, Slate and
+     Culture Engine each have a build
+     script that does this, and their cards show whether a build exists for the current version.</p>
+     <p>DGTL Remix has no portable build: its stem splitter runs on Torch in its own Python
+     environment, which does not travel, so each Mac builds its own. DGTL OS is a
+     page in the browser with an optional Mac-local server, so there is nothing to install.</p>
+          </div>
+        </div>
+        <div class="faq-item">
+          <h3><button class="faq-q" aria-expanded="false" aria-controls="dq3" id="dqb3">Where do the apps keep my data? <span class="ind" aria-hidden="true">+</span></button></h3>
+          <div class="faq-a" id="dq3" role="region" aria-labelledby="dqb3" hidden>
+            <p>On your Mac, in your home folder. Nothing from the person who built a DMG travels inside it.</p>
+     <ul class="dlp-paths">
+       <li><b>ClipVault</b> <span class="code-inline">~/.clipvault</span> for the index and previews. Your media stays where it is.</li>
+       <li><b>DGTLize</b> <span class="code-inline">~/.dgtlize</span> for the session and caches, exports in <span class="code-inline">~/Movies/DGTLize</span>.</li>
+       <li><b>Sample Forge</b> <span class="code-inline">~/.sample-forge</span> for the library, exports in <span class="code-inline">~/Music/Sample Forge</span>.</li>
+       <li><b>DGTL Remix</b> <span class="code-inline">~/.dgtl-remix</span> for tracks, stems and the model, exports in <span class="code-inline">~/Music/DGTL Remix</span>.</li>
+       <li><b>Slate</b> <span class="code-inline">~/.slate</span> for projects, exports in <span class="code-inline">~/Documents/Slate</span>.</li>
+       <li><b>Culture Engine</b> <span class="code-inline">~/.culture-engine</span> for the database, media and fonts.</li>
+       <li><b>DGTL OS</b> remembers its endpoint in the browser's local storage. Its notes state nothing else.</li>
+     </ul>
+          </div>
+        </div>
+        <div class="faq-item">
+          <h3><button class="faq-q" aria-expanded="false" aria-controls="dq4" id="dqb4">How do I get a build that says "on request"? <span class="ind" aria-hidden="true">+</span></button></h3>
+          <div class="faq-a" id="dq4" role="region" aria-labelledby="dqb4" hidden>
+            <p>That status means the DMG has been built and its checksum is in the manifest, but the file
+     is not hosted yet. Use <b>Request this build</b> on the card, or email
+     <a href="mailto:hello@dgtlgroup.io">hello@dgtlgroup.io</a> with the app and your chip, Apple
+     Silicon or Intel. Check the file you receive against the SHA-256 shown on the card.</p>
+          </div>
+        </div>
+        <div class="faq-item">
+          <h3><button class="faq-q" aria-expanded="false" aria-controls="dq5" id="dqb5">macOS still will not open the app. What now? <span class="ind" aria-hidden="true">+</span></button></h3>
+          <div class="faq-a" id="dq5" role="region" aria-labelledby="dqb5" hidden>
+            <p>Confirm the checksum first. Then, on macOS 15 or later, open System Settings, Privacy &amp;
+     Security, and choose Open Anyway. On macOS 12 to 14, Control-click the app and choose Open.</p>
+     <p>DGTLize bundles its own Python and ffmpeg, and macOS can stop them one by one. Its README
+     gives the reliable fix, run once after copying the app in:</p>
+     <pre class="code">xattr -dr com.apple.quarantine /Applications/DGTLize.app</pre>
+     <p>Only do this for a file whose SHA-256 matches the one on this page.</p>
+          </div>
+        </div>
+    </div>
+    <div class="cta-row" style="justify-content:flex-start;margin-top:48px">
+      <a class="btn btn-primary" href="#get">Back to the apps <span aria-hidden="true">→</span></a>
+      <a class="btn btn-secondary" href="mailto:hello@dgtlgroup.io">Email hello@dgtlgroup.io</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <img src="../assets/brand/logo-white-gold.svg" alt="DGTL" width="94" height="26">
+        <p>DGTL Software. Creative apps that run on your own Mac.</p>
+      </div>
+      <div><h4>Software</h4><ul>
+        <li><a href="../index.html#suite">The suite</a></li>
+        <li><a href="../index.html#apps">All apps</a></li>
+        <li><a href="./">Get the apps</a></li>
+        <li><a href="#install">Install steps</a></li>
+      </ul></div>
+      <div><h4>Apps</h4><ul>
+        <li><a href="../apps/clipvault/">ClipVault</a></li>
+        <li><a href="../apps/dgtlize/">DGTLize</a></li>
+        <li><a href="../apps/sample-forge/">Sample Forge</a></li>
+        <li><a href="../apps/dgtl-remix/">DGTL Remix</a></li>
+      </ul></div>
+      <div><h4>More apps</h4><ul>
+        <li><a href="../apps/slate/">Slate</a></li>
+        <li><a href="../apps/culture-engine/">Culture Engine</a></li>
+        <li><a href="../apps/dgtl-os/">DGTL OS</a></li>
+        <li><a href="#requirements">Requirements</a></li>
+      </ul></div>
+      <div><h4>DGTL</h4><ul>
+        <li><a href="https://dgtlgroup.io">Home</a></li>
+        <li><a href="https://dgtlgroup.io/work">Work</a></li>
+        <li><a href="https://dgtlgroup.io/about">About</a></li>
+        <li><a href="https://dgtlgroup.io/contact">Contact</a></li>
+      </ul></div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 DGTL. All Rights Reserved.</span>
+      <span>DGTL Software · preview builds · manifest updated <span data-suite-manifest-date>date not loaded</span></span>
+    </div>
+  </div>
+</footer>
+
+<script src="../assets/site.js?v=2"></script>
+<script src="../assets/suite.js?v=2"></script>
+<script>
+/* Status pill per card, from the manifest's distribution value. */
+(function () {
+  "use strict";
+  function status(app) {
+    var hosted = (app.artifacts || []).some(function (a) { return !!a.url; });
+    switch (app.distribution) {
+      case "dmg": return hosted ? ["Download ready", "badge-success"] : ["DMG built, on request", "badge-info"];
+      case "dmg-unbuilt": return ["DMG not built yet", "badge-warning"];
+      case "source": return ["Build from source", "pill-quiet"];
+      case "web": return ["Runs in the browser", "pill-quiet"];
+      default: return null;
+    }
+  }
+  function apply(manifest) {
+    if (!manifest || !manifest.apps) return;
+    manifest.apps.forEach(function (app) {
+      var el = document.querySelector('[data-dlp-status="' + app.slug + '"]');
+      var s = status(app);
+      if (!el || !s) return;
+      el.textContent = s[0];
+      el.className = "status-note " + s[1];
+    });
+  }
+  document.addEventListener("dgtl-suite-ready", function (e) { apply(e.detail); });
+  if (window.DGTL_SUITE) apply(window.DGTL_SUITE);
+})();
+</script>
+</body>
+</html>

@@ -435,7 +435,7 @@ export function DesignSystems({ tenants, setNotice, onDesksChanged }) {
               ))}
             </ul>
           ) : (
-            <p className="culture-muted">No imported desks yet. The Oction and DMTV desks are built in (profiles/).</p>
+            <p className="culture-muted">No imported desks yet. The built-in desks live in profiles/.</p>
           )}
           <div className="culture-toolbar">
             <span className="culture-inline">

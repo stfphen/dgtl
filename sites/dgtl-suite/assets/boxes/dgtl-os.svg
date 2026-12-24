@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 560" role="img" aria-label="A terminal window in front of a key held inside a dashed boundary">
+  <defs>
+    <radialGradient id="glow" cx="0.72" cy="0.24" r="0.62">
+      <stop offset="0" stop-color="#F0CF50" stop-opacity="0.13"/>
+      <stop offset="0.55" stop-color="#F0CF50" stop-opacity="0.03"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="win" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#101010"/>
+      <stop offset="1" stop-color="#060606"/>
+    </linearGradient>
+    <linearGradient id="vault" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#141414"/>
+      <stop offset="1" stop-color="#070707"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.07"/>
+      <stop offset="0.4" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.2" fill="#ffffff" fill-opacity="0.06"/>
+    </pattern>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="16"/>
+    </filter>
+    <filter id="halo" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+  </defs>
+
+  <!-- ground -->
+  <rect width="600" height="560" fill="#000000"/>
+  <rect width="600" height="560" fill="url(#dots)"/>
+  <rect width="600" height="560" fill="url(#glow)"/>
+
+  <!-- ============ the boundary and what it holds (back plane) ============ -->
+  <!-- outer boundary -->
+  <rect x="298" y="70" width="232" height="214" rx="18" fill="none" stroke="#6a6a6a" stroke-width="1.5" stroke-dasharray="3 9" stroke-linecap="round"/>
+  <!-- the server slab -->
+  <rect x="314" y="86" width="200" height="182" rx="12" fill="url(#vault)" stroke="#2a2a2a" stroke-width="1.5"/>
+  <rect x="314" y="86" width="200" height="182" rx="12" fill="url(#sheen)"/>
+  <!-- slab detail: status row -->
+  <circle cx="334" cy="106" r="3" fill="#F0CF50"/>
+  <rect x="346" y="103" width="44" height="6" rx="3" fill="#2e2e2e"/>
+  <rect x="470" y="103" width="26" height="6" rx="3" fill="#222222"/>
+  <line x1="314" y1="124" x2="514" y2="124" stroke="#1f1f1f" stroke-width="1.5"/>
+
+  <!-- the key -->
+  <ellipse cx="418" cy="184" rx="78" ry="34" fill="#F0CF50" fill-opacity="0.16" filter="url(#halo)"/>
+  <g fill="none" stroke="#F0CF50" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="462" cy="180" r="24"/>
+    <path d="M438 180 H352"/>
+    <path d="M370 180 V203"/>
+    <path d="M392 180 V197"/>
+  </g>
+  <circle cx="462" cy="180" r="6" fill="#000000" stroke="#b3a06a" stroke-width="1.5"/>
+
+  <!-- ============ the request path: crosses the boundary, the key does not ============ -->
+  <path d="M398 372 H470 V284" fill="none" stroke="#5a5a5a" stroke-width="1.5" stroke-dasharray="2 7" stroke-linecap="round"/>
+  <path d="M463 296 L470 285 L477 296" fill="none" stroke="#8a8a8a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="470" cy="284" r="6.5" fill="#000000" stroke="#ffffff" stroke-width="1.5"/>
+  <circle cx="470" cy="284" r="2" fill="#ffffff"/>
+
+  <!-- ============ the terminal (front plane) ============ -->
+  <rect x="70" y="232" width="340" height="270" rx="16" fill="#000000" fill-opacity="0.85" filter="url(#soft)"/>
+  <rect x="60" y="212" width="340" height="270" rx="14" fill="url(#win)" stroke="#333333" stroke-width="1.5"/>
+  <!-- title bar -->
+  <path d="M60 248 V226 a14 14 0 0 1 14 -14 H386 a14 14 0 0 1 14 14 V248 Z" fill="#131313"/>
+  <line x1="60" y1="248" x2="400" y2="248" stroke="#2a2a2a" stroke-width="1.5"/>
+  <circle cx="82" cy="230" r="4.5" fill="#3a3a3a"/>
+  <circle cx="98" cy="230" r="4.5" fill="#2e2e2e"/>
+  <circle cx="114" cy="230" r="4.5" fill="#262626"/>
+  <rect x="176" y="227" width="92" height="6" rx="3" fill="#262626"/>
+  <!-- engine pill -->
+  <rect x="330" y="221" width="56" height="18" rx="9" fill="#F0CF50" fill-opacity="0.1" stroke="#F0CF50" stroke-opacity="0.35"/>
+  <circle cx="342" cy="230" r="3" fill="#F0CF50"/>
+  <rect x="350" y="227.5" width="26" height="5" rx="2.5" fill="#F0CF50" fill-opacity="0.7"/>
+
+  <!-- command 1 -->
+  <path d="M82 270 l7 6 l-7 6" fill="none" stroke="#F0CF50" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="100" y="272" width="64" height="8" rx="4" fill="#f0f0f0"/>
+  <rect x="172" y="272" width="38" height="8" rx="4" fill="#8a8a8a"/>
+  <!-- output -->
+  <rect x="100" y="292" width="186" height="6" rx="3" fill="#3a3a3a"/>
+  <rect x="100" y="306" width="132" height="6" rx="3" fill="#2a2a2a"/>
+
+  <!-- a panel of results -->
+  <rect x="100" y="326" width="262" height="78" rx="8" fill="#0c0c0c" stroke="#2a2a2a" stroke-width="1.5"/>
+  <rect x="114" y="339" width="40" height="5" rx="2.5" fill="#b3a06a"/>
+  <rect x="162" y="339" width="70" height="5" rx="2.5" fill="#d0d0d0"/>
+  <line x1="100" y1="354" x2="362" y2="354" stroke="#1f1f1f" stroke-width="1.5"/>
+  <rect x="114" y="366" width="46" height="5" rx="2.5" fill="#4a4a4a"/>
+  <rect x="270" y="366" width="78" height="5" rx="2.5" fill="#8a8a8a"/>
+  <rect x="114" y="384" width="62" height="5" rx="2.5" fill="#4a4a4a"/>
+  <rect x="296" y="384" width="52" height="5" rx="2.5" fill="#F0CF50"/>
+
+  <!-- command 2 -->
+  <path d="M82 422 l7 6 l-7 6" fill="none" stroke="#F0CF50" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="100" y="424" width="88" height="8" rx="4" fill="#f0f0f0"/>
+  <rect x="100" y="444" width="8" height="6" rx="3" fill="#5a5a5a"/>
+  <rect x="114" y="444" width="8" height="6" rx="3" fill="#4a4a4a"/>
+  <rect x="128" y="444" width="8" height="6" rx="3" fill="#3a3a3a"/>
+
+  <!-- the live prompt and its cursor -->
+  <path d="M82 458 l7 6 l-7 6" fill="none" stroke="#F0CF50" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="98" y="452" width="26" height="24" rx="6" fill="#F0CF50" fill-opacity="0.22" filter="url(#halo)"/>
+  <rect x="100" y="454" width="12" height="20" rx="2" fill="#F0CF50"/>
+
+  <!-- window sheen -->
+  <rect x="60" y="212" width="340" height="270" rx="14" fill="url(#sheen)"/>
+</svg>

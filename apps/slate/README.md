@@ -31,6 +31,21 @@ For development, `npm run dev` serves on port 8798 with throwaway data in `.slat
 **The chat** needs Claude Code signed in to a Claude plan on this Mac: run `claude` in Terminal once
 and `/login`. Slate shows who is signed in at the top of the chat. Everything else works without it.
 
+## Give it to someone else
+
+```bash
+npm run build:dmg          # dist/Slate-<version>.dmg (gitignored), about 53 MB
+```
+
+The app `build:app` makes only works on this Mac. `native/build-dmg.sh` builds a self-contained copy
+instead: the server, the built UI, the few npm packages it needs and a universal `node`, for Intel
+and Apple Silicon. It is signed ad hoc and not notarized, so macOS asks once before the first launch;
+the disk image's "Open me first.txt" says what to click.
+
+- **No Claude chat.** The chat runs on the owner's own Claude sign-in, which Anthropic does not allow
+  an app to offer to other people. The SDK is not copied, the server refuses a turn
+  (`isPortable()` in `lib/paths.js`) and the page hides it (`ui/portable.js`). Keep it that way.
+
 ## Using it
 
 | | |

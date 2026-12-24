@@ -60,6 +60,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["--prefix", "apps/slate", "run", "dev"],
       "port": 8798
+    },
+    {
+      "name": "dgtl-suite",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "8911", "--directory", "sites/dgtl-suite"],
+      "port": 8911
     }
   ]
 }

@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClipVault: your media archive, finally searchable | DGTL Software</title>
+<meta name="description" content="ClipVault is a local Mac app that indexes video and photo drives into a searchable visual library using lightweight previews, metadata and visual search. Originals stay read-only, on your machine.">
+<meta property="og:title" content="ClipVault: your media archive, finally searchable">
+<meta property="og:description" content="Vol. 01 of the DGTL Software suite. A local-first media library for film, video and photo archives. Originals stay read-only.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="DGTL Software">
+<link rel="icon" href="../../assets/brand/spark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/dgtl.css?v=2">
+<link rel="stylesheet" href="../../assets/marketing.css?v=2">
+<link rel="stylesheet" href="../../assets/suite.css?v=2">
+<style>
+/* ClipVault page only. Prefix: cv- */
+.nav-links a, .nav-actions .btn { white-space: nowrap; }
+.cv-step p.cv-step-copy { margin-top: 10px; font-size: 15px; line-height: 1.7; color: var(--text-muted); }
+
+/* the illustrated window */
+.cv-shot { margin-top: 56px; }
+.cv-shot-body { display: grid; grid-template-columns: minmax(0, 1fr) 250px; background: var(--bg); }
+.cv-shot-main { padding: 18px; min-width: 0; }
+.cv-shot-side { padding: 18px; border-left: 1px solid var(--border); background: var(--surface-1); min-width: 0; }
+.cv-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.cv-tile { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--surface-1); }
+.cv-tile i {
+  display: block; aspect-ratio: 16 / 9;
+  background:
+    radial-gradient(120% 90% at 30% 0%, rgba(255, 255, 255, 0.16), transparent 60%),
+    linear-gradient(160deg, var(--surface-2), var(--bg));
+}
+.cv-tile:nth-child(3n) i { background: radial-gradient(90% 120% at 80% 100%, rgba(255, 255, 255, 0.13), transparent 60%), linear-gradient(200deg, var(--surface-2), var(--bg)); }
+.cv-tile:nth-child(4n + 1) i { background: radial-gradient(70% 70% at 50% 45%, rgba(255, 255, 255, 0.11), transparent 70%), var(--surface-1); }
+.cv-tile b {
+  display: block; padding: 7px 8px; font-size: 10px; font-weight: 700; color: var(--text-muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cv-tile.is-picked { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 0 28px var(--gold-tint); }
+.cv-tile.is-picked b { color: #fff; }
+.cv-side-title { font-size: 12px; font-weight: 700; color: #fff; word-break: break-all; }
+.cv-side-sub { margin-top: 4px; font-size: 10.5px; color: var(--text-dim); word-break: break-all; }
+.cv-kv { margin-top: 14px; display: grid; grid-template-columns: auto 1fr; gap: 7px 12px; font-size: 11px; }
+.cv-kv dt { color: var(--text-dim); }
+.cv-kv dd { color: var(--text); text-align: right; }
+.cv-side-label { margin: 16px 0 8px; font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-dim); }
+.cv-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* suite hand-off */
+.cv-link { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 20px; align-items: stretch; }
+.cv-link-arrow { align-self: center; color: var(--gold); font-size: 22px; font-weight: 800; }
+.cv-link .card p { margin-top: 10px; font-size: 14px; line-height: 1.65; color: var(--text-muted); }
+.cv-link .card .eyebrow { display: block; margin-bottom: 12px; }
+.cv-link .card .btn { margin-top: 18px; }
+
+.cv-download-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 32px; align-items: start; }
+.cv-download-grid .relfacts { margin-bottom: 20px; }
+.cv-strip-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+
+@media (max-width: 900px) {
+  .cv-shot-body { grid-template-columns: 1fr; }
+  .cv-shot-side { border-left: 0; border-top: 1px solid var(--border); }
+  .cv-link { grid-template-columns: 1fr; }
+  .cv-link-arrow { justify-self: center; transform: rotate(90deg); }
+  .cv-download-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .cv-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cv-tile:nth-child(n + 7) { display: none; }
+  .cv-shot-main, .cv-shot-side { padding: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .appshot-search .caret { animation: none; }
+}
+</style>
+</head>
+<body data-root="../../">
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="nav-brand" href="../../index.html">
+      <img src="../../assets/brand/logo-white-gold.svg" alt="DGTL" width="86" height="24">
+      <span class="divider" aria-hidden="true"></span>
+      <span class="product">Software</span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="../../index.html#suite">Suite</a></li>
+      <li><a href="#features">Features</a></li>
+      <li><a href="#how">How It Works</a></li>
+      <li><a href="#local">Local-First</a></li>
+      <li><a href="../../download/">Download</a></li>
+    </ul>
+    <div class="nav-actions">
+      <a class="btn btn-primary btn-sm" href="../../download/#clipvault">Get ClipVault <span aria-hidden="true">→</span></a>
+    </div>
+    <button class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="mobile-menu" aria-label="Open menu">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+  </div>
+</header>
+
+<nav class="mobile-menu" id="mobile-menu" data-open="false" aria-label="Mobile">
+  <a class="m-link" href="../../index.html#suite">Suite</a>
+  <a class="m-link" href="#features">What It Does</a>
+  <a class="m-link" href="#how">How It Works</a>
+  <a class="m-link" href="#local">Local-First</a>
+  <a class="m-link" href="#connects">In the Suite</a>
+  <a class="m-link" href="#download">Release</a>
+  <a class="m-link" href="../../download/">Download</a>
+  <div class="m-actions">
+    <a class="btn btn-primary" href="../../download/#clipvault">Get ClipVault <span aria-hidden="true">→</span></a>
+    <a class="btn btn-secondary" href="https://dgtl.mov/demo/">Try the live demo</a>
+  </div>
+</nav>
+
+<main id="main">
+
+<!-- ============================ hero ================================== -->
+<section class="app-hero atmos">
+  <img class="spark-mark" src="../../assets/brand/spark.svg" alt="" aria-hidden="true"
+       width="620" height="620" style="top:-90px;right:-140px;transform:rotate(14deg)">
+  <div class="wrap">
+    <div class="app-hero-grid">
+      <div>
+        <span class="eyebrow">Vol. <span data-suite-app="clipvault" data-suite-field="vol">01</span> ·
+          <span data-suite-app="clipvault" data-suite-field="category">Media library</span></span>
+        <h1 class="h-display" style="margin-top:20px">Your media archive, finally <span class="gold">searchable</span>.</h1>
+        <p class="lead">ClipVault turns messy video and photo drives into a visual library you can
+          search by what the shot shows. It works from lightweight previews and metadata, and your
+          original media stays untouched and local.</p>
+        <div class="cta-row" style="justify-content:flex-start">
+          <a class="btn btn-primary" href="https://dgtl.mov/demo/">Try the live demo <span aria-hidden="true">→</span></a>
+          <a class="btn btn-secondary" href="https://dgtl.mov/">See the full site</a>
+        </div>
+        <p class="fineprint">The demo runs in your browser against a packaged sample library. It
+          cannot read your files. ClipVault itself is a Mac app in
+          <span data-suite-app="clipvault" data-suite-field="channel">preview</span>.</p>
+      </div>
+      <div class="box-stage">
+        <span class="vbox is-static is-hero" role="img" aria-label="ClipVault software box, volume 01 of the DGTL suite">
+          <span class="vbox-3d">
+            <span class="vbox-face vbox-front">
+              <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 01</span></span>
+              <img class="vbox-art" src="../../assets/boxes/clipvault.svg" alt="">
+              <span class="vbox-body">
+                <span class="vbox-kicker">Media library</span>
+                <span class="vbox-title">ClipVault</span>
+                <span class="vbox-tag">Your media archive, finally searchable.</span>
+              </span>
+              <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+            </span>
+            <span class="vbox-face vbox-spine"><span class="vbox-spine-no">01</span><span class="vbox-spine-title">ClipVault</span><span class="vbox-spine-mark">DGTL</span></span>
+            <span class="vbox-face vbox-top"></span>
+          </span>
+        </span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ what it does =========================== -->
+<section class="section" id="features">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">What it does</span>
+      <h2 class="h-section">Built for archives that are too big to scrub.</h2>
+      <p class="lead">Point it at the drives you already have. ClipVault builds an index beside
+        them, so years of footage become something you can search, filter and pull selects from.</p>
+    </div>
+    <div class="grid grid-3 reveal">
+      <article class="card card-hover feature-card">
+        <div class="icon-chip" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></div>
+        <h3 class="h-card">Visual search</h3>
+        <p>Describe the shot instead of remembering the filename. OpenCLIP embeddings over your
+          keyframes and previews rank the library by what the frame actually shows.</p>
+      </article>
+      <article class="card card-hover feature-card">
+        <div class="icon-chip" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/></svg></div>
+        <h3 class="h-card">Smart indexing</h3>
+        <p>Codec, container, resolution, frame rate, duration, orientation, camera, lens, exposure
+          and colour profile, pulled with ffprobe and ExifTool. Sony ARW included.</p>
+      </article>
+      <article class="card card-hover feature-card">
+        <div class="icon-chip" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v14M15 5v14"/></svg></div>
+        <h3 class="h-card">Keyframe intelligence</h3>
+        <p>A long clip is understood through a handful of representative frames, so a 4K log file
+          never has to be decoded in full to be searchable.</p>
+      </article>
+      <article class="card card-hover feature-card">
+        <div class="icon-chip" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg></div>
+        <h3 class="h-card">Creative inspector</h3>
+        <p>Keyframes, full technical metadata, tags with their source and confidence, ratings and
+          quality signals in one panel.</p>
+      </article>
+      <article class="card card-hover feature-card">
+        <div class="icon-chip" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></div>
+        <h3 class="h-card">Project boards</h3>
+        <p>Selects, collections and production bins that reference assets by index. Building a bin
+          never copies, renames or moves a source file.</p>
+      </article>
+      <article class="card card-hover feature-card">
+        <div class="icon-chip" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 17V7a2 2 0 0 1 2-2h9l5 5v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M10 12h6"/></svg></div>
+        <h3 class="h-card">Studio and Grade</h3>
+        <p>Studio turns a long clip into a vertical cutdown: transcribe, find moments, reframe to
+          1080×1920, export an EDL. Grade gives a live WebGL preview and batch stills export. Both
+          reference library assets rather than copying them.</p>
+      </article>
+    </div>
+
+    <div class="cv-shot reveal">
+      <div class="frame" role="img" aria-label="Illustration of the ClipVault Visual Search screen: a search for night b-roll, a grid of result frames with one selected, and an inspector showing that clip's metadata and tags.">
+        <div class="frame-bar">
+          <span class="frame-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="frame-title">ClipVault Local · Visual Search</span>
+          <span class="frame-badges"><span class="pill pill-quiet">Sample library</span></span>
+        </div>
+        <div class="cv-shot-body" aria-hidden="true">
+          <div class="cv-shot-main">
+            <div class="appshot-search">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <span class="q">night b-roll</span><span class="caret"></span>
+            </div>
+            <p class="appshot-meta"><span>ranked by tag and visual match · sample library</span></p>
+            <div class="cv-tiles">
+              <div class="cv-tile"><i></i><b>DJ_BOOTH_NEON_009.mov</b></div>
+              <div class="cv-tile"><i></i><b>VERT_ARTIST_WALKUP_007.mov</b></div>
+              <div class="cv-tile is-picked"><i></i><b>DMTV_PERFORMANCE_A_CAM_014.mov</b></div>
+              <div class="cv-tile"><i></i><b>STREET_EXTERIOR_NIGHT_003.mov</b></div>
+              <div class="cv-tile"><i></i><b>CROWD_BLURRY_PAN_031.mov</b></div>
+              <div class="cv-tile"><i></i><b>CLUB_CROWD_REACTION_022.mov</b></div>
+              <div class="cv-tile"><i></i><b>VENUE_EMPTY_WIDE_006.mov</b></div>
+              <div class="cv-tile"><i></i><b>BACKSTAGE_MOMENT_048.mov</b></div>
+            </div>
+          </div>
+          <aside class="cv-shot-side">
+            <p class="cv-side-title">DMTV_PERFORMANCE_A_CAM_014.mov</p>
+            <p class="cv-side-sub">/Volumes/DMTV_Archive/Episode01/Camera_A</p>
+            <dl class="cv-kv">
+              <dt>Codec</dt><dd>ProRes 422</dd>
+              <dt>Resolution</dt><dd>3840 × 2160</dd>
+              <dt>Frame rate</dt><dd>23.98 fps</dd>
+              <dt>Camera</dt><dd>Sony FX3</dd>
+              <dt>Profile</dt><dd>S-Log3</dd>
+              <dt>Opened</dt><dd>read-only</dd>
+            </dl>
+            <p class="cv-side-label">Tags</p>
+            <div class="cv-tags">
+              <span class="pill">stage</span><span class="pill">crowd</span>
+              <span class="pill">red_lighting</span><span class="pill">performance</span>
+            </div>
+          </aside>
+        </div>
+      </div>
+      <p class="shot-caption">Illustration of the Visual Search screen, drawn in HTML. Not a
+        screenshot. File names and fields are from ClipVault's sample library; the real screens are
+        in the <a href="https://dgtl.mov/demo/">live demo</a>.</p>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ============================ how it works =========================== -->
+<section class="section" id="how">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">How it works</span>
+      <h2 class="h-section">Three steps, and none of them touch your originals.</h2>
+    </div>
+    <div class="grid grid-3 reveal">
+      <div class="cv-step">
+        <p class="step-num">01</p>
+        <h3 class="h-card">Connect</h3>
+        <p class="cv-step-copy">Point the app at a local folder or an external media drive.
+          ClipVault opens it read-only and leaves it exactly where it is.</p>
+      </div>
+      <div class="cv-step">
+        <p class="step-num">02</p>
+        <h3 class="h-card">Index lightly</h3>
+        <p class="cv-step-copy">ffprobe and ExifTool read the technical metadata. FFmpeg writes a
+          small thumbnail per asset and a handful of keyframes per video. RAW previews come from the
+          JPEG your camera already embedded, so no RAW decode runs during a scan.</p>
+      </div>
+      <div class="cv-step">
+        <p class="step-num">03</p>
+        <h3 class="h-card">Search creatively</h3>
+        <p class="cv-step-copy">Search by scene, subject, camera, format, orientation, rating, tag
+          or project, and by visual meaning, using embeddings computed from those small
+          derivatives.</p>
+      </div>
+    </div>
+    <div class="pipeline reveal" role="img"
+         aria-label="Pipeline: original media, then small derivatives, then a local index, then a searchable library.">
+      <div class="pipeline-node">
+        <p class="k">Stays put</p><p class="v">Original media</p>
+        <p class="d">4K log video and RAW stills, opened read-only</p>
+      </div>
+      <span class="pipeline-arrow" aria-hidden="true">→</span>
+      <div class="pipeline-node">
+        <p class="k">Generated</p><p class="v">Small derivatives</p>
+        <p class="d">512px thumbnails, 5 to 12 keyframes per video</p>
+      </div>
+      <span class="pipeline-arrow" aria-hidden="true">→</span>
+      <div class="pipeline-node">
+        <p class="k">On your machine</p><p class="v">Local index</p>
+        <p class="d">SQLite, metadata, tags, embeddings</p>
+      </div>
+      <span class="pipeline-arrow" aria-hidden="true">→</span>
+      <div class="pipeline-node is-accent">
+        <p class="k">What you use</p><p class="v">Searchable library</p>
+        <p class="d">Find the shot, then open the original in place</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ============================ local-first ============================ -->
+<section class="section atmos" id="local">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">Local-first by design</span>
+      <h2 class="h-section">Your archive stays yours.</h2>
+      <p class="lead">ClipVault is a desktop application with a local database. There is no
+        ClipVault account to create and nowhere for your media to go.</p>
+    </div>
+    <div class="grid grid-2 reveal" style="gap:48px">
+      <ul class="check-list">
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b style="color:#fff">Originals are read-only.</b> The app never deletes, moves, renames, overwrites, or writes metadata into your source media.</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b style="color:#fff">No upload, no account, no telemetry.</b> Scanning, indexing, previews and search all run on your machine.</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b style="color:#fff">AI runs on small derivatives.</b> Embeddings and tagging work on keyframes and previews of about 512px, never on full-resolution 4K or RAW.</span></li>
+      </ul>
+      <ul class="check-list">
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b style="color:#fff">The index stays local.</b> Database, previews, keyframes, tags, projects and exports all live in <span class="code-inline">~/.clipvault/</span>.</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b style="color:#fff">It works offline.</b> Scanning, searching, grading and browsing need no internet connection.</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b style="color:#fff">No automatic reorganisation.</b> Collections and boards are index references, not file operations.</span></li>
+      </ul>
+    </div>
+    <div class="notice reveal" style="margin-top:48px">
+      <h4>A layer, not a migration.</h4>
+      <p>ClipVault sits over the archive you already have. Your folders keep their structure, your
+        files keep their names and paths, and the index is built beside them. The one exception to
+        local-only is a source you set up yourself: point ClipVault at your own S3 bucket and it
+        reads from it with read-only access, with credentials kept in the macOS Keychain.</p>
+    </div>
+    <p class="cta-row reveal" style="justify-content:flex-start;margin-top:32px">
+      <a class="btn btn-secondary" href="https://dgtl.mov/privacy/">Read the privacy details on dgtl.mov</a>
+    </p>
+  </div>
+</section>
+
+<!-- ============================ in the suite =========================== -->
+<section class="section" id="connects">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">In the suite</span>
+      <h2 class="h-section">The library the rest of the suite cuts from.</h2>
+      <p class="lead">Index a drive once and the work carries forward. DGTLize, the suite's
+        beat-cut editor, uses ClipVault as its file library.</p>
+    </div>
+    <div class="cv-link reveal">
+      <div class="card">
+        <span class="eyebrow">Vol. 01 · ClipVault</span>
+        <h3 class="h-card">Indexes and tags the footage</h3>
+        <p>Every clip gets a thumbnail, keyframes, technical metadata and tags. That index is the
+          thing other apps can read.</p>
+      </div>
+      <span class="cv-link-arrow" aria-hidden="true">→</span>
+      <div class="card">
+        <span class="eyebrow">Vol. 02 · DGTLize</span>
+        <h3 class="h-card">Browses, imports and cuts</h3>
+        <p>DGTLize browses your ClipVault library and imports clips from it, and ClipVault's tags
+          steer the cut. The link is read-only: DGTLize never writes to the library.</p>
+        <a class="btn btn-secondary btn-sm" href="../dgtlize/">See DGTLize <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ============================ release ================================ -->
+<section class="section" id="download">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">Release</span>
+      <h2 class="h-section">Get ClipVault.</h2>
+      <p class="lead">ClipVault is a free developer preview with no licensing system in it. The
+        facts below come from the suite's release manifest.</p>
+    </div>
+    <div class="cv-download-grid reveal">
+      <div>
+        <dl class="relfacts">
+          <div><dt>Version</dt><dd data-suite-app="clipvault" data-suite-field="version">See download page</dd></div>
+          <div><dt>Channel</dt><dd data-suite-app="clipvault" data-suite-field="channel">Preview</dd></div>
+          <div><dt>Updated</dt><dd data-suite-app="clipvault" data-suite-field="updated">See download page</dd></div>
+          <div><dt>Build</dt><dd data-suite-app="clipvault" data-suite-field="commit">See download page</dd></div>
+          <div><dt>Platform</dt><dd data-suite-app="clipvault" data-suite-field="platform">macOS</dd></div>
+        </dl>
+        <div data-suite-download="clipvault">
+          <p class="dl-note">Installer details load from the release manifest. If they do not
+            appear, the <a href="../../download/#clipvault">download page</a> has every app's
+            current build.</p>
+        </div>
+      </div>
+      <div class="card">
+        <h3 class="h-card">Three ways in</h3>
+        <p class="muted" style="margin-top:10px;font-size:14px;line-height:1.65">Search the sample
+          library in your browser first, ask for early access to the Mac app, or see every DGTL
+          installer in one place.</p>
+        <div class="cta-row" style="justify-content:flex-start;margin-top:22px">
+          <a class="btn btn-primary" href="https://dgtl.mov/demo/">Try the live demo <span aria-hidden="true">→</span></a>
+          <a class="btn btn-secondary" href="https://dgtl.mov/early-access/">Request early access</a>
+          <a class="btn btn-ghost" href="../../download/#clipvault">All downloads</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ questions ============================== -->
+<section class="section section-tight" id="faq">
+  <div class="wrap wrap-narrow">
+    <div class="section-head reveal" style="margin-bottom:24px">
+      <span class="eyebrow">Questions</span>
+      <h2 class="h-section">Straight answers.</h2>
+    </div>
+    <div data-accordion data-single>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="true" aria-controls="faq-1" id="faqb-1">Does ClipVault modify or rename originals? <span class="ind" aria-hidden="true">×</span></button></h3>
+        <div class="faq-a" id="faq-1" role="region" aria-labelledby="faqb-1">
+          <p>No. Originals are opened read-only. ClipVault does not delete, move, rename, overwrite
+            or write metadata into your source files. Derivatives are written to
+            <span class="code-inline">~/.clipvault/cache/</span>, separately from your media.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-2" id="faqb-2">Which video and photo formats are supported? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-2" role="region" aria-labelledby="faqb-2" hidden>
+          <p>Video: <span class="code-inline">.mov .mp4 .mxf .avi .mkv .r3d .braw</span>.
+             Photo and RAW: <span class="code-inline">.arw .raw .dng .cr2 .cr3 .nef .jpg .jpeg .png .tif .tiff</span>.</p>
+          <p>Every listed extension is indexed. How much technical metadata comes back depends on
+            what ffprobe and ExifTool can read for that format.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-3" id="faqb-3">Which Macs does it run on? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-3" role="region" aria-labelledby="faqb-3" hidden>
+          <p>macOS 12 Monterey or newer. There is one DMG for Apple Silicon and one for
+            Intel. There is no Windows or Linux build.</p>
+          <p>The DMG leaves out the AI packages, so visual search and auto-tagging are off in it.
+            They work in a copy built from source with those packages installed.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-4" id="faqb-4">Is the browser demo connected to my computer? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-4" role="region" aria-labelledby="faqb-4" hidden>
+          <p>No. The demo is a static page with a packaged sample manifest. It cannot read your
+            filesystem, has no upload endpoint, and keeps its project board in memory only, so a
+            refresh resets it.</p>
+        </div>
+      </div>
+    </div>
+    <p class="dim reveal" style="font-size:14px;margin-top:24px">More answers, including the trial
+      model planned for 1.0, are in the <a href="https://dgtl.mov/#faq">FAQ on dgtl.mov</a>.</p>
+  </div>
+</section>
+
+<!-- ============================ out to dgtl.mov ======================== -->
+<section class="section atmos">
+  <div class="wrap" style="text-align:center">
+    <img class="spark-mark" src="../../assets/brand/spark.svg" alt="" aria-hidden="true"
+         width="520" height="520" style="left:50%;top:0;transform:translateX(-50%) rotate(-12deg)">
+    <h2 class="h-display reveal">Your best footage is already there.<br><span class="gold">Find it.</span></h2>
+    <p class="lead reveal" style="max-width:600px;margin:24px auto 0">ClipVault has a site of its
+      own at dgtl.mov, with the product tour, the privacy details and a demo you can search right
+      now.</p>
+    <div class="cta-row reveal">
+      <a class="btn btn-primary" href="https://dgtl.mov/demo/">Try the live demo <span aria-hidden="true">→</span></a>
+      <a class="btn btn-secondary" href="https://dgtl.mov/">See the full site</a>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ============================ more from the suite ==================== -->
+<section class="section section-tight" id="more">
+  <div class="wrap">
+    <div class="cv-strip-head reveal">
+      <div>
+        <span class="eyebrow">More from the suite</span>
+        <h2 class="h-section" style="margin-top:14px">Seven more boxes on the shelf.</h2>
+      </div>
+      <a class="btn btn-secondary btn-sm" href="../../index.html#suite">See the whole suite <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="suite-strip" style="margin-top:28px">
+      <a class="vbox" href="../dgtlize/" aria-label="DGTLize, Vol. 02. Video editing. Cuts Reels and TikToks to the beat.">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 02</span></span>
+            <img class="vbox-art" src="../../assets/boxes/dgtlize.svg" alt="" loading="lazy">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Video editing</span>
+              <span class="vbox-title">DGTLize</span>
+              <span class="vbox-tag">Cuts Reels and TikToks to the beat.</span>
+            </span>
+            <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">02</span><span class="vbox-spine-title">DGTLize</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+      <a class="vbox" href="../sample-forge/" aria-label="Sample Forge, Vol. 03. Sound design. Loopable samples from reference tracks.">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 03</span></span>
+            <img class="vbox-art" src="../../assets/boxes/sample-forge.svg" alt="" loading="lazy">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Sound design</span>
+              <span class="vbox-title is-long">Sample Forge</span>
+              <span class="vbox-tag">Loopable samples from reference tracks.</span>
+            </span>
+            <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">03</span><span class="vbox-spine-title">Sample Forge</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+      <a class="vbox" href="../dgtl-remix/" aria-label="DGTL Remix, Vol. 04. Mashups. Two songs in, one mashup out.">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 04</span></span>
+            <img class="vbox-art" src="../../assets/boxes/dgtl-remix.svg" alt="" loading="lazy">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Mashups</span>
+              <span class="vbox-title is-long">DGTL Remix</span>
+              <span class="vbox-tag">Two songs in, one mashup out.</span>
+            </span>
+            <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">04</span><span class="vbox-spine-title">DGTL Remix</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+      <a class="vbox" href="../slate/" aria-label="Slate, Vol. 05. Preproduction. From a brain dump to a shootable plan.">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 05</span></span>
+            <img class="vbox-art" src="../../assets/boxes/slate.svg" alt="" loading="lazy">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Preproduction</span>
+              <span class="vbox-title">Slate</span>
+              <span class="vbox-tag">From a brain dump to a shootable plan.</span>
+            </span>
+            <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">05</span><span class="vbox-spine-title">Slate</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+      <a class="vbox" href="../culture-engine/" aria-label="Culture Engine, Vol. 06. Publishing desk. Sources in, reviewed graphics and articles out.">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 06</span></span>
+            <img class="vbox-art" src="../../assets/boxes/culture-engine.svg" alt="" loading="lazy">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Publishing desk</span>
+              <span class="vbox-title is-long">Culture Engine</span>
+              <span class="vbox-tag">Sources in, reviewed graphics and articles out.</span>
+            </span>
+            <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">06</span><span class="vbox-spine-title">Culture Engine</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+      <a class="vbox" href="../dgtl-os/" aria-label="DGTL OS, Vol. 07. Terminal. An AI command line for agency work.">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 07</span></span>
+            <img class="vbox-art" src="../../assets/boxes/dgtl-os.svg" alt="" loading="lazy">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Terminal</span>
+              <span class="vbox-title">DGTL OS</span>
+              <span class="vbox-tag">An AI command line for agency work.</span>
+            </span>
+            <span class="vbox-foot"><span>Browser</span><span>Web app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">07</span><span class="vbox-spine-title">DGTL OS</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+      <a class="vbox is-oction" href="../oction-studio/" aria-label="Oction Studio: Agency portal. Preview, review, brief, approve, live. Developed by DGTL.">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/boxes/oction-mark.svg" alt=""><span>Vol. 08</span></span>
+            <img class="vbox-art" src="../../assets/boxes/oction-studio.svg" alt="" loading="lazy">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Agency portal</span>
+              <span class="vbox-title is-long">Oction Studio</span>
+              <span class="vbox-tag">Preview, review, brief, approve, live.</span>
+              <span class="vbox-maker"><span>Developed by</span><img src="../../assets/brand/logo-white-gold.svg" alt=""></span>
+            </span>
+            <span class="vbox-foot"><span>Browser</span><span>Self-hosted</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">08</span><span class="vbox-spine-title">Oction Studio</span><span class="vbox-spine-mark">By DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <img src="../../assets/brand/logo-white-gold.svg" alt="DGTL" width="94" height="26">
+        <p>ClipVault is Vol. 01 of DGTL Software. Local-first media intelligence for production archives.</p>
+      </div>
+      <div>
+        <h4>ClipVault</h4>
+        <ul>
+          <li><a href="#features">What it does</a></li>
+          <li><a href="#how">How it works</a></li>
+          <li><a href="#local">Local-first</a></li>
+          <li><a href="#download">Release</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>On dgtl.mov</h4>
+        <ul>
+          <li><a href="https://dgtl.mov/">Full site</a></li>
+          <li><a href="https://dgtl.mov/demo/">Live demo</a></li>
+          <li><a href="https://dgtl.mov/early-access/">Early access</a></li>
+          <li><a href="https://dgtl.mov/privacy/">Privacy</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Suite</h4>
+        <ul>
+          <li><a href="../../index.html#suite">All software</a></li>
+          <li><a href="../dgtlize/">DGTLize</a></li>
+          <li><a href="../sample-forge/">Sample Forge</a></li>
+          <li><a href="../../download/">Downloads</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>DGTL</h4>
+        <ul>
+          <li><a href="https://dgtlgroup.io">Home</a></li>
+          <li><a href="https://dgtlgroup.io/work">Work</a></li>
+          <li><a href="https://dgtlgroup.io/about">About</a></li>
+          <li><a href="https://dgtlgroup.io/contact">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 DGTL. All Rights Reserved.</span>
+      <span>A DGTL product · <span data-suite-app="clipvault" data-suite-field="channel">preview</span> ·
+        <span data-suite-app="clipvault" data-suite-field="version">ClipVault</span></span>
+    </div>
+  </div>
+</footer>
+
+<script src="../../assets/site.js?v=2" defer></script>
+<script src="../../assets/suite.js?v=2" defer></script>
+</body>
+</html>

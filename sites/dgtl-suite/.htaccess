@@ -1,0 +1,16 @@
+# dgtlai.io is deployed from the deploy/site-dgtl-suite branch, which carries
+# every file in this folder. These are repo files, not pages: do not serve them.
+RedirectMatch 404 ^/tools(/|$)
+RedirectMatch 404 ^/README\.md$
+RedirectMatch 404 ^/\.(?!well-known/)
+
+# The manifest drives every version and download button: never serve it stale.
+<Files "suite.json">
+  Header set Cache-Control "no-cache"
+</Files>
+
+# Pages, styles and scripts: browsers keep a copy but ask for a newer one on every visit.
+# Hostinger's default is 7 days for CSS and JS, which paired a new page with an old stylesheet.
+<FilesMatch "\.(html|css|js)$">
+  Header set Cache-Control "no-cache"
+</FilesMatch>

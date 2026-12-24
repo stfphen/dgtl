@@ -19,3 +19,9 @@ export const dataDir = () => resolveDir(process.env.SLATE_DATA_DIR, path.join(os
 
 /** ~/Documents/Slate by default: where exported treatments, scripts and boards land. */
 export const exportDir = () => resolveDir(process.env.SLATE_EXPORT_DIR, path.join(os.homedir(), "Documents", "Slate"));
+
+/**
+ * The self-contained copy from native/build-dmg.sh, made to give to someone else. Its UI is
+ * already built, its bundle is signed and may be read-only, and it has no Claude chat.
+ */
+export const isPortable = () => process.env.SLATE_PORTABLE === "1";

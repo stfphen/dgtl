@@ -10,6 +10,7 @@ import { compilePack, frameState } from "../lib/shared/prompts.js";
 import { imageFiles } from "./api.js";
 import { AssetPicker, Field, GrowingText, StateBadge, Thumb, makeId, useDraft } from "./bits.jsx";
 import PromptPack from "./PromptPack.jsx";
+import { HAS_CHAT } from "./portable.js";
 
 const ratio = (aspect) => aspect.replace(":", " / ");
 /** Where a clip starts on the timeline, always as m:ss. */
@@ -141,7 +142,7 @@ export default function StoryboardEditor({ project, assets, node, actions, onOpe
       </div>
 
       {shots.length === 0 ? (
-        <p className="sl-empty">No shots yet. Add the first one, or ask Claude to board the script.</p>
+        <p className="sl-empty">No shots yet. Add the first one{HAS_CHAT ? ", or ask Claude to board the script" : ""}.</p>
       ) : view === "board" ? (
         <div className="sl-shots">
           {shots.map((shot, index) => (

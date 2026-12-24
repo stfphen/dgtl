@@ -31,7 +31,7 @@
 
 import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { APP_ROOT, dataDir } from "./paths.js";
+import { APP_ROOT, dataDir, isPortable } from "./paths.js";
 import { NODE_TYPES, PROJECT_KINDS, summarize } from "./shared/model.js";
 
 export const CHAT_BUILTIN_TOOLS = ["WebSearch"];
@@ -182,7 +182,14 @@ export function chatOptions({ model, systemPrompt, resume, abortController, env 
   };
 }
 
-export const loadSdk = () => import("@anthropic-ai/claude-agent-sdk");
+const NOT_INCLUDED = "Chat isn't included in this copy of Slate. Everything else works without it.";
+
+// The portable copy never loads the SDK, even if one can be found: this chat is for the
+// owner's own sign-in on the owner's own Mac, never for an app given to someone else.
+export const loadSdk = async () => {
+  if (isPortable()) throw new Error(NOT_INCLUDED);
+  return import("@anthropic-ai/claude-agent-sdk");
+};
 
 // ---------------------------------------------------------------------------
 // Sign-in status
@@ -219,7 +226,7 @@ async function readStatus(sdk) {
   try {
     mod = await sdk();
   } catch {
-    return { available: false, signedIn: false, error: "The Claude Agent SDK is not installed. Run npm install in the Slate folder." };
+    return { available: false, signedIn: false, error: isPortable() ? NOT_INCLUDED : "The Claude Agent SDK is not installed. Run npm install in the Slate folder." };
   }
   let release;
   const idle = (async function* () {
@@ -330,7 +337,7 @@ export async function* runChatTurn({ prompt, sessionId, model, systemPrompt, mcp
     try {
       run = (await loadSdk()).query;
     } catch {
-      yield done({ error: "The Claude Agent SDK is not installed. Run npm install in the Slate folder." });
+      yield done({ error: isPortable() ? NOT_INCLUDED : "The Claude Agent SDK is not installed. Run npm install in the Slate folder." });
       return;
     }
   }

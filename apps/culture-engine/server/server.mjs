@@ -27,7 +27,7 @@ import { autoPickFramePhotos, autoPickPhoto, photoQueries } from "../lib/autoPho
 import { ARTICLE_STATUSES, articleSummary, cleanArticle, journalFolder, journalZip, slugify } from "../lib/articles.js";
 import { buildExportZip, draftDownload, sizeSuffix } from "../lib/export.js";
 import { finishedFilePath, finishedFrames, importFinished, isFinished } from "../lib/finished.js";
-import { APP_ROOT, dataDir, isTestCopy } from "../lib/paths.js";
+import { APP_ROOT, dataDir, isTestCopy, isPortable } from "../lib/paths.js";
 import { auditSource, keepItem } from "../lib/advisor.js";
 import { importLink, packageItem, regateItems, rightsNotesFor, runPull, videoCoverFor } from "../lib/pipeline.js";
 import { followSources } from "../lib/follow.js";
@@ -674,6 +674,8 @@ async function api(req, res, url) {
     if (id && !sub && method === "PATCH") {
       if (body.status !== undefined && !SETTABLE.includes(body.status)) throw new CultureError("invalid_status", `Status must be one of ${SETTABLE.join(", ")}.`, 400, "status");
       const ctx = await deskFor(tenantId, { allowDisabled: true });
+      // copy: the words drawn on the graphic (store.updateAssetCopy), only while it is in Review.
+      if (body.copy !== undefined && !(await store.updateAssetCopy({ teamId: ctx.teamId, tenantId: ctx.tenantId, id, copy: body.copy }))) throw new CultureError("asset_not_found", "Asset not found.", 404);
       const asset = await store.updateAsset({ teamId: ctx.teamId, tenantId: ctx.tenantId, id, status: body.status, captions: body.captions, userId: "local" });
       if (!asset) throw new CultureError("asset_not_found", "Asset not found.", 404);
       return json(res, 200, { asset });
@@ -1260,7 +1262,9 @@ async function serveStatic(req, res, url) {
     return res.end("culture-engine");
   }
   if (url.pathname === "/" || url.pathname === "/index.html") {
-    const html = await readFile(path.join(APP_ROOT, "ui", "index.html"));
+    const page = await readFile(path.join(APP_ROOT, "ui", "index.html"), "utf8");
+    // The portable copy has no Claude chat: ui/portable.js reads this mark and hides it.
+    const html = isPortable() ? page.replace("<html ", "<html data-portable ") : page;
     res.writeHead(200, {
       "content-type": "text/html; charset=utf-8",
       "cache-control": "no-store",
@@ -1320,7 +1324,7 @@ async function autoPull() {
 
 async function main() {
   const db = await openCultureDb();
-  if (uiIsStale()) {
+  if (!isPortable() && uiIsStale()) {
     console.log("[culture] building the interface…");
     await buildUi();
   }

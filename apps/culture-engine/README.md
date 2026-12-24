@@ -29,6 +29,23 @@ copy the repo into `/Applications`.
 
 Without the app: `./start.command` (or `npm start`) and open http://127.0.0.1:8791.
 
+## Give it to someone else
+
+```bash
+npm run build:dmg          # dist/Culture-Engine-<version>.dmg (gitignored), about 66 MB
+```
+
+The app `build:app` makes only works on this Mac. `native/build-dmg.sh` builds a self-contained copy
+instead: the server, the built UI, the few npm packages it needs and a universal `node`, for Intel
+and Apple Silicon. It is signed ad hoc and not notarized, so macOS asks once before the first launch;
+the disk image's "Open me first.txt" says what to click.
+
+- **No Claude chat.** The chat runs on the owner's own Claude sign-in, which Anthropic does not allow
+  an app to offer to other people. The SDK is not copied, the server refuses a turn
+  (`isPortable()` in `lib/paths.js`) and the page hides it (`ui/portable.js`). Keep it that way.
+- **Only DGTL's own desks.** `profiles/portable.js` ships in place of `profiles/index.js`, with no
+  other desk's profile, logo, photos or font. A client's desk holds their strategy, so never add one.
+
 ## Desks
 
 A desk is a brand (name, logo, colours, type) plus a `culture` block (lane, audience, scoring,
@@ -819,7 +836,8 @@ JPEG and MP4 files into Review, inline or from a JSON manifest), `culture_packag
 the sizes each graphic is written in; feed alone by default), `culture_sources`,
 `culture_source_packs`, `culture_add_sources`, `culture_update_source`, `culture_design_systems`,
 `culture_preview_design_system`, `culture_import_design_system`, `culture_design_system_draft`,
-`culture_remove_design_system`, `culture_refresh_fonts`, and for a desk with a journal `culture_articles`,
+`culture_remove_design_system`, `culture_refresh_fonts`, `culture_edit_copy` (rewrite the words drawn on a
+graphic that is still in Review; not a chat tool), and for a desk with a journal `culture_articles`,
 `culture_write_article`, `culture_review_article` and `culture_publish_article` (see Articles). Desks can be named by id or name.
 
 Nothing is posted from the MCP either: approving is still the human gate, and export writes a ZIP

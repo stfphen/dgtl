@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sample Forge: loopable samples from reference tracks | DGTL Software</title>
+<meta name="description" content="Sample Forge is a local Mac app that cuts new loopable samples from up to three reference tracks: chopped, pitched, re-sequenced and run through a seeded chain of EQ and effects. No sign-in, no keys, nothing uploaded.">
+<meta property="og:title" content="Sample Forge: loopable samples from reference tracks">
+<meta property="og:description" content="Load up to three tracks, press Generate, get a new loop. Press it again for another. A local Mac app with no keys and no network calls.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="DGTL Software">
+<link rel="icon" href="../../assets/brand/spark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/dgtl.css?v=2">
+<link rel="stylesheet" href="../../assets/marketing.css?v=2">
+<link rel="stylesheet" href="../../assets/suite.css?v=2">
+<style>
+/* Sample Forge page only. Prefix: sf- */
+
+.sf-dl .cta-row { justify-content: flex-start; }
+
+/* two-column copy blocks */
+.sf-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: start; }
+@media (max-width: 900px) { .sf-split { grid-template-columns: minmax(0, 1fr); gap: 36px; } }
+.sf-stack { display: grid; gap: 14px; }
+.sf-body { font-size: 16px; line-height: 1.75; color: var(--text-muted); }
+.sf-body + .sf-body { margin-top: 16px; }
+.sf-body b { color: #fff; }
+.sf-path { font-family: var(--mono); font-size: 12.5px; color: var(--text); overflow-wrap: anywhere; }
+
+/* steps: three across */
+.sf-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.sf-step { position: relative; border: 1px solid var(--border); border-radius: var(--r-control); background: var(--surface-1); padding: 22px 22px 24px; }
+.sf-step .n { font-size: 11px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.sf-step b { display: block; margin-top: 10px; font-size: 21px; font-weight: 800; letter-spacing: -0.02em; color: #fff; }
+.sf-step p { margin-top: 8px; font-size: 14px; line-height: 1.65; color: var(--text-muted); }
+.sf-step .chips { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 900px) { .sf-steps { grid-template-columns: minmax(0, 1fr); } }
+
+/* engine cards */
+.sf-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.sf-card { padding: 22px; }
+.sf-card .pill { margin-bottom: 14px; }
+.sf-card h3 { font-size: 17px; font-weight: 700; color: #fff; letter-spacing: -0.01em; }
+.sf-card p { margin-top: 8px; font-size: 14px; line-height: 1.65; color: var(--text-muted); }
+@media (max-width: 980px) { .sf-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .sf-cards { grid-template-columns: minmax(0, 1fr); } }
+
+/* signal flow line */
+.sf-chain { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 28px; font-size: 12px; color: var(--text-dim); }
+.sf-chain span { border: 1px solid var(--border); border-radius: var(--r-control); background: var(--surface-1); padding: 6px 10px; color: var(--text-muted); font-weight: 600; white-space: nowrap; }
+.sf-chain i { font-style: normal; }
+
+/* the window mock */
+.sf-win { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 14px; padding: 16px; background: var(--bg); }
+.sf-side, .sf-main { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.sf-panel { border: 1px solid var(--border); border-radius: var(--r-card); background: var(--surface-1); min-width: 0; }
+.sf-panel-head { display: flex; align-items: flex-start; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+.sf-panel-head b { display: block; font-size: 14px; font-weight: 700; color: #fff; }
+.sf-panel-head small { display: block; margin-top: 3px; font-size: 11px; line-height: 1.45; color: var(--text-dim); }
+.sf-panel-head .right { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.sf-panel-body { padding: 14px 16px 16px; display: grid; gap: 14px; }
+.sf-label { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; font-weight: 600; color: var(--text-muted); }
+.sf-label em { font-style: normal; color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sf-track { position: relative; height: 4px; margin-top: 8px; border-radius: 2px; background: var(--surface-2); border: 1px solid var(--border); }
+.sf-track i { position: absolute; left: 0; top: -1px; bottom: -1px; border-radius: 2px; background: var(--text-muted); }
+.sf-track i::after { content: ""; position: absolute; right: -5px; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; background: #fff; }
+.sf-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.sf-chip { border: 1px solid var(--border); border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 600; color: var(--text-muted); background: var(--surface-2); }
+.sf-chip.is-on { color: #fff; border-color: var(--border-strong); }
+.sf-go { display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: var(--r-control); background: var(--gold); color: #000; font-size: 13px; font-weight: 800; padding: 10px 12px; }
+.sf-go kbd, .sf-btn kbd { font-family: var(--mono); font-size: 10px; border: 1px solid currentColor; border-radius: 4px; padding: 0 5px; opacity: 0.6; }
+.sf-btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: var(--r-control); padding: 6px 10px; font-size: 11px; font-weight: 600; color: var(--text-muted); background: var(--surface-2); white-space: nowrap; }
+.sf-btn.is-on { color: #fff; border-color: var(--border-strong); }
+.sf-ref { display: flex; align-items: center; gap: 10px; border: 1px solid var(--border); border-radius: var(--r-control); background: var(--bg); padding: 9px 10px; min-width: 0; }
+.sf-ref .play { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--border); display: grid; place-items: center; font-size: 8px; color: var(--text-muted); }
+.sf-ref .meta { min-width: 0; flex: 1; }
+.sf-ref b { display: block; font-size: 12px; font-weight: 700; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sf-ref small { display: block; margin-top: 2px; font-size: 10.5px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.sf-ref.is-empty { border-style: dashed; justify-content: center; flex-direction: column; gap: 2px; padding: 12px 10px; text-align: center; }
+.sf-ref.is-empty b { color: var(--text-muted); font-weight: 600; }
+.sf-viz { display: flex; align-items: flex-end; gap: 3px; height: 92px; padding: 10px; border: 1px solid var(--border); border-radius: var(--r-control); background: var(--bg); }
+.sf-viz i { flex: 1; min-width: 0; border-radius: 1px 1px 0 0; background: var(--text-muted); border-top: 2px solid #fff; }
+.sf-wave { position: relative; display: flex; align-items: center; gap: 2px; height: 58px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--r-control); background: var(--bg); overflow: hidden; }
+.sf-wave i { flex: 1; min-width: 0; border-radius: 1px; background: var(--text-dim); }
+.sf-wave::after { content: ""; position: absolute; top: 0; bottom: 0; left: 38%; width: 2px; background: var(--gold); }
+.sf-transport { display: flex; flex-wrap: wrap; gap: 8px; }
+.sf-layers { list-style: none; display: grid; gap: 6px; }
+.sf-layers li { font-size: 11px; line-height: 1.5; color: var(--text-dim); }
+.sf-layers li b { color: var(--text); font-weight: 700; }
+.sf-sliders { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 16px; }
+.sf-lib { list-style: none; display: grid; }
+.sf-lib li { display: flex; align-items: center; gap: 10px; padding: 9px 16px; border-top: 1px solid var(--border-subtle); font-size: 12px; min-width: 0; }
+.sf-lib li:first-child { border-top: 0; }
+.sf-lib b { color: #fff; font-weight: 700; white-space: nowrap; }
+.sf-lib span { color: var(--text-dim); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; font-variant-numeric: tabular-nums; }
+.sf-lib .star { flex: none; color: var(--text-dim); font-size: 13px; }
+.sf-lib .star.is-on { color: #fff; }
+@media (max-width: 900px) { .sf-win { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 620px) {
+  .sf-win { padding: 12px; }
+  .sf-sliders { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sf-viz i:nth-child(n+25) { display: none; }
+  .sf-wave i:nth-child(n+41) { display: none; }
+}
+
+/* connections */
+.sf-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.sf-link { padding: 26px; display: flex; flex-direction: column; gap: 14px; }
+.sf-link h3 { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; color: #fff; }
+.sf-link p { font-size: 14.5px; line-height: 1.7; color: var(--text-muted); }
+.sf-link ul { list-style: none; display: grid; gap: 10px; }
+.sf-link li { font-size: 14px; line-height: 1.6; color: var(--text-muted); padding-left: 16px; position: relative; }
+.sf-link li::before { content: ""; position: absolute; left: 0; top: 0.62em; width: 6px; height: 1px; background: var(--text-dim); }
+.sf-link li b { color: #fff; }
+.sf-link a.more { margin-top: auto; font-size: 14px; font-weight: 700; color: var(--gold); text-decoration: none; }
+@media (max-width: 820px) { .sf-links { grid-template-columns: minmax(0, 1fr); } }
+
+.sf-dl { display: grid; gap: 20px; }
+.sf-strip-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 8px; }
+.sf-strip-head a { font-size: 14px; font-weight: 700; color: var(--gold); text-decoration: none; }
+</style>
+</head>
+<body data-root="../../">
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="nav-brand" href="../../index.html">
+      <img src="../../assets/brand/logo-white-gold.svg" alt="DGTL" width="86" height="24">
+      <span class="divider" aria-hidden="true"></span>
+      <span class="product">Software</span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="../../index.html#suite">Suite</a></li>
+      <li><a href="#how">How it works</a></li>
+      <li><a href="#engine">Engine</a></li>
+      <li><a href="#window">Window</a></li>
+      <li><a href="#local">Private</a></li>
+      <li><a href="#faq">FAQ</a></li>
+      <li><a href="../../download/">Download</a></li>
+    </ul>
+    <div class="nav-actions">
+      <a class="btn btn-primary btn-sm" href="../../download/#sample-forge">Get Sample Forge <span aria-hidden="true">→</span></a>
+    </div>
+    <button class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="mobile-menu" aria-label="Open menu">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+  </div>
+</header>
+
+<nav class="mobile-menu" id="mobile-menu" data-open="false" aria-label="Mobile">
+  <a class="m-link" href="../../index.html#suite">Suite</a>
+  <a class="m-link" href="#how">How it works</a>
+  <a class="m-link" href="#engine">Engine</a>
+  <a class="m-link" href="#window">Window</a>
+  <a class="m-link" href="#local">Private</a>
+  <a class="m-link" href="#faq">FAQ</a>
+  <a class="m-link" href="../../download/">Download</a>
+  <div class="m-actions">
+    <a class="btn btn-primary" href="../../download/#sample-forge">Get Sample Forge <span aria-hidden="true">→</span></a>
+    <a class="btn btn-secondary" href="../../index.html#suite">See the suite</a>
+  </div>
+</nav>
+
+<main id="main">
+
+<!-- ============================ hero ================================== -->
+<section class="app-hero atmos">
+  <img class="spark-mark" src="../../assets/brand/spark.svg" alt="" aria-hidden="true"
+       width="620" height="620" style="top:-90px;right:-140px;transform:rotate(14deg)">
+  <div class="wrap">
+    <div class="app-hero-grid">
+      <div>
+        <span class="eyebrow">Vol. 03 · Sound design</span>
+        <h1 class="h-display">New loops, cut from the <span class="gold">tracks you love</span>.</h1>
+        <p class="lead">Sample Forge is a sample generator for the Mac. Load up to three reference
+          tracks, press Generate, and get a new loopable sample cut from them: chopped, pitched,
+          re-sequenced and run through a random chain of EQ and effects. Press it again for
+          another.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="../../download/#sample-forge">Get Sample Forge <span aria-hidden="true">→</span></a>
+          <a class="btn btn-secondary" href="#how">See how it works</a>
+        </div>
+        <p class="fineprint">A local Mac app for one person on one Mac. No sign-in, no keys,
+          nothing uploaded.
+          <span data-suite-app="sample-forge" data-suite-field="distribution_note">Installer status is listed on the download page.</span></p>
+      </div>
+      <div class="box-stage">
+        <span class="vbox is-static is-hero" role="img" aria-label="Sample Forge, volume 03 of DGTL Software, shown as a boxed product">
+          <span class="vbox-3d">
+            <span class="vbox-face vbox-front">
+              <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 03</span></span>
+              <img class="vbox-art" src="../../assets/boxes/sample-forge.svg" alt="">
+              <span class="vbox-body">
+                <span class="vbox-kicker">Sound design</span>
+                <span class="vbox-title is-long">Sample Forge</span>
+                <span class="vbox-tag">Loopable samples from reference tracks.</span>
+              </span>
+              <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+            </span>
+            <span class="vbox-face vbox-spine"><span class="vbox-spine-no">03</span><span class="vbox-spine-title">Sample Forge</span><span class="vbox-spine-mark">DGTL</span></span>
+            <span class="vbox-face vbox-top"></span>
+          </span>
+        </span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ what it is for ========================= -->
+<section class="section" id="for">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">What it is for</span>
+      <h2 class="h-section">A lot of starting points, fast.</h2>
+      <p class="lead">Sample Forge is for when you need many new sounds to start from, not one
+        finished one. Every press of Generate is a different sample from the same sources.</p>
+    </div>
+    <div class="sf-split reveal">
+      <div>
+        <p class="sf-body">You give it the material: up to three tracks in <b>WAV, AIFF, MP3,
+          M4A/AAC, FLAC or CAF</b>. It reads each one once for tempo, key, beats and its loudest,
+          busiest passages, then cuts from those.</p>
+        <p class="sf-body">What comes back is a loop of <b>5 to 20 seconds</b> that always holds a
+          whole, even number of beats, so it loops on the beat. The loop is gapless: the reverb and
+          echo tails of the end wrap round to the start.</p>
+        <p class="sf-body">Keep what works, vary it, adjust it, and export it as a <b>24-bit
+          44.1 kHz stereo WAV</b>.</p>
+      </div>
+      <ul class="check-list">
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b style="color:#fff">Generate.</b> A new sample with a new seed. It plays straight away, looping.</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b style="color:#fff">Vary.</b> Same references and cut points, new patterns, pitches and effects.</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b style="color:#fff">Seven mood settings.</b> Any, Dusty, Haze, Chop, Glitch, Air or Dark. A mood biases the tempo, the layer roles, the pitch moves and the effects. Any picks one per press.</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b style="color:#fff">A library that costs nothing to keep.</b> Every sample is stored as a recipe, not audio. Star the keepers and clear the rest.</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b style="color:#fff">Keyboard first.</b> G generates, V varies, L loops, Space plays and stops, E exports, F goes full screen.</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ how it works =========================== -->
+<section class="section atmos" id="how">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">How a sample is made</span>
+      <h2 class="h-section">Read, write a recipe, render.</h2>
+      <p class="lead">Three steps, all of them on your Mac. The middle one never touches audio,
+        which is why a sample can be rebuilt, tweaked or varied at any time.</p>
+    </div>
+    <div class="sf-steps reveal">
+      <div class="sf-step">
+        <span class="n">01</span>
+        <b>Read the references</b>
+        <p>Each track is analysed once, in a background worker: where the hits are, the tempo and
+          a beat grid fitted to them, the key, and energy every quarter second, so the forge knows
+          which stretches are dense, which are sustained and which are silent. It scans the first
+          eight minutes of a track.</p>
+        <div class="chips"><span class="pill pill-quiet">Tempo</span><span class="pill pill-quiet">Beats</span><span class="pill pill-quiet">Key</span><span class="pill pill-quiet">Energy</span></div>
+      </div>
+      <div class="sf-step">
+        <span class="n">02</span>
+        <b>Write a recipe</b>
+        <p>From a 32-bit seed, the mood and the analyses, the forge writes one to three layers.
+          Each has a role, a reference to cut from, a pitch and its own chain of EQ and effects.
+          The recipe is plain JSON.</p>
+        <div class="chips"><span class="pill pill-quiet">Chop</span><span class="pill pill-quiet">Texture</span><span class="pill pill-quiet">Stabs</span></div>
+      </div>
+      <div class="sf-step">
+        <span class="n">03</span>
+        <b>Plan and render</b>
+        <p>The plan turns each layer into playback events. A small sampler plays them and Web
+          Audio runs the effects offline. The loop is rendered twice and the second pass is kept,
+          so the tails of the end land on the start. Then it is normalised to −1 dBFS.</p>
+        <div class="chips"><span class="pill pill-quiet">Gapless loop</span><span class="pill pill-quiet">−1 dBFS</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ engine ================================= -->
+<section class="section" id="engine">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">The engine</span>
+      <h2 class="h-section">Three ways to cut. One chain to shape it.</h2>
+      <p class="lead">A sample is one to three layers. Each layer takes a role, and each role
+        treats its reference differently.</p>
+    </div>
+    <div class="sf-cards reveal">
+      <article class="card card-solid sf-card"><span class="pill pill-quiet">Layer role</span><h3>Chop</h3><p>A stretch of beats sliced on the grid and re-sequenced, with rests, repeats, reversals and rolls as chaos rises.</p></article>
+      <article class="card card-solid sf-card"><span class="pill pill-quiet">Layer role</span><h3>Texture</h3><p>Grains scattered from a sustained passage, smeared into a pad.</p></article>
+      <article class="card card-solid sf-card"><span class="pill pill-quiet">Layer role</span><h3>Stabs</h3><p>Short hits from a punchy passage on a Euclidean rhythm, pitched to chord tones.</p></article>
+      <article class="card card-solid sf-card"><span class="pill pill-quiet">Pitch</span><h3>One key across tracks</h3><p>Layers are pitched into the lead reference's key. A relative major or minor counts as the same key. Pitch is varispeed, like a hardware sampler.</p></article>
+      <article class="card card-solid sf-card"><span class="pill pill-quiet">Effects</span><h3>A chain per layer</h3><p>High-pass, low-pass, band-pass, peaking EQ, drive, bit crush, tremolo or gate, filter sweep and chorus, chosen per layer. All layers send to a shared reverb and a tempo-synced stereo echo.</p></article>
+      <article class="card card-solid sf-card"><span class="pill pill-quiet">Seed</span><h3>Random, and repeatable</h3><p>Every choice comes from one 32-bit seed, including the reverb's impulse. The same recipe always renders the same audio.</p></article>
+    </div>
+    <div class="sf-chain reveal" aria-label="Signal flow, in order">
+      <span>Sampler</span><i aria-hidden="true">→</i>
+      <span>Layer chain</span><i aria-hidden="true">→</i>
+      <span>Reverb and echo sends</span><i aria-hidden="true">→</i>
+      <span>Tone</span><i aria-hidden="true">→</i>
+      <span>Compressor</span><i aria-hidden="true">→</i>
+      <span>Drive</span><i aria-hidden="true">→</i>
+      <span>Crush</span><i aria-hidden="true">→</i>
+      <span>Width</span>
+    </div>
+    <p class="muted reveal" style="margin-top:22px;font-size:15px;line-height:1.7;max-width:720px">The
+      engine is a set of plain modules with no window and no server in them. The app runs them in
+      the page; the test suite runs the same code.</p>
+  </div>
+</section>
+
+<!-- ============================ window mock ============================ -->
+<section class="section atmos" id="window">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">The window</span>
+      <h2 class="h-section">One window. Press, listen, keep.</h2>
+      <p class="lead">Generate and References on one side, the current sample, its controls and
+        the library on the other. Drop audio files anywhere on the window to add them.</p>
+    </div>
+    <figure class="reveal">
+      <div class="frame" aria-label="Illustration of the Sample Forge window: Generate, References, the current sample, Adjust and Library">
+        <div class="frame-bar">
+          <span class="frame-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="frame-title">Sample Forge</span>
+          <span class="frame-badges"><span class="pill pill-quiet">Illustration</span></span>
+        </div>
+        <div class="sf-win" aria-hidden="true">
+          <div class="sf-side">
+            <div class="sf-panel">
+              <div class="sf-panel-head"><div><b>Generate</b><small>A new random sample from the references, every press.</small></div></div>
+              <div class="sf-panel-body">
+                <div>
+                  <div class="sf-label"><span>Duration</span><em>10 s</em></div>
+                  <div class="sf-track"><i style="width:33%"></i></div>
+                </div>
+                <div>
+                  <div class="sf-label"><span>Mood</span></div>
+                  <div class="sf-chips">
+                    <span class="sf-chip">Any</span><span class="sf-chip is-on">Dusty</span><span class="sf-chip">Haze</span><span class="sf-chip">Chop</span><span class="sf-chip">Glitch</span><span class="sf-chip">Air</span><span class="sf-chip">Dark</span>
+                  </div>
+                </div>
+                <div class="sf-go">Generate <kbd>G</kbd></div>
+              </div>
+            </div>
+            <div class="sf-panel">
+              <div class="sf-panel-head"><div><b>References</b><small>Up to three tracks to cut from. Drop files anywhere.</small></div></div>
+              <div class="sf-panel-body" style="gap:8px">
+                <div class="sf-ref"><span class="play">▶</span><span class="meta"><b>late-bus-home.wav</b><small>92 BPM · A minor</small></span></div>
+                <div class="sf-ref"><span class="play">▶</span><span class="meta"><b>porch-tape-02.flac</b><small>118 BPM · C major</small></span></div>
+                <div class="sf-ref is-empty"><b>Add a track</b><small>WAV, AIFF, MP3, M4A, FLAC</small></div>
+              </div>
+            </div>
+          </div>
+          <div class="sf-main">
+            <div class="sf-panel">
+              <div class="sf-panel-head"><div><b>Sample 14</b><small>92 BPM · A minor · Dusty · #7F3A91C2</small></div><div class="right"><span class="sf-btn">☆</span></div></div>
+              <div class="sf-panel-body">
+                <div class="sf-viz">
+                  <i style="height:34%"></i><i style="height:52%"></i><i style="height:71%"></i><i style="height:88%"></i><i style="height:80%"></i><i style="height:93%"></i><i style="height:76%"></i><i style="height:64%"></i><i style="height:70%"></i><i style="height:58%"></i><i style="height:49%"></i><i style="height:61%"></i><i style="height:55%"></i><i style="height:42%"></i><i style="height:47%"></i><i style="height:38%"></i><i style="height:44%"></i><i style="height:52%"></i><i style="height:36%"></i><i style="height:30%"></i><i style="height:39%"></i><i style="height:33%"></i><i style="height:26%"></i><i style="height:31%"></i><i style="height:24%"></i><i style="height:28%"></i><i style="height:20%"></i><i style="height:22%"></i><i style="height:16%"></i><i style="height:18%"></i><i style="height:12%"></i><i style="height:14%"></i><i style="height:9%"></i><i style="height:10%"></i><i style="height:6%"></i><i style="height:7%"></i>
+                </div>
+                <div class="sf-wave">
+                  <i style="height:72%"></i><i style="height:48%"></i><i style="height:30%"></i><i style="height:22%"></i><i style="height:60%"></i><i style="height:38%"></i><i style="height:24%"></i><i style="height:18%"></i><i style="height:80%"></i><i style="height:52%"></i><i style="height:34%"></i><i style="height:20%"></i><i style="height:44%"></i><i style="height:30%"></i><i style="height:66%"></i><i style="height:40%"></i><i style="height:76%"></i><i style="height:50%"></i><i style="height:28%"></i><i style="height:20%"></i><i style="height:14%"></i><i style="height:12%"></i><i style="height:58%"></i><i style="height:36%"></i><i style="height:84%"></i><i style="height:56%"></i><i style="height:32%"></i><i style="height:22%"></i><i style="height:48%"></i><i style="height:62%"></i><i style="height:40%"></i><i style="height:26%"></i><i style="height:74%"></i><i style="height:46%"></i><i style="height:30%"></i><i style="height:18%"></i><i style="height:54%"></i><i style="height:34%"></i><i style="height:22%"></i><i style="height:68%"></i><i style="height:78%"></i><i style="height:50%"></i><i style="height:32%"></i><i style="height:20%"></i><i style="height:42%"></i><i style="height:28%"></i><i style="height:64%"></i><i style="height:38%"></i><i style="height:70%"></i><i style="height:46%"></i><i style="height:28%"></i><i style="height:18%"></i><i style="height:36%"></i><i style="height:24%"></i><i style="height:16%"></i><i style="height:12%"></i>
+                </div>
+                <div class="sf-transport">
+                  <span class="sf-btn is-on">Stop <kbd>Space</kbd></span>
+                  <span class="sf-btn is-on">Loop</span>
+                  <span class="sf-btn">Vary <kbd>V</kbd></span>
+                  <span class="sf-btn">Export WAV <kbd>E</kbd></span>
+                </div>
+                <ul class="sf-layers">
+                  <li><b>Chop</b> from late-bus-home.wav</li>
+                  <li><b>Texture</b> from porch-tape-02.flac</li>
+                </ul>
+              </div>
+            </div>
+            <div class="sf-panel">
+              <div class="sf-panel-head"><div><b>Adjust</b><small>Tweak this sample. Changes re-render under the playhead.</small></div><div class="right"><span class="sf-btn">Reverse</span><span class="sf-btn">Reset</span></div></div>
+              <div class="sf-panel-body">
+                <div class="sf-sliders">
+                  <div><div class="sf-label"><span>Pitch</span><em>−2 st</em></div><div class="sf-track"><i style="width:42%"></i></div></div>
+                  <div><div class="sf-label"><span>Tone</span><em>neutral</em></div><div class="sf-track"><i style="width:50%"></i></div></div>
+                  <div><div class="sf-label"><span>Chop</span><em>40%</em></div><div class="sf-track"><i style="width:40%"></i></div></div>
+                  <div><div class="sf-label"><span>Space</span><em>25%</em></div><div class="sf-track"><i style="width:25%"></i></div></div>
+                  <div><div class="sf-label"><span>Echo</span><em>15%</em></div><div class="sf-track"><i style="width:15%"></i></div></div>
+                  <div><div class="sf-label"><span>Drive</span><em>off</em></div><div class="sf-track"><i style="width:0%"></i></div></div>
+                  <div><div class="sf-label"><span>Crush</span><em>off</em></div><div class="sf-track"><i style="width:0%"></i></div></div>
+                  <div><div class="sf-label"><span>Width</span><em>100%</em></div><div class="sf-track"><i style="width:50%"></i></div></div>
+                </div>
+              </div>
+            </div>
+            <div class="sf-panel">
+              <div class="sf-panel-head"><div><b>Library</b><small>Every sample you generate, kept as a recipe. Star the keepers.</small></div><div class="right"><span class="sf-btn">Exports folder</span><span class="sf-btn">Clear unstarred</span></div></div>
+              <ul class="sf-lib">
+                <li><b>Sample 14</b><span>92 BPM · A minor · Dusty · #7F3A91C2</span><i class="star">☆</i></li>
+                <li><b>Sample 13</b><span>92 BPM · A minor · Haze · #1C04E8B7</span><i class="star is-on">★</i></li>
+                <li><b>Sample 12</b><span>118 BPM · C major · Chop · #A95D2F10</span><i class="star">☆</i></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption class="shot-caption">An illustration built in HTML, not a screenshot. The panel
+        names, mood names, control labels and shortcuts are the app's own. The file names, sample
+        names, tempos, keys, seeds and slider positions are sample values.</figcaption>
+    </figure>
+
+    <div class="grid grid-3 reveal" style="margin-top:56px">
+      <div>
+        <p class="step-num">01</p>
+        <h3 class="h-card">Adjust without starting over</h3>
+        <p class="muted" style="margin-top:10px;font-size:15px;line-height:1.7">Pitch, tone, chop,
+          space, echo, drive, crush, width and reverse, plus a level and a mute for each layer.
+          Double-click a slider to put it back.</p>
+      </div>
+      <div>
+        <p class="step-num">02</p>
+        <h3 class="h-card">A visualizer that fills the screen</h3>
+        <p class="muted" style="margin-top:10px;font-size:15px;line-height:1.7">A live spectrum of
+          whatever is playing, with peak caps. Full screen adds an oscilloscope trace and the
+          waveform, and keeps Play, Loop, Vary and Generate in reach.</p>
+      </div>
+      <div>
+        <p class="step-num">03</p>
+        <h3 class="h-card">Correct the tempo yourself</h3>
+        <p class="muted" style="margin-top:10px;font-size:15px;line-height:1.7">Click a
+          reference's BPM to override a wrong guess. Your number always wins.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ private ================================ -->
+<section class="section" id="local">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">Private by construction</span>
+      <h2 class="h-section">No keys. No network calls.</h2>
+      <p class="lead">Sample Forge is a native window around a server that listens on your own
+        machine and nowhere else. All audio work happens inside the window, in Web Audio.</p>
+    </div>
+    <div class="sf-split reveal">
+      <div class="trust-diagram">
+        <div class="trust-row is-local"><span class="zone">Library</span><span class="what"><b>References, analyses and recipes</b> live in <span class="sf-path">~/.sample-forge/library.json</span>.</span></div>
+        <div class="trust-row is-local"><span class="zone">References</span><span class="what"><b>One copy of each file</b> you load, in <span class="sf-path">~/.sample-forge/references/</span>.</span></div>
+        <div class="trust-row is-local"><span class="zone">Exports</span><span class="what"><b>WAV files</b> go to <span class="sf-path">~/Music/Sample Forge</span>, never overwriting.</span></div>
+        <div class="trust-row is-local"><span class="zone">Audio work</span><span class="what"><b>Analysis and rendering</b> run in the window on your Mac.</span></div>
+        <div class="trust-row is-off"><span class="zone">Leaves the Mac</span><span class="what"><b>Nothing.</b> There is no account, no upload and no outside service.</span></div>
+      </div>
+      <ul class="check-list">
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b style="color:#fff">127.0.0.1 only.</b> The server refuses any other host, any other origin and any API call without the session cookie the page gets when it loads.</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b style="color:#fff">No keys, no accounts.</b> There is nothing to sign in to and nothing to configure.</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b style="color:#fff">Recipes, not recordings.</b> The library keeps how a sample is made, so a sample costs nothing to keep. A WAV is written when you export.</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b style="color:#fff">Opens files the macOS way.</b> Finder's Open With, a file dropped on the Dock icon, or another app handing one over. It appears under Open With and never becomes the default app for audio files.</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ connections ============================ -->
+<section class="section atmos" id="connections">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">Where Sample Forge sits</span>
+      <h2 class="h-section">The suite's sound desk.</h2>
+      <p class="lead">Two other DGTL apps lean on Sample Forge: one uses its loops and its sound
+        controls, the other grew out of its code.</p>
+    </div>
+    <div class="sf-links reveal">
+      <article class="card card-solid sf-link">
+        <span class="pill pill-quiet" style="align-self:flex-start">Vol. 02 · Video editing</span>
+        <h3>DGTLize</h3>
+        <p>DGTLize cuts clips to a song. Sample Forge can supply the song, shape it, and take one
+          back.</p>
+        <ul>
+          <li><b>Your loops as the song.</b> DGTLize lists the loops Sample Forge has exported and can cut to one. It only reads Sample Forge's folders.</li>
+          <li><b>The same sound controls.</b> DGTLize's Sound controls are Sample Forge's, with the same names: pitch, tone, space, echo, drive, crush and width.</li>
+          <li><b>A song handed over.</b> DGTLize can send its current song to Sample Forge, which adds it as a reference. If all three slots are full, the file is already loaded or it is not audio, Sample Forge says so.</li>
+        </ul>
+        <a class="more" href="../dgtlize/">See DGTLize <span aria-hidden="true">→</span></a>
+      </article>
+      <article class="card card-solid sf-link">
+        <span class="pill pill-quiet" style="align-self:flex-start">Vol. 04 · Mashups</span>
+        <h3>DGTL Remix</h3>
+        <p>DGTL Remix was forked from Sample Forge. It is built the same way, a native window
+          around a local server, and points that at a different job.</p>
+        <ul>
+          <li><b>Two songs in, one mashup out.</b> Where Sample Forge cuts new loops from references, DGTL Remix splits two songs into stems and mixes them.</li>
+          <li><b>Separate apps.</b> Each keeps its own library and its own exports folder.</li>
+        </ul>
+        <a class="more" href="../dgtl-remix/">See DGTL Remix <span aria-hidden="true">→</span></a>
+      </article>
+    </div>
+    <p class="muted reveal" style="margin-top:22px;font-size:14px;line-height:1.7;max-width:720px">These
+      are separate apps, not an automated pipeline. Sample Forge works on its own, and nothing
+      here requires the others.</p>
+  </div>
+</section>
+
+<!-- ============================ FAQ =================================== -->
+<section class="section" id="faq">
+  <div class="wrap wrap-narrow">
+    <div class="section-head reveal" style="margin-bottom:24px">
+      <span class="eyebrow">Questions</span>
+      <h2 class="h-section">Straight answers.</h2>
+    </div>
+    <div data-accordion data-single>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="true" aria-controls="faq-1" id="faqb-1">Does it use AI or send my tracks anywhere? <span class="ind" aria-hidden="true">×</span></button></h3>
+        <div class="faq-a" id="faq-1" role="region" aria-labelledby="faqb-1">
+          <p>No to both. Sample Forge is signal processing: it analyses your tracks, slices and
+            re-sequences them, and runs effects, all in the window on your Mac. It has no keys, no
+            accounts and no network calls, and nothing is uploaded.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-2" id="faqb-2">Which audio files can I load? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-2" role="region" aria-labelledby="faqb-2" hidden>
+          <p>WAV, AIFF, MP3, M4A/AAC, FLAC and CAF, up to three at a time. Decoding is WebKit's,
+            so anything Safari plays, the app reads. A file it cannot decode stays in its slot
+            with an error and can be removed.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-3" id="faqb-3">What do I get when I export? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-3" role="region" aria-labelledby="faqb-3" hidden>
+          <p>A 24-bit 44.1 kHz stereo WAV in <span class="code-inline">~/Music/Sample Forge</span>.
+            An export never overwrites an earlier one. The loop is 5 to 20 seconds and holds a
+            whole, even number of beats.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-4" id="faqb-4">Can I get the same sample back later? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-4" role="region" aria-labelledby="faqb-4" hidden>
+          <p>Yes. Every sample is kept in the library as its recipe plus your adjustments, and the
+            same recipe always renders the same audio. Open it again to play, adjust, vary or
+            export it.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-5" id="faqb-5">How good is the tempo and key detection? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-5" role="region" aria-labelledby="faqb-5" hidden>
+          <p>Good enough to cut on, with known limits. Tempo detection can pick half or double
+            time; a BPM you type always wins. Key detection can land a fifth away on tracks with
+            heavy bass or a busy mix. The key only decides how layers are pitched against each
+            other, and the Pitch slider moves the lot.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-6" id="faqb-6">Does it make finished tracks? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-6" role="region" aria-labelledby="faqb-6" hidden>
+          <p>No. It makes short loops to start from. Arranging, mixing and finishing happen in
+            whatever you produce in.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-7" id="faqb-7">What about the rights to what I sample? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-7" role="region" aria-labelledby="faqb-7" hidden>
+          <p>Sample Forge cuts from whatever audio you give it and does not check where it came
+            from. Clearing a sample for release is your responsibility, the same as with any
+            sampler.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-8" id="faqb-8">Is there an installer? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-8" role="region" aria-labelledby="faqb-8" hidden>
+          <p><span data-suite-app="sample-forge" data-suite-field="distribution_note">Installer status is listed on the download page.</span>
+            The <a href="../../download/#sample-forge" style="color:var(--gold)">download page</a>
+            always shows the current state of every app in the suite.</p>
+          <p>When a disk image is built, it is self-contained and runs on Intel and Apple Silicon.
+            It is not notarized, so macOS asks before the first launch.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ release + download ===================== -->
+<section class="section atmos" id="download">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">Release</span>
+      <h2 class="h-section">Get Sample Forge.</h2>
+      <p class="lead">Release facts come from the suite manifest, so this block always matches the
+        download page.</p>
+    </div>
+    <div class="sf-dl reveal">
+      <dl class="relfacts">
+        <div><dt>Version</dt><dd data-suite-app="sample-forge" data-suite-field="version">Not loaded</dd></div>
+        <div><dt>Channel</dt><dd data-suite-app="sample-forge" data-suite-field="channel">Not loaded</dd></div>
+        <div><dt>Commit</dt><dd data-suite-app="sample-forge" data-suite-field="commit">Not loaded</dd></div>
+        <div><dt>Updated</dt><dd data-suite-app="sample-forge" data-suite-field="updated">Not loaded</dd></div>
+        <div><dt>Platform</dt><dd data-suite-app="sample-forge" data-suite-field="platform">Not loaded</dd></div>
+      </dl>
+      <div class="card card-solid" style="padding:24px">
+        <div data-suite-download="sample-forge">
+          <p class="dl-note" style="margin-top:0">Installer details could not be loaded here. The
+            download page lists the current status of every app.</p>
+        </div>
+        <div class="cta-row" style="margin-top:20px">
+          <a class="btn btn-primary" href="../../download/#sample-forge">Open the download page <span aria-hidden="true">→</span></a>
+          <a class="btn btn-secondary" href="../../index.html#suite">See the suite</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ more from the suite ==================== -->
+<section class="section" id="more">
+  <div class="wrap">
+    <div class="sf-strip-head reveal">
+      <div>
+        <span class="eyebrow">DGTL Software</span>
+        <h2 class="h-section" style="margin-top:14px">More from the suite.</h2>
+      </div>
+      <a href="../../index.html#suite">All eight apps <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="suite-strip reveal">
+      <a class="vbox" href="../clipvault/" aria-label="ClipVault. Media library. Your media archive, finally searchable.">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 01</span></span>
+            <img class="vbox-art" src="../../assets/boxes/clipvault.svg" alt="">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Media library</span>
+              <span class="vbox-title">ClipVault</span>
+              <span class="vbox-tag">Your media archive, finally searchable.</span>
+            </span>
+            <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">01</span><span class="vbox-spine-title">ClipVault</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+      <a class="vbox" href="../dgtlize/" aria-label="DGTLize. Video editing. Cuts Reels and TikToks to the beat.">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 02</span></span>
+            <img class="vbox-art" src="../../assets/boxes/dgtlize.svg" alt="">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Video editing</span>
+              <span class="vbox-title">DGTLize</span>
+              <span class="vbox-tag">Cuts Reels and TikToks to the beat.</span>
+            </span>
+            <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">02</span><span class="vbox-spine-title">DGTLize</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+      <a class="vbox" href="../dgtl-remix/" aria-label="DGTL Remix. Mashups. Two songs in, one mashup out.">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 04</span></span>
+            <img class="vbox-art" src="../../assets/boxes/dgtl-remix.svg" alt="">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Mashups</span>
+              <span class="vbox-title is-long">DGTL Remix</span>
+              <span class="vbox-tag">Two songs in, one mashup out.</span>
+            </span>
+            <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">04</span><span class="vbox-spine-title">DGTL Remix</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+      <a class="vbox" href="../slate/" aria-label="Slate. Preproduction. From a brain dump to a shootable plan.">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 05</span></span>
+            <img class="vbox-art" src="../../assets/boxes/slate.svg" alt="">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Preproduction</span>
+              <span class="vbox-title">Slate</span>
+              <span class="vbox-tag">From a brain dump to a shootable plan.</span>
+            </span>
+            <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">05</span><span class="vbox-spine-title">Slate</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+      <a class="vbox" href="../culture-engine/" aria-label="Culture Engine. Publishing desk. Sources in, reviewed graphics and articles out.">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 06</span></span>
+            <img class="vbox-art" src="../../assets/boxes/culture-engine.svg" alt="">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Publishing desk</span>
+              <span class="vbox-title is-long">Culture Engine</span>
+              <span class="vbox-tag">Sources in, reviewed graphics and articles out.</span>
+            </span>
+            <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">06</span><span class="vbox-spine-title">Culture Engine</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+      <a class="vbox" href="../dgtl-os/" aria-label="DGTL OS. Terminal. An AI command line for agency work.">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 07</span></span>
+            <img class="vbox-art" src="../../assets/boxes/dgtl-os.svg" alt="">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Terminal</span>
+              <span class="vbox-title">DGTL OS</span>
+              <span class="vbox-tag">An AI command line for agency work.</span>
+            </span>
+            <span class="vbox-foot"><span>Browser</span><span>Web app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">07</span><span class="vbox-spine-title">DGTL OS</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+      <a class="vbox is-oction" href="../oction-studio/" aria-label="Oction Studio: Agency portal. Preview, review, brief, approve, live. Developed by DGTL.">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/boxes/oction-mark.svg" alt=""><span>Vol. 08</span></span>
+            <img class="vbox-art" src="../../assets/boxes/oction-studio.svg" alt="" loading="lazy">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Agency portal</span>
+              <span class="vbox-title is-long">Oction Studio</span>
+              <span class="vbox-tag">Preview, review, brief, approve, live.</span>
+              <span class="vbox-maker"><span>Developed by</span><img src="../../assets/brand/logo-white-gold.svg" alt=""></span>
+            </span>
+            <span class="vbox-foot"><span>Browser</span><span>Self-hosted</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">08</span><span class="vbox-spine-title">Oction Studio</span><span class="vbox-spine-mark">By DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <img src="../../assets/brand/logo-white-gold.svg" alt="DGTL" width="94" height="26">
+        <p>Sample Forge is a DGTL product. A local Mac app that generates loopable samples from reference tracks.</p>
+      </div>
+      <div>
+        <h4>Sample Forge</h4>
+        <ul>
+          <li><a href="#for">What it is for</a></li>
+          <li><a href="#how">How it works</a></li>
+          <li><a href="#engine">The engine</a></li>
+          <li><a href="#window">The window</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Learn</h4>
+        <ul>
+          <li><a href="#local">What stays local</a></li>
+          <li><a href="#connections">Where it sits</a></li>
+          <li><a href="#faq">FAQ</a></li>
+          <li><a href="#download">Release</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Suite</h4>
+        <ul>
+          <li><a href="../../index.html#suite">All apps</a></li>
+          <li><a href="../dgtlize/">DGTLize</a></li>
+          <li><a href="../dgtl-remix/">DGTL Remix</a></li>
+          <li><a href="../../download/">Download</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>DGTL</h4>
+        <ul>
+          <li><a href="https://dgtlgroup.io">Home</a></li>
+          <li><a href="https://dgtlgroup.io/work">Work</a></li>
+          <li><a href="https://dgtlgroup.io/about">About</a></li>
+          <li><a href="https://dgtlgroup.io/contact">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 DGTL. All Rights Reserved.</span>
+      <span>A DGTL product ·
+        <span data-suite-app="sample-forge" data-suite-field="version">version on the download page</span></span>
+    </div>
+  </div>
+</footer>
+
+<script src="../../assets/site.js?v=2" defer></script>
+<script src="../../assets/suite.js?v=2" defer></script>
+</body>
+</html>
