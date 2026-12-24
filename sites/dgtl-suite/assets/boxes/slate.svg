@@ -1,0 +1,198 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 560" role="img" aria-label="A clapper slate whose face is a canvas of connected nodes">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="56%" r="62%">
+      <stop offset="0" stop-color="#2a2a2a"/>
+      <stop offset="0.55" stop-color="#0c0c0c"/>
+      <stop offset="1" stop-color="#000000"/>
+    </radialGradient>
+    <radialGradient id="goldGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#F0CF50" stop-opacity="0.42"/>
+      <stop offset="1" stop-color="#F0CF50" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="floor" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#000000" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#191919"/>
+      <stop offset="1" stop-color="#080808"/>
+    </linearGradient>
+    <linearGradient id="stick" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.16"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.4"/>
+    </linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#262626"/>
+      <stop offset="1" stop-color="#151515"/>
+    </linearGradient>
+    <linearGradient id="goldCard" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F0CF50"/>
+      <stop offset="1" stop-color="#c9aa36"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.07"/>
+      <stop offset="0.45" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#ffffff" fill-opacity="0.07"/>
+    </pattern>
+    <pattern id="stripes" width="64" height="40" patternUnits="userSpaceOnUse" patternTransform="skewX(-32)">
+      <rect width="64" height="40" fill="#101010"/>
+      <rect width="32" height="40" fill="#e9e9e9"/>
+    </pattern>
+    <pattern id="grid" width="18" height="18" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="0.8" fill="#ffffff" fill-opacity="0.08"/>
+    </pattern>
+    <clipPath id="armClip"><rect x="112" y="150" width="376" height="36" rx="7"/></clipPath>
+    <clipPath id="baseClip"><rect x="112" y="196" width="376" height="34" rx="6"/></clipPath>
+    <clipPath id="faceClip"><rect x="112" y="236" width="376" height="232" rx="14"/></clipPath>
+  </defs>
+
+  <!-- ground -->
+  <rect width="600" height="560" fill="#000000"/>
+  <rect width="600" height="560" fill="url(#glow)"/>
+  <rect width="600" height="560" fill="url(#dots)"/>
+
+  <!-- wires running off the slate into the dark: the canvas is bigger than the board -->
+  <g fill="none" stroke="#ffffff" stroke-opacity="0.09" stroke-width="1.5">
+    <path d="M488 300 C 530 300, 540 250, 600 244"/>
+    <path d="M488 404 C 536 404, 548 452, 600 462"/>
+    <path d="M112 318 C 70 318, 56 276, 0 268"/>
+  </g>
+  <g fill="#141414" stroke="#2c2c2c" stroke-width="1.2">
+    <rect x="536" y="228" width="52" height="30" rx="6" opacity="0.7"/>
+    <rect x="540" y="446" width="52" height="30" rx="6" opacity="0.55"/>
+    <rect x="10" y="252" width="52" height="30" rx="6" opacity="0.6"/>
+  </g>
+
+  <!-- contact shadow -->
+  <ellipse cx="300" cy="486" rx="230" ry="20" fill="url(#floor)"/>
+
+  <!-- upper clapper arm, lifted -->
+  <g transform="rotate(-13 124 190)">
+    <rect x="112" y="150" width="376" height="36" rx="7" fill="#0c0c0c"/>
+    <g clip-path="url(#armClip)">
+      <rect x="60" y="150" width="480" height="36" fill="url(#stripes)"/>
+      <rect x="112" y="150" width="376" height="36" fill="url(#stick)"/>
+    </g>
+    <rect x="112" y="150" width="376" height="36" rx="7" fill="none" stroke="#4a4a4a" stroke-width="1.2"/>
+  </g>
+
+  <!-- hinge -->
+
+  <!-- lower stick -->
+  <rect x="112" y="196" width="376" height="34" rx="6" fill="#0c0c0c"/>
+  <g clip-path="url(#baseClip)">
+    <rect x="150" y="196" width="400" height="34" fill="url(#stripes)"/>
+    <rect x="112" y="196" width="46" height="34" fill="#0c0c0c"/>
+    <rect x="112" y="196" width="376" height="34" fill="url(#stick)"/>
+  </g>
+  <rect x="112" y="196" width="376" height="34" rx="6" fill="none" stroke="#4a4a4a" stroke-width="1.2"/>
+  <circle cx="128" cy="213" r="15" fill="#0a0a0a" stroke="#4a4a4a" stroke-width="1.2"/>
+  <circle cx="128" cy="213" r="5" fill="#F0CF50"/>
+
+  <!-- slate face: the canvas -->
+  <rect x="112" y="236" width="376" height="232" rx="14" fill="url(#body)"/>
+  <g clip-path="url(#faceClip)">
+    <rect x="112" y="236" width="376" height="232" fill="url(#grid)"/>
+
+    <!-- four stage columns -->
+    <g stroke="#ffffff" stroke-opacity="0.07" stroke-width="1">
+      <path d="M206 236 V468"/>
+      <path d="M300 236 V468"/>
+      <path d="M394 236 V468"/>
+    </g>
+    <g fill="#ffffff" fill-opacity="0.22">
+      <rect x="130" y="254" width="26" height="4" rx="2"/>
+      <rect x="224" y="254" width="30" height="4" rx="2"/>
+      <rect x="318" y="254" width="26" height="4" rx="2"/>
+      <rect x="412" y="254" width="30" height="4" rx="2"/>
+    </g>
+
+    <!-- glow behind the gold node -->
+    <circle cx="347" cy="345" r="78" fill="url(#goldGlow)"/>
+
+    <!-- solid links: this feeds that -->
+    <g fill="none" stroke="#8a8a8a" stroke-width="1.6" stroke-linecap="round">
+      <path d="M188 295 C 206 295, 206 291, 224 291"/>
+      <path d="M188 295 C 208 295, 204 353, 224 353"/>
+      <path d="M188 371 C 206 371, 206 353, 224 353"/>
+      <path d="M282 291 C 302 291, 298 345, 318 345"/>
+      <path d="M282 353 C 300 353, 300 345, 318 345"/>
+      <path d="M282 291 C 300 291, 300 287, 318 287"/>
+      <path d="M282 353 C 302 353, 298 407, 318 407"/>
+    </g>
+    <!-- gold links out of the bible entry -->
+    <g fill="none" stroke="#F0CF50" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="2 6">
+      <path d="M376 345 C 396 345, 392 307, 412 307"/>
+      <path d="M376 345 C 396 345, 392 395, 412 395"/>
+    </g>
+    <g fill="none" stroke="#8a8a8a" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="2 6" stroke-opacity="0.8">
+      <path d="M376 287 C 394 287, 394 307, 412 307"/>
+      <path d="M376 407 C 394 407, 394 395, 412 395"/>
+    </g>
+
+    <!-- plan -->
+    <g>
+      <rect x="130" y="278" width="58" height="34" rx="6" fill="url(#card)" stroke="#444444" stroke-width="1.1"/>
+      <rect x="138" y="288" width="28" height="4" rx="2" fill="#e6e6e6"/>
+      <rect x="138" y="297" width="40" height="3" rx="1.5" fill="#5c5c5c"/>
+      <rect x="130" y="354" width="58" height="34" rx="6" fill="url(#card)" stroke="#444444" stroke-width="1.1"/>
+      <rect x="138" y="364" width="22" height="4" rx="2" fill="#e6e6e6"/>
+      <rect x="138" y="373" width="36" height="3" rx="1.5" fill="#5c5c5c"/>
+    </g>
+    <!-- write -->
+    <g>
+      <rect x="224" y="274" width="58" height="34" rx="6" fill="url(#card)" stroke="#444444" stroke-width="1.1"/>
+      <rect x="232" y="284" width="32" height="4" rx="2" fill="#e6e6e6"/>
+      <rect x="232" y="293" width="40" height="3" rx="1.5" fill="#5c5c5c"/>
+      <rect x="224" y="336" width="58" height="34" rx="6" fill="url(#card)" stroke="#444444" stroke-width="1.1"/>
+      <rect x="232" y="346" width="24" height="4" rx="2" fill="#e6e6e6"/>
+      <rect x="232" y="355" width="38" height="3" rx="1.5" fill="#5c5c5c"/>
+    </g>
+    <!-- bible -->
+    <g>
+      <rect x="318" y="270" width="58" height="34" rx="6" fill="url(#card)" stroke="#444444" stroke-width="1.1"/>
+      <rect x="326" y="280" width="26" height="4" rx="2" fill="#e6e6e6"/>
+      <rect x="326" y="289" width="40" height="3" rx="1.5" fill="#5c5c5c"/>
+      <!-- the look: written once -->
+      <rect x="316" y="326" width="62" height="38" rx="7" fill="url(#goldCard)"/>
+      <rect x="325" y="337" width="30" height="4.5" rx="2.25" fill="#000000"/>
+      <rect x="325" y="347" width="42" height="3" rx="1.5" fill="#000000" fill-opacity="0.45"/>
+      <rect x="325" y="354" width="30" height="3" rx="1.5" fill="#000000" fill-opacity="0.45"/>
+      <rect x="318" y="390" width="58" height="34" rx="6" fill="url(#card)" stroke="#444444" stroke-width="1.1"/>
+      <rect x="326" y="400" width="20" height="4" rx="2" fill="#e6e6e6"/>
+      <rect x="326" y="409" width="38" height="3" rx="1.5" fill="#5c5c5c"/>
+    </g>
+    <!-- board: frames -->
+    <g>
+      <rect x="412" y="278" width="60" height="58" rx="6" fill="url(#card)" stroke="#444444" stroke-width="1.1"/>
+      <rect x="419" y="285" width="21" height="13" rx="2" fill="#3a3a3a"/>
+      <rect x="444" y="285" width="21" height="13" rx="2" fill="#2e2e2e"/>
+      <rect x="419" y="302" width="21" height="13" rx="2" fill="#2e2e2e"/>
+      <rect x="444" y="302" width="21" height="13" rx="2" fill="#F0CF50" fill-opacity="0.85"/>
+      <rect x="419" y="322" width="30" height="3.5" rx="1.75" fill="#e6e6e6"/>
+      <rect x="412" y="366" width="60" height="58" rx="6" fill="url(#card)" stroke="#444444" stroke-width="1.1"/>
+      <rect x="419" y="373" width="46" height="26" rx="2" fill="#333333"/>
+      <path d="M419 399 L434 384 L444 393 L452 387 L465 399 Z" fill="#4a4a4a"/>
+      <rect x="419" y="406" width="26" height="3.5" rx="1.75" fill="#e6e6e6"/>
+      <rect x="419" y="414" width="38" height="3" rx="1.5" fill="#5c5c5c"/>
+    </g>
+
+    <!-- ports -->
+    <g fill="#0a0a0a" stroke="#9a9a9a" stroke-width="1.2">
+      <circle cx="188" cy="295" r="2.6"/><circle cx="188" cy="371" r="2.6"/>
+      <circle cx="224" cy="291" r="2.6"/><circle cx="224" cy="353" r="2.6"/>
+      <circle cx="282" cy="291" r="2.6"/><circle cx="282" cy="353" r="2.6"/>
+      <circle cx="318" cy="287" r="2.6"/><circle cx="318" cy="407" r="2.6"/>
+      <circle cx="376" cy="287" r="2.6"/><circle cx="376" cy="407" r="2.6"/>
+      <circle cx="412" cy="307" r="2.6"/><circle cx="412" cy="395" r="2.6"/>
+    </g>
+    <circle cx="378" cy="345" r="3.2" fill="#000000" stroke="#F0CF50" stroke-width="1.4"/>
+
+    <rect x="112" y="236" width="376" height="232" fill="url(#sheen)"/>
+  </g>
+  <rect x="112" y="236" width="376" height="232" rx="14" fill="none" stroke="#4a4a4a" stroke-width="1.2"/>
+  <path d="M126 237 H474" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1"/>
+</svg>

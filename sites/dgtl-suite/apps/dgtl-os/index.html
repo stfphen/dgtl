@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DGTL OS: an AI command line for agency work | DGTL Software</title>
+<meta name="description" content="DGTL OS is a terminal page for agency work. Type a command or a plain question and it answers in one of ten roles. The API key stays on a server you run, never in the page. Early preview.">
+<meta property="og:title" content="DGTL OS: an AI command line for agency work">
+<meta property="og:description" content="A terminal page with three engine modes. Runs in a browser, on your Mac with a free local model, or against a small Worker that holds the key.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../assets/brand/spark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/dgtl.css">
+<link rel="stylesheet" href="../../assets/marketing.css">
+<link rel="stylesheet" href="../../assets/suite.css">
+<style>
+/* DGTL OS page. Everything here is prefixed os- and uses the dgtl.css tokens. */
+
+/* ---- the terminal illustration ---------------------------------------- */
+.os-term { background: var(--bg); font-family: var(--mono); font-size: 13px; line-height: 1.75; color: var(--text-muted); }
+.os-ctx {
+  display: flex; flex-wrap: wrap; gap: 6px 26px;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-1);
+  font-family: var(--font); font-size: 12px;
+}
+.os-ctx span { color: var(--text-dim); white-space: nowrap; }
+.os-ctx b { color: var(--text); font-weight: 600; margin-left: 7px; }
+.os-ctx b.is-gold { color: var(--gold); }
+.os-ctx b.is-empty { color: var(--text-dim); font-weight: 500; }
+.os-screen { padding: 20px 18px 8px; overflow-wrap: anywhere; }
+.os-line { display: block; }
+.os-line + .os-line.is-cmd { margin-top: 12px; }
+.os-ps { color: var(--gold); font-weight: 700; }
+.os-ps i { font-style: normal; color: var(--gold-tan); font-weight: 400; }
+.os-cmd { color: #fff; }
+.os-dim { color: var(--text-dim); }
+.os-ok { color: var(--success); }
+.os-hl { color: var(--gold); }
+.os-panel {
+  margin: 10px 0 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  background: var(--surface-1);
+  max-width: 560px;
+}
+.os-panel-h {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font);
+}
+.os-panel-h .ey { font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold-tan); }
+.os-panel-h .ti { font-size: 13px; font-weight: 700; color: #fff; }
+.os-kv { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 2px 14px; padding: 10px 14px 12px; margin: 0; }
+.os-kv dt { color: var(--text-dim); }
+.os-kv dd { color: var(--text); margin: 0; }
+.os-kv dd.is-gold { color: var(--gold); }
+.os-think { display: inline-flex; gap: 4px; margin-right: 8px; vertical-align: middle; }
+.os-think i { width: 5px; height: 5px; border-radius: 50%; background: var(--gold); opacity: 0.35; animation: os-pulse 1.2s infinite; }
+.os-think i:nth-child(2) { animation-delay: 0.2s; }
+.os-think i:nth-child(3) { animation-delay: 0.4s; }
+.os-input {
+  border-top: 1px solid var(--border);
+  background: var(--surface-1);
+  padding: 12px 18px 16px;
+}
+.os-try { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; font-family: var(--font); margin-bottom: 12px; }
+.os-try .lbl { font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-dim); margin-right: 4px; }
+.os-try .chip {
+  font-family: var(--mono); font-size: 11.5px;
+  border: 1px solid var(--border); border-radius: var(--r-pill);
+  padding: 2px 10px; color: var(--text-muted);
+}
+.os-caret {
+  display: inline-block; width: 8px; height: 16px; margin-left: 8px;
+  background: var(--gold); vertical-align: -2px;
+  animation: os-blink 1.1s steps(1) infinite;
+}
+@keyframes os-blink { 50% { opacity: 0; } }
+@keyframes os-pulse { 0%, 100% { opacity: 0.3; } 40% { opacity: 1; } }
+
+/* ---- page layout helpers ----------------------------------------------- */
+.os-engine { display: inline-flex; margin-bottom: 16px; font-family: var(--mono); }
+.os-mode h3 { margin-bottom: 10px; }
+.os-mode p { font-size: 14px; color: var(--text-muted); line-height: 1.65; }
+.os-mode p + p { margin-top: 10px; }
+.os-roles { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+.os-step p.muted { margin-top: 10px; font-size: 15px; line-height: 1.7; }
+.os-alt h3 { margin-bottom: 10px; }
+.os-alt p { font-size: 14px; color: var(--text-muted); line-height: 1.65; margin-bottom: 14px; }
+.os-alt pre.code { margin-bottom: 14px; }
+.os-alt p:last-child { margin-bottom: 0; }
+.os-pipeline { margin-top: 48px; }
+
+@media (max-width: 900px) {
+  .os-grid-3 { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+  .os-grid-2 { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .os-term { font-size: 12px; }
+  .os-screen { padding: 16px 14px 6px; }
+  .os-ctx, .os-input { padding-left: 14px; padding-right: 14px; }
+  .os-kv { grid-template-columns: minmax(0, 1fr); }
+  .os-kv dd { margin-bottom: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .os-caret, .os-think i { animation: none; }
+  .os-think i { opacity: 0.7; }
+}
+</style>
+</head>
+<body data-root="../../">
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="nav-brand" href="../../index.html">
+      <img src="../../assets/brand/logo-white-gold.svg" alt="DGTL" width="86" height="24">
+      <span class="divider" aria-hidden="true"></span>
+      <span class="product">Software</span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="../../index.html#suite">Suite</a></li>
+      <li><a href="#what">What It Is</a></li>
+      <li><a href="#modes">Modes</a></li>
+      <li><a href="#run">Run It</a></li>
+      <li><a href="#faq">FAQ</a></li>
+      <li><a href="../../download/">Download</a></li>
+    </ul>
+    <div class="nav-actions">
+      <a class="btn btn-primary btn-sm" href="../../download/#dgtl-os">Get DGTL OS <span aria-hidden="true">→</span></a>
+    </div>
+    <button class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="mobile-menu" aria-label="Open menu">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+  </div>
+</header>
+
+<nav class="mobile-menu" id="mobile-menu" data-open="false" aria-label="Mobile">
+  <a class="m-link" href="../../index.html#suite">Suite</a>
+  <a class="m-link" href="#what">What It Is</a>
+  <a class="m-link" href="#modes">Modes</a>
+  <a class="m-link" href="#terminal">The Terminal</a>
+  <a class="m-link" href="#run">Run It</a>
+  <a class="m-link" href="#faq">FAQ</a>
+  <a class="m-link" href="../../download/">Download</a>
+  <div class="m-actions">
+    <a class="btn btn-primary" href="../../download/#dgtl-os">Get DGTL OS <span aria-hidden="true">→</span></a>
+    <a class="btn btn-secondary" href="#run">How to run it</a>
+  </div>
+</nav>
+
+<main id="main">
+
+<!-- ============================ hero ================================== -->
+<section class="app-hero atmos">
+  <img class="spark-mark" src="../../assets/brand/spark.svg" alt="" aria-hidden="true"
+       width="620" height="620" style="top:-90px;right:-140px;transform:rotate(14deg)">
+  <div class="wrap">
+    <div class="app-hero-grid">
+      <div>
+        <span class="eyebrow">Vol. 07 · Terminal</span>
+        <h1 class="h-display">The agency, at a <span class="gold">command line</span>.</h1>
+        <p class="lead">DGTL OS is a terminal page for agency work. Type a command or a plain
+          question and it answers in the role you pick, from Creative Director to Chief of Staff.
+          The model's API key stays on a server you run. It never reaches the page.</p>
+        <div class="cta-row" style="justify-content:flex-start">
+          <a class="btn btn-primary" href="#run">How to run it <span aria-hidden="true">→</span></a>
+          <a class="btn btn-secondary" href="../../download/#dgtl-os">Release details</a>
+        </div>
+        <p class="fineprint">An early preview. Research and plain questions go to a live model.
+          The client, proposal, creator and campaign commands are scripted demos on sample data.</p>
+      </div>
+      <div class="box-stage">
+        <span class="vbox is-static is-hero">
+          <span class="vbox-3d">
+            <span class="vbox-face vbox-front">
+              <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 07</span></span>
+              <img class="vbox-art" src="../../assets/boxes/dgtl-os.svg" alt="">
+              <span class="vbox-body">
+                <span class="vbox-kicker">Terminal</span>
+                <span class="vbox-title">DGTL OS</span>
+                <span class="vbox-tag" data-suite-app="dgtl-os" data-suite-field="tagline">An AI command line for agency work.</span>
+              </span>
+              <span class="vbox-foot"><span>Browser</span><span>Web app</span></span>
+            </span>
+            <span class="vbox-face vbox-spine"><span class="vbox-spine-no">07</span><span class="vbox-spine-title">DGTL OS</span><span class="vbox-spine-mark">DGTL</span></span>
+            <span class="vbox-face vbox-top"></span>
+          </span>
+        </span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ what it is ============================= -->
+<section class="section" id="what">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">What it is</span>
+      <h2 class="h-section">One prompt. Commands when you know them, questions when you don't.</h2>
+      <p class="lead">The terminal is the interface. A line you type is either a command it knows or
+        a question it sends to a model, with the active client and the active role attached.</p>
+    </div>
+    <div class="grid grid-2 os-grid-2 reveal">
+      <div class="card feature-card">
+        <h3 class="h-card">Research and questions, live</h3>
+        <p><span class="code-inline">research &lt;org&gt;</span> returns a brief on the organisation:
+          what they do, how they are positioned, who their audience is, and two or three specific
+          angles to pitch. Anything that is not a command is treated as a question and answered
+          the same way. The model is told to flag a fact it is unsure of rather than invent one.</p>
+      </div>
+      <div class="card feature-card">
+        <h3 class="h-card">Ten roles, one engine</h3>
+        <p><span class="code-inline">team</span> lists them and
+          <span class="code-inline">use strategist</span> switches. The role changes the
+          instructions behind every live answer, so the same question reads differently from each chair.</p>
+        <div class="os-roles" aria-label="Roles">
+          <span class="pill pill-quiet">Creative Director</span>
+          <span class="pill pill-quiet">Sales Director</span>
+          <span class="pill pill-quiet">Web Developer</span>
+          <span class="pill pill-quiet">Campaign Strategist</span>
+          <span class="pill pill-quiet">Research Analyst</span>
+          <span class="pill pill-quiet">Media Buyer</span>
+          <span class="pill pill-quiet">Producer</span>
+          <span class="pill pill-quiet">Copywriter</span>
+          <span class="pill pill-quiet">Project Manager</span>
+          <span class="pill pill-quiet">Chief of Staff</span>
+        </div>
+      </div>
+      <div class="card feature-card">
+        <h3 class="h-card">A client in context</h3>
+        <p><span class="code-inline">client open &lt;name&gt;</span> scopes the session to one
+          client. A bar across the top always shows the user, client, project, role and model,
+          and <span class="code-inline">context</span> prints the same in full.
+          Tab autocompletes and the arrow keys walk your history.</p>
+      </div>
+      <div class="card feature-card">
+        <h3 class="h-card">Your facts, not the model's guesses</h3>
+        <p>The Mac-local server adds a knowledge layer. Facts in
+          <span class="code-inline">knowledge.json</span> (the agency, its services and a record
+          per client) go into every live answer. Documents you drop in a folder can be indexed
+          into pgvector with a local embedding model and retrieved per question. That second
+          level is optional, and without it the server falls back to the facts.</p>
+      </div>
+    </div>
+    <div class="notice is-info reveal" style="margin-top:32px">
+      <h4>What is real today</h4>
+      <p>Two things call a model: <span class="code-inline">research</span> and plain questions.
+        The <span class="code-inline">client</span>, <span class="code-inline">proposal</span>,
+        <span class="code-inline">creator</span> and <span class="code-inline">campaign</span>
+        commands, and the website, deck and analytics previews, are scripted demos that run on
+        sample data built into the page. They show how a command would route to tools. They are
+        not connected to real client records.</p>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ============================ modes ================================== -->
+<section class="section atmos" id="modes">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">Three engine modes</span>
+      <h2 class="h-section">The key never reaches the page.</h2>
+      <p class="lead">A page in a browser cannot hold an API key safely, so this one never tries.
+        On load the terminal works out which engine it has and says so in a pill at the top right.</p>
+    </div>
+    <div class="grid grid-3 os-grid-3 reveal">
+      <div class="card os-mode">
+        <span class="pill pill-quiet os-engine">offline</span>
+        <h3 class="h-card">No engine</h3>
+        <p>Open the page on its own and every scripted command works. Ask it something live and
+          it tells you no engine is connected and how to connect one.</p>
+        <p class="dim">No key exists anywhere.</p>
+      </div>
+      <div class="card os-mode">
+        <span class="pill os-engine">live · api</span>
+        <h3 class="h-card">A backend you run</h3>
+        <p>The page posts the prompt to an endpoint and gets text back. That endpoint is either
+          the server on your Mac or a small Cloudflare Worker. The backend adds the key and calls
+          the model.</p>
+        <p class="dim">The key lives in the backend only.</p>
+      </div>
+      <div class="card os-mode">
+        <span class="pill os-engine">live · cowork</span>
+        <h3 class="h-card">Inside Cowork</h3>
+        <p>Opened inside Cowork, the page finds the inference function Cowork provides and calls
+          it directly. No backend to deploy.</p>
+        <p class="dim">No key to manage.</p>
+      </div>
+    </div>
+
+    <div class="pipeline os-pipeline reveal" role="img"
+         aria-label="Request path in api mode: the terminal page posts a prompt, the backend adds the key, the model answers, and only text returns to the page.">
+      <div class="pipeline-node">
+        <p class="k">In the browser</p><p class="v">Terminal page</p>
+        <p class="d">Posts the prompt and the role's instructions</p>
+      </div>
+      <span class="pipeline-arrow" aria-hidden="true">→</span>
+      <div class="pipeline-node is-accent">
+        <p class="k">Your Mac or your Worker</p><p class="v">Backend adds the key</p>
+        <p class="d">The only place the key is ever read</p>
+      </div>
+      <span class="pipeline-arrow" aria-hidden="true">→</span>
+      <div class="pipeline-node">
+        <p class="k">Model</p><p class="v">Answer generated</p>
+        <p class="d">A local Ollama model, or the Anthropic API</p>
+      </div>
+      <span class="pipeline-arrow" aria-hidden="true">→</span>
+      <div class="pipeline-node">
+        <p class="k">Back in the browser</p><p class="v">Text only</p>
+        <p class="d">Printed into the terminal as the answer</p>
+      </div>
+    </div>
+
+    <div class="trust-diagram reveal" style="margin-top:32px">
+      <div class="trust-row">
+        <span class="zone">In the browser</span>
+        <span class="what"><b>The page and an address.</b> Commands, sample data, and the endpoint URL you set with <span class="code-inline">config endpoint</span>, remembered in local storage</span>
+      </div>
+      <div class="trust-row is-local">
+        <span class="zone">On your Mac</span>
+        <span class="what"><b>The local server.</b> Reads a key from <span class="code-inline">api-key.txt</span> or <span class="code-inline">.env</span>, or needs none at all when it runs a local model through Ollama</span>
+      </div>
+      <div class="trust-row is-local">
+        <span class="zone">On your Worker</span>
+        <span class="what"><b>A Worker secret.</b> The Worker refuses every browser origin until <span class="code-inline">ALLOWED_ORIGINS</span> names yours, so an unconfigured deploy cannot spend the key</span>
+      </div>
+      <div class="trust-row is-off">
+        <span class="zone">Never</span>
+        <span class="what"><b>A key in the HTML</b> or in any other file the browser downloads</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ the terminal =========================== -->
+<section class="section" id="terminal">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">The terminal</span>
+      <h2 class="h-section">Check the engine, pick a role, send the research.</h2>
+      <p class="lead">Three real commands in the order you would type them:
+        <span class="code-inline">config</span> to see what the page is connected to,
+        <span class="code-inline">use</span> to change chairs, and
+        <span class="code-inline">research</span> to put a model to work.</p>
+    </div>
+    <figure class="reveal" style="margin:0">
+      <div class="frame">
+        <div class="frame-bar">
+          <span class="frame-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="frame-title">DGTL OS · localhost:8787</span>
+          <span class="frame-badges">
+            <span class="pill">live · api</span>
+          </span>
+        </div>
+        <div class="os-term">
+          <div class="os-ctx">
+            <span>User<b class="is-gold">operator</b></span>
+            <span>Client<b class="is-empty">none</b></span>
+            <span>Project<b class="is-empty">—</b></span>
+            <span>Employee<b>Campaign Strategist</b></span>
+            <span>Model<b>dgtl-router · live</b></span>
+          </div>
+          <div class="os-screen">
+            <span class="os-line is-cmd"><span class="os-ps">dgtl ❯</span> <span class="os-cmd">config</span></span>
+            <div class="os-panel">
+              <div class="os-panel-h"><span class="ey">Live Engine</span><span class="ti">Configuration</span></div>
+              <dl class="os-kv">
+                <dt>Mode</dt><dd class="is-gold">Live API · backend</dd>
+                <dt>Cowork inference</dt><dd>not detected</dd>
+                <dt>Backend endpoint</dt><dd>/api/llm</dd>
+              </dl>
+            </div>
+            <span class="os-line is-cmd"><span class="os-ps">dgtl ❯</span> <span class="os-cmd">use strategist</span></span>
+            <span class="os-line os-dim">↳ switching prompt stack…</span>
+            <span class="os-line os-ok">✓ now operating as Campaign Strategist. Live answers re-weighted for this role.</span>
+            <span class="os-line is-cmd"><span class="os-ps">dgtl <i>(campaign)</i> ❯</span> <span class="os-cmd">research Ledger</span></span>
+            <span class="os-line os-dim">↳ research agent dispatched: "Ledger" · scope: organization · persona: Campaign Strategist</span>
+            <span class="os-line"><span class="os-think" aria-hidden="true"><i></i><i></i><i></i></span><span class="os-dim">querying live API…</span></span>
+          </div>
+          <div class="os-input">
+            <div class="os-try"><span class="lbl">Try</span><span class="chip">proposal create</span><span class="chip">deck preview</span><span class="chip">sales email</span><span class="chip">use strategist</span></div>
+            <span class="os-line"><span class="os-ps">dgtl <i>(campaign)</i> ❯</span><span class="os-caret" aria-hidden="true"></span></span>
+          </div>
+        </div>
+      </div>
+      <figcaption class="shot-caption">An illustration drawn in HTML from the terminal's own commands
+        and output lines, shown as it reads when the Mac-local server is the engine. Not a screenshot.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ============================ run it ================================= -->
+<section class="section" id="run">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">How to run it</span>
+      <h2 class="h-section">On your Mac, free, in three steps.</h2>
+      <p class="lead">The local server has no dependencies beyond Node. With Ollama running it
+        uses an open-source model on your machine: no key, no cost, and your prompts stay on the Mac.</p>
+    </div>
+    <div class="grid grid-3 os-grid-3 reveal">
+      <div class="os-step">
+        <p class="step-num">01</p>
+        <h3 class="h-card">Install the two prerequisites</h3>
+        <p class="muted">Node.js 18 or newer, and Ollama from ollama.com. Open Ollama once so it
+          sits in the menu bar.</p>
+      </div>
+      <div class="os-step">
+        <p class="step-num">02</p>
+        <h3 class="h-card">Put the page beside the server</h3>
+        <p class="muted">The server serves the terminal from its own folder. Copy
+          <span class="code-inline">terminal.html</span> into
+          <span class="code-inline">local/</span> as
+          <span class="code-inline">dgtl-os-terminal.html</span>.</p>
+      </div>
+      <div class="os-step">
+        <p class="step-num">03</p>
+        <h3 class="h-card">Double-click start.command</h3>
+        <p class="muted">It starts the server and opens
+          <span class="code-inline">localhost:8787</span>. The first run downloads a light model,
+          <span class="code-inline">llama3.2</span>, about 2 GB. When it is ready the pill reads
+          <span class="code-inline">live · api</span>.</p>
+      </div>
+    </div>
+
+    <div class="grid grid-2 os-grid-2 reveal" style="margin-top:48px">
+      <div class="card os-alt">
+        <h3 class="h-card">Or use a cloud model from your Mac</h3>
+        <p>Paste an Anthropic API key from the Console into
+          <span class="code-inline">api-key.txt</span> in the <span class="code-inline">local/</span>
+          folder and start the server the same way. If Ollama is running the server prefers it.
+          Otherwise it uses the key.</p>
+        <p>Pick a different model in <span class="code-inline">.env</span>:</p>
+<pre class="code"><span class="c"># local/.env: heavier and sharper, if the Mac has the RAM</span>
+MODEL=llama3.1:8b</pre>
+        <p class="dim">Both files are ignored by git. Only <span class="code-inline">.env.example</span> ships, with a placeholder.</p>
+      </div>
+      <div class="card os-alt">
+        <h3 class="h-card">Or host the engine on a Worker</h3>
+        <p>For a terminal served as a normal web page, deploy the proxy in
+          <span class="code-inline">api/</span> and give it the key as a secret.</p>
+<pre class="code">wrangler deploy worker.js --name dgtl-os-llm
+wrangler secret put ANTHROPIC_API_KEY
+wrangler secret put ALLOWED_ORIGINS</pre>
+        <p>Then point the terminal at it and check the link:</p>
+<pre class="code">config endpoint https://your-worker.workers.dev
+config test</pre>
+        <p class="dim">A Vercel function with the same contract is included beside the Worker.</p>
+      </div>
+    </div>
+
+    <div class="notice is-warning reveal" style="margin-top:24px">
+      <h4>Keep the local server local</h4>
+      <p>It has no sign-in. Run it on your own Mac and do not expose its port to the internet.
+        For anything public, use the Worker.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ FAQ ==================================== -->
+<section class="section" id="faq">
+  <div class="wrap wrap-narrow">
+    <div class="section-head reveal" style="margin-bottom:24px">
+      <span class="eyebrow">Questions</span>
+      <h2 class="h-section">Straight answers.</h2>
+    </div>
+    <div data-accordion data-single>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="true" aria-controls="faq-1" id="faqb-1">Where does the API key live? <span class="ind" aria-hidden="true">×</span></button></h3>
+        <div class="faq-a" id="faq-1" role="region" aria-labelledby="faqb-1">
+          <p>In the backend, and nowhere else. On your Mac that is
+            <span class="code-inline">api-key.txt</span> or <span class="code-inline">.env</span>
+            next to the local server. On Cloudflare it is a Worker secret. The page only ever
+            knows the address of the backend, and the backend sends back text.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-2" id="faqb-2">Do I need a key at all? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-2" role="region" aria-labelledby="faqb-2" hidden>
+          <p>No. With Ollama running, the local server uses an open-source model on your Mac and
+            needs no key. The scripted commands need no engine of any kind.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-3" id="faqb-3">Which commands are live and which are scripted? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-3" role="region" aria-labelledby="faqb-3" hidden>
+          <p><span class="code-inline">research</span>, <span class="code-inline">ask</span>, a
+            plain question and <span class="code-inline">config test</span> call the model.
+            Everything else is scripted: it runs in the page on built-in sample data and makes no
+            model call. <span class="code-inline">help</span> lists the namespaces and says which is which.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-4" id="faqb-4">Can I use my Claude subscription instead of an API key? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-4" role="region" aria-labelledby="faqb-4" hidden>
+          <p>No. The cloud path needs an API key from the Anthropic Console. A subscription token
+            is not an API key and will not work here. If you would rather not use a key, run a
+            local model through Ollama.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-5" id="faqb-5">How good are the local answers? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-5" role="region" aria-labelledby="faqb-5" hidden>
+          <p>Small models are quick but less sharp than a cloud model. The default is chosen to
+            be light. If your Mac has the memory, set a larger model in
+            <span class="code-inline">.env</span> for better answers.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-6" id="faqb-6">Can it answer from my own material? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-6" role="region" aria-labelledby="faqb-6" hidden>
+          <p>Through the local server, yes. Edit <span class="code-inline">knowledge.json</span>
+            and its facts are added to every live answer, along with the client you have open.
+            For documents, put <span class="code-inline">.md</span> or
+            <span class="code-inline">.txt</span> files in the knowledge folder and run the ingest
+            script, which needs a pgvector database and Ollama's embedding model. Live connections
+            to other tools are a next step, not something it does today.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-7" id="faqb-7">Is there a hosted DGTL OS I can sign in to? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-7" role="region" aria-labelledby="faqb-7" hidden>
+          <p>Not from this page. DGTL OS ships as source you run yourself. The folder includes a
+            server deployment kit, but where it will be hosted is not decided.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ============================ release ================================ -->
+<section class="section" id="download">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">Release</span>
+      <h2 class="h-section">Nothing to install. Three small pieces of source.</h2>
+      <p class="lead">One terminal page, a Cloudflare Worker and a Mac-local server. There is no
+        DMG for this one, because there is no app to install.</p>
+    </div>
+    <dl class="relfacts reveal">
+      <div><dt>Channel</dt><dd data-suite-app="dgtl-os" data-suite-field="channel">—</dd></div>
+      <div><dt>Version</dt><dd data-suite-app="dgtl-os" data-suite-field="version">—</dd></div>
+      <div><dt>Commit</dt><dd data-suite-app="dgtl-os" data-suite-field="commit">—</dd></div>
+      <div><dt>Updated</dt><dd data-suite-app="dgtl-os" data-suite-field="updated">—</dd></div>
+      <div><dt>Runs on</dt><dd data-suite-app="dgtl-os" data-suite-field="platform">—</dd></div>
+    </dl>
+    <div class="card reveal" style="margin-top:24px">
+      <div data-suite-download="dgtl-os">
+        <p class="dl-note" style="margin-top:0">Release details load from the suite manifest.
+          If they do not appear, see the download page.</p>
+      </div>
+      <div class="cta-row" style="justify-content:flex-start;margin-top:20px">
+        <a class="btn btn-primary" href="#run">How to run it <span aria-hidden="true">→</span></a>
+        <a class="btn btn-secondary" href="../../download/#dgtl-os">All downloads</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ more from the suite ==================== -->
+<section class="section atmos" id="suite">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">More from the suite</span>
+      <h2 class="h-section">Six more boxes on the shelf.</h2>
+    </div>
+    <div class="suite-strip reveal">
+      <a class="vbox" href="../clipvault/" aria-label="ClipVault, Vol. 01">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 01</span></span>
+            <img class="vbox-art" src="../../assets/boxes/clipvault.svg" alt="" loading="lazy">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Media library</span>
+              <span class="vbox-title">ClipVault</span>
+              <span class="vbox-tag" data-suite-app="clipvault" data-suite-field="tagline">Your media archive, finally searchable.</span>
+            </span>
+            <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">01</span><span class="vbox-spine-title">ClipVault</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+      <a class="vbox" href="../dgtlize/" aria-label="DGTLize, Vol. 02">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 02</span></span>
+            <img class="vbox-art" src="../../assets/boxes/dgtlize.svg" alt="" loading="lazy">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Video editing</span>
+              <span class="vbox-title">DGTLize</span>
+              <span class="vbox-tag" data-suite-app="dgtlize" data-suite-field="tagline">Cuts Reels and TikToks to the beat.</span>
+            </span>
+            <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">02</span><span class="vbox-spine-title">DGTLize</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+      <a class="vbox" href="../sample-forge/" aria-label="Sample Forge, Vol. 03">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 03</span></span>
+            <img class="vbox-art" src="../../assets/boxes/sample-forge.svg" alt="" loading="lazy">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Sound design</span>
+              <span class="vbox-title is-long">Sample Forge</span>
+              <span class="vbox-tag" data-suite-app="sample-forge" data-suite-field="tagline">Loopable samples from reference tracks.</span>
+            </span>
+            <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">03</span><span class="vbox-spine-title">Sample Forge</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+      <a class="vbox" href="../dgtl-remix/" aria-label="DGTL Remix, Vol. 04">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 04</span></span>
+            <img class="vbox-art" src="../../assets/boxes/dgtl-remix.svg" alt="" loading="lazy">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Mashups</span>
+              <span class="vbox-title is-long">DGTL Remix</span>
+              <span class="vbox-tag" data-suite-app="dgtl-remix" data-suite-field="tagline">Two songs in, one mashup out.</span>
+            </span>
+            <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">04</span><span class="vbox-spine-title">DGTL Remix</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+      <a class="vbox" href="../slate/" aria-label="Slate, Vol. 05">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 05</span></span>
+            <img class="vbox-art" src="../../assets/boxes/slate.svg" alt="" loading="lazy">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Preproduction</span>
+              <span class="vbox-title">Slate</span>
+              <span class="vbox-tag" data-suite-app="slate" data-suite-field="tagline">From a brain dump to a shootable plan.</span>
+            </span>
+            <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">05</span><span class="vbox-spine-title">Slate</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+      <a class="vbox" href="../culture-engine/" aria-label="Culture Engine, Vol. 06">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 06</span></span>
+            <img class="vbox-art" src="../../assets/boxes/culture-engine.svg" alt="" loading="lazy">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Publishing desk</span>
+              <span class="vbox-title is-long">Culture Engine</span>
+              <span class="vbox-tag" data-suite-app="culture-engine" data-suite-field="tagline">Sources in, reviewed graphics and articles out.</span>
+            </span>
+            <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">06</span><span class="vbox-spine-title">Culture Engine</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+    </div>
+    <div class="cta-row reveal" style="justify-content:flex-start;margin-top:8px">
+      <a class="btn btn-secondary" href="../../index.html#suite">See the whole suite</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <img src="../../assets/brand/logo-white-gold.svg" alt="DGTL" width="94" height="26">
+        <p>DGTL OS is part of DGTL Software. A terminal page for agency work, with the key kept on a server you run.</p>
+      </div>
+      <div>
+        <h4>DGTL OS</h4>
+        <ul>
+          <li><a href="#what">What it is</a></li>
+          <li><a href="#modes">Engine modes</a></li>
+          <li><a href="#terminal">The terminal</a></li>
+          <li><a href="#run">How to run it</a></li>
+          <li><a href="#faq">FAQ</a></li>
+          <li><a href="../../download/#dgtl-os">Release</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Software</h4>
+        <ul>
+          <li><a href="../../index.html#suite">The suite</a></li>
+          <li><a href="../../download/">Downloads</a></li>
+          <li><a href="../clipvault/">ClipVault</a></li>
+          <li><a href="../dgtlize/">DGTLize</a></li>
+          <li><a href="../sample-forge/">Sample Forge</a></li>
+          <li><a href="../dgtl-remix/">DGTL Remix</a></li>
+          <li><a href="../slate/">Slate</a></li>
+          <li><a href="../culture-engine/">Culture Engine</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>DGTL</h4>
+        <ul>
+          <li><a href="https://dgtlgroup.io">Home</a></li>
+          <li><a href="https://dgtlgroup.io/work">Work</a></li>
+          <li><a href="https://dgtlgroup.io/about">About</a></li>
+          <li><a href="https://dgtlgroup.io/contact">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 DGTL. All Rights Reserved.</span>
+      <span>A DGTL product · <span data-suite-app="dgtl-os" data-suite-field="channel">preview</span></span>
+    </div>
+  </div>
+</footer>
+
+<script src="../../assets/site.js" defer></script>
+<script src="../../assets/suite.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Culture Engine: sources in, reviewed graphics and articles out | DGTL Software</title>
+<meta name="description" content="Culture Engine is a local Mac app that reads the feeds a brand follows, packages the best stories into on-brand graphics and articles, and holds every one in a review queue until a person approves it.">
+<meta property="og:title" content="Culture Engine: sources in, reviewed graphics and articles out">
+<meta property="og:description" content="A publishing desk on your own Mac. Feeds in, on-brand graphics and articles out, and a person approves every one. Nothing posts itself.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../assets/brand/spark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/dgtl.css">
+<link rel="stylesheet" href="../../assets/marketing.css">
+<link rel="stylesheet" href="../../assets/suite.css">
+<style>
+/* Culture Engine page only. Prefix: ce- */
+.ce-flow .pipeline-node { flex: 1 1 168px; }
+.ce-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: start; }
+.ce-split h3 { margin-bottom: 14px; }
+.ce-body { font-size: 15px; line-height: 1.7; color: var(--text-muted); }
+.ce-body + .ce-body { margin-top: 14px; }
+.ce-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 18px; }
+.ce-tree {
+  font-family: var(--mono); font-size: 12.5px; line-height: 1.9; color: var(--text-muted);
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--r-control);
+  padding: 16px 18px; overflow-x: auto; white-space: pre;
+}
+.ce-tree b { color: #fff; font-weight: 600; }
+.ce-tree i { color: var(--text-dim); font-style: normal; }
+.ce-limits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.ce-limits h3 { margin-bottom: 18px; }
+.ce-no { list-style: none; display: grid; gap: 14px; }
+.ce-no li { display: flex; gap: 12px; font-size: 15px; color: var(--text-muted); line-height: 1.6; }
+.ce-no li svg { flex: 0 0 auto; margin-top: 3px; color: var(--text-dim); }
+.ce-dl-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); gap: 32px; align-items: start; margin-top: 28px; }
+
+/* ---- review queue illustration ---- */
+.ce-mock { background: var(--bg); padding: 18px; font-size: 12px; }
+.ce-mock-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ce-desk {
+  display: inline-flex; align-items: center; gap: 10px; color: var(--text-dim); font-weight: 600;
+}
+.ce-desk span {
+  border: 1px solid var(--border); border-radius: var(--r-control); background: var(--surface-1);
+  padding: 6px 28px 6px 10px; color: var(--text); position: relative;
+}
+.ce-desk span::after {
+  content: ""; position: absolute; right: 10px; top: 50%; width: 6px; height: 6px;
+  border-right: 1.5px solid var(--text-dim); border-bottom: 1.5px solid var(--text-dim);
+  transform: translateY(-70%) rotate(45deg);
+}
+.ce-mode { color: var(--text-dim); }
+.ce-tabs {
+  display: flex; gap: 4px; margin-top: 14px; border-bottom: 1px solid var(--border);
+  overflow-x: auto; scrollbar-width: none;
+}
+.ce-tabs::-webkit-scrollbar { display: none; }
+.ce-tab {
+  padding: 9px 12px; font-weight: 600; color: var(--text-dim); white-space: nowrap;
+  border-bottom: 2px solid transparent; display: inline-flex; align-items: center; gap: 7px;
+}
+.ce-tab.is-on { color: var(--gold); border-bottom-color: var(--gold); }
+.ce-count {
+  font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: var(--r-pill);
+  background: var(--surface-2); color: var(--text-muted); font-variant-numeric: tabular-nums;
+}
+.ce-panel {
+  margin-top: 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-1);
+}
+.ce-panel-head { padding: 12px 14px; border-bottom: 1px solid var(--border); font-weight: 700; color: #fff; font-size: 13px; }
+.ce-article {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 12px 14px;
+}
+.ce-article b { display: block; color: var(--text); font-size: 13px; font-weight: 700; }
+.ce-article small { color: var(--text-dim); font-size: 11px; }
+.ce-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  margin-top: 16px;
+}
+.ce-bar .ce-sel { color: var(--text-muted); display: inline-flex; align-items: center; gap: 8px; }
+.ce-box { width: 13px; height: 13px; border: 1px solid var(--text-ghost); border-radius: 3px; display: inline-block; flex: 0 0 auto; }
+.ce-acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.ce-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: var(--r-control);
+  border: 1px solid var(--border); color: var(--text-muted); font-weight: 600; font-size: 11px; white-space: nowrap;
+}
+.ce-btn.is-approve { border-color: var(--success); color: var(--success); background: var(--success-tint); }
+.ce-btn.is-solid { background: #fff; border-color: #fff; color: #000; }
+.ce-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.ce-card { border: 1px solid var(--border); border-radius: 10px; background: var(--surface-1); overflow: hidden; display: flex; flex-direction: column; }
+.ce-gfx {
+  aspect-ratio: 4 / 5; background: var(--bg); border-bottom: 1px solid var(--border);
+  padding: 9% 9% 8%; display: flex; flex-direction: column; position: relative;
+}
+.ce-gfx .k { font-size: 9px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); }
+.ce-gfx .h { margin-top: auto; font-size: clamp(15px, 1.9vw, 21px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.08; color: #fff; }
+.ce-gfx .r { margin-top: 12px; height: 2px; width: 34px; background: var(--gold); }
+.ce-gfx .f { margin-top: 10px; font-size: 9px; color: var(--text-dim); letter-spacing: 0.08em; text-transform: uppercase; }
+.ce-gfx .q { font-size: 46px; line-height: 0.7; font-weight: 800; color: var(--gold); margin-top: auto; }
+.ce-gfx .q + .h { margin-top: 10px; font-weight: 600; letter-spacing: -0.02em; }
+.ce-gfx .pg {
+  position: absolute; top: 8%; right: 8%; font-size: 9px; font-weight: 700; color: var(--text-dim);
+  border: 1px solid var(--border); border-radius: var(--r-pill); padding: 2px 7px; font-variant-numeric: tabular-nums;
+}
+.ce-meta { padding: 12px 12px 14px; display: flex; flex-direction: column; gap: 9px; flex: 1; }
+.ce-sizes { display: inline-flex; border: 1px solid var(--border); border-radius: var(--r-control); overflow: hidden; align-self: flex-start; }
+.ce-sizes span { padding: 4px 9px; font-size: 10px; font-weight: 700; color: var(--text-dim); }
+.ce-sizes span + span { border-left: 1px solid var(--border); }
+.ce-sizes span.is-on { background: var(--surface-2); color: #fff; }
+.ce-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.ce-kick { font-size: 9px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold-tan); }
+.ce-tone { font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: var(--r-pill); border: 1px solid var(--border); color: var(--text-muted); }
+.ce-card h4 { font-size: 13px; font-weight: 700; color: #fff; line-height: 1.35; }
+.ce-src { font-size: 11px; color: var(--text-dim); }
+.ce-lay { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; font-size: 10px; color: var(--text-dim); }
+.ce-lay span { border: 1px solid var(--border); border-radius: var(--r-pill); padding: 2px 8px; font-weight: 600; }
+.ce-lay span.is-on { color: var(--text); border-color: var(--text-ghost); }
+.ce-cap { font-size: 11px; color: var(--text-muted); border-top: 1px solid var(--border); padding-top: 9px; display: flex; justify-content: space-between; }
+.ce-cap i { font-style: normal; color: var(--text-dim); }
+.ce-card .ce-acts { margin-top: auto; padding-top: 2px; }
+
+@media (max-width: 900px) {
+  .ce-split, .ce-dl-grid { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .ce-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ce-cards .ce-card:nth-child(3) { display: none; }
+  .ce-gfx .h { font-size: 17px; }
+}
+@media (max-width: 720px) {
+  .ce-limits { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .ce-mock { padding: 12px; }
+  .ce-cards { grid-template-columns: minmax(0, 1fr); }
+  .ce-cards .ce-card:nth-child(2) { display: none; }
+  .ce-gfx { aspect-ratio: 5 / 4; }
+  .ce-gfx .h { font-size: 20px; }
+  .ce-mode { display: none; }
+}
+</style>
+</head>
+<body data-root="../../">
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="nav-brand" href="../../index.html">
+      <img src="../../assets/brand/logo-white-gold.svg" alt="DGTL" width="86" height="24">
+      <span class="divider" aria-hidden="true"></span>
+      <span class="product">Software</span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="../../index.html#suite">Suite</a></li>
+      <li><a href="#pipeline">Pipeline</a></li>
+      <li><a href="#review">Review</a></li>
+      <li><a href="#chat">Chat</a></li>
+      <li><a href="#faq">FAQ</a></li>
+      <li><a href="../../download/">Download</a></li>
+    </ul>
+    <div class="nav-actions">
+      <a class="btn btn-primary btn-sm" href="../../download/#culture-engine">Get Culture Engine <span aria-hidden="true">→</span></a>
+    </div>
+    <button class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="mobile-menu" aria-label="Open menu">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+  </div>
+</header>
+
+<nav class="mobile-menu" id="mobile-menu" data-open="false" aria-label="Mobile">
+  <a class="m-link" href="../../index.html#suite">Suite</a>
+  <a class="m-link" href="#pipeline">Pipeline</a>
+  <a class="m-link" href="#desks">Desks</a>
+  <a class="m-link" href="#review">Review</a>
+  <a class="m-link" href="#chat">Chat</a>
+  <a class="m-link" href="#local">On your Mac</a>
+  <a class="m-link" href="#faq">FAQ</a>
+  <a class="m-link" href="../../download/">Download</a>
+  <div class="m-actions">
+    <a class="btn btn-primary" href="../../download/#culture-engine">Get Culture Engine <span aria-hidden="true">→</span></a>
+    <a class="btn btn-secondary" href="../../index.html#suite">See the suite</a>
+  </div>
+</nav>
+
+<main id="main">
+
+<!-- ============================ hero ================================== -->
+<section class="app-hero atmos">
+  <img class="spark-mark" src="../../assets/brand/spark.svg" alt="" aria-hidden="true"
+       width="620" height="620" style="top:-90px;right:-140px;transform:rotate(14deg)">
+  <div class="wrap">
+    <div class="app-hero-grid">
+      <div>
+        <span class="eyebrow">Vol. 06 · Publishing desk</span>
+        <h1 class="h-display">Sources in. Reviewed graphics and articles <span class="gold">out</span>.</h1>
+        <p class="lead">Culture Engine reads the feeds a brand follows, picks the stories worth
+          making, and packages them into on-brand graphics with captions for each platform. Every
+          one waits in a review queue. Nothing goes out until a person approves it.</p>
+        <div class="cta-row" style="justify-content:flex-start">
+          <a class="btn btn-primary" href="../../download/#culture-engine">Get Culture Engine <span aria-hidden="true">→</span></a>
+          <a class="btn btn-secondary" href="#pipeline">See the pipeline</a>
+        </div>
+        <p class="fineprint">A local Mac app: one person, one Mac, no sign-in, no server to host.
+          <span data-suite-app="culture-engine" data-suite-field="version">Version in the release manifest</span>,
+          <span data-suite-app="culture-engine" data-suite-field="channel">preview</span>.
+          <span data-suite-app="culture-engine" data-suite-field="distribution_note">Installer status is listed under Download.</span></p>
+      </div>
+      <div class="box-stage">
+        <span class="vbox is-static is-hero">
+          <span class="vbox-3d">
+            <span class="vbox-face vbox-front">
+              <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 06</span></span>
+              <img class="vbox-art" src="../../assets/boxes/culture-engine.svg" alt="">
+              <span class="vbox-body">
+                <span class="vbox-kicker">Publishing desk</span>
+                <span class="vbox-title is-long">Culture Engine</span>
+                <span class="vbox-tag">Sources in, reviewed graphics and articles out.</span>
+              </span>
+              <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+            </span>
+            <span class="vbox-face vbox-spine"><span class="vbox-spine-no">06</span><span class="vbox-spine-title">Culture Engine</span><span class="vbox-spine-mark">DGTL</span></span>
+            <span class="vbox-face vbox-top"></span>
+          </span>
+        </span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ============================ pipeline =============================== -->
+<section class="section" id="pipeline">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">The pipeline</span>
+      <h2 class="h-section">Five stages. One of them is always a person.</h2>
+      <p class="lead">A pull reads the desk's sources, the advisor decides what is a story, and the
+        best of it becomes a package of graphics. Then it stops and waits for you.</p>
+    </div>
+    <div class="pipeline ce-flow reveal" role="img"
+         aria-label="Pipeline: sources, then pull, then package, then review by a person, then export or post.">
+      <div class="pipeline-node">
+        <p class="k">01 · Sources</p><p class="v">What the desk follows</p>
+        <p class="d">RSS and Atom feeds, YouTube channels, people and news searches, and links you paste</p>
+      </div>
+      <span class="pipeline-arrow" aria-hidden="true">→</span>
+      <div class="pipeline-node">
+        <p class="k">02 · Pull</p><p class="v">Read and scored</p>
+        <p class="d">The advisor calls each story a pick, held or filtered out, and writes down why</p>
+      </div>
+      <span class="pipeline-arrow" aria-hidden="true">→</span>
+      <div class="pipeline-node">
+        <p class="k">03 · Package</p><p class="v">Graphics and captions</p>
+        <p class="d">One package per story, drawn in the desk's own look</p>
+      </div>
+      <span class="pipeline-arrow" aria-hidden="true">→</span>
+      <div class="pipeline-node">
+        <p class="k">04 · Review</p><p class="v">A person decides</p>
+        <p class="d">Everything arrives as needs review. Approve, reject, or edit first</p>
+      </div>
+      <span class="pipeline-arrow" aria-hidden="true">→</span>
+      <div class="pipeline-node is-accent">
+        <p class="k">05 · Out</p><p class="v">Export or post</p>
+        <p class="d">A ZIP of PNGs, captions and a manifest, or your click on Post</p>
+      </div>
+    </div>
+
+    <div class="grid grid-3 reveal" style="margin-top:48px">
+      <article class="card card-hover feature-card">
+        <div class="icon-chip" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg></div>
+        <h3 class="h-card">An advisor that shows its work</h3>
+        <p>Sponsored posts, gift guides, roundups, listings, off-topic stories and duplicates are
+          filtered out before anything is drawn. Nothing is deleted: it sits in the Feed's Filtered
+          out tab with the reason, and Keep puts it back in the picks.</p>
+      </article>
+      <article class="card card-hover feature-card">
+        <div class="icon-chip" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="8" height="10" rx="1.5"/><rect x="13" y="3" width="8" height="6" rx="1.5"/><rect x="13" y="11" width="8" height="10" rx="1.5"/><rect x="3" y="15" width="8" height="6" rx="1.5"/></svg></div>
+        <h3 class="h-card">What a story becomes</h3>
+        <p>Every asset the story can honestly carry: a post, a quote card, a carousel, a stat card
+          when the source holds a real figure, a brief when it has three stand-alone points. Each
+          comes in Feed, Story and Reel sizes.</p>
+      </article>
+      <article class="card card-hover feature-card">
+        <div class="icon-chip" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v18M5 8l7-5 7 5M5 16l7 5 7-5"/></svg></div>
+        <h3 class="h-card">Runs with no AI key</h3>
+        <p>With no key, every step runs a built-in heuristic: no network, no cost, and every line
+          lifted from the source, never written. Add your own Anthropic API key and Claude writes
+          the summary, the score and the copy instead.</p>
+      </article>
+    </div>
+    <p class="trust-line reveal">Also in: video links from YouTube, TikTok, Instagram Reels and Vimeo,
+      graphics you finished elsewhere, and a Chrome extension that sends the page you are reading to
+      a desk's feed.</p>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ============================ desks ================================== -->
+<section class="section" id="desks">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">Desks and design systems</span>
+      <h2 class="h-section">One desk per brand, each in its own look.</h2>
+      <p class="lead">A desk is a brand plus its brain: name, logo, colours and type on one side;
+        lane, audience, scoring, series and sources on the other. Switch desks and everything
+        changes with it.</p>
+    </div>
+    <div class="ce-split reveal">
+      <div>
+        <h3 class="h-card">Import a design system</h3>
+        <p class="ce-body">Settings &gt; Design systems &gt; New desk brings a brand in from its token
+          files. The importer guesses each role the graphics need (ground, raised surface, hairline,
+          text, muted text, accent) from the token names first and contrast second.</p>
+        <p class="ce-body">Every guess is a field to correct. Preview draws three sample graphics in
+          the new look and says what will fall back: a font that is not loaded, a weight the family
+          lacks, a colour that does not read.</p>
+        <div class="ce-chips" aria-label="Token formats the importer reads">
+          <span class="pill pill-quiet">CSS custom properties</span>
+          <span class="pill pill-quiet">Sass and Less variables</span>
+          <span class="pill pill-quiet">W3C design tokens</span>
+          <span class="pill pill-quiet">Style Dictionary JSON</span>
+          <span class="pill pill-quiet">A copy of a desk</span>
+          <span class="pill pill-quiet">Blank</span>
+        </div>
+      </div>
+      <ol class="numbered">
+        <li><div><strong>Fonts are files, never guesses</strong>
+          <p>Every font is a file the app carries. System fonts are never loaded, so a graphic
+            draws the same way every time. Add TTF or OTF files and press Refresh fonts.</p></div></li>
+        <li><div><strong>A desk can carry its own rules</strong>
+          <p>Hard lines go into the summary, scoring and packaging prompts, and a story that breaks
+            one is sent to human review. A sign-off and a disclaimer are added by the engine itself.</p></div></li>
+        <li><div><strong>Sources come in packs</strong>
+          <p>Source packs add whole sets of feeds to any desk. Follow a person or a news search,
+            and the Sources tab keeps each feed's record: how many of its stories fit, and why the
+            rest did not.</p></div></li>
+        <li><div><strong>Imported desks start switched off</strong>
+          <p>They get neutral series names and their own hashtag. Edit changes one in place and its
+            graphics redraw.</p></div></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ review queue =========================== -->
+<section class="section atmos" id="review">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">The review queue</span>
+      <h2 class="h-section">Everything waits here.</h2>
+      <p class="lead">The Review tab is where a pull ends. Change the layout, swap the photo, rewrite
+        a caption, switch between Feed, Story and Reel, then approve or reject. One at a time or a
+        selection at once.</p>
+    </div>
+    <figure class="reveal">
+      <div class="frame">
+        <div class="frame-bar">
+          <span class="frame-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="frame-title">Culture Engine</span>
+          <span class="frame-badges">
+            <span class="pill pill-quiet">Illustration</span>
+            <span class="pill pill-quiet">Sample content</span>
+          </span>
+        </div>
+        <div class="ce-mock" role="img" aria-label="Illustration of the Review tab: a desk picker, the tabs Desk, Feed, Review, Approved, Sources, Settings and Chat, an article waiting for review, and three placeholder graphics, each with Approve and Reject.">
+          <div aria-hidden="true">
+            <div class="ce-mock-top">
+              <span class="ce-desk">Desk <span>Sample Desk</span></span>
+              <span class="ce-mode">Heuristic mode: no AI configured</span>
+            </div>
+            <div class="ce-tabs">
+              <span class="ce-tab">Desk</span>
+              <span class="ce-tab">Feed</span>
+              <span class="ce-tab is-on">Review <span class="ce-count">3</span></span>
+              <span class="ce-tab">Approved <span class="ce-count">2</span></span>
+              <span class="ce-tab">Sources</span>
+              <span class="ce-tab">Settings</span>
+              <span class="ce-tab">Chat</span>
+            </div>
+
+            <div class="ce-panel">
+              <div class="ce-panel-head">Articles</div>
+              <div class="ce-article">
+                <div>
+                  <b>Placeholder article headline goes here</b>
+                  <small>Sample section · example.com</small>
+                </div>
+                <div class="ce-acts">
+                  <span class="ce-btn">Read</span>
+                  <span class="ce-btn">Reject</span>
+                  <span class="ce-btn is-approve">Approve</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="ce-bar">
+              <span class="ce-sel"><span class="ce-box"></span>3 graphics</span>
+              <div class="ce-acts">
+                <span class="ce-btn">Auto photos</span>
+                <span class="ce-btn">Reject selected</span>
+                <span class="ce-btn is-solid">Approve selected</span>
+              </div>
+            </div>
+
+            <div class="ce-cards">
+              <div class="ce-card">
+                <div class="ce-gfx">
+                  <span class="k">Sample Series</span>
+                  <span class="h">Placeholder headline for a sample story</span>
+                  <span class="r"></span>
+                  <span class="f">Sample Desk</span>
+                </div>
+                <div class="ce-meta">
+                  <span class="ce-sizes"><span class="is-on">Feed</span><span>Story</span><span>Reel</span></span>
+                  <div class="ce-row"><span class="ce-box"></span><span class="ce-kick">Sample Series</span><span class="ce-tone">Post</span></div>
+                  <h4>Placeholder headline for a sample story</h4>
+                  <span class="ce-src">Example Feed ↗</span>
+                  <div class="ce-lay">Layout <span class="is-on">Signal</span><span>Take</span><span>Question</span></div>
+                  <div class="ce-cap"><span>Captions</span><i>▾</i></div>
+                  <div class="ce-acts">
+                    <span class="ce-btn is-approve">✓ Approve</span>
+                    <span class="ce-btn">Reject</span>
+                    <span class="ce-btn">PNG</span>
+                  </div>
+                </div>
+              </div>
+              <div class="ce-card">
+                <div class="ce-gfx">
+                  <span class="pg">1 / 5</span>
+                  <span class="k">Second Series</span>
+                  <span class="h">Another made-up headline, shown as a cover</span>
+                  <span class="r"></span>
+                  <span class="f">Sample Desk</span>
+                </div>
+                <div class="ce-meta">
+                  <span class="ce-sizes"><span class="is-on">Feed</span><span>Story</span><span>Reel</span></span>
+                  <div class="ce-row"><span class="ce-box"></span><span class="ce-kick">Second Series</span><span class="ce-tone">Carousel</span></div>
+                  <h4>Another made-up headline, shown as a cover</h4>
+                  <span class="ce-src">Example Feed ↗</span>
+                  <div class="ce-acts" style="margin-top:0"><span class="ce-btn">Auto photo</span><span class="ce-btn">Add photo</span></div>
+                  <div class="ce-cap"><span>Captions</span><i>▾</i></div>
+                  <div class="ce-acts">
+                    <span class="ce-btn is-approve">✓ Approve</span>
+                    <span class="ce-btn">Reject</span>
+                    <span class="ce-btn">ZIP</span>
+                  </div>
+                </div>
+              </div>
+              <div class="ce-card">
+                <div class="ce-gfx">
+                  <span class="k">Sample Series</span>
+                  <span class="q">“</span>
+                  <span class="h">A sample line that stands in for a quote.</span>
+                  <span class="f">Name Surname, placeholder</span>
+                </div>
+                <div class="ce-meta">
+                  <span class="ce-sizes"><span class="is-on">Feed</span><span>Story</span><span>Reel</span></span>
+                  <div class="ce-row"><span class="ce-box"></span><span class="ce-kick">Sample Series</span><span class="ce-tone">Quote card</span><span class="ce-tone">paraphrase</span></div>
+                  <h4>A sample line that stands in for a quote</h4>
+                  <span class="ce-src">Example Feed ↗</span>
+                  <div class="ce-cap"><span>Captions</span><i>▾</i></div>
+                  <div class="ce-acts">
+                    <span class="ce-btn is-approve">✓ Approve</span>
+                    <span class="ce-btn">Reject</span>
+                    <span class="ce-btn">PNG</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption class="shot-caption">An illustration of the Review tab, built in HTML with the
+        app's real tab names and controls. The desk, headlines and sources are placeholders.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============================ the human gate ========================= -->
+<section class="section" id="gate">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">The human gate</span>
+      <h2 class="h-section">Nothing posts itself. A person presses Post.</h2>
+      <p class="lead">This is the design, not a missing feature. The engine does the reading and the
+        drawing. Approval and the click stay yours.</p>
+    </div>
+    <div class="grid grid-2 reveal" style="gap:48px">
+      <ul class="check-list">
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b style="color:#fff">Everything arrives as needs review.</b> Graphics from a pull, graphics the chat drafted, and files you finished elsewhere all enter the same queue.</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b style="color:#fff">Approved means exportable.</b> The Approved tab exports a ZIP of PNGs, captions and a manifest, in the sizes you tick.</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b style="color:#fff">Posting is a click in the app window.</b> The Post panel sends an approved graphic to Instagram or a Facebook Page with the caption it was approved with.</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b style="color:#fff">Every click is confirmed.</b> The confirmation names the account before anything is sent.</span></li>
+      </ul>
+      <ul class="check-list">
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b style="color:#fff">No timers, no auto-post.</b> Nothing posts on a schedule or from a pull.</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b style="color:#fff">No tool can post.</b> Neither the chat nor the Claude Code connector has a tool for it, and the posting route refuses their token.</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b style="color:#fff">Once per account.</b> A second click is refused with the link to the post. A failed post can be retried.</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b style="color:#fff">Limits are checked first.</b> Caption length, hashtags, mentions and carousel slides are checked against Instagram's limits before sending.</span></li>
+      </ul>
+    </div>
+    <div class="notice is-info reveal" style="margin-top:48px">
+      <h4>What posting needs today</h4>
+      <p>Posting connects through your own Meta developer app; Culture Engine has none of its own.
+        Instagram fetches an image from a public address, so a graphic can be posted once its story's
+        article is published to the desk's journal with the graphic approved. A desk with no journal
+        cannot post yet. Not built: Threads, LinkedIn, TikTok and X, scheduling, and deleting a post
+        from the app.</p>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ============================ articles =============================== -->
+<section class="section" id="articles">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">Articles for a journal</span>
+      <h2 class="h-section">A story, written up and checked before it is read.</h2>
+      <p class="lead">A desk that names a journal can carry one long-form article per story. It
+        waits in Review above the graphics, and only a person approves it.</p>
+    </div>
+    <div class="ce-split reveal">
+      <ol class="numbered">
+        <li><div><strong>Written from research</strong>
+          <p>Ask in the Chat tab, or from Claude Code. Claude reads the story, searches the web and
+            saves the article. The app's own pipeline never writes one.</p></div></li>
+        <li><div><strong>Checked on arrival</strong>
+          <p>At least 300 words, every quote with its speaker, at least one source that is a real
+            link, and a section the journal has. The story's own link is always added to the sources.
+            HTML is refused.</p></div></li>
+        <li><div><strong>Approved by a person</strong>
+          <p>Read opens it. Saving again rewrites it while it is in Review and is refused once it
+            is approved.</p></div></li>
+        <li><div><strong>Out as a folder, never a web page</strong>
+          <p>The article leaves as data with its approved graphics beside it. Nothing is uploaded:
+            the journal's own repository renders the page.</p></div></li>
+      </ol>
+      <div>
+        <div class="ce-tree" role="img" aria-label="An exported article folder: article.json, and a media/social folder of the story's approved graphics."><b>&lt;slug&gt;/</b>
+  <b>article.json</b>            <i>the whole article as data</i>
+  <b>media/social/</b>
+    01-….jpg             <i>the story's approved graphics,</i>
+    02-….jpg             <i>feed size, each with its caption</i></div>
+        <p class="shot-caption" style="text-align:left">For the journal (ZIP), in the Approved tab,
+          downloads this folder.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ chat =================================== -->
+<section class="section atmos" id="chat">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">The Chat tab</span>
+      <h2 class="h-section">Claude on your own sign-in, with a short leash.</h2>
+      <p class="lead">The Chat tab runs Claude on your own Claude plan, signed in on your own Mac,
+        and is briefed on the open desk's lane, audience and voice. It can draft into Review. It
+        cannot get anything out of Review.</p>
+    </div>
+    <div class="ce-limits reveal">
+      <div class="card">
+        <h3 class="h-card">It can</h3>
+        <ul class="check-list">
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Search the web.</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Bring in a link you gave it, score it and make graphics, which land in Review with their captions.</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Read the desk's stories and review queue, and look at a graphic.</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Rewrite captions on a graphic that is still in Review.</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>On a desk with a journal, write an article and send it to Review.</span></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3 class="h-card">It cannot</h3>
+        <ul class="ce-no">
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span>Approve, reject, export, publish or post. It has no tool for any of them.</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span>Change sources or desks, or touch a desk other than the open one.</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span>Read files, run commands or fetch pages on your Mac.</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span>Change anything you signed off. An approved graphic has to go back to Review first.</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span>Run on an API key. With no sign-in there is no chat, not a fallback.</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="notice reveal" style="margin-top:32px">
+      <h4>Your plan, your Mac. Not a DGTL service.</h4>
+      <p>The chat signs in the way <span class="code-inline">claude</span> does in Terminal, with
+        your own Claude account (Pro, Max, Team or Enterprise), and its usage counts against your
+        plan's limits. DGTL does not provide Claude access and hosts none of this. It is for personal
+        use on your own Mac only.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ local ================================== -->
+<section class="section" id="local">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">What stays on your Mac</span>
+      <h2 class="h-section">A native window around a server only your Mac can reach.</h2>
+      <p class="lead">No sign-in and no server to host. The database, the graphics and the keys live
+        in one folder in your home directory.</p>
+    </div>
+    <div class="trust-diagram reveal">
+      <div class="trust-row is-local">
+        <span class="zone">On your Mac</span>
+        <span class="what"><b>The desk's data.</b> Database, photos picked for graphics, logos, fonts and finished files, all under <span class="code-inline">~/.culture-engine</span></span>
+      </div>
+      <div class="trust-row is-local">
+        <span class="zone">On your Mac</span>
+        <span class="what"><b>The server.</b> It binds to 127.0.0.1 only, refuses any other host or origin, and needs a per-launch credential</span>
+      </div>
+      <div class="trust-row is-local">
+        <span class="zone">On your Mac</span>
+        <span class="what"><b>Your keys.</b> An API key, photo-source keys and account tokens are files the local server reads. They never reach the page</span>
+      </div>
+      <div class="trust-row is-off">
+        <span class="zone">Goes out to work</span>
+        <span class="what"><b>Fetches you set up.</b> Reading feeds and links, photo searches, AI calls if you add a key, and the chat on your sign-in</span>
+      </div>
+      <div class="trust-row is-off">
+        <span class="zone">Only on your click</span>
+        <span class="what"><b>A post.</b> Sent to Meta's API for the account you connected, after you confirm it</span>
+      </div>
+    </div>
+    <p class="trust-line reveal">Exports and downloads from the window are saved to
+      <span class="code-inline">~/Downloads</span>.</p>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ============================ FAQ ==================================== -->
+<section class="section" id="faq">
+  <div class="wrap wrap-narrow">
+    <div class="section-head reveal" style="margin-bottom:24px">
+      <span class="eyebrow">Questions</span>
+      <h2 class="h-section">Straight answers.</h2>
+    </div>
+    <div data-accordion data-single>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="true" aria-controls="faq-1" id="faqb-1">Does Culture Engine ever post on its own? <span class="ind" aria-hidden="true">×</span></button></h3>
+        <div class="faq-a" id="faq-1" role="region" aria-labelledby="faqb-1">
+          <p>No. Every graphic and article waits in Review until a person approves it, and an
+            approved graphic reaches a social account only when you click Post in the app window and
+            confirm the account. Nothing posts on a timer or from a pull, and neither the chat nor
+            the Claude Code connector has a tool to post.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-2" id="faqb-2">Do I need an AI key to use it? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-2" role="region" aria-labelledby="faqb-2" hidden>
+          <p>No. With no key, summary, scoring and packaging run a built-in heuristic with no
+            network and no cost, and every line on a graphic is lifted from the source. If you put
+            your own Anthropic API key in <span class="code-inline">~/.culture-engine/api-key.txt</span>,
+            Claude does those steps instead, and any step that fails falls back to the heuristic.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-3" id="faqb-3">What does the Chat tab run on? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-3" role="region" aria-labelledby="faqb-3" hidden>
+          <p>Your own Claude plan, through your own sign-in on your own Mac. It is separate from the
+            API key above and never uses one. DGTL does not supply Claude access. If Claude is not
+            signed in on the Mac, the tab says so and there is no chat.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-4" id="faqb-4">Where can it post? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-4" role="region" aria-labelledby="faqb-4" hidden>
+          <p>Instagram and a Facebook Page, through a Meta developer app you create yourself. A
+            graphic posts from its public address on the desk's journal, so a desk with no journal
+            cannot post yet. Threads, LinkedIn, TikTok, X and scheduling are not built. Export works
+            for every desk: a ZIP of PNGs, captions and a manifest.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-5" id="faqb-5">Can I bring my own brand? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-5" role="region" aria-labelledby="faqb-5" hidden>
+          <p>Yes. Import a design system from token files (CSS custom properties, Sass or Less
+            variables, W3C design tokens or Style Dictionary JSON), copy an existing desk, or start
+            blank and type the hex values. A logo can be an SVG or a PNG. Preview shows three sample
+            graphics and names anything that will fall back before you save.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-6" id="faqb-6">Where do the photos come from? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-6" role="region" aria-labelledby="faqb-6" hidden>
+          <p>Licensed stock and archive sources, with the license and credit shown under each
+            result. Openverse works with no key. Unsplash and Pexels each need your own free key,
+            kept in a file on your Mac. Photos are matched by keywords, so check the source page and
+            who is pictured before you approve.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-7" id="faqb-7">Can Claude Code run the desk for me? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-7" role="region" aria-labelledby="faqb-7" hidden>
+          <p>It can drive it. The app ships a local connector (an MCP server) that calls the running
+            app: it checks the desks, imports a brand and previews it, adds sources, pulls, reads
+            the queue, looks at graphics, edits captions, approves and exports. It cannot post, and
+            the app must be open.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-8" id="faqb-8">Is there an installer? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-8" role="region" aria-labelledby="faqb-8" hidden>
+          <p><span data-suite-app="culture-engine" data-suite-field="distribution_note">Installer status is published in the release manifest.</span>
+            The <a href="#download">download block</a> below always shows the current state.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ download =============================== -->
+<section class="section atmos" id="download">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">Release</span>
+      <h2 class="h-section">Get Culture Engine.</h2>
+      <p class="lead">These facts are read from the suite's release manifest, so this page never
+        claims a build that does not exist.</p>
+    </div>
+    <dl class="relfacts reveal">
+      <div><dt>Version</dt><dd data-suite-app="culture-engine" data-suite-field="version">See manifest</dd></div>
+      <div><dt>Channel</dt><dd data-suite-app="culture-engine" data-suite-field="channel">Preview</dd></div>
+      <div><dt>Commit</dt><dd data-suite-app="culture-engine" data-suite-field="commit">See manifest</dd></div>
+      <div><dt>Updated</dt><dd data-suite-app="culture-engine" data-suite-field="updated">See manifest</dd></div>
+      <div><dt>Platform</dt><dd data-suite-app="culture-engine" data-suite-field="platform">macOS</dd></div>
+    </dl>
+    <div class="ce-dl-grid reveal">
+      <div class="card">
+        <h3 class="h-card" style="margin-bottom:16px">Installer</h3>
+        <div data-suite-download="culture-engine">
+          <p class="dl-note" style="margin-top:0">Installer status loads from the release manifest.
+            If it does not appear here, the <a href="../../download/#culture-engine">download page</a>
+            lists every app's current state.</p>
+        </div>
+      </div>
+      <div class="card card-callout">
+        <h3 class="h-card" style="margin-bottom:12px">Building from source</h3>
+        <p class="ce-body">The app is a native window around a local Node server. Building it needs
+          Node 22.9 or newer and the Xcode Command Line Tools. Its data lives in
+          <span class="code-inline">~/.culture-engine</span>.</p>
+        <div class="cta-row" style="justify-content:flex-start;margin-top:20px">
+          <a class="btn btn-secondary btn-sm" href="../../download/">All downloads</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ more from the suite ==================== -->
+<section class="section section-tight" id="more">
+  <div class="wrap">
+    <div class="section-head reveal" style="margin-bottom:20px">
+      <span class="eyebrow">More from the suite</span>
+      <h2 class="h-section">Six more boxes on the shelf.</h2>
+    </div>
+    <div class="suite-strip reveal">
+      <a class="vbox" href="../clipvault/" aria-label="ClipVault: Media library. Your media archive, finally searchable.">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 01</span></span>
+            <img class="vbox-art" src="../../assets/boxes/clipvault.svg" alt="" loading="lazy">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Media library</span>
+              <span class="vbox-title">ClipVault</span>
+              <span class="vbox-tag">Your media archive, finally searchable.</span>
+            </span>
+            <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">01</span><span class="vbox-spine-title">ClipVault</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+      <a class="vbox" href="../dgtlize/" aria-label="DGTLize: Video editing. Cuts Reels and TikToks to the beat.">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 02</span></span>
+            <img class="vbox-art" src="../../assets/boxes/dgtlize.svg" alt="" loading="lazy">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Video editing</span>
+              <span class="vbox-title">DGTLize</span>
+              <span class="vbox-tag">Cuts Reels and TikToks to the beat.</span>
+            </span>
+            <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">02</span><span class="vbox-spine-title">DGTLize</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+      <a class="vbox" href="../sample-forge/" aria-label="Sample Forge: Sound design. Loopable samples from reference tracks.">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 03</span></span>
+            <img class="vbox-art" src="../../assets/boxes/sample-forge.svg" alt="" loading="lazy">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Sound design</span>
+              <span class="vbox-title is-long">Sample Forge</span>
+              <span class="vbox-tag">Loopable samples from reference tracks.</span>
+            </span>
+            <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">03</span><span class="vbox-spine-title">Sample Forge</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+      <a class="vbox" href="../dgtl-remix/" aria-label="DGTL Remix: Mashups. Two songs in, one mashup out.">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 04</span></span>
+            <img class="vbox-art" src="../../assets/boxes/dgtl-remix.svg" alt="" loading="lazy">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Mashups</span>
+              <span class="vbox-title is-long">DGTL Remix</span>
+              <span class="vbox-tag">Two songs in, one mashup out.</span>
+            </span>
+            <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">04</span><span class="vbox-spine-title">DGTL Remix</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+      <a class="vbox" href="../slate/" aria-label="Slate: Preproduction. From a brain dump to a shootable plan.">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 05</span></span>
+            <img class="vbox-art" src="../../assets/boxes/slate.svg" alt="" loading="lazy">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Preproduction</span>
+              <span class="vbox-title">Slate</span>
+              <span class="vbox-tag">From a brain dump to a shootable plan.</span>
+            </span>
+            <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">05</span><span class="vbox-spine-title">Slate</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+      <a class="vbox" href="../dgtl-os/" aria-label="DGTL OS: Terminal. An AI command line for agency work.">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 07</span></span>
+            <img class="vbox-art" src="../../assets/boxes/dgtl-os.svg" alt="" loading="lazy">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Terminal</span>
+              <span class="vbox-title">DGTL OS</span>
+              <span class="vbox-tag">An AI command line for agency work.</span>
+            </span>
+            <span class="vbox-foot"><span>Browser</span><span>Web app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">07</span><span class="vbox-spine-title">DGTL OS</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+    </div>
+    <p class="cta-row reveal" style="justify-content:flex-start;margin-top:8px">
+      <a class="btn btn-secondary" href="../../index.html#suite">See the whole suite</a>
+    </p>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <img src="../../assets/brand/logo-white-gold.svg" alt="DGTL" width="94" height="26">
+        <p>Culture Engine is a DGTL product. A publishing desk on your own Mac, with a person at the gate.</p>
+      </div>
+      <div>
+        <h4>Culture Engine</h4>
+        <ul>
+          <li><a href="#pipeline">Pipeline</a></li>
+          <li><a href="#desks">Desks</a></li>
+          <li><a href="#review">Review queue</a></li>
+          <li><a href="#gate">The human gate</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Learn</h4>
+        <ul>
+          <li><a href="#articles">Articles</a></li>
+          <li><a href="#chat">Chat and its limits</a></li>
+          <li><a href="#local">On your Mac</a></li>
+          <li><a href="#faq">FAQ</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Suite</h4>
+        <ul>
+          <li><a href="../../index.html#suite">All software</a></li>
+          <li><a href="../../download/">Downloads</a></li>
+          <li><a href="../clipvault/">ClipVault</a></li>
+          <li><a href="../slate/">Slate</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>DGTL</h4>
+        <ul>
+          <li><a href="https://dgtlgroup.io">Home</a></li>
+          <li><a href="https://dgtlgroup.io/work">Work</a></li>
+          <li><a href="https://dgtlgroup.io/about">About</a></li>
+          <li><a href="https://dgtlgroup.io/contact">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 DGTL. All Rights Reserved.</span>
+      <span>A DGTL product · <span data-suite-app="culture-engine" data-suite-field="channel">preview</span> ·
+        <span data-suite-app="culture-engine" data-suite-field="version">version in the manifest</span></span>
+    </div>
+  </div>
+</footer>
+
+<script src="../../assets/site.js" defer></script>
+<script src="../../assets/suite.js" defer></script>
+</body>
+</html>

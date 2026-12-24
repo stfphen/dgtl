@@ -44,7 +44,7 @@ Expiry/renewal as read 2026-08-02 — **verify after fixing auto-renewals.**
 | dgtl.wiki | 3 · Publishing | — | on | New, locked | Placeholder → `sites/dgtl-wiki/` |
 | dgtl.gallery | 3 · Publishing | — | on | Apex = placeholder site on Hostinger (`2.57.91.91`); **`shoots.dgtl.gallery/<slug>/`** = shoot galleries on the VPS (`deploy/publish-host`) | Apex stays on Hostinger — do NOT repoint it. |
 | dgtl.pics | 3 · Publishing | — | on | Apex = placeholder site on Hostinger (`2.57.91.91`); **`sets.dgtl.pics/<slug>/`** = photo sets on the VPS (`deploy/publish-host`) | Apex stays on Hostinger — do NOT repoint it. |
-| dgtl.mov | 3 · Publishing | — | on | Apex = live site on the VPS; **`watch.dgtl.mov/<slug>/`** = video pages (`deploy/publish-host`) | Apex already serves — do NOT repoint it. |
+| dgtl.mov | 3 · Publishing | — | on | Apex = live site on the VPS; **`watch.dgtl.mov/<slug>/`** = video pages (`deploy/publish-host`); **`downloads.dgtl.mov`** = app installers for `sites/dgtl-suite` (configured 2026-12-23, not yet deployed: needs its A record and a container rebuild) | Apex already serves — do NOT repoint it. |
 | dgtl.report | 3 · Publishing | — | on | **Client reporting host** (`deploy/report-host`): status reports at `dgtl.report/<slug>/`, audits at `audit.dgtl.report/<slug>/`. Publishing moved to `deploy.dgtl.ltd` on 2026-08-25; `deploy.dgtl.report` is a legacy hostname on the same container. | VPS/Coolify — A records apex+www+audit+deploy → VPS. Live and verified 2026-08-25. |
 | dgtl.rent | 4 · Commercial | — | on | New, locked | Placeholder → `sites/dgtl-rent/` |
 | dgtl.college | 4 · Commercial | — | on | New, locked | Placeholder → `sites/dgtl-college/` |

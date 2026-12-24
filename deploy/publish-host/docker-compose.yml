@@ -10,6 +10,8 @@ services:
       - /opt/dgtl-publish/site/gallery:/data/gallery:ro
       - /opt/dgtl-publish/site/pics:/data/pics:ro
       - /opt/dgtl-publish/site/mov:/data/mov:ro
+      # App installers, written by sites/dgtl-suite/tools/publish-dmg.py over rsync.
+      - /opt/dgtl-publish/site/downloads:/data/downloads:ro
     networks:
       - coolify
     # Local-only publish so you can curl the container directly on the VPS while
@@ -20,10 +22,10 @@ services:
     labels:
       traefik.enable: "true"
       traefik.docker.network: "coolify"
-      traefik.http.routers.dgtl-publish-host.rule: "Host(`pitch.dgtl.ltd`) || Host(`shoots.dgtl.gallery`) || Host(`sets.dgtl.pics`) || Host(`watch.dgtl.mov`)"
+      traefik.http.routers.dgtl-publish-host.rule: "Host(`pitch.dgtl.ltd`) || Host(`shoots.dgtl.gallery`) || Host(`sets.dgtl.pics`) || Host(`watch.dgtl.mov`) || Host(`downloads.dgtl.mov`)"
       traefik.http.routers.dgtl-publish-host.entrypoints: "https"
       traefik.http.routers.dgtl-publish-host.tls.certresolver: "letsencrypt"
-      traefik.http.routers.dgtl-publish-host-http.rule: "Host(`pitch.dgtl.ltd`) || Host(`shoots.dgtl.gallery`) || Host(`sets.dgtl.pics`) || Host(`watch.dgtl.mov`)"
+      traefik.http.routers.dgtl-publish-host-http.rule: "Host(`pitch.dgtl.ltd`) || Host(`shoots.dgtl.gallery`) || Host(`sets.dgtl.pics`) || Host(`watch.dgtl.mov`) || Host(`downloads.dgtl.mov`)"
       traefik.http.routers.dgtl-publish-host-http.entrypoints: "http"
       traefik.http.routers.dgtl-publish-host-http.middlewares: "publish-host-redirect"
       traefik.http.middlewares.publish-host-redirect.redirectscheme.scheme: "https"

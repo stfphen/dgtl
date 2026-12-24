@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DGTLize: Reels and TikToks cut to the beat | DGTL Software</title>
+<meta name="description" content="DGTLize is a local Mac app that cuts up to 50 clips to a song. Pick a pace, get a few variations in hard cuts, and export MP4s with .otio and FCP7 XML timelines for Resolve and Premiere.">
+<meta property="og:title" content="DGTLize: Reels and TikToks cut to the beat">
+<meta property="og:description" content="Up to 50 clips, one song, three paces. Hard cuts placed on the music, exported as MP4 with editable timelines. Runs on your Mac.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="DGTL Software">
+<link rel="icon" href="../../assets/brand/spark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/dgtl.css">
+<link rel="stylesheet" href="../../assets/marketing.css">
+<link rel="stylesheet" href="../../assets/suite.css">
+<style>
+/* DGTLize page only. Prefix: dz- */
+.dz-hero .cta-row { justify-content: flex-start; }
+.dz-hero .eyebrow { display: block; margin-bottom: 20px; }
+.dz-facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 26px; }
+.dz-body { margin-top: 10px; font-size: 15px; line-height: 1.7; color: var(--text-muted); }
+.dz-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: start; }
+.dz-stack { display: grid; gap: 16px; }
+.dz-capline { margin-top: 14px; font-size: 12px; color: var(--text-dim); }
+
+/* the three paces */
+.dz-pace { display: flex; flex-direction: column; }
+.dz-pace .pill { align-self: flex-start; margin-bottom: 16px; }
+.dz-pace p { margin-top: 10px; font-size: 14px; line-height: 1.65; color: var(--text-muted); }
+.dz-pace dl { margin-top: 18px; display: grid; gap: 8px; font-size: 13px; }
+.dz-pace dl div { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid var(--border); padding-top: 8px; }
+.dz-pace dt { color: var(--text-dim); }
+.dz-pace dd { color: var(--text); text-align: right; font-variant-numeric: tabular-nums; }
+.dz-rhythm { display: flex; gap: 3px; height: 34px; margin-top: auto; padding-top: 22px; box-sizing: content-box; }
+.dz-rhythm i { display: block; flex: 1 1 0; min-width: 2px; border-radius: 3px; background: color-mix(in srgb, var(--text) 26%, transparent); }
+.dz-rhythm i:nth-child(even) { background: color-mix(in srgb, var(--text) 14%, transparent); }
+.dz-rhythm i.is-drop { background: var(--gold); }
+
+/* the window mock */
+.dz-app { background: var(--bg); font-size: 12px; color: var(--text-muted); }
+.dz-top { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.dz-mark { display: flex; align-items: baseline; gap: 2px; }
+.dz-mark img { height: 16px; width: auto; align-self: center; }
+.dz-mark b { font-size: 16px; font-weight: 800; color: var(--gold); letter-spacing: -0.02em; }
+.dz-top span { font-size: 11px; color: var(--text-dim); }
+.dz-panel { display: grid; grid-template-columns: minmax(0, 1fr) 300px; }
+.dz-stage { min-width: 0; border-right: 1px solid var(--border); }
+.dz-tabs { display: flex; align-items: center; gap: 4px; padding: 10px 12px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.dz-tab { padding: 6px 10px; border-radius: var(--r-control); font-weight: 700; font-size: 12px; color: var(--text-dim); white-space: nowrap; }
+.dz-tab small { font-size: 10px; font-weight: 600; margin-left: 4px; color: var(--text-dim); }
+.dz-tab.on { background: var(--gold-tint); color: var(--gold); }
+.dz-btn { margin-left: auto; border: 1px solid var(--border); border-radius: var(--r-control); padding: 6px 11px; font-weight: 700; font-size: 11px; color: var(--text); white-space: nowrap; }
+.dz-btn.sm { margin-left: 0; padding: 4px 8px; font-size: 10px; }
+.dz-clips { list-style: none; display: grid; }
+.dz-clip { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--border); align-items: start; }
+.dz-clip:last-child { border-bottom: 0; }
+.dz-thumb { aspect-ratio: 9 / 16; border-radius: 4px; border: 1px solid var(--border); background: linear-gradient(160deg, color-mix(in srgb, var(--text) 42%, transparent), color-mix(in srgb, var(--text) 6%, transparent) 62%); }
+.dz-clip:nth-child(2) .dz-thumb { background: linear-gradient(20deg, color-mix(in srgb, var(--text) 34%, transparent), color-mix(in srgb, var(--text) 5%, transparent) 70%); }
+.dz-clip:nth-child(3) .dz-thumb { background: radial-gradient(circle at 50% 34%, color-mix(in srgb, var(--text) 55%, transparent) 0 22%, color-mix(in srgb, var(--text) 8%, transparent) 24%); }
+.dz-clip:nth-child(4) .dz-thumb { background: linear-gradient(200deg, color-mix(in srgb, var(--text) 30%, transparent), color-mix(in srgb, var(--text) 4%, transparent) 60%); }
+.dz-line { display: flex; gap: 10px; align-items: baseline; }
+.dz-line b { color: var(--text); font-weight: 700; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.dz-line span { font-size: 10px; color: var(--text-dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dz-line span:last-child { margin-left: auto; color: var(--gold-tan); }
+.dz-track { position: relative; height: 26px; margin-top: 8px; border-radius: 4px; overflow: hidden; border: 1px solid var(--border);
+  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--text) 16%, transparent) 0 17px, color-mix(in srgb, var(--text) 7%, transparent) 17px 18px, color-mix(in srgb, var(--text) 11%, transparent) 18px 35px, color-mix(in srgb, var(--text) 4%, transparent) 35px 36px); }
+.dz-track em { position: absolute; top: -1px; bottom: -1px; left: var(--l); width: var(--w); border: 2px solid var(--gold); border-radius: 4px; background: var(--gold-tint); }
+.dz-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.dz-chip { font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: var(--r-pill); border: 1px solid var(--border); color: var(--text-muted); white-space: nowrap; }
+.dz-chip.dim { color: var(--text-dim); }
+.dz-chip.vault { color: var(--info); border-color: var(--info-tint); background: var(--info-tint); }
+.dz-controls { padding: 14px; display: grid; gap: 16px; align-content: start; background: var(--surface-1); }
+.dz-block h5 { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-dim); font-weight: 700; }
+.dz-blockhead { display: flex; align-items: center; gap: 6px; }
+.dz-blockhead h5 { margin-right: auto; }
+.dz-song { margin-top: 10px; }
+.dz-song b { display: block; color: var(--text); font-size: 12px; }
+.dz-song span { font-size: 10px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.dz-wave { position: relative; height: 40px; margin-top: 10px; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; background: var(--bg); }
+.dz-wave::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, var(--text-dim) 0 2px, transparent 2px 4px);
+  clip-path: polygon(0 42%, 6% 36%, 12% 40%, 18% 30%, 24% 34%, 30% 22%, 36% 28%, 42% 12%, 48% 6%, 55% 14%, 62% 10%, 70% 20%, 78% 16%, 86% 28%, 93% 34%, 100% 40%, 100% 60%, 93% 66%, 86% 72%, 78% 84%, 70% 80%, 62% 90%, 55% 86%, 48% 94%, 42% 88%, 36% 72%, 30% 78%, 24% 66%, 18% 70%, 12% 60%, 6% 64%, 0 58%); }
+.dz-wave em { position: absolute; top: 0; bottom: 0; left: 27%; width: 31%; border: 2px solid var(--gold); border-radius: 4px; background: var(--gold-tint); }
+.dz-wave u { position: absolute; top: 0; bottom: 0; left: 43.5%; width: 1px; background: var(--text); }
+.dz-hint { margin-top: 6px; font-size: 10px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.dz-paces { display: grid; gap: 6px; margin-top: 10px; }
+.dz-paceopt { border: 1px solid var(--border); border-radius: var(--r-control); padding: 8px 10px; }
+.dz-paceopt b { display: block; font-size: 12px; color: var(--text); }
+.dz-paceopt span { display: block; font-size: 10px; line-height: 1.45; color: var(--text-dim); margin-top: 2px; }
+.dz-paceopt.on { border-color: var(--gold); background: var(--gold-tint); }
+.dz-paceopt.on b { color: var(--gold); }
+.dz-row { display: grid; grid-template-columns: 1fr auto; gap: 14px; }
+.dz-seg { display: flex; margin-top: 10px; border: 1px solid var(--border); border-radius: var(--r-control); overflow: hidden; }
+.dz-seg span { flex: 1; text-align: center; padding: 6px 0; font-size: 11px; font-weight: 700; color: var(--text-dim); border-right: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+.dz-seg span:last-child { border-right: 0; }
+.dz-seg span.on { background: var(--text); color: var(--bg); }
+.dz-step { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-weight: 700; color: var(--text); }
+.dz-step i { font-style: normal; width: 24px; height: 26px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: var(--r-control); color: var(--text-dim); }
+.dz-switch { display: flex; align-items: center; gap: 10px; font-size: 11px; color: var(--text-muted); }
+.dz-switch i { width: 28px; height: 16px; border-radius: var(--r-pill); background: var(--gold); position: relative; flex: none; }
+.dz-switch i::after { content: ""; position: absolute; top: 2px; right: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); }
+.dz-go { background: var(--gold); color: var(--bg); font-weight: 800; font-size: 13px; text-align: center; padding: 10px; border-radius: var(--r-control); }
+.dz-why { margin-top: 6px; text-align: center; font-size: 10px; color: var(--text-dim); }
+
+/* transition moves */
+.dz-move-art { display: flex; align-items: center; gap: 3px; height: 54px; margin-bottom: 18px; }
+.dz-move-art i { display: block; flex: var(--f, 1) 1 0; height: var(--h, 18px); border-radius: 2px; background: color-mix(in srgb, var(--text) 24%, transparent); }
+.dz-move-art i.hot { background: var(--gold); }
+.dz-move-art i.lit { background: var(--text); }
+.dz-move-art i.b { background: color-mix(in srgb, var(--text) 48%, transparent); }
+
+.dz-files td:first-child { color: var(--text); font-weight: 700; width: 34%; white-space: nowrap; }
+.dz-files td { color: var(--text-muted); }
+.dz-link { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+.dz-link .pill { flex: none; }
+.dz-download-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: start; }
+.dz-download-grid .relfacts { margin-bottom: 20px; }
+.dz-fallback { font-size: 14px; color: var(--text-dim); line-height: 1.6; }
+
+@media (max-width: 900px) {
+  .dz-split, .dz-download-grid { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .dz-hero .cta-row { justify-content: flex-start; }
+}
+@media (max-width: 820px) {
+  .dz-panel { grid-template-columns: minmax(0, 1fr); }
+  .dz-stage { border-right: 0; border-bottom: 1px solid var(--border); }
+  .dz-clip:nth-child(n+4) { display: none; }
+}
+@media (max-width: 680px) {
+  .dz-files td:first-child { white-space: normal; width: 40%; }
+  .dz-top span { display: none; }
+  .dz-line span:last-child { display: none; }
+  .section { padding: 76px 0; }
+}
+@media (max-width: 420px) {
+  .dz-tab small { display: none; }
+  .dz-tabs .dz-btn { display: none; }
+  .spec-table td, .spec-table th { padding: 11px 12px; }
+}
+</style>
+</head>
+<body data-root="../../">
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="nav-brand" href="../../index.html">
+      <img src="../../assets/brand/logo-white-gold.svg" alt="DGTL" width="86" height="24">
+      <span class="divider" aria-hidden="true"></span>
+      <span class="product">Software</span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="../../index.html#suite">Suite</a></li>
+      <li><a href="#how">How It Works</a></li>
+      <li><a href="#paces">Paces</a></li>
+      <li><a href="#transition">Transition</a></li>
+      <li><a href="#handoff">Handoff</a></li>
+      <li><a href="#faq">FAQ</a></li>
+      <li><a href="../../download/">Download</a></li>
+    </ul>
+    <div class="nav-actions">
+      <a class="btn btn-primary btn-sm" href="../../download/#dgtlize">Get DGTLize <span aria-hidden="true">→</span></a>
+    </div>
+    <button class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="mobile-menu" aria-label="Open menu">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+  </div>
+</header>
+
+<nav class="mobile-menu" id="mobile-menu" data-open="false" aria-label="Mobile">
+  <a class="m-link" href="../../index.html#suite">Suite</a>
+  <a class="m-link" href="#how">How It Works</a>
+  <a class="m-link" href="#paces">Paces</a>
+  <a class="m-link" href="#transition">Transition</a>
+  <a class="m-link" href="#handoff">Handoff</a>
+  <a class="m-link" href="#faq">FAQ</a>
+  <a class="m-link" href="../../download/">Download</a>
+  <div class="m-actions">
+    <a class="btn btn-primary" href="../../download/#dgtlize">Get DGTLize <span aria-hidden="true">→</span></a>
+  </div>
+</nav>
+
+<main id="main">
+
+<!-- ============================ hero ================================== -->
+<section class="app-hero atmos dz-hero">
+  <div class="wrap">
+    <div class="app-hero-grid">
+      <div>
+        <span class="eyebrow">Vol. 02 · Video editing</span>
+        <h1 class="h-display">Fifty clips, one song, <span class="gold">cut to the beat</span>.</h1>
+        <p class="lead">DGTLize reads every clip and every beat, plans an edit on the music, and
+          renders a few variations as Reels and TikToks. Pick a pace, keep the ones you like, and
+          export them with timelines your editor can open.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="../../download/#dgtlize">Get DGTLize <span aria-hidden="true">→</span></a>
+          <a class="btn btn-secondary" href="#how">See how it works</a>
+        </div>
+        <p class="fineprint">A local Mac app. All the work happens on your machine and nothing is
+          uploaded. <span data-suite-app="dgtlize" data-suite-field="version">Current version</span>,
+          <span data-suite-app="dgtlize" data-suite-field="channel">preview</span>. Not notarized.</p>
+      </div>
+      <div class="box-stage">
+        <span class="vbox is-static is-hero">
+          <span class="vbox-3d">
+            <span class="vbox-face vbox-front">
+              <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 02</span></span>
+              <img class="vbox-art" src="../../assets/boxes/dgtlize.svg" alt="">
+              <span class="vbox-body">
+                <span class="vbox-kicker">Video editing</span>
+                <span class="vbox-title">DGTLize</span>
+                <span class="vbox-tag">Cuts Reels and TikToks to the beat.</span>
+              </span>
+              <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+            </span>
+            <span class="vbox-face vbox-spine"><span class="vbox-spine-no">02</span><span class="vbox-spine-title">DGTLize</span><span class="vbox-spine-mark">DGTL</span></span>
+            <span class="vbox-face vbox-top"></span>
+          </span>
+        </span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ problem =============================== -->
+<section class="section" id="why">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">What it removes</span>
+      <h2 class="h-section">The first cut is the slow part. Hand it over.</h2>
+      <p class="lead">A beat-synced montage is mostly groundwork: watching everything, marking the
+        song, trying an order, trying another. DGTLize does that groundwork and leaves the taste to you.</p>
+    </div>
+    <div class="grid grid-3 reveal">
+      <div class="problem-card"><span class="bar" aria-hidden="true"></span><div>
+        <h3>Scrubbing every clip</h3>
+        <p>DGTLize places a 5 second window on the liveliest stretch of each clip. Drag it if you
+          know better. Only that window is analysed and rendered, which keeps 50 clips fast.</p>
+      </div></div>
+      <div class="problem-card"><span class="bar" aria-hidden="true"></span><div>
+        <h3>Marking beats by hand</h3>
+        <p>It finds the tempo, every beat and bar, and the drop, then picks the strongest section
+          of the song for the length you chose.</p>
+      </div></div>
+      <div class="problem-card"><span class="bar" aria-hidden="true"></span><div>
+        <h3>Guessing at the order</h3>
+        <p>Each variation is a different edit, in a different order with a different opener.
+          <em>Shuffle again</em> re-rolls the lot in seconds.</p>
+      </div></div>
+      <div class="problem-card"><span class="bar" aria-hidden="true"></span><div>
+        <h3>Cuts that fight each other</h3>
+        <p>A pan carries into a pan the same way, a push into a push, and the subject lands where
+          the eye already is.</p>
+      </div></div>
+      <div class="problem-card"><span class="bar" aria-hidden="true"></span><div>
+        <h3>Reframing for vertical</h3>
+        <p>It finds the subject and chooses the 9:16 crop, scored against thirds and kept away
+          from TikTok's caption and button zones.</p>
+      </div></div>
+      <div class="problem-card"><span class="bar" aria-hidden="true"></span><div>
+        <h3>A flat file you cannot change</h3>
+        <p>Every export comes with <span class="code-inline">.otio</span> and FCP7
+          <span class="code-inline">.xml</span> timelines against your original clips.</p>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ how =================================== -->
+<section class="section atmos" id="how">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">How it works</span>
+      <h2 class="h-section">Clips, song, pace, go.</h2>
+    </div>
+    <div class="grid grid-4 reveal">
+      <div>
+        <p class="step-num">01</p>
+        <h3 class="h-card">Clips</h3>
+        <p class="dz-body">Add up to 50 clips, drag files or folders onto the window, or pick them
+          from your ClipVault library. Each one gets a proxy, a filmstrip and a 5 second window.</p>
+      </div>
+      <div>
+        <p class="step-num">02</p>
+        <h3 class="h-card">Song</h3>
+        <p class="dz-body">Choose a song, or drop it in with the clips. Drag the chosen section to
+          move it. It snaps to the bar. A Sample Forge loop can be the song too.</p>
+      </div>
+      <div>
+        <p class="step-num">03</p>
+        <h3 class="h-card">Pace</h3>
+        <p class="dz-body">Driving, Flowing or Slow burn. Then the length (10, 15, 30 or 60
+          seconds), how many variations (1 to 5) and an optional project folder for the exports.</p>
+      </div>
+      <div>
+        <p class="step-num">04</p>
+        <h3 class="h-card">DGTLize</h3>
+        <p class="dz-body">Drafts render at 540×960 in seconds. Tick the ones to keep and export.
+          Full-size renders land in <span class="code-inline">~/Movies/DGTLize</span> at 1080×1920.</p>
+      </div>
+    </div>
+
+    <div class="pipeline reveal" aria-label="What the engine does">
+      <div class="pipeline-node"><div class="k">Reads the music</div><div class="v">Tempo, beats, bars, the drop</div><div class="d">A beat map of the whole song.</div></div>
+      <span class="pipeline-arrow" aria-hidden="true">→</span>
+      <div class="pipeline-node"><div class="k">Reads the clips</div><div class="v">Camera move, subject, quality</div><div class="d">Locked off, handheld, pan, tilt, push in, pull out or roll.</div></div>
+      <span class="pipeline-arrow" aria-hidden="true">→</span>
+      <div class="pipeline-node is-accent"><div class="k">Directs</div><div class="v">Where the cuts go, and which shot</div><div class="d">Rhythm first, then casting with in and out points.</div></div>
+      <span class="pipeline-arrow" aria-hidden="true">→</span>
+      <div class="pipeline-node"><div class="k">Renders</div><div class="v">Hard cuts, exact length</div><div class="d">Every file is exactly as long as the music.</div></div>
+    </div>
+    <p class="dz-capline reveal">The engine is plain Python on numpy and OpenCV, with ffmpeg for
+      the encode. No model downloads and nothing in the cloud.</p>
+  </div>
+</section>
+
+<!-- ============================ paces ================================= -->
+<section class="section" id="paces">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">Three paces</span>
+      <h2 class="h-section">One decision sets the whole edit.</h2>
+      <p class="lead">The pace sets how long a shot wants to be. Louder bars shorten it, cuts
+        prefer downbeats and four-bar phrase lines, and the drop always gets a cut that then holds.</p>
+    </div>
+    <div class="grid grid-3 reveal">
+      <div class="card card-solid dz-pace">
+        <span class="pill">Pace 01</span>
+        <h3 class="h-card">Driving</h3>
+        <p>A cut every beat or two, quickening into the drop, where the last bars go down to
+          half beats. Then a held hit.</p>
+        <dl>
+          <div><dt>Shot length</dt><dd>1 to 2 beats</dd></div>
+          <div><dt>Slow motion</dt><dd>No</dd></div>
+        </dl>
+        <div class="dz-rhythm" aria-hidden="true"><i style="flex-grow:2"></i><i style="flex-grow:1"></i><i style="flex-grow:1"></i><i style="flex-grow:2"></i><i style="flex-grow:1"></i><i style="flex-grow:1"></i><i style="flex-grow:2"></i><i style="flex-grow:1"></i><i style="flex-grow:1"></i><i style="flex-grow:1"></i><i style="flex-grow:1"></i><i style="flex-grow:0.5"></i><i style="flex-grow:0.5"></i><i style="flex-grow:0.5"></i><i style="flex-grow:0.5"></i><i class="is-drop" style="flex-grow:2"></i><i style="flex-grow:2"></i><i style="flex-grow:1"></i><i style="flex-grow:1"></i><i style="flex-grow:2"></i></div>
+      </div>
+      <div class="card card-solid dz-pace">
+        <span class="pill">Pace 02</span>
+        <h3 class="h-card">Flowing</h3>
+        <p>Two to four beats a shot, with each camera move carried across the cut into the next.</p>
+        <dl>
+          <div><dt>Shot length</dt><dd>2 to 4 beats</dd></div>
+          <div><dt>Slow motion</dt><dd>From 50 fps+ footage</dd></div>
+        </dl>
+        <div class="dz-rhythm" aria-hidden="true"><i style="flex-grow:4"></i><i style="flex-grow:2"></i><i style="flex-grow:4"></i><i style="flex-grow:2"></i><i style="flex-grow:2"></i><i style="flex-grow:2"></i><i class="is-drop" style="flex-grow:4"></i><i style="flex-grow:2"></i><i style="flex-grow:2"></i></div>
+      </div>
+      <div class="card card-solid dz-pace">
+        <span class="pill">Pace 03</span>
+        <h3 class="h-card">Slow burn</h3>
+        <p>A bar or more per shot, held on the strongest stretch of each take and tightening
+          only into the drop.</p>
+        <dl>
+          <div><dt>Shot length</dt><dd>A bar or more</dd></div>
+          <div><dt>Slow motion</dt><dd>From 50 fps+ footage</dd></div>
+        </dl>
+        <div class="dz-rhythm" aria-hidden="true"><i style="flex-grow:8"></i><i style="flex-grow:4"></i><i style="flex-grow:4"></i><i class="is-drop" style="flex-grow:8"></i></div>
+      </div>
+    </div>
+    <p class="shot-caption reveal">The bars are an illustration: shot lengths over the same six
+      bars of music, drawn to scale. Gold is the shot that lands on the drop.</p>
+  </div>
+</section>
+
+<!-- ============================ the window ============================ -->
+<section class="section atmos" id="window">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">The window</span>
+      <h2 class="h-section">Clips on the left. The song and the pace on the right.</h2>
+      <p class="lead">Under each clip, chips show what the reader saw: the camera move, shot size,
+        speed, a face, and a quality score. One gold button does the rest.</p>
+    </div>
+    <div class="frame reveal">
+      <div class="frame-bar">
+        <span class="frame-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="frame-title">DGTLize</span>
+        <span class="frame-badges"><span class="pill pill-quiet">Illustration</span></span>
+      </div>
+      <div class="dz-app" role="img" aria-label="Illustration of the DGTLize window. Left: the Clips tab with four clips, each with a filmstrip, a gold 5 second window and chips for camera move, shot size and score. Right: the song with its chosen section, the three paces with Driving chosen, length, variations and the DGTLize button.">
+        <div class="dz-top">
+          <div class="dz-mark"><img src="../../assets/brand/logo-white-gold.svg" alt=""><b>ize</b></div>
+          <span>Reels and TikToks cut to the beat</span>
+        </div>
+        <div class="dz-panel">
+          <div class="dz-stage">
+            <div class="dz-tabs">
+              <span class="dz-tab on">Clips <small>6 / 50</small></span>
+              <span class="dz-tab">ClipVault</span>
+              <span class="dz-tab">Transition</span>
+              <span class="dz-tab">Drafts <small>3</small></span>
+              <span class="dz-btn">Add clips</span>
+            </div>
+            <ol class="dz-clips">
+              <li class="dz-clip">
+                <div class="dz-thumb"></div>
+                <div>
+                  <div class="dz-line"><b>rooftop_golden_hour.mov</b><span>0:24</span><span>0:09 to 0:14</span></div>
+                  <div class="dz-track"><em style="--l:36%;--w:21%"></em></div>
+                  <div class="dz-chips"><span class="dz-chip">Pan right</span><span class="dz-chip">Wide</span><span class="dz-chip">Moving</span><span class="dz-chip">Score 86</span><span class="dz-chip dim">Ready</span></div>
+                </div>
+              </li>
+              <li class="dz-clip">
+                <div class="dz-thumb"></div>
+                <div>
+                  <div class="dz-line"><b>studio_take_03.mp4</b><span>0:41</span><span>0:17 to 0:22</span></div>
+                  <div class="dz-track"><em style="--l:41%;--w:12%"></em></div>
+                  <div class="dz-chips"><span class="dz-chip">Push in</span><span class="dz-chip">Close</span><span class="dz-chip">Still</span><span class="dz-chip">Face</span><span class="dz-chip">Score 91</span><span class="dz-chip vault">ClipVault</span></div>
+                </div>
+              </li>
+              <li class="dz-clip">
+                <div class="dz-thumb"></div>
+                <div>
+                  <div class="dz-line"><b>crowd_wide.mov</b><span>0:12</span><span>0:03 to 0:08</span></div>
+                  <div class="dz-track"><em style="--l:25%;--w:42%"></em></div>
+                  <div class="dz-chips"><span class="dz-chip">Handheld</span><span class="dz-chip">Wide</span><span class="dz-chip">Fast</span><span class="dz-chip dim">Has a cut</span><span class="dz-chip">Score 72</span></div>
+                </div>
+              </li>
+              <li class="dz-clip">
+                <div class="dz-thumb"></div>
+                <div>
+                  <div class="dz-line"><b>street_walk_b.mov</b><span>0:33</span><span>0:21 to 0:26</span></div>
+                  <div class="dz-track"><em style="--l:63%;--w:15%"></em></div>
+                  <div class="dz-chips"><span class="dz-chip">Locked off</span><span class="dz-chip">Medium</span><span class="dz-chip">Moving</span><span class="dz-chip">Face</span><span class="dz-chip">Score 79</span></div>
+                </div>
+              </li>
+            </ol>
+          </div>
+          <div class="dz-controls">
+            <div class="dz-block">
+              <div class="dz-blockhead"><h5>Song</h5><span class="dz-btn sm">Sample Forge</span><span class="dz-btn sm">Choose song</span></div>
+              <div class="dz-song"><b>night_drive.wav</b><span>124 BPM · 3:12 · drop at 0:48</span></div>
+              <div class="dz-wave"><em></em><u></u></div>
+              <p class="dz-hint">0:40 – 0:55 · 8 bars · drop 8.0 s in · picked for you</p>
+            </div>
+            <div class="dz-block">
+              <h5>Pace</h5>
+              <div class="dz-paces">
+                <div class="dz-paceopt on"><b>Driving</b><span>A cut every beat or two, quicker as the song builds, then a held hit on the drop.</span></div>
+                <div class="dz-paceopt"><b>Flowing</b><span>Two-beat to bar-long shots, each camera move carried into the next.</span></div>
+                <div class="dz-paceopt"><b>Slow burn</b><span>Bar-long shots that let each move breathe, tightening only into the drop.</span></div>
+              </div>
+            </div>
+            <div class="dz-row">
+              <div class="dz-block"><h5>Length</h5><div class="dz-seg"><span>10</span><span class="on">15</span><span>30</span><span>60</span></div></div>
+              <div class="dz-block"><h5>Variations</h5><div class="dz-step"><i>−</i>3<i>+</i></div></div>
+            </div>
+            <div class="dz-switch"><i></i>Audio-reactive visualiser</div>
+            <div>
+              <div class="dz-go">DGTLize</div>
+              <p class="dz-why">6 clips · 15s · 3 variations</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="shot-caption reveal">An illustration of the DGTLize window, built in HTML with the
+      app's own tab names, labels and controls. The clips, song and numbers are sample data, not a screenshot.</p>
+  </div>
+</section>
+
+<!-- ============================ transition ============================ -->
+<section class="section" id="transition">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">The Transition tab</span>
+      <h2 class="h-section">One designed move between two clips.</h2>
+      <p class="lead">A separate tool in the same window. Choose the clip going out and the clip
+        coming in, drag the white marks to where A is cut and where B comes in, pick a move, and
+        export it as a single clip.</p>
+    </div>
+    <div class="grid grid-3 reveal">
+      <div class="card card-solid feature-card">
+        <div class="dz-move-art" aria-hidden="true">
+          <i style="--f:2;--h:8px"></i><i style="--f:2;--h:14px"></i><i style="--f:2;--h:24px"></i><i class="lit" style="--h:38px"></i><i class="hot" style="--f:3;--h:54px"></i><i class="lit" style="--h:38px"></i><i class="b" style="--f:2;--h:24px"></i><i class="b" style="--f:2;--h:14px"></i><i class="b" style="--f:2;--h:8px"></i>
+        </div>
+        <h3 class="h-card">X-ray flash</h3>
+        <p>A overexposes and bleaches toward white, strobes through a negative x-ray of itself
+          and a white flash, and B bursts out of the light with a short shake, then settles. Made
+          for music videos.</p>
+      </div>
+      <div class="card card-solid feature-card">
+        <div class="dz-move-art" aria-hidden="true">
+          <i style="--f:7"></i><i style="--f:5"></i><i style="--f:3"></i><i style="--f:2"></i><i class="hot" style="--f:1;--h:40px"></i><i class="hot" style="--f:1;--h:40px"></i><i class="b" style="--f:2"></i><i class="b" style="--f:3"></i><i class="b" style="--f:5"></i><i class="b" style="--f:7"></i>
+        </div>
+        <h3 class="h-card">Speed ramp</h3>
+        <p>A accelerates to 12× into the cut. B lands fast and eases back to real time. Each
+          sped-up frame is a real shutter, with a zoom punch and radial blur peaking on the cut.</p>
+      </div>
+      <div class="card card-solid feature-card">
+        <div class="dz-move-art" aria-hidden="true">
+          <i style="--f:4;--h:30px"></i><i style="--h:30px"></i><i class="hot" style="--h:22px"></i><i style="--h:36px"></i><i class="b" style="--h:16px"></i><i class="hot" style="--h:30px"></i><i class="b" style="--h:24px"></i><i style="--h:12px"></i><i class="b" style="--f:2;--h:30px"></i><i class="b" style="--f:4;--h:30px"></i>
+        </div>
+        <h3 class="h-card">Datamosh</h3>
+        <p>B's motion moves A's last frame the way a decoder does when a keyframe goes missing,
+          with B's own changes riding on top. Then B resolves block by block.</p>
+      </div>
+    </div>
+    <div class="dz-split reveal" style="margin-top:40px">
+      <div class="table-wrap">
+        <table class="spec-table">
+          <tbody>
+            <tr><td>Handles</td><td>1 to 3 s of A before the cut and of B after it</td></tr>
+            <tr><td>Format</td><td>9:16, 4:5, 1:1 or 16:9</td></tr>
+            <tr><td>Sound</td><td>Both clips' sound hands over at the cut, or leave it out</td></tr>
+            <tr><td>Preview</td><td>540×960, in a few seconds</td></tr>
+            <tr><td>Export</td><td>Full size, with a <span class="code-inline">.json</span> beside it recording the clips and points</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="notice">
+        <h4>These are the only effects in DGTLize.</h4>
+        <p>The montage engine cuts clean: hard cuts, each shot at one constant speed, no grade.
+          Transitions are never fed back into the montage. A transition is a clip of its own that
+          you place where you want it.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ handoff =============================== -->
+<section class="section atmos" id="handoff">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">Handoff</span>
+      <h2 class="h-section">A first cut your editor can open.</h2>
+      <p class="lead">Each export writes the MP4 and the same edit as two timelines, pointing at
+        your original clips at their source in-points. Finish it in DaVinci Resolve or Premiere.</p>
+    </div>
+    <div class="dz-split reveal">
+      <div>
+        <div class="table-wrap scroll-x">
+          <table class="spec-table dz-files">
+            <thead><tr><th>File</th><th>For</th></tr></thead>
+            <tbody>
+              <tr><td>.mp4</td><td>Posting. H.264 at 1080×1920, 30 fps, AAC.</td></tr>
+              <tr><td>.otio</td><td>DaVinci Resolve, Premiere Pro, and anything with OpenTimelineIO.</td></tr>
+              <tr><td>.xml</td><td>FCP7 XML. Premiere and Resolve import it natively.</td></tr>
+              <tr><td>manifest.json</td><td>Every cut: source file, in-point, speed, and the reason the director chose it.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul class="check-list" style="margin-top:24px">
+          <li><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5"/></svg><span>The song sits on A1 with a marker on the drop.</span></li>
+          <li><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5"/></svg><span>A slow-motion shot carries its speed into the timeline.</span></li>
+          <li><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5"/></svg><span>Only the 9:16 reframe and the optional visualiser exist in the MP4 alone.</span></li>
+        </ul>
+      </div>
+      <div class="dz-stack">
+        <div class="notice is-info">
+          <h4>What about CapCut?</h4>
+          <p>DGTLize does not write CapCut drafts. CapCut has no supported way to import another
+            tool's project, so we decided against building on an unofficial format. For CapCut,
+            use the MP4: import it as a clip and add text, stickers and sounds on top.</p>
+        </div>
+        <div class="card card-solid">
+          <h3 class="h-card">The sound travels with the edit</h3>
+          <p class="dz-body">When the song has a Sound setting or is a looped Sample Forge export,
+            the export folder also holds the processed song as a WAV, and the timeline points at
+            that copy. The timeline plays what the MP4 plays.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ connects ============================== -->
+<section class="section" id="connects">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">Part of the suite</span>
+      <h2 class="h-section">Footage from ClipVault. Sound from Sample Forge.</h2>
+      <p class="lead">DGTLize works on its own. With the other two on the same Mac, it reads from
+        both and writes to neither.</p>
+    </div>
+    <div class="grid grid-2 reveal">
+      <div class="card card-solid">
+        <div class="dz-link"><span class="pill pill-quiet">Vol. 01</span><h3 class="h-card">ClipVault is the file library</h3></div>
+        <ul class="check-list">
+          <li><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5"/></svg><span>The ClipVault tab browses its library: search names, summaries and tags, filter by shot size, setting, time of day and more, then <em>Add to DGTLize</em>.</span></li>
+          <li><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5"/></svg><span>Its tags steer the cut. Stars and favourites make a clip more likely to be used. Files flagged as blurry, too dark or blown out, less likely.</span></li>
+          <li><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5"/></svg><span>Cuts that jump between interior and exterior, or day and night, cost more.</span></li>
+          <li><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5"/></svg><span>Clips are read where they are, never copied. DGTLize never writes to ClipVault.</span></li>
+        </ul>
+        <p style="margin-top:22px"><a href="../clipvault/">About ClipVault <span aria-hidden="true">→</span></a></p>
+      </div>
+      <div class="card card-solid">
+        <div class="dz-link"><span class="pill pill-quiet">Vol. 03</span><h3 class="h-card">Sample Forge shapes the sound</h3></div>
+        <ul class="check-list">
+          <li><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5"/></svg><span>The Sound controls under the song are Sample Forge's: pitch, tone, space, echo, drive, crush and width. <em>Sped up</em> and <em>Slowed + reverb</em> are starting points.</span></li>
+          <li><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5"/></svg><span>Pitch is varispeed, like a record, so the tempo moves with it. The beat map moves too, and your section stays on the same moment of the song.</span></li>
+          <li><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5"/></svg><span>A loop Sample Forge has exported can be the song. It is repeated to fill the cut, and cut on its exact beat grid.</span></li>
+          <li><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5"/></svg><span><em>Send this song to Sample Forge</em> opens it there as a reference to make loops from. DGTLize only reads Sample Forge's folders.</span></li>
+        </ul>
+        <p style="margin-top:22px"><a href="../sample-forge/">About Sample Forge <span aria-hidden="true">→</span></a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ faq =================================== -->
+<section class="section" id="faq">
+  <div class="wrap wrap-narrow">
+    <div class="section-head reveal" style="margin-bottom:24px">
+      <span class="eyebrow">Questions</span>
+      <h2 class="h-section">Straight answers.</h2>
+    </div>
+    <div data-accordion data-single>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="true" aria-controls="faq-1" id="faqb-1">Does DGTLize upload my footage? <span class="ind" aria-hidden="true">×</span></button></h3>
+        <div class="faq-a" id="faq-1" role="region" aria-labelledby="faqb-1">
+          <p>No. It is a native window around a server that runs on your Mac, and all the work is
+            done on that machine. Clips are read where they are. The app has no keys and no
+            accounts, and nothing is uploaded anywhere.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-2" id="faqb-2">Can it export a CapCut project? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-2" role="region" aria-labelledby="faqb-2" hidden>
+          <p>No, and that is a decision, not a gap. CapCut has no supported import for projects
+            from other tools, and the unofficial draft writers depend on a format that changes
+            between versions. The handoff is the MP4 plus <span class="code-inline">.otio</span>
+            and FCP7 <span class="code-inline">.xml</span> timelines.</p>
+          <p>In CapCut, import the MP4 as a clip and build on top of it.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-3" id="faqb-3">Does the montage add effects or transitions? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-3" role="region" aria-labelledby="faqb-3" hidden>
+          <p>No. The montage is hard cuts, each shot at one constant speed, with no grade. Slow
+            motion is real frames from 50 fps+ footage. The only thing drawn on top is the
+            optional audio-reactive visualiser.</p>
+          <p>Effects live in the Transition tab, which exports one designed move between two
+            clips as a clip of its own.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-4" id="faqb-4">How does it choose the cuts? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-4" role="region" aria-labelledby="faqb-4" hidden>
+          <p>In two passes. First rhythm: it picks where the cuts go on the beat map, from the
+            pace, the energy of each bar, downbeats and phrase lines. Then casting: it chooses
+            each slot's shot, in-point and speed together.</p>
+          <p>Inside a shot it prefers to cut in on movement, cut out before the movement dies, stay
+            sharp and not cross an edit in the source. Across a cut it matches camera moves and
+            on-screen speed. The same moment of a take is never used twice, and every decision is
+            written to <span class="code-inline">manifest.json</span> with its reason.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-5" id="faqb-5">What can I put in? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-5" role="region" aria-labelledby="faqb-5" hidden>
+          <p>Up to 50 video clips from your phone or camera, and one song: an mp3, wav, m4a or
+            aiff. Drop them on the window together and DGTLize sorts out which is which.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-6" id="faqb-6">Do I need ClipVault or Sample Forge? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-6" role="region" aria-labelledby="faqb-6" hidden>
+          <p>No. Add clips from the Finder and choose any song. If ClipVault is on the same Mac,
+            its tab and tags become available. If Sample Forge has exported loops, they are listed
+            beside <em>Choose song</em>.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-7" id="faqb-7">Which Macs does the installer run on? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-7" role="region" aria-labelledby="faqb-7" hidden>
+          <p>There is one DMG per chip: Apple Silicon and Intel. Each is self-contained, with its
+            own Python, numpy, OpenCV and ffmpeg, and uses nothing else on your Mac. The Apple
+            Silicon build needs macOS 13 or newer, and the Intel build macOS 14 or newer.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-8" id="faqb-8">macOS will not open it. Why? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-8" role="region" aria-labelledby="faqb-8" hidden>
+          <p>The app is signed ad hoc and not notarized, so Gatekeeper stops it on first launch.
+            The DMG includes a file called <span class="code-inline">Open me first.txt</span> with
+            the steps. The reliable way is to run this once in Terminal after copying the app to
+            Applications:</p>
+          <p><span class="code-inline">xattr -dr com.apple.quarantine /Applications/DGTLize.app</span></p>
+          <p>macOS also asks once whether DGTLize may read your Desktop, Documents or Downloads
+            the first time you add clips from there. Allow it, or those clips cannot be read.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-9" id="faqb-9">Where do my exports go? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-9" role="region" aria-labelledby="faqb-9" hidden>
+          <p>Into <span class="code-inline">~/Movies/DGTLize</span>, in a folder named for the
+            date and pace, inside a project folder when you set one. Transitions go in a
+            <span class="code-inline">Transitions</span> folder. The app's own caches live in
+            <span class="code-inline">~/.dgtlize</span>, which is safe to delete. It rebuilds.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ download ============================== -->
+<section class="section atmos" id="download">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">Download</span>
+      <h2 class="h-section">Get DGTLize.</h2>
+      <p class="lead">Two installers, one per chip. Each carries everything it needs.</p>
+    </div>
+    <div class="dz-download-grid reveal">
+      <div>
+        <dl class="relfacts">
+          <div><dt>Version</dt><dd data-suite-app="dgtlize" data-suite-field="version">See the download page</dd></div>
+          <div><dt>Channel</dt><dd data-suite-app="dgtlize" data-suite-field="channel">Preview</dd></div>
+          <div><dt>Updated</dt><dd data-suite-app="dgtlize" data-suite-field="updated">See the download page</dd></div>
+          <div><dt>Platform</dt><dd data-suite-app="dgtlize" data-suite-field="platform">macOS</dd></div>
+          <div><dt>Build</dt><dd data-suite-app="dgtlize" data-suite-field="commit">See the download page</dd></div>
+          <div><dt>Installer</dt><dd>DMG, one per chip</dd></div>
+        </dl>
+        <ul class="check-list">
+          <li><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5"/></svg><span>Self-contained: its own Python, numpy, OpenCV and ffmpeg.</span></li>
+          <li><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5"/></svg><span>Not notarized. The first launch takes one extra step, covered in the FAQ above.</span></li>
+          <li><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5"/></svg><span>Check the SHA-256 beside each file before you open it.</span></li>
+        </ul>
+      </div>
+      <div>
+        <div data-suite-download="dgtlize">
+          <p class="dz-fallback">Apple Silicon and Intel installers are listed, with their sizes
+            and checksums, on the download page.</p>
+        </div>
+        <div class="cta-row" style="justify-content:flex-start;margin-top:22px">
+          <a class="btn btn-primary" href="../../download/#dgtlize">All downloads <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ more ================================== -->
+<section class="section section-tight" id="more">
+  <div class="wrap">
+    <div class="section-head reveal" style="margin-bottom:24px">
+      <span class="eyebrow">More from the suite</span>
+      <h2 class="h-section">Six more boxes on the shelf.</h2>
+    </div>
+    <div class="suite-strip reveal">
+      <a class="vbox" href="../clipvault/" aria-label="ClipVault: Your media archive, finally searchable.">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 01</span></span>
+            <img class="vbox-art" src="../../assets/boxes/clipvault.svg" alt="" loading="lazy">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Media library</span>
+              <span class="vbox-title">ClipVault</span>
+              <span class="vbox-tag">Your media archive, finally searchable.</span>
+            </span>
+            <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">01</span><span class="vbox-spine-title">ClipVault</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+      <a class="vbox" href="../sample-forge/" aria-label="Sample Forge: Loopable samples from reference tracks.">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 03</span></span>
+            <img class="vbox-art" src="../../assets/boxes/sample-forge.svg" alt="" loading="lazy">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Sound design</span>
+              <span class="vbox-title is-long">Sample Forge</span>
+              <span class="vbox-tag">Loopable samples from reference tracks.</span>
+            </span>
+            <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">03</span><span class="vbox-spine-title">Sample Forge</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+      <a class="vbox" href="../dgtl-remix/" aria-label="DGTL Remix: Two songs in, one mashup out.">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 04</span></span>
+            <img class="vbox-art" src="../../assets/boxes/dgtl-remix.svg" alt="" loading="lazy">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Mashups</span>
+              <span class="vbox-title is-long">DGTL Remix</span>
+              <span class="vbox-tag">Two songs in, one mashup out.</span>
+            </span>
+            <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">04</span><span class="vbox-spine-title">DGTL Remix</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+      <a class="vbox" href="../slate/" aria-label="Slate: From a brain dump to a shootable plan.">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 05</span></span>
+            <img class="vbox-art" src="../../assets/boxes/slate.svg" alt="" loading="lazy">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Preproduction</span>
+              <span class="vbox-title">Slate</span>
+              <span class="vbox-tag">From a brain dump to a shootable plan.</span>
+            </span>
+            <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">05</span><span class="vbox-spine-title">Slate</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+      <a class="vbox" href="../culture-engine/" aria-label="Culture Engine: Sources in, reviewed graphics and articles out.">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 06</span></span>
+            <img class="vbox-art" src="../../assets/boxes/culture-engine.svg" alt="" loading="lazy">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Publishing desk</span>
+              <span class="vbox-title is-long">Culture Engine</span>
+              <span class="vbox-tag">Sources in, reviewed graphics and articles out.</span>
+            </span>
+            <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">06</span><span class="vbox-spine-title">Culture Engine</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+      <a class="vbox" href="../dgtl-os/" aria-label="DGTL OS: An AI command line for agency work.">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 07</span></span>
+            <img class="vbox-art" src="../../assets/boxes/dgtl-os.svg" alt="" loading="lazy">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Terminal</span>
+              <span class="vbox-title">DGTL OS</span>
+              <span class="vbox-tag">An AI command line for agency work.</span>
+            </span>
+            <span class="vbox-foot"><span>Browser</span><span>Web app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">07</span><span class="vbox-spine-title">DGTL OS</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+    </div>
+    <p style="margin-top:8px"><a href="../../index.html#suite">See the whole suite <span aria-hidden="true">→</span></a></p>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <img src="../../assets/brand/logo-white-gold.svg" alt="DGTL" width="94" height="26">
+        <p>DGTLize is part of DGTL Software. Creative tools that run on your own Mac.</p>
+      </div>
+      <div>
+        <h4>DGTLize</h4>
+        <ul>
+          <li><a href="#how">How it works</a></li>
+          <li><a href="#paces">The three paces</a></li>
+          <li><a href="#transition">Transition tab</a></li>
+          <li><a href="#handoff">Handoff</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Learn</h4>
+        <ul>
+          <li><a href="#window">The window</a></li>
+          <li><a href="#connects">ClipVault and Sample Forge</a></li>
+          <li><a href="#faq">FAQ</a></li>
+          <li><a href="../../download/#dgtlize">Download</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Suite</h4>
+        <ul>
+          <li><a href="../../index.html#suite">All software</a></li>
+          <li><a href="../clipvault/">ClipVault</a></li>
+          <li><a href="../sample-forge/">Sample Forge</a></li>
+          <li><a href="../../download/">All downloads</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>DGTL</h4>
+        <ul>
+          <li><a href="https://dgtlgroup.io">Home</a></li>
+          <li><a href="https://dgtlgroup.io/work">Work</a></li>
+          <li><a href="https://dgtlgroup.io/about">About</a></li>
+          <li><a href="https://dgtlgroup.io/contact">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 DGTL. All Rights Reserved.</span>
+      <span>A DGTL product · <span data-suite-app="dgtlize" data-suite-field="channel">preview</span> ·
+        <span data-suite-app="dgtlize" data-suite-field="version">DGTLize</span></span>
+    </div>
+  </div>
+</footer>
+
+<script src="../../assets/site.js" defer></script>
+<script src="../../assets/suite.js" defer></script>
+</body>
+</html>
