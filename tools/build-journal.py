@@ -410,8 +410,10 @@ def render_embed(block, caption) -> str:
         # Without the platform's script this stays a plain link to the post.
         attrs = (f'class="instagram-media" data-instgrm-permalink="{url}" data-instgrm-version="14"' if provider == "instagram"
                  else f'class="text-post-media" data-text-post-permalink="{url}" data-text-post-version="0"')
-        # The script replaces the blockquote with a block of its own, so the wrapper centres it.
-        inner = (f'<div style="max-width:542px;margin:0 auto"><blockquote {attrs} style="width:100%;margin:0">'
+        # The script adds a frame of its own, so the wrapper centres it. Threads leaves the link
+        # showing under that frame and marks it registered; the rule hides it from then on.
+        hide = "" if provider == "instagram" else "<style>.text-post-media-registered{display:none}</style>"
+        inner = (f'<div style="max-width:542px;margin:0 auto">{hide}<blockquote {attrs} style="width:100%;margin:0">'
                  f'<a href="{url}" rel="noopener">{title}</a></blockquote></div>')
     return f'\n      <figure class="inline">{inner}{caption}</figure>\n'
 
