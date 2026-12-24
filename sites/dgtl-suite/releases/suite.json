@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "vendor": "DGTL",
-  "manifest_updated": "2026-12-23",
+  "manifest_updated": "2026-12-24",
   "manifest_note": "Single source of release truth for the DGTL Software site. No page hardcodes a version, date, size or checksum: assets/suite.js fills them from this file. Regenerate with tools/refresh-releases.py. A download url stays null until the file is hosted and its checksum verified.",
   "apps": [
     {
@@ -14,12 +14,33 @@
       "site": "https://dgtl.mov/",
       "version": "0.1.1",
       "channel": "developer preview",
-      "commit": "aedf0a6",
-      "updated": "2026-11-06",
+      "commit": "71098db",
+      "updated": "2026-12-24",
       "platform": "macOS 12 or newer",
-      "distribution": "source",
-      "distribution_note": "No hosted installer yet. Built from the repository with native/build-app.sh.",
-      "artifacts": []
+      "distribution": "dmg",
+      "distribution_note": "Self-contained DMG per chip, with its own Python, FFmpeg and ExifTool. AI visual search, auto-tagging and the Studio AI packages are not in the DMG. Signed ad hoc and not notarized, so macOS asks before the first launch. The download page has the steps.",
+      "artifacts": [
+        {
+          "id": "macos-arm64",
+          "label": "Apple Silicon",
+          "filename": "ClipVault-0.1.1-apple-silicon.dmg",
+          "url": "https://downloads.dgtl.mov/clipvault/0.1.1/ClipVault-0.1.1-apple-silicon.dmg",
+          "size_bytes": 88190961,
+          "sha256": "b31abf44cbdf2958c0bb6edcd8e1a2c5f5c2ed32764d6cd1ee3b01196c6c78c7",
+          "built": "2026-12-24",
+          "notarized": false
+        },
+        {
+          "id": "macos-x86_64",
+          "label": "Intel",
+          "filename": "ClipVault-0.1.1-intel.dmg",
+          "url": "https://downloads.dgtl.mov/clipvault/0.1.1/ClipVault-0.1.1-intel.dmg",
+          "size_bytes": 106388933,
+          "sha256": "d31a84a7e4144c737b9f9127e7a94a9ed874aecd43d80c31d0630a7f3854cb1c",
+          "built": "2026-12-24",
+          "notarized": false
+        }
+      ]
     },
     {
       "slug": "dgtlize",
