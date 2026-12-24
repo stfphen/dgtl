@@ -45,12 +45,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     }
     private var logURL: URL { dataDir.appendingPathComponent("server.log") }
 
-    /// The Slate folder (the one holding server/). SLATE_HOME wins, then the path baked in at
+    /// The copy of the code inside the bundle (Contents/Resources/app), which only the
+    /// self-contained build (native/build-dmg.sh) ships, with its UI already built.
+    private var bundledRoot: URL? {
+        guard let app = Bundle.main.resourceURL?.appendingPathComponent("app") else { return nil }
+        return FileManager.default.fileExists(atPath: app.appendingPathComponent("server/server.mjs").path) ? app : nil
+    }
+
+    /// The Slate folder (the one holding server/). SLATE_HOME wins, then the code inside the bundle, then the path baked in at
     /// build time, then the folder the app bundle sits in.
     private var appRoot: URL? {
         let fm = FileManager.default
         var candidates: [String] = []
         if let home = ProcessInfo.processInfo.environment["SLATE_HOME"], !home.isEmpty { candidates.append(home) }
+        if let bundled = bundledRoot { candidates.append(bundled.path) }
         if let baked = Bundle.main.object(forInfoDictionaryKey: "SLAppRoot") as? String { candidates.append(baked) }
         candidates.append(Bundle.main.bundleURL.deletingLastPathComponent().path)
         return candidates
@@ -59,10 +67,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     }
 
     /// Apps opened from Finder don't get the shell's PATH (nvm, Homebrew), so
-    /// use the node the app was built with, then the usual install locations.
+    /// use the node inside the bundle, then the node the app was built with, then the usual install locations.
     private var nodeBinary: String? {
         let fm = FileManager.default
         var candidates: [String] = []
+        if let bundled = Bundle.main.url(forAuxiliaryExecutable: "node") { candidates.append(bundled.path) }
         if let baked = Bundle.main.object(forInfoDictionaryKey: "SLNodePath") as? String { candidates.append(baked) }
         candidates += ["/opt/homebrew/bin/node", "/usr/local/bin/node"]
         return candidates.first { fm.isExecutableFile(atPath: $0) }
@@ -108,6 +117,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         var env = ProcessInfo.processInfo.environment
         env["SLATE_PORT"] = port
         env["SLATE_EXIT_ON_STDIN_CLOSE"] = "1"
+        if root.standardizedFileURL.path == bundledRoot?.standardizedFileURL.path { env["SLATE_PORTABLE"] = "1" }
         let nodeDir = URL(fileURLWithPath: node).deletingLastPathComponent().path
         env["PATH"] = "\(nodeDir):/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
 

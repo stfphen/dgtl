@@ -12,6 +12,7 @@
     "dev": "SLATE_DATA_DIR=.slate SLATE_EXPORT_DIR=.slate/exports SLATE_PORT=8798 node server/server.mjs",
     "build:ui": "node server/build-ui.mjs",
     "build:app": "bash native/build-app.sh",
+    "build:dmg": "bash native/build-dmg.sh",
     "test": "node --test \"tests/*.test.js\""
   },
   "dependencies": {

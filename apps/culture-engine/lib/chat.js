@@ -34,7 +34,7 @@
 import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { CHAT_DESK_TOOLS, CHAT_WRITE_TOOLS, DESK_SERVER, deskMcpServer, deskToolName, isDeskTool, shortToolName } from "./chatTools.js";
-import { APP_ROOT, dataDir } from "./paths.js";
+import { APP_ROOT, dataDir, isPortable } from "./paths.js";
 
 /** Claude Code's own tools the chat may use. The desk tools come on top, through DESK_SERVER. */
 export const CHAT_TOOLS = ["WebSearch"];
@@ -152,7 +152,14 @@ export function chatOptions({ model, systemPrompt, resume, abortController, desk
   };
 }
 
-const loadSdk = () => import("@anthropic-ai/claude-agent-sdk");
+const NOT_INCLUDED = "Chat isn't included in this copy of the Culture Engine. Everything else works without it.";
+
+// The portable copy never loads the SDK, even if one can be found: this chat is for the
+// owner's own sign-in on the owner's own Mac, never for an app given to someone else.
+const loadSdk = async () => {
+  if (isPortable()) throw new Error(NOT_INCLUDED);
+  return import("@anthropic-ai/claude-agent-sdk");
+};
 
 // ---------------------------------------------------------------------------
 // Sign-in status
@@ -189,7 +196,7 @@ async function readStatus(sdk) {
   try {
     mod = await sdk();
   } catch {
-    return { available: false, signedIn: false, error: "The Claude Agent SDK is not installed. Run npm install in apps/culture-engine." };
+    return { available: false, signedIn: false, error: isPortable() ? NOT_INCLUDED : "The Claude Agent SDK is not installed. Run npm install in apps/culture-engine." };
   }
   let release;
   const idle = (async function* () {
@@ -351,7 +358,7 @@ export async function* runChatTurn({ prompt, sessionId, model, settings, tenantI
       run = run || mod.query;
     } catch {
       if (!run) {
-        yield done({ error: "The Claude Agent SDK is not installed. Run npm install in apps/culture-engine." });
+        yield done({ error: isPortable() ? NOT_INCLUDED : "The Claude Agent SDK is not installed. Run npm install in apps/culture-engine." });
         return;
       }
     }

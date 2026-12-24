@@ -5,7 +5,6 @@
 import { readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { build } from "esbuild";
 
 const UI = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../ui");
 export const DIST = path.join(UI, "dist");
@@ -25,6 +24,8 @@ export function uiIsStale() {
 }
 
 export async function buildUi() {
+  // Loaded only when a build runs: the packaged app (native/build-dmg.sh) ships without esbuild.
+  const { build } = await import("esbuild");
   await build({
     entryPoints: { app: path.join(UI, "main.jsx") },
     outdir: DIST,

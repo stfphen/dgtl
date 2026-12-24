@@ -8,12 +8,13 @@ import { styleFor } from "../lib/shared/model.js";
 import { compilePack, frameState } from "../lib/shared/prompts.js";
 import { AssetPicker, DropZone, Field, GrowingText, StateBadge, Thumb, useDraft } from "./bits.jsx";
 import PromptPack from "./PromptPack.jsx";
+import { HAS_CHAT } from "./portable.js";
 
 const COPY = {
   character: {
     look: "How they appear, written once and precisely: face, build, hair, skin, age, anything distinctive. Slate reuses this word for word in every prompt that shows them.",
     lookHint: "Mid-20s, slight build, shaved head, a thin scar through the left eyebrow, deep brown skin, tired watchful eyes…",
-    description: "Who they are: backstory, attitude, what they want. For you and Claude, not for the image.",
+    description: `Who they are: backstory, attitude, what they want. For you${HAS_CHAT ? " and Claude" : ""}, not for the image.`,
     sheet: "Add the character sheet"
   },
   location: {

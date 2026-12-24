@@ -5,7 +5,7 @@
 // anywhere. A graphic only leaves the Mac when a person exports it, and
 // export is a tool of its own whose description says so.
 //
-// Desks can be named by id ("dgtl-group") or by name ("Oction Labs"), and
+// Desks can be named by id ("dgtl-group") or by name ("Influence Journal"), and
 // results are trimmed to what a model needs to decide the next step.
 
 import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -151,7 +151,7 @@ async function buildDraft(args) {
   return { draft: merged, origin, found };
 }
 
-const DESK = { type: "string", description: 'Desk id or name, e.g. "dgtl-group" or "Oction Labs". Optional when exactly one desk is on.' };
+const DESK = { type: "string", description: 'Desk id or name, e.g. "dgtl-group" or "Influence Journal". Optional when exactly one desk is on.' };
 const STR_LIST = { type: "array", items: { type: "string" } };
 // The sizes a graphic goes out in (the app's lib/sizes.js; tests/mcp.test.js keeps the two lists the same).
 export const SIZE_KEYS = ["feed", "story", "reel"];

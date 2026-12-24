@@ -9,6 +9,7 @@ import Canvas from "./Canvas.jsx";
 import ChatDock from "./ChatDock.jsx";
 import Library from "./Library.jsx";
 import NodeSheet from "./NodeSheet.jsx";
+import { HAS_CHAT } from "./portable.js";
 
 const withNode = (data, node, rev) =>
   data && {
@@ -29,7 +30,7 @@ export default function Workspace({ projectId, boot, onExit }) {
   const [selectedId, setSelectedId] = useState(null);
   const [openId, setOpenId] = useState(null);
   const [showLibrary, setShowLibrary] = useState(false);
-  const [chatOpen, setChatOpen] = useState(true);
+  const [chatOpen, setChatOpen] = useState(HAS_CHAT);
   const reloadTimer = useRef(null);
 
   const reload = useCallback(async () => {
@@ -205,9 +206,11 @@ export default function Workspace({ projectId, boot, onExit }) {
           <button type="button" className="core-button" onClick={() => actions.exportNode(null)} title="Export every node to the exports folder">
             <FolderOutput size={15} /> Export all
           </button>
-          <button type="button" className={`core-button${chatOpen ? " is-on" : ""}`} onClick={() => setChatOpen((v) => !v)} aria-pressed={chatOpen}>
-            <MessageSquare size={15} /> Chat
-          </button>
+          {HAS_CHAT ? (
+            <button type="button" className={`core-button${chatOpen ? " is-on" : ""}`} onClick={() => setChatOpen((v) => !v)} aria-pressed={chatOpen}>
+              <MessageSquare size={15} /> Chat
+            </button>
+          ) : null}
         </div>
       </header>
 

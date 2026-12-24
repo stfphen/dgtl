@@ -1,5 +1,7 @@
 node_modules/
 ui/dist/
+# Disk images (npm run build:dmg)
+/dist/
 # Native window wrapper (build artifact — rebuild with npm run build:app)
 Slate.app/
 # Runtime data lives in ~/.slate; npm run dev keeps its copy here.

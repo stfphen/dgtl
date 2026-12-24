@@ -16,7 +16,7 @@ import { readFile } from "node:fs/promises";
 import http from "node:http";
 import path from "node:path";
 import { SlateError } from "../lib/errors.js";
-import { APP_ROOT, dataDir, exportDir } from "../lib/paths.js";
+import { APP_ROOT, dataDir, exportDir, isPortable } from "../lib/paths.js";
 import { api, stopActiveChat } from "./api.mjs";
 import { DIST, buildUi, uiIsStale } from "./build-ui.mjs";
 import { json } from "./http.mjs";
@@ -81,7 +81,9 @@ async function serveStatic(req, res, url) {
     return res.end("slate");
   }
   if (url.pathname === "/" || url.pathname === "/index.html") {
-    const html = await readFile(path.join(APP_ROOT, "ui", "index.html"));
+    const page = await readFile(path.join(APP_ROOT, "ui", "index.html"), "utf8");
+    // The portable copy has no Claude chat: ui/portable.js reads this mark and hides it.
+    const html = isPortable() ? page.replace("<html ", "<html data-portable ") : page;
     res.writeHead(200, {
       "content-type": "text/html; charset=utf-8",
       "cache-control": "no-store",
@@ -124,7 +126,7 @@ export const sessionCookieForTests = () => `${cookieName(PORT)}=${SESSION}`;
 // ---------------------------------------------------------------------------
 
 async function main() {
-  if (uiIsStale()) {
+  if (!isPortable() && uiIsStale()) {
     console.log("[slate] building the interface…");
     await buildUi();
   }

@@ -3,6 +3,7 @@
 
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { Field, GrowingText, makeId, useDraft } from "./bits.jsx";
+import { HAS_CHAT } from "./portable.js";
 
 export default function ScriptEditor({ project, node, actions }) {
   const [draft, change] = useDraft(node, (patch) => actions.patchNode(node.id, { data: patch }));
@@ -67,7 +68,7 @@ export default function ScriptEditor({ project, node, actions }) {
           })}
         </ol>
       ) : (
-        <p className="sl-empty">No scenes yet. Add one, or ask Claude to break the treatment into scenes.</p>
+        <p className="sl-empty">No scenes yet. Add one{HAS_CHAT ? ", or ask Claude to break the treatment into scenes" : ""}.</p>
       )}
       <button type="button" className="core-button sl-add-row" onClick={() => setScenes([...scenes, { id: makeId("sc"), heading: "", body: "" }])}>
         <Plus size={15} /> Add scene
