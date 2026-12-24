@@ -37,7 +37,7 @@ Expiry/renewal as read 2026-08-02 — **verify after fixing auto-renewals.**
 | on-homedecor.com | 5 · Client | 2028-01-22 | OFF | Paying client tenant host | Turn auto-renew on. |
 | polishstone.ca / .com | 5 · Client | — | — | Client site in `sites/polishstone/` | Candidate for Hostinger fleet. |
 | dgtlneon.com | — | 2026-10-02 | OFF | Unrouted | Decide keep/lapse before Oct. |
-| dgtlai.io | — | — | on | Live 2026-12-23: `sites/dgtl-suite` on Hostinger (static) | DGTL Software suite site. Domain held in another Hostinger account. Deployed by hand. |
+| dgtlai.io | — | — | on | Live 2026-12-23: `sites/dgtl-suite` on Hostinger (static) | DGTL Software suite site. Domain held in another Hostinger account. Auto-deploys from `deploy/site-dgtl-suite` on merge. |
 | dgtlmedia.io | 5 · Retiring | — | — | Dead history (all `*.dgtlmedia.io` URLs retired) | Sunset. |
 | dgtl.ltd | 0 · Corporate umbrella | — | on | The umbrella domain, three roles: **`os.dgtl.ltd`** is the DGTL OS canonical host (routed in `platform/docker-compose.yml`; cutover runbook `docs/operations/os-dgtl-ltd-migration-runbook.md`), **`deploy.dgtl.ltd`** is the publish portal (`deploy/publish-portal`), **`pitch.dgtl.ltd/<slug>/`** is corporate pitches (`deploy/publish-host`) — the replacement for `pitch.dgtlmag.com`. Apex stays the corporate placeholder. | VPS/Coolify — A records `os` + `deploy` + `pitch` → VPS. Apex: placeholder → `sites/dgtl-ltd/`. |
 | dgtl.chat | 2 · Platform | — | on | **LIVE — DGTL OS internal alpha** on the VPS; stays as the OS/assistant entry point after the os.dgtl.ltd cutover | No placeholder site; the domain serves the app. |

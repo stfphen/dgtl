@@ -125,3 +125,13 @@ python3 sites/dgtl-suite/tools/publish-dmg.py --upload
 The second command prints the plan and changes nothing. The third rsyncs each DMG to the VPS, downloads it
 back from the public address, compares the SHA-256, and only then writes the `url` into
 `suite.json`. Commit the manifest and deploy the site to switch the buttons on.
+
+## Deploying
+
+The site is live at `https://dgtlai.io` on the Hostinger Business plan. A merge to `main` that
+touches `sites/` runs `deploy-sites.yml`, which splits this folder into the
+`deploy/site-dgtl-suite` branch. Hostinger's Git auto-deployment for `dgtlai.io` pulls that
+branch on every push, so a merge is a deploy. There is nothing to run by hand.
+
+The branch carries every file in this folder. `.htaccess` answers 404 for `tools/`, `README.md`
+and dotfiles, so add a rule there before adding another file that is not a page.

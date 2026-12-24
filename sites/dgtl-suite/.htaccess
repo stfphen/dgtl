@@ -1,0 +1,10 @@
+# dgtlai.io is deployed from the deploy/site-dgtl-suite branch, which carries
+# every file in this folder. These are repo files, not pages: do not serve them.
+RedirectMatch 404 ^/tools(/|$)
+RedirectMatch 404 ^/README\.md$
+RedirectMatch 404 ^/\.(?!well-known/)
+
+# The manifest drives every version and download button: never serve it stale.
+<Files "suite.json">
+  Header set Cache-Control "no-cache"
+</Files>
