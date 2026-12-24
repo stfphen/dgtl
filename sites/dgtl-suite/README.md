@@ -46,6 +46,14 @@ Pages fetch `releases/suite.json`, so serve over HTTP.
 - **The only external request is Manrope from Google Fonts.** No hotlinked images, no analytics.
 - Page-specific styles go in one `<style>` block in that page, with a per-app class prefix.
 
+## The arcade promo
+
+The home page's `#arcade` section promotes the DGTL Arcade (`https://dgtl.pics/`). Its three games,
+genres, taglines and credits are copied from `https://dgtl.pics/arcade/library.json`, so check that
+file when a cartridge is added or changed. `assets/arcade/<id>.webp` are the cartridge stickers,
+drawn by the arcade's own `print.js` and saved here so nothing is hotlinked. Each links to
+`https://dgtl.pics/#<id>`, which opens the arcade on that game.
+
 ## The box
 
 The markup is in the header of `assets/suite.css`. The front is HTML (band, cover illustration,
