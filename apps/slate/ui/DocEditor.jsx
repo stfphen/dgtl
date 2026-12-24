@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Eye, PenLine } from "lucide-react";
 import { useDraft } from "./bits.jsx";
 import Markdown from "./Markdown.jsx";
+import { HAS_CHAT } from "./portable.js";
 
 const words = (text) => (text.trim() ? text.trim().split(/\s+/).length : 0);
 
@@ -34,14 +35,14 @@ export default function DocEditor({ node, actions }) {
           className="sl-doc__text"
           value={draft.body}
           onChange={(e) => change({ body: e.target.value })}
-          placeholder={"Dump it all here. Markdown works: # headings, - lists, **bold**.\n\nOr tell Claude in the chat and it writes this for you."}
+          placeholder={`Dump it all here. Markdown works: # headings, - lists, **bold**.${HAS_CHAT ? "\n\nOr tell Claude in the chat and it writes this for you." : ""}`}
           aria-label={`${node.title} text`}
           spellCheck
           autoFocus
         />
       ) : (
         <div className="sl-doc__read" onDoubleClick={() => setMode("write")} title="Double-click to edit">
-          <Markdown source={draft.body} empty="Nothing written yet. Switch to Write, or ask Claude in the chat." />
+          <Markdown source={draft.body} empty={`Nothing written yet. Switch to Write${HAS_CHAT ? ", or ask Claude in the chat" : ""}.`} />
         </div>
       )}
     </div>

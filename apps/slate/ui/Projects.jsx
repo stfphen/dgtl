@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { FolderOpen, Plus, Trash2 } from "lucide-react";
 import { api, assetUrl } from "./api.js";
+import { HAS_CHAT } from "./portable.js";
 
 const when = (iso) => {
   const date = new Date(iso);
@@ -49,7 +50,7 @@ export default function Projects({ boot, onOpen, onChanged }) {
           <p className="core-eyebrow">DGTL · Slate</p>
           <h1>Slate</h1>
           <p className="core-page-header__description">
-            Dump an idea and build it into a plan: strategy, treatments, scripts, a bible of characters and sets, moodboards and storyboards, all on one canvas with Claude beside you.
+            Dump an idea and build it into a plan: strategy, treatments, scripts, a bible of characters and sets, moodboards and storyboards, all on one canvas{HAS_CHAT ? " with Claude beside you" : ""}.
           </p>
         </header>
 
