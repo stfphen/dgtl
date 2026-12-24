@@ -9,7 +9,7 @@ every component on dgtl.mov is available here under the same class names.
 
 ```text
 sites/dgtl-suite/
-  index.html              the suite: hero shelf, the seven boxes, how they connect
+  index.html              the suite: hero shelf, the eight boxes, how they connect
   download/index.html     every app's installer and release facts, from the manifest
   apps/<slug>/index.html  one marketing page per app
   releases/suite.json     the single source of release truth
@@ -59,10 +59,10 @@ variables). One clear motif that says what the app does. It is shown cropped wit
 
 **One exception: Oction Studio.** Its box wears Oction Studio's own identity, not DGTL's: ink,
 Signal teal `#00C2A8` and the Oction Agency mark (`assets/boxes/oction-mark.svg`), with DGTL on
-it only as the maker ("Developed by DGTL", "By DGTL" on the spine). The overrides are the
-`.os-box` rules in that page's own `<style>` block; `suite.css` is unchanged. Its page is a
-self-hosted product sold by inquiry, so it has an inquiry form where the others have a download
-section, and it is not in `releases/suite.json`.
+it only as the maker ("Developed by DGTL", "By DGTL" on the spine). Add `is-oction` to the
+`.vbox` and a `.vbox-maker` line in the body; both are in `suite.css`. It is a self-hosted
+product sold by inquiry, so its page has an inquiry form where the others have a download
+section, the download page names it in one line, and it is not in `releases/suite.json`.
 
 ## Page skeleton for `apps/<slug>/index.html`
 
@@ -83,7 +83,7 @@ section, and it is not in `releases/suite.json`.
     .flow-step, .frame/.appshot mock of the real window, .faq-item accordions …
   <section id="download"> release facts (.relfacts, data-suite-field) and
       <div data-suite-download="<slug>"></div> </section>
-  <section> "More from the suite": .suite-strip of the other six boxes as links </section>
+  <section> "More from the suite": .suite-strip of the other seven boxes as links </section>
 </main>
 <footer class="footer"> … </footer>
 <script src="../../assets/site.js"></script>
