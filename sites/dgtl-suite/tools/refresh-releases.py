@@ -72,8 +72,20 @@ APPS = {
         "dmgs": [("macos-universal", "Intel and Apple Silicon", "Sample-Forge-{version}.dmg")],
     },
     "dgtl-remix": {"root": HOME / "Code" / "dgtl-remix", "refs": ["origin/main"], "version": PACKAGE_JSON},
-    "slate": {"root": HOME / "Code" / "slate", "refs": ["origin/main"], "version": PACKAGE_JSON},
-    "culture-engine": {"root": HOME / "Code" / "culture-engine", "refs": ["origin/main"], "version": PACKAGE_JSON},
+    "slate": {
+        "root": HOME / "Code" / "slate",
+        "refs": ["origin/main"],
+        "version": PACKAGE_JSON,
+        "dmg_dirs": [HOME / "Code" / "slate-dmg" / "dist", HOME / "Code" / "slate" / "dist"],
+        "dmgs": [("macos-universal", "Intel and Apple Silicon", "Slate-{version}.dmg")],
+    },
+    "culture-engine": {
+        "root": HOME / "Code" / "culture-engine",
+        "refs": ["origin/main"],
+        "version": PACKAGE_JSON,
+        "dmg_dirs": [HOME / "Code" / "culture-engine-dmg" / "dist", HOME / "Code" / "culture-engine" / "dist"],
+        "dmgs": [("macos-universal", "Intel and Apple Silicon", "Culture-Engine-{version}.dmg")],
+    },
     "dgtl-os": {"root": REPO, "refs": ["HEAD"], "version": None, "pathspec": "apps/dgtl-os"},
 }
 

@@ -522,16 +522,16 @@
             </tr>
             <tr>
               <th scope="row"><a href="#slate">Slate</a></th>
-              <td><span class="dlp-ns">Not stated</span></td>
-              <td><span class="dlp-ns">Not stated</span></td>
-              <td>Node 22.9 or newer and the Xcode Command Line Tools. The chat also needs Claude Code signed in to a Claude plan on the same Mac. Everything else works without it.</td>
+              <td>DMG: macOS 12 Monterey or newer</td>
+              <td>DMG: Intel and Apple Silicon in one build</td>
+              <td>DMG: nothing else. It carries its own node, but not the Claude chat. From source: Node 22.9 or newer and the Xcode Command Line Tools, plus Claude Code signed in to a Claude plan for the chat.</td>
               <td><span class="dlp-ns">Not stated</span></td>
             </tr>
             <tr>
               <th scope="row"><a href="#culture-engine">Culture Engine</a></th>
-              <td><span class="dlp-ns">Not stated</span></td>
-              <td><span class="dlp-ns">Not stated</span></td>
-              <td>Node 22.9 or newer and the Xcode Command Line Tools.</td>
+              <td>DMG: macOS 12 Monterey or newer</td>
+              <td>DMG: Intel and Apple Silicon in one build</td>
+              <td>DMG: nothing else. It carries its own node, but not the Chat tab. Your own Anthropic API key is optional. From source: Node 22.9 or newer and the Xcode Command Line Tools.</td>
               <td><span class="dlp-ns">Not stated</span></td>
             </tr>
             <tr>
@@ -569,11 +569,11 @@
         <div class="faq-item">
           <h3><button class="faq-q" aria-expanded="false" aria-controls="dq2" id="dqb2">Why do some apps have no DMG? <span class="ind" aria-hidden="true">+</span></button></h3>
           <div class="faq-a" id="dq2" role="region" aria-labelledby="dqb2" hidden>
-            <p>A DMG has to carry everything the app runs on. ClipVault, DGTLize and Sample Forge each have a build
+            <p>A DMG has to carry everything the app runs on. ClipVault, DGTLize, Sample Forge, Slate and
+     Culture Engine each have a build
      script that does this, and their cards show whether a build exists for the current version.</p>
      <p>DGTL Remix has no portable build: its stem splitter runs on Torch in its own Python
-     environment, which does not travel, so each Mac builds its own. Slate and Culture
-     Engine are built from their repositories and run that folder's code in place. DGTL OS is a
+     environment, which does not travel, so each Mac builds its own. DGTL OS is a
      page in the browser with an optional Mac-local server, so there is nothing to install.</p>
           </div>
         </div>

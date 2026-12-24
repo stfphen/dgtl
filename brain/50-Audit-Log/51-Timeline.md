@@ -3,7 +3,7 @@ title: 51 · Project Timeline
 type: log
 tags: [audit]
 status: living
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 # Project Timeline
@@ -11,6 +11,7 @@ updated: 2026-12-23
 Chronological history, reconstructed from repo docs + git. **Append newest entries at the top.**
 Dates are from doc timestamps / commit themes; treat older "status" claims as point-in-time snapshots.
 
+- 2026-12-24 — **Slate 0.1.0 and Culture Engine 0.2.0 DMGs hosted.** Each repo gets `npm run build:dmg` (stfphen/slate#1 at `de8bb92`, stfphen/culture-engine#22 at `2c00caa`; both open when the files went up). One universal DMG each: Slate 55,046,193 bytes, Culture Engine 69,340,310 bytes, ad hoc signed, not notarized, uploaded to `downloads.dgtl.mov`, SHA-256 matched from the public address, linked in `suite.json`. Both leave the Claude chat out, because it runs on the owner's own sign-in, and Culture Engine ships only the DGTL Group and Influence Journal desks: no client profile, logo, photo or font. The site copy says so. Both ran from their DMGs on this Intel Mac; neither has been run on Apple Silicon. The dgtl mirrors are not synced yet.
 - 2026-12-24 — **Suite site: stale stylesheet for returning visitors.** #108 went live, but Hostinger's 7-day default for CSS and JS paired the new home page with the old `suite.css`, so the arcade section showed unstyled to anyone who had visited before. `.htaccess` now sends `no-cache` for HTML, CSS and JS, and every stylesheet and script link carries `?v=2` to get past the copies already saved.
 - 2026-12-24 — **Arcade promo on the suite site.** The dgtlai.io home page gets an `#arcade` section for the DGTL Arcade (`dgtl.pics`): three cartridges (DGTL Camera, Paint Up, K6 BOY Convoy), each opening the arcade on its game, plus nav and footer links. Copy comes from the arcade's `library.json`; the sticker art was drawn with its own `print.js` and is saved in `sites/dgtl-suite/assets/arcade/`. #107 (ClipVault DMG links) merged and checked live the same day.
 - 2026-12-24 — **ClipVault 0.1.1 DMGs hosted.** Built with the new `native/build-dmg.sh` in `stfphen/dgtl-mov` (#3, merged as `71098db`; the DMGs carry source `8a0de4b`). Apple Silicon 88,190,961 bytes and Intel 106,388,933 bytes, ad hoc signed, not notarized, uploaded to `downloads.dgtl.mov/clipvault/0.1.1/`, SHA-256 matched from the public address, linked in `suite.json`. The Intel build was run and tested on this Mac; the Apple Silicon one was only inspected. Neither carries the AI packages, so visual search and auto-tagging are off in the DMG, and the download card, requirements table and ClipVault FAQ say so.
