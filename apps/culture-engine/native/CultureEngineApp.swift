@@ -24,17 +24,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
     private let port = ProcessInfo.processInfo.environment["CULTURE_PORT"] ?? "8791"
     private var appURL: URL { URL(string: "http://127.0.0.1:\(port)/")! }
+    /// Absolute only: this side can't see the folder the server would resolve a relative one against.
     private var dataDir: URL {
-        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".culture-engine")
+        if let dir = ProcessInfo.processInfo.environment["CULTURE_DATA_DIR"], !dir.isEmpty {
+            let expanded = (dir as NSString).expandingTildeInPath
+            if expanded.hasPrefix("/") { return URL(fileURLWithPath: expanded) }
+        }
+        return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".culture-engine")
     }
     private var logURL: URL { dataDir.appendingPathComponent("server.log") }
 
-    /// apps/culture-engine. CULTURE_ENGINE_HOME wins, then the path baked in at
+    /// The copy of the code inside the bundle (Contents/Resources/app), which only the
+    /// self-contained build (native/build-dmg.sh) ships, with its UI already built.
+    private var bundledRoot: URL? {
+        guard let app = Bundle.main.resourceURL?.appendingPathComponent("app") else { return nil }
+        return FileManager.default.fileExists(atPath: app.appendingPathComponent("server/server.mjs").path) ? app : nil
+    }
+
+    /// apps/culture-engine. CULTURE_ENGINE_HOME wins, then the code inside the bundle, then the path baked in at
     /// build time, then the folder the app bundle sits in.
     private var appRoot: URL? {
         let fm = FileManager.default
         var candidates: [String] = []
         if let home = ProcessInfo.processInfo.environment["CULTURE_ENGINE_HOME"], !home.isEmpty { candidates.append(home) }
+        if let bundled = bundledRoot { candidates.append(bundled.path) }
         if let baked = Bundle.main.object(forInfoDictionaryKey: "CEAppRoot") as? String { candidates.append(baked) }
         candidates.append(Bundle.main.bundleURL.deletingLastPathComponent().path)
         return candidates
@@ -43,10 +56,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     }
 
     /// Apps opened from Finder don't get the shell's PATH (nvm, Homebrew), so
-    /// use the node the app was built with, then the usual install locations.
+    /// use the node inside the bundle, then the node the app was built with, then the usual install locations.
     private var nodeBinary: String? {
         let fm = FileManager.default
         var candidates: [String] = []
+        if let bundled = Bundle.main.url(forAuxiliaryExecutable: "node") { candidates.append(bundled.path) }
         if let baked = Bundle.main.object(forInfoDictionaryKey: "CENodePath") as? String { candidates.append(baked) }
         candidates += ["/opt/homebrew/bin/node", "/usr/local/bin/node"]
         return candidates.first { fm.isExecutableFile(atPath: $0) }
@@ -93,6 +107,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         var env = ProcessInfo.processInfo.environment
         env["CULTURE_PORT"] = port
         env["CULTURE_EXIT_ON_STDIN_CLOSE"] = "1"
+        if root.standardizedFileURL.path == bundledRoot?.standardizedFileURL.path { env["CULTURE_PORTABLE"] = "1" }
         let nodeDir = URL(fileURLWithPath: node).deletingLastPathComponent().path
         env["PATH"] = "\(nodeDir):/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
 

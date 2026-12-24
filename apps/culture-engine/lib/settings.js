@@ -4,13 +4,11 @@
 // audience, writes copy in that tenant's voice and renders graphics in that
 // tenant's brand. Every one of those is config. The defaults below are DGTL's
 // (the default brand), and a tenant only needs `culture: { enabled: true }` to
-// inherit them. A tenant with its own lane (DMTV: Toronto hip-hop, nightlife,
-// streetwear) carries its own block in lib/tenants/<slug>.js, so nothing in
-// lib/culture/ names a client.
+// inherit them. A tenant with its own lane carries its own block in
+// profiles/<slug>.js, so nothing in lib/ names a client.
 //
 // The engine is opt-in: a tenant without `culture.enabled === true` is off.
-// That flag is the toggle — DMTV's block ships with `enabled: false` until its
-// own engine is finished.
+// That flag is the toggle.
 
 import { PACK_KEYS, sourcesForPacks } from "./sourcePacks.js";
 import { DGTL_TOKENS, ensureContrast, isHex, readableForeground } from "./vendor/brandKit.js";
@@ -202,7 +200,7 @@ const DGTL_POST_FORMATS = ["Signal", "Take", "Question"];
 // stable hash of the story, so neighbouring posts never all end the same way.
 // Invitations, never commands (see ctaStyle). These defaults name no audience
 // and no brand: a desk sets its own (`ctaLines`, `captionClosers`) in its
-// culture block, as the DGTL Group and DMTV profiles do.
+// culture block, as the DGTL Group profile does.
 const DEFAULT_CTA_LINES = {
   sends: ["Send this to someone who should see it.", "Pass this along.", "Share it with someone who'd care.", "One to forward."],
   saves: ["Save this for later.", "Keep this one handy.", "Worth a save.", "Bookmark this one."],
@@ -355,9 +353,7 @@ export const CULTURE_FONT_STACK = "Manrope";
 
 // How a brand sets type on its graphics, by role. The defaults are the DGTL
 // editorial look (Manrope 800 headlines, tracked caps labels), so a brand that
-// names nothing renders exactly as before. A design system (Oction: Technor
-// Light display, Inter text, JetBrains Mono labels, nothing over 500) sets its
-// own. Families must be loaded (lib/fonts.js); an unknown one falls back to
+// names nothing renders exactly as before. A design system sets its own. Families must be loaded (lib/fonts.js); an unknown one falls back to
 // Manrope at render time, the same way resvg does.
 //   display  headlines, quotes, CTA          tracking in em, leading in lines
 //   body     reading copy; strong = handle and follow lines
@@ -782,8 +778,8 @@ export function cultureSettingsForTenant(tenant = {}) {
       return platforms.length ? platforms : [...d.captionPlatforms];
     })(),
     hashtags,
-    // A profile either lists its starter sources outright (DMTV keeps its original
-    // list) or names packs from the library; neither means the default packs.
+    // A profile either lists its starter sources outright (one that predates the
+    // packs keeps its original list) or names packs from the library; neither means the default packs.
     sourcePacks,
     starterSources: Array.isArray(block.starterSources) ? block.starterSources : sourcesForPacks(sourcePacks),
     mediaLibrary: cleanLibrary(block.mediaLibrary, tenant?.brand?.name),

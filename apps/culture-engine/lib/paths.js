@@ -23,3 +23,9 @@ export function dataDir() {
 export function isTestCopy() {
   return path.resolve(dataDir()) !== path.join(os.homedir(), ".culture-engine");
 }
+
+/**
+ * The self-contained copy from native/build-dmg.sh, made to give to someone else. Its UI is
+ * already built, its bundle is signed and may be read-only, and it has no Claude chat.
+ */
+export const isPortable = () => process.env.CULTURE_PORTABLE === "1";

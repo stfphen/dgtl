@@ -204,7 +204,7 @@ export function deskVocabulary(settings) {
   let topics = all.filter((t) => !places.has(t));
   let placeTerms = all.filter((t) => places.has(t));
   if (!topics.length) [topics, placeTerms] = [placeTerms, []];
-  // The desk's own name in a story is its own news. Short names ("Yang") are
+  // The desk's own name in a story is its own news. Short names are
   // too often someone else's to count.
   const name = norm(settings.brand?.name);
   const own = name.length >= 5 && !generic.has(name) ? [name] : [];

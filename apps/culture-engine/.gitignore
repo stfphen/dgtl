@@ -1,5 +1,7 @@
 node_modules/
 ui/dist/
+# Disk images (npm run build:dmg)
+/dist/
 # Native window wrapper (build artifact — rebuild with ./native/build-app.sh)
 Culture Engine.app/
 # Runtime data lives in ~/.culture-engine; guard local overrides too.
