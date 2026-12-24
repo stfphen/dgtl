@@ -32,6 +32,8 @@
   .link-card p { margin-top: 8px; font-size: 14.5px; line-height: 1.6; color: var(--text-muted); }
   .get-band { display: flex; align-items: center; justify-content: space-between; gap: 32px; flex-wrap: wrap; padding: 40px; }
   .get-band p { margin-top: 10px; max-width: 560px; }
+  /* six links do not fit beside the wordmark on a small tablet; the section is still in the scroll */
+  @media (max-width: 960px) { .nav-links li:has(a[href="#principles"]) { display: none; } }
   @media (max-width: 980px) { .line { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   @media (max-width: 600px) {
     .line { grid-template-columns: 1fr 1fr; }
@@ -53,6 +55,7 @@
     <ul class="nav-links">
       <li><a href="#suite">The suite</a></li>
       <li><a href="#apps">Apps</a></li>
+      <li><a href="#arcade">Arcade</a></li>
       <li><a href="#connect">How they connect</a></li>
       <li><a href="#principles">Principles</a></li>
       <li><a href="download/">Download</a></li>
@@ -68,6 +71,7 @@
 <div class="mobile-menu" id="mobile-menu" data-open="false">
   <a class="m-link" href="#suite">The suite</a>
   <a class="m-link" href="#apps">Apps</a>
+  <a class="m-link" href="#arcade">Arcade</a>
   <a class="m-link" href="#connect">How they connect</a>
   <a class="m-link" href="#principles">Principles</a>
   <a class="m-link" href="download/">Download</a>
@@ -466,6 +470,65 @@
 
 <hr class="rule">
 
+<section class="section arcade" id="arcade">
+  <div class="wrap">
+    <div class="arcade-head reveal">
+      <div>
+        <span class="eyebrow">Now playing at dgtl.pics</span>
+        <h2 class="h-section">Take a break in the DGTL Arcade.</h2>
+        <p class="lead">Three games DGTL built with its associates, on one console. Pick a cartridge and play in the browser. Nothing to install.</p>
+      </div>
+      <a class="btn btn-primary" href="https://dgtl.pics/">Enter the arcade <span aria-hidden="true">→</span></a>
+    </div>
+    <ul class="cart-row reveal">
+      <li>
+        <a class="cart cart-dgtl-camera" href="https://dgtl.pics/#dgtl-camera">
+          <span class="cart-shell" aria-hidden="true">
+            <span class="cart-badge"><img src="assets/brand/logo-white-gold.svg" alt="" width="60" height="17">Arcade</span>
+            <img class="cart-label" src="assets/arcade/dgtl-camera.webp" alt="" width="720" height="633" loading="lazy">
+          </span>
+          <span class="cart-meta">
+            <span class="cart-genre">Photo walk</span>
+            <strong class="h-card">DGTL Camera</strong>
+            <span class="cart-tag">Find the shot. Shoot it again.</span>
+            <span class="cart-with">Built with DGTL</span>
+          </span>
+        </a>
+      </li>
+      <li>
+        <a class="cart cart-paint-up" href="https://dgtl.pics/#paint-up">
+          <span class="cart-shell" aria-hidden="true">
+            <span class="cart-badge"><img src="assets/brand/logo-white-gold.svg" alt="" width="60" height="17">Arcade</span>
+            <img class="cart-label" src="assets/arcade/paint-up.webp" alt="" width="720" height="633" loading="lazy">
+          </span>
+          <span class="cart-meta">
+            <span class="cart-genre">Survival horror</span>
+            <strong class="h-card">Paint Up</strong>
+            <span class="cart-tag">Make the work before they catch up.</span>
+            <span class="cart-with">Built with ELiXR</span>
+          </span>
+        </a>
+      </li>
+      <li>
+        <a class="cart cart-k6-convoy" href="https://dgtl.pics/#k6-convoy">
+          <span class="cart-shell" aria-hidden="true">
+            <span class="cart-badge"><img src="assets/brand/logo-white-gold.svg" alt="" width="60" height="17">Arcade</span>
+            <img class="cart-label" src="assets/arcade/k6-convoy.webp" alt="" width="720" height="633" loading="lazy">
+          </span>
+          <span class="cart-meta">
+            <span class="cart-genre">Arcade driving</span>
+            <strong class="h-card">K6 BOY Convoy</strong>
+            <span class="cart-tag">Grab the coins. Beat the clock.</span>
+            <span class="cart-with">Built with K6 Visuals</span>
+          </span>
+        </a>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<hr class="rule">
+
 <section class="section" id="connect">
   <div class="wrap">
     <div class="section-head reveal">
@@ -573,6 +636,7 @@
         <ul>
           <li><a href="https://dgtlgroup.io">Home</a></li>
           <li><a href="https://dgtl.mov/">dgtl.mov</a></li>
+          <li><a href="https://dgtl.pics/">DGTL Arcade</a></li>
           <li><a href="https://dgtlinfluence.com/">Influence Journal</a></li>
           <li><a href="mailto:hello@dgtlgroup.io">Contact</a></li>
         </ul>

@@ -266,6 +266,76 @@ a.vbox:hover { color: #fff; }
   .hero-shelf .vbox { --w: 96px; }
 }
 
+/* ===================== the DGTL Arcade promo ============================
+   Three cartridges from dgtl.pics. Shell colours are the arcade's own plastics
+   (its library.json), like the Oction box they are the product's identity and not DGTL's.
+   Labels in assets/arcade/ are drawn by the arcade's own sticker code. */
+.arcade-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; flex-wrap: wrap; margin-bottom: 56px; }
+.arcade-head > div { max-width: 660px; }
+.arcade-head .eyebrow { display: block; margin-bottom: 14px; }
+.arcade-head .lead { margin-top: 18px; }
+.cart-row { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
+.cart { --shell: var(--gold); display: block; color: inherit; text-decoration: none; }
+.cart-dgtl-camera { --shell: #e3b62e; }
+.cart-paint-up { --shell: #b3200f; }
+.cart-k6-convoy { --shell: #5c636c; }
+.cart-shell {
+  --cut: 26px;
+  display: block;
+  position: relative;
+  padding: 18px 24px 28px;
+  border-radius: 14px;
+  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%);
+  background: linear-gradient(155deg, color-mix(in srgb, var(--shell) 82%, white), var(--shell) 28%, color-mix(in srgb, var(--shell) 66%, black));
+  transition: transform 0.25s;
+}
+/* the moulded grips either side of the badge */
+.cart-shell::before, .cart-shell::after {
+  content: "";
+  position: absolute;
+  top: 26px;
+  width: 12%;
+  height: 30px;
+  background: repeating-linear-gradient(rgba(0, 0, 0, 0.38) 0 3px, transparent 3px 9px);
+}
+.cart-shell::before { left: 0; }
+.cart-shell::after { right: 0; }
+.cart-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 66%;
+  height: 40px;
+  margin: 0 auto 18px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--shell) 45%, black);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.cart-label { display: block; width: 100%; height: auto; border-radius: 3.4%; }
+.cart:hover .cart-shell { transform: translateY(-8px); }
+.cart-meta { display: flex; flex-direction: column; margin-top: 22px; }
+.cart-genre { font-size: 11px; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: var(--gold-tan); }
+.cart-meta .h-card { margin-top: 6px; }
+.cart:hover .h-card { color: var(--gold); }
+.cart-tag { margin-top: 6px; font-size: 14.5px; line-height: 1.55; color: var(--text-muted); }
+.cart-with { margin-top: 8px; font-size: 13px; color: var(--text-dim); }
+@media (max-width: 860px) { .cart-row { gap: 20px; } .cart-shell { padding: 14px 14px 18px; } .cart-badge { height: 32px; } .cart-badge img { width: 44px; height: auto; } .cart-shell::before, .cart-shell::after { top: 18px; height: 24px; } }
+@media (max-width: 640px) {
+  .cart-row { grid-template-columns: 1fr; gap: 28px; }
+  .cart { display: grid; grid-template-columns: 44% minmax(0, 1fr); gap: 20px; align-items: center; }
+  .cart-shell { --cut: 16px; padding: 10px 10px 14px; border-radius: 9px; }
+  .cart-badge { height: 24px; margin-bottom: 10px; font-size: 8px; gap: 6px; border-radius: 7px; }
+  .cart-badge img { width: 32px; }
+  .cart-shell::before, .cart-shell::after { top: 13px; height: 18px; }
+  .cart-meta { margin-top: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .cart-shell { transition: none; } .cart:hover .cart-shell { transform: none; } }
+
 /* ===================== app page hero ==================================== */
 .app-hero { padding: 150px 0 84px; }
 .app-hero-grid {
