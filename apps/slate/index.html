@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slate: from a brain dump to a shootable plan | DGTL Software</title>
+<meta name="description" content="Slate is a local Mac app for content strategy, planning and preproduction. One canvas takes an idea through strategy, treatment, script, a bible, moodboards and storyboards, with Claude writing into the project on your own sign-in.">
+<meta property="og:title" content="Slate: from a brain dump to a shootable plan">
+<meta property="og:description" content="A planning and preproduction workspace for the Mac. Plan, Write, Bible, Board, on one canvas. Prompt packs out, images back in. Nothing uploaded.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="DGTL Software">
+<link rel="icon" href="../../assets/brand/spark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/dgtl.css">
+<link rel="stylesheet" href="../../assets/marketing.css">
+<link rel="stylesheet" href="../../assets/suite.css">
+<style>
+/* Slate page only. Prefix: sl- */
+
+/* shared-style workarounds: the hero CTA row and eyebrow are styled for the centred .hero only */
+.app-hero .eyebrow { display: block; margin-bottom: 18px; }
+.app-hero .cta-row, .sl-dl .cta-row { justify-content: flex-start; }
+
+/* stages: four across, not the three-up default */
+.sl-stages { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.sl-stage { position: relative; border: 1px solid var(--border); border-radius: var(--r-control); background: var(--surface-1); padding: 20px 20px 22px; }
+.sl-stage .n { font-size: 11px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.sl-stage b { display: block; margin-top: 10px; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; color: #fff; }
+.sl-stage p { margin-top: 8px; font-size: 14px; line-height: 1.6; color: var(--text-muted); }
+.sl-stage .chips { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 6px; }
+.sl-stage + .sl-stage::before {
+  content: "→"; position: absolute; left: -14px; top: 50%; width: 14px; text-align: center;
+  transform: translateY(-50%); font-size: 13px; color: var(--text-dim);
+}
+@media (max-width: 980px) {
+  .sl-stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sl-stage + .sl-stage::before { display: none; }
+}
+@media (max-width: 560px) { .sl-stages { grid-template-columns: minmax(0, 1fr); } }
+
+/* node types */
+.sl-types { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+.sl-type { padding: 20px; }
+.sl-type .pill { margin-bottom: 14px; }
+.sl-type h3 { font-size: 17px; font-weight: 700; color: #fff; letter-spacing: -0.01em; }
+.sl-type p { margin-top: 8px; font-size: 13.5px; line-height: 1.6; color: var(--text-muted); }
+@media (max-width: 1080px) { .sl-types { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 720px) { .sl-types { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 420px) { .sl-type { padding: 16px; } }
+
+/* the window mock */
+.sl-win { display: grid; grid-template-columns: minmax(0, 1fr) 300px; background: var(--bg); }
+.sl-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--surface-1); }
+.sl-top .name { font-size: 14px; font-weight: 700; color: #fff; }
+.sl-top .right { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+.sl-btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: var(--r-control); padding: 5px 10px; font-size: 11px; font-weight: 600; color: var(--text-muted); background: var(--surface-2); white-space: nowrap; }
+.sl-btn i { font-style: normal; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.sl-canvas {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 18px 16px 22px; min-width: 0;
+  background-image: radial-gradient(var(--border-subtle) 1px, transparent 1px); background-size: 18px 18px;
+}
+.sl-col { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.sl-col-head { padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+.sl-col-head b { display: block; font-size: 11px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: #fff; }
+.sl-col-head span { display: block; margin-top: 3px; font-size: 10px; color: var(--text-dim); line-height: 1.4; }
+.sl-node { position: relative; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-1); padding: 10px 10px 9px; box-shadow: var(--shadow-card); }
+.sl-node::before, .sl-node::after { content: ""; position: absolute; top: 50%; width: 7px; height: 7px; margin-top: -4px; border-radius: 50%; background: var(--bg); border: 1px solid var(--text-dim); }
+.sl-node::before { left: -4px; }
+.sl-node::after { right: -4px; }
+.sl-node .t { font-size: 9px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-dim); }
+.sl-node b { display: block; margin-top: 3px; font-size: 12px; font-weight: 700; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sl-node .s { display: inline-flex; margin-top: 8px; font-size: 9px; padding: 2px 7px; }
+.sl-node.is-selected { border-color: var(--border-strong); }
+.sl-frames { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 8px; }
+.sl-frames i { display: block; aspect-ratio: 16 / 9; border-radius: 3px; background: var(--surface-2); border: 1px solid var(--border); }
+
+.sl-dock { border-left: 1px solid var(--border); background: var(--surface-1); display: flex; flex-direction: column; min-width: 0; }
+.sl-dock-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--border); font-size: 11px; color: var(--text-muted); }
+.sl-dock-head .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--success); flex: none; }
+.sl-dock-head .thread { margin-left: auto; color: var(--text-dim); }
+.sl-log { padding: 14px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+.sl-echo { display: flex; gap: 8px; font-family: var(--mono); font-size: 11.5px; line-height: 1.55; color: #fff; }
+.sl-echo span:first-child { color: var(--text-dim); }
+.sl-answer { font-size: 12px; line-height: 1.6; color: var(--text-muted); }
+.sl-changes { border: 1px solid var(--border); border-radius: var(--r-control); background: var(--bg); padding: 10px 12px; }
+.sl-changes ul { list-style: none; display: grid; gap: 6px; }
+.sl-changes li { font-size: 11px; color: var(--text-dim); line-height: 1.45; }
+.sl-changes li b { color: var(--text); font-weight: 600; }
+.sl-undo { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; border: 1px solid var(--border); border-radius: var(--r-control); padding: 5px 10px; font-size: 11px; font-weight: 600; color: var(--text); background: var(--surface-2); }
+.sl-meta { font-family: var(--mono); font-size: 10px; color: var(--text-dim); }
+.sl-input { display: flex; align-items: center; gap: 8px; margin: 0 14px 14px; border: 1px solid var(--border); border-radius: var(--r-control); background: var(--bg); padding: 8px 8px 8px 12px; }
+.sl-input span { flex: 1; min-width: 0; font-size: 11.5px; color: var(--placeholder); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sl-input b { flex: none; font-size: 11px; font-weight: 700; color: #000; background: var(--gold); border-radius: 5px; padding: 4px 10px; }
+@media (max-width: 900px) {
+  .sl-win { grid-template-columns: minmax(0, 1fr); }
+  .sl-dock { border-left: 0; border-top: 1px solid var(--border); }
+}
+@media (max-width: 620px) {
+  .sl-canvas { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 22px; padding: 16px 14px 20px; }
+  .sl-top .right { margin-left: 0; }
+}
+
+/* two-column copy blocks */
+.sl-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: start; }
+@media (max-width: 900px) { .sl-split { grid-template-columns: minmax(0, 1fr); gap: 36px; } }
+.sl-stack { display: grid; gap: 14px; }
+
+/* prompt pack mock */
+.sl-packs { display: grid; gap: 14px; }
+.sl-pack { border: 1px solid var(--border); border-radius: var(--r-card); background: var(--surface-1); overflow: hidden; }
+.sl-pack-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
+.sl-pack-head .k { font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-dim); }
+.sl-pack-head b { font-size: 13px; color: #fff; font-weight: 700; }
+.sl-pack-head .pill { margin-left: auto; }
+.sl-pack dl { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 0; }
+.sl-pack dt, .sl-pack dd { padding: 9px 16px; border-top: 1px solid var(--border-subtle); font-size: 12px; line-height: 1.55; }
+.sl-pack dt:first-of-type, .sl-pack dt:first-of-type + dd { border-top: 0; }
+.sl-pack dt { font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em; color: var(--text-dim); padding-right: 0; padding-top: 11px; }
+.sl-pack dd { color: var(--text-muted); }
+.sl-pack .same { background: var(--info-tint); color: var(--text); }
+.sl-pack dt.same { color: var(--info); }
+@media (max-width: 460px) {
+  .sl-pack dl { grid-template-columns: minmax(0, 1fr); }
+  .sl-pack dt { padding-bottom: 0; }
+  .sl-pack dd { border-top: 0; padding-top: 3px; }
+}
+.sl-states { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 40px; }
+.sl-state { border: 1px solid var(--border); border-radius: var(--r-control); background: var(--surface-1); padding: 16px 18px; }
+.sl-state p { margin-top: 10px; font-size: 13px; line-height: 1.55; color: var(--text-muted); }
+@media (max-width: 900px) { .sl-states { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 460px) { .sl-states { grid-template-columns: minmax(0, 1fr); } }
+
+.sl-path { font-family: var(--mono); font-size: 12.5px; color: var(--text); }
+.sl-body { font-size: 16px; line-height: 1.75; color: var(--text-muted); }
+.sl-body + .sl-body { margin-top: 16px; }
+.sl-body b { color: #fff; }
+.sl-dl { display: grid; gap: 20px; }
+.sl-strip-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 8px; }
+.sl-strip-head a { font-size: 14px; font-weight: 700; color: var(--gold); text-decoration: none; }
+</style>
+</head>
+<body data-root="../../">
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="nav-brand" href="../../index.html">
+      <img src="../../assets/brand/logo-white-gold.svg" alt="DGTL" width="86" height="24">
+      <span class="divider" aria-hidden="true"></span>
+      <span class="product">Software</span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="../../index.html#suite">Suite</a></li>
+      <li><a href="#stages">Stages</a></li>
+      <li><a href="#canvas">Canvas</a></li>
+      <li><a href="#chat">Chat</a></li>
+      <li><a href="#packs">Prompt packs</a></li>
+      <li><a href="#faq">FAQ</a></li>
+      <li><a href="../../download/">Download</a></li>
+    </ul>
+    <div class="nav-actions">
+      <a class="btn btn-primary btn-sm" href="../../download/#slate">Get Slate <span aria-hidden="true">→</span></a>
+    </div>
+    <button class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="mobile-menu" aria-label="Open menu">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+  </div>
+</header>
+
+<nav class="mobile-menu" id="mobile-menu" data-open="false" aria-label="Mobile">
+  <a class="m-link" href="../../index.html#suite">Suite</a>
+  <a class="m-link" href="#stages">Stages</a>
+  <a class="m-link" href="#canvas">Canvas</a>
+  <a class="m-link" href="#chat">Chat</a>
+  <a class="m-link" href="#packs">Prompt packs</a>
+  <a class="m-link" href="#faq">FAQ</a>
+  <a class="m-link" href="../../download/">Download</a>
+  <div class="m-actions">
+    <a class="btn btn-primary" href="../../download/#slate">Get Slate <span aria-hidden="true">→</span></a>
+    <a class="btn btn-secondary" href="../../index.html#suite">See the suite</a>
+  </div>
+</nav>
+
+<main id="main">
+
+<!-- ============================ hero ================================== -->
+<section class="app-hero atmos">
+  <img class="spark-mark" src="../../assets/brand/spark.svg" alt="" aria-hidden="true"
+       width="620" height="620" style="top:-90px;right:-140px;transform:rotate(14deg)">
+  <div class="wrap">
+    <div class="app-hero-grid">
+      <div>
+        <span class="eyebrow">Vol. 05 · Preproduction</span>
+        <h1 class="h-display">From a brain dump to a <span class="gold">shootable plan</span>.</h1>
+        <p class="lead">Slate is a planning and preproduction workspace for the Mac. One canvas
+          takes an idea through strategy, treatment and script, into a bible of characters, sets
+          and style, and out to moodboards and storyboards. Claude sits beside it and does the
+          writing.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="../../download/#slate">Get Slate <span aria-hidden="true">→</span></a>
+          <a class="btn btn-secondary" href="#stages">See how it works</a>
+        </div>
+        <p class="fineprint">A local Mac app for one person on one Mac. This version compiles
+          prompt packs and does not generate images. The chat runs on your own Claude sign-in.
+          <span data-suite-app="slate" data-suite-field="distribution_note">Installer status is listed on the download page.</span></p>
+      </div>
+      <div class="box-stage">
+        <span class="vbox is-static is-hero" role="img" aria-label="Slate, volume 05 of DGTL Software, shown as a boxed product">
+          <span class="vbox-3d">
+            <span class="vbox-face vbox-front">
+              <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 05</span></span>
+              <img class="vbox-art" src="../../assets/boxes/slate.svg" alt="">
+              <span class="vbox-body">
+                <span class="vbox-kicker">Preproduction</span>
+                <span class="vbox-title">Slate</span>
+                <span class="vbox-tag">From a brain dump to a shootable plan.</span>
+              </span>
+              <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+            </span>
+            <span class="vbox-face vbox-spine"><span class="vbox-spine-no">05</span><span class="vbox-spine-title">Slate</span><span class="vbox-spine-mark">DGTL</span></span>
+            <span class="vbox-face vbox-top"></span>
+          </span>
+        </span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ four stages ============================ -->
+<section class="section" id="stages">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">Four stages</span>
+      <h2 class="h-section">An idea moves left to right.</h2>
+      <p class="lead">Every project is a canvas with four columns. Each one holds the documents a
+        production starts from, and each feeds the next.</p>
+    </div>
+    <div class="sl-stages reveal">
+      <div class="sl-stage">
+        <span class="n">01</span>
+        <b>Plan</b>
+        <p>Briefs, strategy and notes. The brain dump goes here first.</p>
+        <div class="chips"><span class="pill pill-quiet">Brief</span><span class="pill pill-quiet">Strategy</span><span class="pill pill-quiet">Note</span></div>
+      </div>
+      <div class="sl-stage">
+        <span class="n">02</span>
+        <b>Write</b>
+        <p>Treatments and scripts. The concept told start to finish, then scene by scene.</p>
+        <div class="chips"><span class="pill pill-quiet">Treatment</span><span class="pill pill-quiet">Script</span></div>
+      </div>
+      <div class="sl-stage">
+        <span class="n">03</span>
+        <b>Bible</b>
+        <p>Characters, locations and style. Each one carries a look, written once.</p>
+        <div class="chips"><span class="pill pill-quiet">Character</span><span class="pill pill-quiet">Location</span><span class="pill pill-quiet">Style</span></div>
+      </div>
+      <div class="sl-stage">
+        <span class="n">04</span>
+        <b>Board</b>
+        <p>Moodboards and storyboards. References side by side, then shots in order.</p>
+        <div class="chips"><span class="pill pill-quiet">Moodboard</span><span class="pill pill-quiet">Storyboard</span></div>
+      </div>
+    </div>
+    <p class="shot-caption reveal" style="text-align:left;margin-top:22px;font-size:13px">It is for
+      first drafts and internal planning: the stage before anything is shot or generated.</p>
+  </div>
+</section>
+
+<!-- ============================ node types ============================= -->
+<section class="section atmos" id="nodes">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">What a project holds</span>
+      <h2 class="h-section">Ten kinds of card. One canvas.</h2>
+      <p class="lead">Start a content campaign, a project proposal, a creator or artist strategy,
+        a music video, a film or series, or a blank canvas. The kind you pick seeds the right
+        starting cards. Every card carries a status: Idea, Draft, Review or Locked.</p>
+    </div>
+    <div class="sl-types reveal">
+      <article class="card card-solid sl-type"><span class="pill pill-quiet">Plan</span><h3>Brief</h3><p>The brain dump: what this is, who it is for, what it has to do.</p></article>
+      <article class="card card-solid sl-type"><span class="pill pill-quiet">Plan</span><h3>Strategy</h3><p>The plan: audience, pillars, channels, rollout.</p></article>
+      <article class="card card-solid sl-type"><span class="pill pill-quiet">Plan</span><h3>Note</h3><p>Anything worth keeping beside the plan.</p></article>
+      <article class="card card-solid sl-type"><span class="pill pill-quiet">Write</span><h3>Treatment</h3><p>The concept told start to finish: logline, story, look, key moments.</p></article>
+      <article class="card card-solid sl-type"><span class="pill pill-quiet">Write</span><h3>Script</h3><p>Scenes in order, each with its action and dialogue.</p></article>
+      <article class="card card-solid sl-type"><span class="pill pill-quiet">Bible</span><h3>Character</h3><p>Who they are and exactly how they look, with wardrobe and voice.</p></article>
+      <article class="card card-solid sl-type"><span class="pill pill-quiet">Bible</span><h3>Location</h3><p>A set or place, and exactly how it looks.</p></article>
+      <article class="card card-solid sl-type"><span class="pill pill-quiet">Bible</span><h3>Style</h3><p>The visual language: medium, palette, light, lens. And what to keep out.</p></article>
+      <article class="card card-solid sl-type"><span class="pill pill-quiet">Board</span><h3>Moodboard</h3><p>Reference images side by side. Drop files in or paste them.</p></article>
+      <article class="card card-solid sl-type"><span class="pill pill-quiet">Board</span><h3>Storyboard</h3><p>Shots in order, each with a frame, a camera note and a duration.</p></article>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ canvas mock ============================ -->
+<section class="section" id="canvas">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">The window</span>
+      <h2 class="h-section">The whole project, in one view.</h2>
+      <p class="lead">Drag from a card's edge to another card to say this feeds that. Open a card
+        and its editor slides over the canvas. Edits save as you type.</p>
+    </div>
+    <figure class="reveal">
+      <div class="frame" aria-label="Illustration of the Slate window: a four-column canvas with a chat dock">
+        <div class="frame-bar">
+          <span class="frame-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="frame-title">Slate</span>
+          <span class="frame-badges"><span class="pill pill-quiet">Illustration</span></span>
+        </div>
+        <div class="sl-top">
+          <span class="name">Night Drive</span>
+          <span class="pill pill-quiet">Music video</span>
+          <span class="right">
+            <span class="sl-btn">+ Add node</span>
+            <span class="sl-btn">Library <i>6</i></span>
+            <span class="sl-btn">Export all</span>
+          </span>
+        </div>
+        <div class="sl-win">
+          <div class="sl-canvas">
+            <div class="sl-col">
+              <div class="sl-col-head"><b>Plan</b><span>Briefs, strategy and notes</span></div>
+              <div class="sl-node"><span class="t">Brief</span><b>Song and brief</b><span class="pill badge-success s">Locked</span></div>
+              <div class="sl-node"><span class="t">Note</span><b>Label feedback</b><span class="pill pill-quiet s">Idea</span></div>
+            </div>
+            <div class="sl-col">
+              <div class="sl-col-head"><b>Write</b><span>Treatments and scripts</span></div>
+              <div class="sl-node"><span class="t">Treatment</span><b>Treatment</b><span class="pill badge-warning s">Review</span></div>
+              <div class="sl-node is-selected"><span class="t">Script</span><b>Shooting script</b><span class="pill badge-info s">Draft</span></div>
+            </div>
+            <div class="sl-col">
+              <div class="sl-col-head"><b>Bible</b><span>Characters, locations and style</span></div>
+              <div class="sl-node"><span class="t">Character</span><b>The driver</b><span class="pill badge-warning s">Review</span></div>
+              <div class="sl-node"><span class="t">Location</span><b>Coast road</b><span class="pill badge-info s">Draft</span></div>
+              <div class="sl-node"><span class="t">Style</span><b>Sodium night</b><span class="pill badge-success s">Locked</span></div>
+            </div>
+            <div class="sl-col">
+              <div class="sl-col-head"><b>Board</b><span>Moodboards and storyboards</span></div>
+              <div class="sl-node"><span class="t">Moodboard</span><b>Look and feel</b><div class="sl-frames" aria-hidden="true"><i></i><i></i><i></i></div></div>
+              <div class="sl-node"><span class="t">Storyboard</span><b>Main board</b><div class="sl-frames" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="pill badge-info s">Draft</span></div>
+            </div>
+          </div>
+          <aside class="sl-dock" aria-hidden="true">
+            <div class="sl-dock-head"><span class="dot"></span><span>Claude plan</span><span class="thread">New chat</span></div>
+            <div class="sl-log">
+              <div class="sl-echo"><span>›</span><span>Board this script: shots with camera and timing.</span></div>
+              <div class="sl-answer">Twelve shots across the three scenes, each with a camera note and a duration. The driver and the coast road are attached where they appear.</div>
+              <div class="sl-changes">
+                <ul>
+                  <li>Updated storyboard <b>Main board</b></li>
+                  <li>Updated character <b>The driver</b></li>
+                  <li>Linked storyboard <b>Main board</b></li>
+                </ul>
+                <span class="sl-undo">↶ Undo this turn</span>
+              </div>
+            </div>
+            <div class="sl-input"><span>Dump an idea or say what to build…</span><b>Send</b></div>
+          </aside>
+        </div>
+      </div>
+      <figcaption class="shot-caption">An illustration built in HTML, not a screenshot. The stage
+        names, card types, statuses and chat labels are the app's own. The project, its cards and
+        the chat exchange are sample content.</figcaption>
+    </figure>
+
+    <div class="grid grid-3 reveal" style="margin-top:56px">
+      <div>
+        <p class="step-num">01</p>
+        <h3 class="h-card">Editors that fit the card</h3>
+        <p class="muted" style="margin-top:10px;font-size:15px;line-height:1.7">Documents are
+          Markdown with a Read view. A script is a list of scenes. A storyboard has a Board view
+          and a Timeline view with running time.</p>
+      </div>
+      <div>
+        <p class="step-num">02</p>
+        <h3 class="h-card">Links you draw, links drawn for you</h3>
+        <p class="muted" style="margin-top:10px;font-size:15px;line-height:1.7">Solid lines are
+          yours. Dashed lines appear on their own: they show which bible entries a storyboard's
+          shots use.</p>
+      </div>
+      <div>
+        <p class="step-num">03</p>
+        <h3 class="h-card">One library per project</h3>
+        <p class="muted" style="margin-top:10px;font-size:15px;line-height:1.7">Every image in the
+          project, stored once. Drop the same file twice and Slate keeps the copy it already
+          has.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ chat =================================== -->
+<section class="section atmos" id="chat">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">The chat dock</span>
+      <h2 class="h-section">A chat that writes into the project.</h2>
+      <p class="lead">Paste a brain dump or say what to build. Claude creates cards, rewrites
+        drafts and fills shot lists, and the canvas updates while it answers.</p>
+    </div>
+    <div class="sl-split reveal">
+      <ul class="check-list">
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b style="color:#fff">Every answer lists what it changed.</b> Added, updated, deleted, linked: each change is named, and each one opens the card it touched.</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b style="color:#fff">One undo step per turn.</b> Slate saves the project as it was before a turn's first change. Undo this turn puts it back. The last 20 of those snapshots are kept.</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b style="color:#fff">Point it at a card.</b> Select a card first and the chat works on that one. The starters change to fit it: break a treatment into scenes, board a script, sharpen a style.</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b style="color:#fff">Two kinds of tool, nothing else.</b> Web search, and Slate's own project tools, which read and write the one open project. No file, shell or fetch tool, and no outside servers.</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b style="color:#fff">Small context.</b> Each turn gets an index of the project, one line per card plus the bible's looks. Claude reads a card in full only when it needs to.</span></li>
+      </ul>
+      <div class="sl-stack">
+        <div class="notice">
+          <h4>It runs on your Claude sign-in, not ours</h4>
+          <p>The chat uses Claude Code signed in to your own Claude plan on your own Mac. DGTL does
+            not host it, resell it or provide Claude access, and Slate never uses an API key. Slate
+            shows who is signed in at the top of the chat.</p>
+        </div>
+        <div class="notice is-info">
+          <h4>Everything else works without it</h4>
+          <p>The canvas, the editors, the bible, prompt packs, the library and exports do not need
+            the chat. Sign in when you want the writing done for you.</p>
+        </div>
+        <div class="notice is-warning">
+          <h4>Claude cannot see your images</h4>
+          <p>It can find them by name, tag and the prompt they were made from, and attach them to
+            cards. It does not look at them.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ prompt packs =========================== -->
+<section class="section" id="packs">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">The bible and prompt packs</span>
+      <h2 class="h-section">Write a look once. Reuse it word for word.</h2>
+      <p class="lead">This is the part that keeps characters, sets and style consistent, and stops
+        the same picture being made twice.</p>
+    </div>
+    <div class="sl-split reveal">
+      <div>
+        <p class="sl-body">Each character, location and style has a <b>look</b>: the precise visual
+          description. It is written once, in the bible.</p>
+        <p class="sl-body">Every bible entry and every storyboard shot has a <b>prompt pack</b>,
+          compiled from the project in a fixed order: the style's look, the location's look, each
+          character's look and wardrobe, then the shot's action and camera. Nothing is paraphrased
+          or summarised on the way in, so the same project always compiles to the same pack.</p>
+        <p class="sl-body">Change a character's look in one place and every pack that shows them
+          changes with it.</p>
+        <div class="notice" style="margin-top:28px">
+          <h4>Slate does not generate images</h4>
+          <p>By design in this version: prompt packs out, images back in. Copy the prompt, make the
+            image wherever you make images, and drop the result on the pack. The pack lists the
+            reference images to send with it. There is no generator, no provider and no key.</p>
+        </div>
+      </div>
+      <figure>
+        <div class="sl-packs">
+          <div class="sl-pack">
+            <div class="sl-pack-head"><span class="k">Prompt pack</span><b>Shot 03</b><span class="pill badge-success">Current</span></div>
+            <dl>
+              <dt>STYLE</dt><dd>35mm film, sodium streetlight, deep blacks, shallow focus.</dd>
+              <dt>LOCATION</dt><dd>Two-lane coast road at night, wet tarmac, guard rail.</dd>
+              <dt class="same">CHARACTER</dt><dd class="same">Late twenties, cropped dark hair, a scar through the left eyebrow. Oxblood leather jacket, white tee.</dd>
+              <dt>SHOT</dt><dd>She checks the mirror and pulls out.</dd>
+              <dt>CAMERA</dt><dd>Close on the mirror, rack to her eyes.</dd>
+              <dt>FORMAT</dt><dd>16:9 frame.</dd>
+            </dl>
+          </div>
+          <div class="sl-pack">
+            <div class="sl-pack-head"><span class="k">Prompt pack</span><b>Shot 09</b><span class="pill badge-warning">Bible changed</span></div>
+            <dl>
+              <dt>STYLE</dt><dd>35mm film, sodium streetlight, deep blacks, shallow focus.</dd>
+              <dt class="same">CHARACTER</dt><dd class="same">Late twenties, cropped dark hair, a scar through the left eyebrow. Oxblood leather jacket, white tee.</dd>
+              <dt>SHOT</dt><dd>She stands at the guard rail, engine still running.</dd>
+              <dt>CAMERA</dt><dd>Wide, low, from the road.</dd>
+            </dl>
+          </div>
+        </div>
+        <figcaption class="shot-caption">An illustration with sample text. The line labels and
+          their order are the app's. The highlighted look is identical in both packs because both
+          read it from the same bible entry.</figcaption>
+      </figure>
+    </div>
+
+    <div class="sl-states reveal">
+      <div class="sl-state"><span class="pill badge-success">Current</span><p>The image was made from the pack as it reads now.</p></div>
+      <div class="sl-state"><span class="pill badge-warning">Bible changed</span><p>The bible has changed since. Make it again, or keep it if it still fits.</p></div>
+      <div class="sl-state"><span class="pill badge-info">Reused</span><p>The image was made for another shot and reused here.</p></div>
+      <div class="sl-state"><span class="pill pill-quiet">Imported</span><p>Dropped in without a pack, so Slate cannot tell whether it matches.</p></div>
+    </div>
+    <p class="muted reveal" style="margin-top:22px;font-size:15px;line-height:1.7;max-width:720px">An
+      image dropped on a pack remembers the pack it was made from. And before you make anything, the
+      pack shows what the library already has: an image made from the same prompt, or one with the
+      same cast, set and style.</p>
+  </div>
+</section>
+
+<!-- ============================ local ================================== -->
+<section class="section atmos" id="local">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">Local by construction</span>
+      <h2 class="h-section">What stays on your Mac.</h2>
+      <p class="lead">Slate is a native window around a server that listens on your own machine
+        and nowhere else. There is no Slate account and no upload path for a project.</p>
+    </div>
+    <div class="sl-split reveal">
+      <div class="trust-diagram">
+        <div class="trust-row is-local"><span class="zone">Projects</span><span class="what"><b>Cards, links and chats</b> live in <span class="sl-path">~/.slate</span>, one folder per project.</span></div>
+        <div class="trust-row is-local"><span class="zone">Images</span><span class="what"><b>One copy each</b>, named by its SHA-256, in the project's own library.</span></div>
+        <div class="trust-row is-local"><span class="zone">Exports</span><span class="what"><b>Markdown and HTML sheets</b> go to <span class="sl-path">~/Documents/Slate</span>, never overwriting.</span></div>
+        <div class="trust-row is-local"><span class="zone">Trash</span><span class="what"><b>Nothing is erased from the app.</b> Deleted projects and removed images move to a trash folder.</span></div>
+        <div class="trust-row is-off"><span class="zone">Leaves the Mac</span><span class="what"><b>Only what you send in the chat,</b> which goes to Claude under your own sign-in. Web search runs on Anthropic's side.</span></div>
+      </div>
+      <ul class="check-list">
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b style="color:#fff">127.0.0.1 only.</b> The server refuses any other host, any other origin and any call without the session cookie the window gets when it loads.</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b style="color:#fff">No keys to manage.</b> Slate stores no API key and has no image provider to configure.</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b style="color:#fff">Images by their bytes.</b> The library takes PNG, JPEG, WebP, GIF and AVIF, checked by content rather than file name.</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b style="color:#fff">Exports you can hand over.</b> A document, script or bible entry as Markdown. A storyboard or moodboard as one self-contained HTML sheet with its images inside.</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ suite sequence ========================= -->
+<section class="section" id="next">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">Where Slate sits</span>
+      <h2 class="h-section">Plan here. Then find it. Then cut it.</h2>
+      <p class="lead">Slate is the first tool in the suite's sequence. It ends where a shoot or an
+        edit begins.</p>
+    </div>
+    <div class="flow reveal">
+      <a class="flow-step is-trigger" href="#stages" style="text-decoration:none">
+        <p class="n">01 · Slate</p>
+        <b>Plan it</b>
+        <p>Strategy, treatment, script, bible and boards. You leave with a plan and its exports.</p>
+      </a>
+      <a class="flow-step" href="../clipvault/" style="text-decoration:none">
+        <p class="n">02 · ClipVault</p>
+        <b>Find the footage</b>
+        <p>The suite's media library. Your archive, searchable, for the shots the plan calls for.</p>
+      </a>
+      <a class="flow-step" href="../dgtlize/" style="text-decoration:none">
+        <p class="n">03 · DGTLize</p>
+        <b>Cut it</b>
+        <p>Cuts Reels and TikToks to the beat, from the clips you bring to it.</p>
+      </a>
+    </div>
+    <p class="muted reveal" style="margin-top:22px;font-size:14px;line-height:1.7;max-width:720px">These
+      are separate apps used in order, not an automated pipeline. Slate does not send anything to
+      ClipVault or DGTLize: what carries over is the plan in your head and the sheets in your
+      exports folder.</p>
+  </div>
+</section>
+
+<!-- ============================ FAQ =================================== -->
+<section class="section" id="faq">
+  <div class="wrap wrap-narrow">
+    <div class="section-head reveal" style="margin-bottom:24px">
+      <span class="eyebrow">Questions</span>
+      <h2 class="h-section">Straight answers.</h2>
+    </div>
+    <div data-accordion data-single>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="true" aria-controls="faq-1" id="faqb-1">Does Slate generate images? <span class="ind" aria-hidden="true">×</span></button></h3>
+        <div class="faq-a" id="faq-1" role="region" aria-labelledby="faqb-1">
+          <p>No. This version compiles prompt packs and stops there. You copy the prompt, make the
+            image in whatever tool you use, and drop the result back on the pack. Slate then tracks
+            whether that image still matches the bible.</p>
+          <p>The code has a place where a generator could plug in. Today it is empty: no provider,
+            no keys, no network.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-2" id="faqb-2">What do I need for the chat? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-2" role="region" aria-labelledby="faqb-2" hidden>
+          <p>Claude Code signed in to a Claude plan on the same Mac. Run <span class="code-inline">claude</span>
+            in Terminal once and use <span class="code-inline">/login</span>. Slate shows who is
+            signed in at the top of the chat. Everything else in the app works without it.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-3" id="faqb-3">Does DGTL provide the AI? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-3" role="region" aria-labelledby="faqb-3" hidden>
+          <p>No. The chat is Claude, running through your own Claude sign-in on your own Mac. It is
+            your plan and your usage limits. Slate does not bundle Claude access, does not accept
+            an API key, and does not route the chat through a DGTL server.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-4" id="faqb-4">What exactly does undo cover? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-4" role="region" aria-labelledby="faqb-4" hidden>
+          <p>Chat turns, newest first. Your own edits are not undo steps. If you undo a turn after
+            editing by hand, the whole project goes back to how it was before that turn, and Slate
+            asks first. What an undo replaced is kept too.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-5" id="faqb-5">Can the chat touch my files or other projects? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-5" role="region" aria-labelledby="faqb-5" hidden>
+          <p>No. Its tools are web search and Slate's own project tools, scoped to the one open
+            project. There is no file, shell or fetch tool, and anything not on the list is denied
+            without asking.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-6" id="faqb-6">Does the storyboard timeline export video? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-6" role="region" aria-labelledby="faqb-6" hidden>
+          <p>No. The timeline is a plan, not an edit. It shows shot order and running time. It does
+            not render or export video.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-7" id="faqb-7">Can I share one image library across projects? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-7" role="region" aria-labelledby="faqb-7" hidden>
+          <p>Not yet. A library belongs to one project.</p>
+        </div>
+      </div>
+      <div class="faq-item">
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-8" id="faqb-8">Is there an installer? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <div class="faq-a" id="faq-8" role="region" aria-labelledby="faqb-8" hidden>
+          <p><span data-suite-app="slate" data-suite-field="distribution_note">Installer status is listed on the download page.</span>
+            The <a href="../../download/#slate" style="color:var(--gold)">download page</a> always
+            shows the current state of every app in the suite.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ release + download ===================== -->
+<section class="section atmos" id="download">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">Release</span>
+      <h2 class="h-section">Get Slate.</h2>
+      <p class="lead">Release facts come from the suite manifest, so this block always matches the
+        download page.</p>
+    </div>
+    <div class="sl-dl reveal">
+      <dl class="relfacts">
+        <div><dt>Version</dt><dd data-suite-app="slate" data-suite-field="version">Not loaded</dd></div>
+        <div><dt>Channel</dt><dd data-suite-app="slate" data-suite-field="channel">Not loaded</dd></div>
+        <div><dt>Commit</dt><dd data-suite-app="slate" data-suite-field="commit">Not loaded</dd></div>
+        <div><dt>Updated</dt><dd data-suite-app="slate" data-suite-field="updated">Not loaded</dd></div>
+        <div><dt>Platform</dt><dd data-suite-app="slate" data-suite-field="platform">Not loaded</dd></div>
+      </dl>
+      <div class="card card-solid" style="padding:24px">
+        <div data-suite-download="slate">
+          <p class="dl-note" style="margin-top:0">Installer details could not be loaded here. The
+            download page lists the current status of every app.</p>
+        </div>
+        <div class="cta-row" style="margin-top:20px">
+          <a class="btn btn-primary" href="../../download/#slate">Open the download page <span aria-hidden="true">→</span></a>
+          <a class="btn btn-secondary" href="../../index.html#suite">See the suite</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ more from the suite ==================== -->
+<section class="section" id="more">
+  <div class="wrap">
+    <div class="sl-strip-head reveal">
+      <div>
+        <span class="eyebrow">DGTL Software</span>
+        <h2 class="h-section" style="margin-top:14px">More from the suite.</h2>
+      </div>
+      <a href="../../index.html#suite">All seven apps <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="suite-strip reveal">
+      <a class="vbox" href="../clipvault/" aria-label="ClipVault. Media library. Your media archive, finally searchable.">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 01</span></span>
+            <img class="vbox-art" src="../../assets/boxes/clipvault.svg" alt="">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Media library</span>
+              <span class="vbox-title">ClipVault</span>
+              <span class="vbox-tag">Your media archive, finally searchable.</span>
+            </span>
+            <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">01</span><span class="vbox-spine-title">ClipVault</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+      <a class="vbox" href="../dgtlize/" aria-label="DGTLize. Video editing. Cuts Reels and TikToks to the beat.">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 02</span></span>
+            <img class="vbox-art" src="../../assets/boxes/dgtlize.svg" alt="">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Video editing</span>
+              <span class="vbox-title">DGTLize</span>
+              <span class="vbox-tag">Cuts Reels and TikToks to the beat.</span>
+            </span>
+            <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">02</span><span class="vbox-spine-title">DGTLize</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+      <a class="vbox" href="../sample-forge/" aria-label="Sample Forge. Sound design. Loopable samples from reference tracks.">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 03</span></span>
+            <img class="vbox-art" src="../../assets/boxes/sample-forge.svg" alt="">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Sound design</span>
+              <span class="vbox-title is-long">Sample Forge</span>
+              <span class="vbox-tag">Loopable samples from reference tracks.</span>
+            </span>
+            <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">03</span><span class="vbox-spine-title">Sample Forge</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+      <a class="vbox" href="../dgtl-remix/" aria-label="DGTL Remix. Mashups. Two songs in, one mashup out.">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 04</span></span>
+            <img class="vbox-art" src="../../assets/boxes/dgtl-remix.svg" alt="">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Mashups</span>
+              <span class="vbox-title is-long">DGTL Remix</span>
+              <span class="vbox-tag">Two songs in, one mashup out.</span>
+            </span>
+            <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">04</span><span class="vbox-spine-title">DGTL Remix</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+      <a class="vbox" href="../culture-engine/" aria-label="Culture Engine. Publishing desk. Sources in, reviewed graphics and articles out.">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 06</span></span>
+            <img class="vbox-art" src="../../assets/boxes/culture-engine.svg" alt="">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Publishing desk</span>
+              <span class="vbox-title is-long">Culture Engine</span>
+              <span class="vbox-tag">Sources in, reviewed graphics and articles out.</span>
+            </span>
+            <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">06</span><span class="vbox-spine-title">Culture Engine</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+      <a class="vbox" href="../dgtl-os/" aria-label="DGTL OS. Terminal. An AI command line for agency work.">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 07</span></span>
+            <img class="vbox-art" src="../../assets/boxes/dgtl-os.svg" alt="">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Terminal</span>
+              <span class="vbox-title">DGTL OS</span>
+              <span class="vbox-tag">An AI command line for agency work.</span>
+            </span>
+            <span class="vbox-foot"><span>Browser</span><span>Web app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">07</span><span class="vbox-spine-title">DGTL OS</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <img src="../../assets/brand/logo-white-gold.svg" alt="DGTL" width="94" height="26">
+        <p>Slate is a DGTL product. A local Mac workspace for content strategy, planning and preproduction.</p>
+      </div>
+      <div>
+        <h4>Slate</h4>
+        <ul>
+          <li><a href="#stages">The four stages</a></li>
+          <li><a href="#canvas">The canvas</a></li>
+          <li><a href="#chat">The chat</a></li>
+          <li><a href="#packs">Prompt packs</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Learn</h4>
+        <ul>
+          <li><a href="#local">What stays local</a></li>
+          <li><a href="#next">Where Slate sits</a></li>
+          <li><a href="#faq">FAQ</a></li>
+          <li><a href="#download">Release</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Suite</h4>
+        <ul>
+          <li><a href="../../index.html#suite">All apps</a></li>
+          <li><a href="../clipvault/">ClipVault</a></li>
+          <li><a href="../dgtlize/">DGTLize</a></li>
+          <li><a href="../../download/">Download</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>DGTL</h4>
+        <ul>
+          <li><a href="https://dgtlgroup.io">Home</a></li>
+          <li><a href="https://dgtlgroup.io/work">Work</a></li>
+          <li><a href="https://dgtlgroup.io/about">About</a></li>
+          <li><a href="https://dgtlgroup.io/contact">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 DGTL. All Rights Reserved.</span>
+      <span>A DGTL product ·
+        <span data-suite-app="slate" data-suite-field="version">version on the download page</span></span>
+    </div>
+  </div>
+</footer>
+
+<script src="../../assets/site.js" defer></script>
+<script src="../../assets/suite.js" defer></script>
+</body>
+</html>

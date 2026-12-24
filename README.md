@@ -1,0 +1,127 @@
+# DGTL Software — the suite site
+
+The front door for DGTL's creative software: one boxed product per app, a page for each, and one
+download page for every installer. Static HTML, CSS and vanilla JS. No build step.
+
+The design reference is **dgtl.mov**, the ClipVault site (`site/` in `stfphen/dgtl-mov`).
+`assets/dgtl.css`, `assets/marketing.css` and `assets/site.js` are copies of that site's files, so
+every component on dgtl.mov is available here under the same class names.
+
+```text
+sites/dgtl-suite/
+  index.html              the suite: hero shelf, the seven boxes, how they connect
+  download/index.html     every app's installer and release facts, from the manifest
+  apps/<slug>/index.html  one marketing page per app
+  releases/suite.json     the single source of release truth
+  tools/refresh-releases.py   rewrites suite.json from the app checkouts
+  assets/
+    dgtl.css marketing.css site.js   copied from dgtl.mov, do not fork per page
+    suite.css             the box, the shelf, app-page hero, release rows
+    suite.js              fills release facts and download rows from suite.json
+    boxes/<slug>.svg      cover illustration for each box
+    brand/                DGTL wordmark and spark
+```
+
+## Run it
+
+```bash
+python3 -m http.server 8911 --directory sites/dgtl-suite
+```
+
+Pages fetch `releases/suite.json`, so serve over HTTP.
+
+## Rules
+
+- **Links are relative** (`../../assets/dgtl.css`), never root-absolute, so the site works at a
+  domain root and under a subfolder. Each page sets `<body data-root="…">` to the path back to
+  the site root (`""` on the home page, `"../"` in `download/`, `"../../"` in `apps/<slug>/`).
+- **No release fact is typed into a page.** Version, commit, date, size and checksum come from
+  `releases/suite.json` through `data-suite-app` / `data-suite-field` and `data-suite-download`
+  (see the header of `assets/suite.js`). Give each filled element honest fallback text.
+- **Tokens only.** Colours are the `dgtl.css` custom properties. Black and gold, Manrope. Gold is
+  for the primary action and brand moments; states use `--success`/`--warning`/`--error`/`--info`.
+- **Nothing invented.** No made-up stats, prices, testimonials, customer names, dates or features.
+  Every claim on an app page traces to that app's README or source. If a feature is planned, say
+  it is planned. An interface picture built in HTML is captioned as an illustration.
+- **The only external request is Manrope from Google Fonts.** No hotlinked images, no analytics.
+- Page-specific styles go in one `<style>` block in that page, with a per-app class prefix.
+
+## The box
+
+The markup is in the header of `assets/suite.css`. The front is HTML (band, cover illustration,
+title, tagline, gold foot), so type is always Manrope; the cover illustration is the one thing
+that differs per app.
+
+`assets/boxes/<slug>.svg`: `viewBox="0 0 600 560"`, **no text**, drawn only in black, white,
+greys and gold `#F0CF50` (hex literals are fine inside an SVG file, since it cannot read CSS
+variables). One clear motif that says what the app does. It is shown cropped with
+`object-fit: cover`, so keep the subject away from the edges.
+
+## Page skeleton for `apps/<slug>/index.html`
+
+```html
+<body data-root="../../">
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="nav"> … brand links to ../../index.html, product label is "Software" …
+  nav links: Suite (../../index.html#suite) · this page's sections · Download (../../download/)
+  nav-actions: btn-primary btn-sm "Get <App>" → ../../download/#<slug>
+</header>
+<div class="mobile-menu" id="mobile-menu"> … same links as .m-link … </div>
+<main id="main">
+  <section class="app-hero atmos"> .wrap > .app-hero-grid
+      left:  eyebrow "Vol. NN · <category>", h1.h-display, p.lead, .cta-row, p.fineprint
+      right: .box-stage > span.vbox.is-static.is-hero (the box, not a link)
+  </section>
+  … sections in dgtl.mov's vocabulary: .section, .section-head, .grid, .card, .feature-card,
+    .flow-step, .frame/.appshot mock of the real window, .faq-item accordions …
+  <section id="download"> release facts (.relfacts, data-suite-field) and
+      <div data-suite-download="<slug>"></div> </section>
+  <section> "More from the suite": .suite-strip of the other six boxes as links </section>
+</main>
+<footer class="footer"> … </footer>
+<script src="../../assets/site.js"></script>
+<script src="../../assets/suite.js"></script>
+```
+
+Copy the nav, mobile menu and footer structure from `index.html` once it exists, or from
+dgtl.mov's `site/index.html`, and change only the links.
+
+## Updating releases
+
+```bash
+python3 sites/dgtl-suite/tools/refresh-releases.py
+```
+
+It reads each app's checkout for version, commit and date, and any built DMG for its size and
+SHA-256. Until a DMG has a `url` the page offers "Request this build" instead of a download.
+
+## Hosting a DMG
+
+DMGs are served from the VPS at `downloads.dgtl.mov`, by the nginx publish host
+(`deploy/publish-host`), at `<slug>/<version>/<filename>`. A path is never overwritten: a new
+build is a new version.
+
+One-time setup:
+
+1. DNS: an A record `downloads.dgtl.mov` → `37.27.198.189`.
+2. On the VPS: `mkdir -p /opt/dgtl-publish/site/downloads`, pull this repo, and rebuild the
+   container (`cd deploy/publish-host && docker compose up -d --build`).
+3. This Mac needs SSH access to the VPS. `publish-dmg.py --host` changes the SSH target.
+
+Each release:
+
+```bash
+python3 sites/dgtl-suite/tools/refresh-releases.py
+```
+
+```bash
+python3 sites/dgtl-suite/tools/publish-dmg.py
+```
+
+```bash
+python3 sites/dgtl-suite/tools/publish-dmg.py --upload
+```
+
+The second command prints the plan and changes nothing. The third rsyncs each DMG to the VPS, downloads it
+back from the public address, compares the SHA-256, and only then writes the `url` into
+`suite.json`. Commit the manifest and deploy the site to switch the buttons on.
