@@ -19,27 +19,6 @@
 /* Oction Studio page only. Prefix: os- */
 .os-facts { margin-top: 56px; }
 
-/* ---- the box wears Oction Studio's own identity: ink, Signal teal, the Oction mark.
-        DGTL appears as the maker's label only. ---- */
-.os-box { --os-signal: #00C2A8; --os-ink: #0A0A0B; }
-.os-box .vbox-front { background: var(--os-ink); border-color: #23272a; }
-.os-box .vbox-band { color: #9aa3a8; border-bottom-color: #1d2124; }
-.os-box .vbox-band img { height: 2em; }
-.os-box .vbox-art { background: var(--os-ink); }
-.os-box .vbox-body { border-top-color: #1d2124; }
-.os-box .vbox-kicker { color: var(--os-signal); }
-.os-box .vbox-tag { color: #c9ced3; }
-.os-box .vbox-foot { background: var(--os-signal); color: var(--os-ink); }
-.os-box .vbox-spine { background: linear-gradient(90deg, #050606, #121615 55%, #060707); border-color: #23272a; }
-.os-box .vbox-spine-no { background: var(--os-signal); color: var(--os-ink); }
-.os-box .vbox-spine-mark { color: #9aa3a8; letter-spacing: 0.24em; }
-.os-box .vbox-top { background: linear-gradient(#171b1a, #0a0c0c); border-color: #23272a; }
-.os-maker {
-  display: flex; align-items: center; gap: 0.7em; margin-top: 0.9em; padding-top: 0.75em;
-  border-top: 1px solid #1d2124; font-size: 0.6em; font-weight: 700; letter-spacing: 0.16em;
-  text-transform: uppercase; color: #7f888d;
-}
-.os-maker img { height: 1.7em; width: auto; }
 .os-flow .pipeline-node { flex: 1 1 168px; }
 .os-body { font-size: 15px; line-height: 1.7; color: var(--text-muted); }
 .os-body + .os-body { margin-top: 14px; }
@@ -225,7 +204,7 @@
         There is no download and no sign-up: each agency gets its own install, set up after an inquiry.</p>
       </div>
       <div class="box-stage">
-        <span class="vbox is-static is-hero os-box">
+        <span class="vbox is-static is-hero is-oction">
           <span class="vbox-3d">
             <span class="vbox-face vbox-front">
               <span class="vbox-band"><img src="../../assets/boxes/oction-mark.svg" alt=""><span>Vol. 08</span></span>
@@ -234,7 +213,7 @@
                 <span class="vbox-kicker">Agency portal</span>
                 <span class="vbox-title is-long">Oction Studio</span>
                 <span class="vbox-tag">Preview, review, brief, approve, live.</span>
-                <span class="os-maker"><span>Developed by</span><img src="../../assets/brand/logo-white-gold.svg" alt="DGTL"></span>
+                <span class="vbox-maker"><span>Developed by</span><img src="../../assets/brand/logo-white-gold.svg" alt="DGTL"></span>
               </span>
               <span class="vbox-foot"><span>Browser</span><span>Self-hosted</span></span>
             </span>
@@ -939,6 +918,132 @@
   </div>
 </section>
 
+<hr class="rule">
+
+<!-- ============================ more from the suite ==================== -->
+<section class="section section-tight" id="more">
+  <div class="wrap">
+    <div class="section-head reveal" style="margin-bottom:20px">
+      <span class="eyebrow">More from the suite</span>
+      <h2 class="h-section">Seven more boxes on the shelf.</h2>
+    </div>
+    <div class="suite-strip reveal">
+      <a class="vbox" href="../clipvault/" aria-label="ClipVault, Vol. 01">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 01</span></span>
+            <img class="vbox-art" src="../../assets/boxes/clipvault.svg" alt="" loading="lazy">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Media library</span>
+              <span class="vbox-title">ClipVault</span>
+              <span class="vbox-tag" data-suite-app="clipvault" data-suite-field="tagline">Your media archive, finally searchable.</span>
+            </span>
+            <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">01</span><span class="vbox-spine-title">ClipVault</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+      <a class="vbox" href="../dgtlize/" aria-label="DGTLize, Vol. 02">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 02</span></span>
+            <img class="vbox-art" src="../../assets/boxes/dgtlize.svg" alt="" loading="lazy">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Video editing</span>
+              <span class="vbox-title">DGTLize</span>
+              <span class="vbox-tag" data-suite-app="dgtlize" data-suite-field="tagline">Cuts Reels and TikToks to the beat.</span>
+            </span>
+            <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">02</span><span class="vbox-spine-title">DGTLize</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+      <a class="vbox" href="../sample-forge/" aria-label="Sample Forge, Vol. 03">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 03</span></span>
+            <img class="vbox-art" src="../../assets/boxes/sample-forge.svg" alt="" loading="lazy">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Sound design</span>
+              <span class="vbox-title is-long">Sample Forge</span>
+              <span class="vbox-tag" data-suite-app="sample-forge" data-suite-field="tagline">Loopable samples from reference tracks.</span>
+            </span>
+            <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">03</span><span class="vbox-spine-title">Sample Forge</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+      <a class="vbox" href="../dgtl-remix/" aria-label="DGTL Remix, Vol. 04">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 04</span></span>
+            <img class="vbox-art" src="../../assets/boxes/dgtl-remix.svg" alt="" loading="lazy">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Mashups</span>
+              <span class="vbox-title is-long">DGTL Remix</span>
+              <span class="vbox-tag" data-suite-app="dgtl-remix" data-suite-field="tagline">Two songs in, one mashup out.</span>
+            </span>
+            <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">04</span><span class="vbox-spine-title">DGTL Remix</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+      <a class="vbox" href="../slate/" aria-label="Slate, Vol. 05">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 05</span></span>
+            <img class="vbox-art" src="../../assets/boxes/slate.svg" alt="" loading="lazy">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Preproduction</span>
+              <span class="vbox-title">Slate</span>
+              <span class="vbox-tag" data-suite-app="slate" data-suite-field="tagline">From a brain dump to a shootable plan.</span>
+            </span>
+            <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">05</span><span class="vbox-spine-title">Slate</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+      <a class="vbox" href="../culture-engine/" aria-label="Culture Engine, Vol. 06">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 06</span></span>
+            <img class="vbox-art" src="../../assets/boxes/culture-engine.svg" alt="" loading="lazy">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Publishing desk</span>
+              <span class="vbox-title is-long">Culture Engine</span>
+              <span class="vbox-tag" data-suite-app="culture-engine" data-suite-field="tagline">Sources in, reviewed graphics and articles out.</span>
+            </span>
+            <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">06</span><span class="vbox-spine-title">Culture Engine</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+      <a class="vbox" href="../dgtl-os/" aria-label="DGTL OS. Terminal. An AI command line for agency work.">
+        <span class="vbox-3d">
+          <span class="vbox-face vbox-front">
+            <span class="vbox-band"><img src="../../assets/brand/logo-white-gold.svg" alt=""><span>Vol. 07</span></span>
+            <img class="vbox-art" src="../../assets/boxes/dgtl-os.svg" alt="">
+            <span class="vbox-body">
+              <span class="vbox-kicker">Terminal</span>
+              <span class="vbox-title">DGTL OS</span>
+              <span class="vbox-tag">An AI command line for agency work.</span>
+            </span>
+            <span class="vbox-foot"><span>Browser</span><span>Web app</span></span>
+          </span>
+          <span class="vbox-face vbox-spine"><span class="vbox-spine-no">07</span><span class="vbox-spine-title">DGTL OS</span><span class="vbox-spine-mark">DGTL</span></span>
+          <span class="vbox-face vbox-top"></span>
+        </span>
+      </a>
+    </div>
+  </div>
+</section>
+
 </main>
 
 <footer class="footer">
@@ -993,6 +1098,7 @@
 </footer>
 
 <script src="../../assets/site.js" defer></script>
+<script src="../../assets/suite.js" defer></script>
 <script>
 /* Oction Studio page: the brand sketch and the inquiry form. Plain script, no dependencies.
    Everything a visitor types is written with textContent, never as HTML. */
