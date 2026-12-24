@@ -1,0 +1,51 @@
+/* ==========================================================================
+   Journal share cards: one layout, four colour options.
+   Linked after the kit's dgtl-tokens.css and dgtl-social.css and ../social.css.
+   Tokens only: no hex literals and no canvas sizes. A tint is color-mix() on a
+   token. The size is the kit's linkedin format (1200x627, the link-preview size).
+
+   A colour option only re-points the --c-* slots below. Every option keeps the
+   kit's rules: a black ground, gold as the only accent, one gold moment a card.
+   ========================================================================== */
+
+.ab.linkedin{
+  --c-ground:var(--bg);
+  --c-title:var(--text);
+  --c-accent:var(--gold);
+  --c-lede:var(--text-muted);
+  --c-kicker:var(--gold-tan);
+  --vx:84%;--vy:30%;
+  background:var(--c-ground);
+}
+.ab.linkedin .wm{width:560px;right:-110px;top:110px;transform:rotate(12deg)}
+
+/* ---------- layout ---------- */
+.hero{margin:auto 0;max-width:1000px}
+.hero .display{font-size:150px;color:var(--c-title)}       /* build fits this down per card */
+.hero .display .ln{display:block;white-space:nowrap}
+.hero .display .ac{color:var(--c-accent)}
+.hero .lede{font-size:30px;max-width:820px;margin-top:26px;text-wrap:balance;color:var(--c-lede)}
+.foot{margin-top:0;border-top:0;padding-top:0}
+.foot .kicker{font-weight:700;color:var(--c-kicker)}
+
+/* ---------- colour options ---------- */
+
+/* noir (the default): white headline, the key phrase in gold. */
+.ab.t-noir{}
+
+/* gold: the whole headline is the gold moment; the key phrase steps back to white. */
+.ab.t-gold{--c-title:var(--gold);--c-accent:var(--text)}
+.ab.t-gold .ac.all{color:var(--gold)}
+
+/* graphite: a lifted charcoal ground inside a hairline frame. */
+.ab.t-graphite{--c-ground:color-mix(in srgb,var(--text) 10%,var(--bg))}
+.ab.t-graphite::after{content:"";position:absolute;inset:22px;z-index:-1;pointer-events:none;
+  border:1px solid color-mix(in srgb,var(--text) 16%,transparent);border-radius:var(--r-card)}
+
+/* mono: all white type; the gold moment is the kit's 4px rule above the headline. */
+.ab.t-mono{--c-accent:var(--text);--c-kicker:var(--text-dim)}
+.ab.t-mono .hero::before{content:"";display:block;width:72px;height:4px;margin-bottom:30px;
+  background:var(--gold)}
+
+/* ---------- gallery labels ---------- */
+body.gallery figcaption b{color:var(--text-muted);font-weight:700}

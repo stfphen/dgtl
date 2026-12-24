@@ -12,6 +12,7 @@ renderer, and reads those tokens. It declares no sizes of its own.
 social/
 ├── social.css          # shared artboard layer: format classes, chrome, primitives (kit tokens only)
 ├── render.py           # renders a batch to PNG + a contact sheet
+├── share-cards/        # the Journal's link-preview cards, built by tools/build-share-cards.py (own README)
 └── batch-01/
     ├── index.html      # the artboards; open it in a browser for a gallery view
     ├── manifest.json   # per asset: format, headline, suggested caption, fact source
