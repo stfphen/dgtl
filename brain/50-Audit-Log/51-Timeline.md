@@ -3,7 +3,7 @@ title: 51 · Project Timeline
 type: log
 tags: [audit]
 status: living
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Project Timeline
@@ -11,6 +11,7 @@ updated: 2026-12-24
 Chronological history, reconstructed from repo docs + git. **Append newest entries at the top.**
 Dates are from doc timestamps / commit themes; treat older "status" claims as point-in-time snapshots.
 
+- 2026-12-25 — **Journal articles five and six of the second ten, drafted.** Music royalties in Canada (SOCAN's, CMRRA's, Re:Sound's and Panorama's own pages; SOCAN finished buying CMRRA, announced September 1, 2026; the claim years due by September 1, 2027 are our reading of Re:Sound's schedule; whether one song can sit with both SOCAN and CMRRA for reproduction inside Canada could not be confirmed) and getting brand deals as a small creator (a US-only creator survey; Modash's two pages give 53 and 56 marketers, and its percentages only work with 56). The CRTC site asks for a browser check, so the anti-spam section rests on the federal ISED pages and a 2015 Bennett Jones note. No lawyer has read it. Graphics in `social/batch-12/`.
 - 2026-12-25 — **Journal articles three and four of the second ten, drafted.** Becoming a UGC creator in Canada (two published Canadian price sources that disagree, US$150 and US$90, both shown; platform rules from Billo, JoinBrands and Insense's own pages) and running a giveaway in Canada (Competition Bureau guidelines and four law-firm notes; many guides still say Quebec contests must be registered, which ended for contests launched on or after October 27, 2023). The federal laws site asks for a browser check, so the Criminal Code is cited through the Bureau's guidelines. Graphics in `social/batch-11/`.
 - 2026-12-24 — **Second set of ten Journal articles planned, first two drafted.** Topics chosen from Google's Canadian search suggestions, not Search Console data. The Canada Creative Credit (Canadian Heritage's consultation page and discussion guide; the savings table is our own estimate from 2026 tax figures; the consultation closes January 15, 2027, so the page needs a tense change on the 16th) and Instagram monetization in Canada (Instagram Help Center only, plus Net Influencer for the no-cut quote; its bonus page contradicts itself about Canada, and the article says so). Graphics in `social/batch-10/`.
 - 2026-12-24 — **Fixed the old hero picture showing to returning visitors on dgtlai.io.** Hostinger lets browsers keep pictures for seven days, so the brick shop still showed faintly behind the code floor while it loaded. The hero stills and share image now carry a `?v=` number to raise on each redraw. The picture also fades out before the 3D room fades in, because overlapping them showed the sign twice.
