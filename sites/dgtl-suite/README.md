@@ -81,7 +81,8 @@ boxes on a shelf unit under two monitors.
 - The room stops drawing when it is off screen, and drops resolution and then its floor reflection on
   a slow machine.
 - After changing how the room looks, redo `still.webp`, `still-tall.webp` and `share.jpg` from the
-  canvas. In the console, `dgtlStore.step(3)` runs three seconds at once and `dgtlStore.show(4)` puts the
+  canvas, and raise the `?v=` on all three in `index.html`. Browsers keep pictures for seven days, so
+  without it returning visitors see the old room behind the new one. In the console, `dgtlStore.step(3)` runs three seconds at once and `dgtlStore.show(4)` puts the
   fifth app on the middle monitor.
 
 ## The arcade promo
