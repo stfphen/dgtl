@@ -1,4 +1,4 @@
-// What the television shows: one short looping programme per app, drawn on a canvas.
+// What the middle monitor shows: one short looping programme per app, drawn on a canvas.
 // Each is an illustration of the job the app does, not a recording of its interface.
 const W = 800, H = 600, TAU = Math.PI * 2;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = t => 1 - (1 - clamp(t)) ** 3;
@@ -113,30 +113,11 @@ export class Broadcast {
   constructor(gold) {
     this.canvas = document.createElement('canvas'); this.canvas.width = W; this.canvas.height = H;
     this.g = this.canvas.getContext('2d', {alpha: false}); this.gold = gold;
-    this.snow = document.createElement('canvas'); this.snow.width = 200; this.snow.height = 150;
-    this.lines = document.createElement('canvas'); this.lines.width = 1; this.lines.height = 4;
-    const l = this.lines.getContext('2d'); l.fillStyle = 'rgba(0,0,0,.3)'; l.fillRect(0, 0, 1, 1.6);
-    const v = this.g.createRadialGradient(W / 2, H / 2, H * .42, W / 2, H / 2, W * .64); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.62)'); this.vignette = v;
   }
-  noise(alpha) {
-    const s = this.snow.getContext('2d'), d = s.createImageData(200, 150);
-    for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 235; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; }
-    s.putImageData(d, 0, 0); this.g.globalAlpha = alpha; this.g.drawImage(this.snow, 0, 0, W, H); this.g.globalAlpha = 1;
-  }
-  // t: seconds into the programme. Below zero the tape is still loading, so the set shows snow.
+  // t: seconds into the programme. Each one fades up from dark, starting a moment before zero.
   draw(app, t, still) {
-    const g = this.g, ink = app.accent || this.gold;
-    g.save(); g.fillStyle = '#0c0c0f'; g.fillRect(0, 0, W, H);
-    if (t < 0) this.noise(.85);
-    else {
-      programs[app.slug](g, t, ink); g.globalAlpha = 1; g.textAlign = 'left';
-      g.fillStyle = '#fff'; g.shadowColor = '#000'; g.shadowBlur = 8; g.font = '700 27px ui-monospace, Menlo, monospace';
-      const p = n => String(Math.floor(n)).padStart(2, '0');
-      g.fillText('PLAY ►', 44, 58); g.textAlign = 'right'; g.fillText(`SP 0:${p(t / 60)}:${p(t % 60)}`, W - 44, 58); g.shadowBlur = 0;
-      if (t < .5 && !still) this.noise(1 - t * 2);
-      if (!still) { const y = (t * 70) % (H + 160) - 160, f = g.createLinearGradient(0, y, 0, y + 160); f.addColorStop(0, 'rgba(255,255,255,0)'); f.addColorStop(1, 'rgba(255,255,255,.05)'); g.fillStyle = f; g.fillRect(0, y, W, 160); }
-    }
-    g.fillStyle = this.scan ||= g.createPattern(this.lines, 'repeat'); g.fillRect(0, 0, W, H);
-    g.fillStyle = this.vignette; g.fillRect(0, 0, W, H); g.restore();
+    const g = this.g; g.save(); g.fillStyle = '#0c0c0f'; g.fillRect(0, 0, W, H);
+    programs[app.slug](g, Math.max(0, t), app.accent || this.gold); g.globalAlpha = still ? 0 : 1 - clamp((t + .3) / .6);
+    g.fillStyle = '#0c0c0f'; g.fillRect(0, 0, W, H); g.restore();
   }
 }
