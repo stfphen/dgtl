@@ -1,0 +1,45 @@
+{
+ "batch": "batch-10",
+ "status": "sample until the owner approves the pull request that adds it",
+ "created": "2026-12-24",
+ "source": "index.html",
+ "render": "python3 social/render.py social/batch-10",
+ "rules": [
+  "Every figure on a graphic is in the article it belongs to, with the source linked there.",
+  "Nothing under 34px on a square, except the source line, which the page repeats in the caption.",
+  "Main images are drawings with no headline and no platform logo.",
+  "No photography in the artboards.",
+  "Brand values come only from the kit."
+ ],
+ "use": "Each rendered PNG is saved as a JPEG (quality 88) at `file`. A changed graphic needs a new file name: the site caches images for a week.",
+ "assets": [
+  {
+   "id": "01-creative-credit",
+   "format": "square",
+   "article": "canada-creative-credit-tax-relief-artists-creators",
+   "file": "journal/articles/canada-creative-credit-tax-relief-artists-creators/media/graphic.jpg",
+   "fact": "Our estimate: at most (net income - 16,452 Basic Personal Amount) x 14% lowest federal rate, before CPP and other credits; 2026 figures from the Department of Finance; 45,000 ceiling from Canadian Heritage"
+  },
+  {
+   "id": "02-instagram-canada",
+   "format": "square",
+   "article": "instagram-monetization-canada-what-you-can-use",
+   "file": "journal/articles/instagram-monetization-canada-what-you-can-use/media/graphic.jpg",
+   "fact": "Instagram Help Center, December 2026: gifts 500 followers, Creator Marketplace 1,000, subscriptions 10,000, bonuses limited to creators in Japan, South Korea and the US; no minimum on either product link page"
+  },
+  {
+   "id": "01-creative-credit-main",
+   "format": "x",
+   "article": "canada-creative-credit-tax-relief-artists-creators",
+   "file": "journal/articles/canada-creative-credit-tax-relief-artists-creators/media/main.jpg",
+   "fact": "A drawing. The date is the consultation deadline, January 15, 2027"
+  },
+  {
+   "id": "02-instagram-canada-main",
+   "format": "x",
+   "article": "instagram-monetization-canada-what-you-can-use",
+   "file": "journal/articles/instagram-monetization-canada-what-you-can-use/media/main.jpg",
+   "fact": "none: a drawing with no claim"
+  }
+ ]
+}
