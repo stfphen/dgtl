@@ -72,7 +72,7 @@ Commit the folder and the regenerated files together. The release gate runs
   the article's 1200×627 share card, made by `tools/build-share-cards.py` from
   `social/share-cards/cards.json`.
 - **A figure is cropped to 16:9** unless it has `"shape": "square"` (1:1), the shape for an explainer
-  that has to be read on a phone. The house explainers and main images come from `social/batch-04/`.
+  that has to be read on a phone. The house explainers and main images come from `social/batch-04/` and later batches.
 - **`embed`** shows a post or video in its platform's own player. Give the plain address and nothing
   else: a YouTube video or Short, or a public TikTok video, Instagram post or reel, or Threads post.
   The builder refuses any other address, and never takes markup. Do not copy an embedded post's
