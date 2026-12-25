@@ -31,10 +31,18 @@ const executable = (file) => {
   }
 };
 
+/**
+ * The self-contained copy from native/build-dmg.sh, made to give to someone else. Its UI is
+ * already built, its bundle is signed and may be read-only, it runs only the Python and ffmpeg
+ * inside it, and it has no YouTube links: those are for the owner's own use on the owner's Mac.
+ */
+export const isPortable = () => process.env.DGTL_REMIX_PORTABLE === "1";
+
 /** The first executable named `name`: the env override, the usual Homebrew homes, then PATH. */
 function findTool(name, override) {
   const candidates = [];
   if (override) candidates.push(override);
+  if (isPortable()) return candidates.find(executable) || null; // never this Mac's own copy
   candidates.push(`/opt/homebrew/bin/${name}`, `/usr/local/bin/${name}`);
   for (const dir of String(process.env.PATH || "").split(path.delimiter)) if (dir) candidates.push(path.join(dir, name));
   return candidates.find(executable) || null;
@@ -44,6 +52,7 @@ export const ffmpegPath = () => findTool("ffmpeg", process.env.DGTL_REMIX_FFMPEG
 
 /** The worker's Python: DGTL_REMIX_PYTHON, else the venv native/setup-worker.sh makes in this checkout. */
 export function pythonPath() {
+  if (isPortable()) return [process.env.DGTL_REMIX_PYTHON].filter(Boolean).find(executable) || null;
   const candidates = [process.env.DGTL_REMIX_PYTHON, path.join(APP_ROOT, ".venv", "bin", "python")].filter(Boolean);
   return candidates.find(executable) || null;
 }

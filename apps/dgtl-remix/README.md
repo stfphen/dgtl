@@ -44,7 +44,21 @@ Without the app: `npm run setup` once, then `./start.command` (or `npm start`) a
 http://127.0.0.1:8799. For development, `npm run dev` serves on port 8800 with a throwaway library
 in `.dgtl-remix/`.
 
-There is no DMG to give to another Mac. Torch and the venv don't travel, so each Mac builds its own.
+### A copy to give away
+
+```bash
+npm run build:dmg                                  # Apple Silicon
+DGTL_REMIX_DMG_ARCH=x86_64 npm run build:dmg       # Intel
+```
+
+Each makes a self-contained DMG for one chip in `dist/` (gitignored): its own node, Python, torch,
+Demucs and an ffmpeg built from source with rubberband. Nothing needs installing on the other Mac,
+except that the Demucs model downloads on the first split. It isn't notarized; `Open me first.txt`
+on the disk image says how to open it. Needs `brew install cmake pkg-config` and about 4 GB free.
+The Python packages are locked by hash in `native/worker-lock.txt`: change it with `requirements.txt`.
+
+**The copy has no YouTube links.** yt-dlp isn't in it, the server refuses a link and the page hides
+the field (`DGTL_REMIX_PORTABLE=1`, set by the window when it runs from inside the bundle).
 
 ### Why torch 2.2.2 and Python 3.12
 
@@ -115,7 +129,7 @@ lib/engine/          Sample Forge's analysis, FFT, spectrum, WAV and DSP helpers
 worker/remix_worker  Demucs and yt-dlp (Python)
 server/server.mjs    the HTTP server and its guards
 ui/                  React: Remix.jsx (the desk), Deck.jsx, Waveform, Visualizer
-native/              the Swift window, build-app.sh, setup-worker.sh, the icon script
+native/              the Swift window, build-app.sh, build-dmg.sh, build-ffmpeg.sh, setup-worker.sh, the icon script
 ```
 
 Data: `~/.dgtl-remix` (library.json, `tracks/<id>/` with the original, `source.wav` and `stems/`,
@@ -124,7 +138,7 @@ the Demucs model in `models/`, `server.log`). Exports: `~/Music/DGTL Remix`.
 ## Checks
 
 ```bash
-npm test                    # 40 tests: planner, analysis, server + full pipeline, native, brand
+npm test                    # 43 tests: planner, analysis, server + full pipeline, native, portable copy, brand
 npm run test:worker         # the real Demucs run (slow, needs the venv)
 DGTL_REPO=~/dgtl-main npm test   # also checks the tokens against dgtl's canonical copy
 ```

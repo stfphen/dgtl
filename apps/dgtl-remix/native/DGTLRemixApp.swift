@@ -124,7 +124,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         var env = ProcessInfo.processInfo.environment
         env["DGTL_REMIX_PORT"] = port
         env["DGTL_REMIX_EXIT_ON_STDIN_CLOSE"] = "1"
-        if bundled { env["DGTL_REMIX_PREBUILT_UI"] = "1" }   // the bundle is signed and may be read-only
+        if bundled, let resources = Bundle.main.resourceURL {
+            // Everything it runs is inside the signed bundle, whatever this Mac has installed.
+            env["DGTL_REMIX_PORTABLE"] = "1"
+            env["DGTL_REMIX_PYTHON"] = resources.appendingPathComponent("python/bin/python3.12").path
+            env["DGTL_REMIX_FFMPEG"] = resources.appendingPathComponent("ffmpeg/ffmpeg").path
+        }
         // The worker's Python and ffmpeg that build-app.sh found, unless the environment names others.
         for (key, plistKey) in [("DGTL_REMIX_PYTHON", "RXPythonPath"), ("DGTL_REMIX_FFMPEG", "RXFfmpegPath")] {
             if (env[key] ?? "").isEmpty, let value = Bundle.main.object(forInfoDictionaryKey: plistKey) as? String, !value.isEmpty {

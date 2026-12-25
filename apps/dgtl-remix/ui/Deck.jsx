@@ -7,6 +7,7 @@ import { Crown, Disc3, Headphones, Link2, LoaderCircle, Minus, Play, Plus, Rotat
 import { GAIN_DB, STEMS, STEM_LABELS, deckTempo, snapStart } from "../lib/mixplan.js";
 import { player } from "./audio.js";
 import Waveform from "./Waveform.jsx";
+import { HAS_LINKS } from "./portable.js";
 
 const formatTime = (s) => {
   const t = Math.max(0, Math.round(s || 0));
@@ -67,13 +68,15 @@ function LoadPanel({ id, onFile, onLink, fetchJob, busy }) {
           if (file) onFile(file);
         }}
       />
-      <form className="rx-link" onSubmit={submit}>
-        <Link2 size={15} aria-hidden />
-        <input type="url" placeholder="Or paste a YouTube link" value={link} onChange={(e) => setLink(e.target.value)} aria-label={`YouTube link for deck ${id.toUpperCase()}`} />
-        <button type="submit" className="core-button" disabled={!link.trim()}>
-          Load
-        </button>
-      </form>
+      {HAS_LINKS ? (
+        <form className="rx-link" onSubmit={submit}>
+          <Link2 size={15} aria-hidden />
+          <input type="url" placeholder="Or paste a YouTube link" value={link} onChange={(e) => setLink(e.target.value)} aria-label={`YouTube link for deck ${id.toUpperCase()}`} />
+          <button type="submit" className="core-button" disabled={!link.trim()}>
+            Load
+          </button>
+        </form>
+      ) : null}
     </div>
   );
 }
