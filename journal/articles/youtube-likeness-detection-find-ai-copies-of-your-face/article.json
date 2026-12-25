@@ -1,0 +1,207 @@
+{
+  "slug": "youtube-likeness-detection-find-ai-copies-of-your-face",
+  "status": "published",
+  "title": "YouTube likeness detection: find AI copies of your face",
+  "titleAccent": "find AI copies of your face",
+  "dek": "Creators over 18 can now ask YouTube to look for AI videos of their face. It is a search tool, not a shield: you still review each match and ask for the removal.",
+  "description": "How to turn on YouTube likeness detection, what it finds and misses, what happens to your ID and selfie, and what to do if a likeness claim hits you.",
+  "section": "Platforms",
+  "tags": [
+    "YouTube",
+    "AI deepfakes",
+    "Likeness detection",
+    "Creator safety"
+  ],
+  "datePublished": "2026-12-24T20:55:00-05:00",
+  "dateModified": "2026-12-24T20:55:00-05:00",
+  "author": "DGTL Influence",
+  "hero": {
+    "src": "media/main.jpg",
+    "alt": "Drawing of a video frame showing a face, a second frame with a dotted copy of the same face, and a gold magnifying glass over the copy"
+  },
+  "body": [
+    {
+      "type": "p",
+      "text": "YouTube can now search new uploads for videos that use AI to copy your face. The tool is called [likeness detection](https://support.google.com/youtube/answer/16440338), it sits in YouTube Studio, and it is open to creators over 18 who have a channel. You have to turn it on, and that means giving YouTube a government ID and a video of your face."
+    },
+    {
+      "type": "p",
+      "text": "It started with a smaller group and [opened to all adult creators in May 2026](https://ppc.land/youtubes-ai-face-shield-now-covers-every-creator-18-and-over/), according to the trade site PPC Land, which said it was not yet available in every country. YouTube's help page gives no country list, so the test is whether you see it in Studio."
+    },
+    {
+      "type": "h2",
+      "text": "How to turn it on"
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        "Open YouTube Studio on a computer. You need to be the channel's owner or a manager.",
+        "Go to **Content detection**, then **Likeness**, then **Start now**.",
+        "Agree to YouTube using biometric technology to look for you. The consent covers your voice as well as your face.",
+        "Submit a government-issued ID and a short selfie video."
+      ]
+    },
+    {
+      "type": "p",
+      "text": "YouTube says verification can take up to five days, and it emails you when it is done. If more than one person appears on the channel, each has to enrol, using their own Google account as a manager. The name on the Google payment profile should match the ID."
+    },
+    {
+      "type": "h2",
+      "text": "What it finds, and what it misses"
+    },
+    {
+      "type": "figure",
+      "src": "media/graphic.jpg",
+      "shape": "square",
+      "alt": "YouTube likeness detection. What it does: checks new uploads for your face, flags videos that may be AI, and lets you ask for removal. What it does not do: take videos down by itself, find every fake, or identify anyone who has not enrolled.",
+      "caption": "Source: [YouTube Help](https://support.google.com/youtube/answer/16440338), December 2026."
+    },
+    {
+      "type": "p",
+      "text": "YouTube compares it to Content ID, its copyright system, but searching for a face. It looks once at each newly uploaded video. That wording gives no promise about videos that were up before you enrolled, so search for those yourself."
+    },
+    {
+      "type": "p",
+      "text": "Expect some false alarms. Real clips of you, re-uploaded by other channels, can show up too. YouTube says those cannot come down under its privacy rules, though a copyright request may fit if the footage is yours. An empty list is normal, and does not prove there is nothing out there."
+    },
+    {
+      "type": "h2",
+      "text": "A match is not a takedown"
+    },
+    {
+      "type": "p",
+      "text": "For each match you have three choices: ask for removal as a likeness violation, ask for removal under copyright, or archive it and leave the video up."
+    },
+    {
+      "type": "p",
+      "text": "YouTube then decides on a likeness request. It [weighs several things](https://support.google.com/youtube/answer/2801895), including whether the video looks realistic, whether it is labelled as AI, and whether it is parody, satire or in the public interest. It also looks at whether a public figure is shown doing something sensitive, such as endorsing a product."
+    },
+    {
+      "type": "p",
+      "text": "You do not need the tool to complain. Anyone can use the same privacy process to report an AI video that looks or sounds like them, and that is still the route for fakes the tool misses."
+    },
+    {
+      "type": "h2",
+      "text": "What about your voice?"
+    },
+    {
+      "type": "p",
+      "text": "For most creators, the tool covers faces only. YouTube says some people can now record a speaking voice sample while they set it up, and that voice matches may start to appear as it rolls out. Singers are ahead: on December 4, 2026, YouTube said it was [starting to roll out singing voice detection](https://blog.youtube/news-and-events/youtube-ai-music-artist-protections/) for artists and their representatives who take part."
+    },
+    {
+      "type": "h2",
+      "text": "What happens to your ID and face"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "**How long it is kept.** YouTube builds a face template from your selfie video and from your own uploads. It stores the video, your legal name and the template for up to three years after you last signed in. It says it deletes them if you turn the tool off.",
+        "**Your voice.** By agreeing, you also let YouTube process audio from your videos. It says it may ask for a voice sample later.",
+        "**Your ID.** Information from it is stored in your Google payments profile, which you can delete.",
+        "**AI training.** YouTube says this data is not used to train Google's generative AI models without your consent. A separate, optional box lets it use your templates to improve likeness detection. You can leave it unticked."
+      ]
+    },
+    {
+      "type": "h2",
+      "text": "If your video gets a likeness claim"
+    },
+    {
+      "type": "p",
+      "text": "This side matters to anyone making AI edits, parodies or commentary. YouTube now has [likeness claims](https://support.google.com/youtube/answer/17133929), which can block a video that uses an altered or AI version of someone's face or voice. Labelling the video as AI does not prevent one, and neither does setting it to private. YouTube says claims come from the person shown or their authorized representative. Its help pages on claims do not explain how to file one, and a claim is not among the three choices listed for likeness detection matches."
+    },
+    {
+      "type": "p",
+      "text": "A claim does not put a strike on your channel. You can [dispute it](https://support.google.com/youtube/answer/17134332) for one of four reasons: you had permission, it is parody, satire or in the public interest, the footage is real, or the person is not in it. The claimant has 30 days to answer, and the claim expires if they do not. The claimant reviews your dispute, not YouTube. If you dispute without a valid reason they can file a privacy complaint, which can get the video removed, and repeated abuse can bring penalties."
+    },
+    {
+      "type": "h2",
+      "text": "Our read for creators and brands"
+    },
+    {
+      "type": "p",
+      "text": "This part is our view. If your face is on camera and brands pay you for it, the tool is worth the setup for most people. The trade is real, though: you hand over an ID and a face scan to get alerts. Read the consent screen, and leave the optional box empty unless you want to help."
+    },
+    {
+      "type": "p",
+      "text": "For brands, ask your regular creators whether they have turned it on, and agree who acts if a fake ad appears. If you plan to make AI versions of a creator, get that permission in writing, next to [the usage rights](https://dgtlinfluence.com/articles/influencer-usage-rights-and-whitelisting-explained/). Without it, the video can be blocked."
+    },
+    {
+      "type": "p",
+      "text": "TikTok has [a similar tool](https://dgtlinfluence.com/articles/tiktok-likeness-detection-how-creators-find-ai-deepfakes/), with a narrower group of creators. If you post on both, you have to sign up twice."
+    },
+    {
+      "type": "callout",
+      "title": "Key takeaways",
+      "items": [
+        "Likeness detection is open to creators over 18 with a YouTube channel, where available.",
+        "Set it up in YouTube Studio on a computer, with a government ID and a selfie video.",
+        "It checks new uploads for your face. Voice is only starting to roll out.",
+        "It finds videos. You still have to ask for removal, and YouTube decides.",
+        "Labelling a video as AI does not protect it from a likeness claim."
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "Who can use YouTube likeness detection?",
+      "a": "Creators over 18 with a YouTube channel. You must be the channel's owner or a manager, and verify yourself with a government-issued ID and a short video of your face."
+    },
+    {
+      "q": "Does YouTube remove deepfakes automatically?",
+      "a": "Not through this tool. It shows you possible matches, and you decide whether to request removal. YouTube then reviews the request against its privacy rules and may say no."
+    },
+    {
+      "q": "Does YouTube likeness detection work on voices?",
+      "a": "Mostly not yet. YouTube is rolling out singing voice detection for participating artists, and some creators can record a speaking voice sample. Anyone can report an AI copy of their voice through the privacy complaint process."
+    },
+    {
+      "q": "Is a likeness claim a copyright strike?",
+      "a": "No. YouTube says a likeness claim affects the video, not your channel, and does not lead to a strike. The claimant can block the video, and you can dispute the claim."
+    }
+  ],
+  "sources": [
+    {
+      "name": "YouTube Help",
+      "title": "Likeness detection on YouTube",
+      "url": "https://support.google.com/youtube/answer/16440338"
+    },
+    {
+      "name": "YouTube Help",
+      "title": "Learn about likeness claims",
+      "url": "https://support.google.com/youtube/answer/17133929"
+    },
+    {
+      "name": "YouTube Help",
+      "title": "Dispute a likeness claim",
+      "url": "https://support.google.com/youtube/answer/17134332"
+    },
+    {
+      "name": "YouTube Help",
+      "title": "Appeal a likeness claim",
+      "url": "https://support.google.com/youtube/answer/17134133"
+    },
+    {
+      "name": "YouTube Help",
+      "title": "Protecting your identity",
+      "url": "https://support.google.com/youtube/answer/2801895"
+    },
+    {
+      "name": "YouTube Official Blog",
+      "title": "How we're protecting and rewarding artists as AI changes music",
+      "url": "https://blog.youtube/news-and-events/youtube-ai-music-artist-protections/"
+    },
+    {
+      "name": "PPC Land",
+      "title": "YouTube's AI face shield now covers every creator 18 and over",
+      "url": "https://ppc.land/youtubes-ai-face-shield-now-covers-every-creator-18-and-over/"
+    }
+  ],
+  "review": [
+    {
+      "by": "2027-02-15",
+      "what": "check whether speaking voice detection has reached ordinary creators"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+ "batch": "batch-07",
+ "status": "sample until the owner approves the pull request that adds it",
+ "created": "2026-12-24",
+ "source": "index.html",
+ "render": "python3 social/render.py social/batch-07",
+ "rules": [
+  "Every figure on a graphic is in the article it belongs to, with the source linked there.",
+  "Nothing under 34px on a square, except the source line, which the page repeats in the caption.",
+  "Main images are drawings with no headline and no platform logo.",
+  "No photography in the artboards.",
+  "Brand values come only from the kit."
+ ],
+ "use": "Each rendered PNG is saved as a JPEG (quality 88) at `file`. A changed graphic needs a new file name: the site caches images for a week.",
+ "assets": [
+  {
+   "id": "01-factor-ratings",
+   "format": "square",
+   "article": "factor-artist-ratings-general-artist-2-artist-3",
+   "file": "journal/articles/factor-artist-ratings-general-artist-2-artist-3/media/graphic.jpg",
+   "fact": "FACTOR's Artist 2 and 3 rating criteria PDF, 2026-2027 fiscal year"
+  },
+  {
+   "id": "02-youtube-likeness",
+   "format": "square",
+   "article": "youtube-likeness-detection-find-ai-copies-of-your-face",
+   "file": "journal/articles/youtube-likeness-detection-find-ai-copies-of-your-face/media/graphic.jpg",
+   "fact": "YouTube Help, Likeness detection on YouTube, December 2026"
+  },
+  {
+   "id": "01-factor-ratings-main",
+   "format": "x",
+   "article": "factor-artist-ratings-general-artist-2-artist-3",
+   "file": "journal/articles/factor-artist-ratings-general-artist-2-artist-3/media/main.jpg",
+   "fact": "none: a drawing with no claim"
+  },
+  {
+   "id": "02-youtube-likeness-main",
+   "format": "x",
+   "article": "youtube-likeness-detection-find-ai-copies-of-your-face",
+   "file": "journal/articles/youtube-likeness-detection-find-ai-copies-of-your-face/media/main.jpg",
+   "fact": "none: a drawing with no claim"
+  }
+ ]
+}
