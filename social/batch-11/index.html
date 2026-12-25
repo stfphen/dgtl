@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DGTL social: batch 11 (graphics inside the Journal articles)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!-- Two images per article: a square explainer for the body and a 1600x900 main image.
+     manifest.json names the article, the file each one is saved as, and where its facts come from. -->
+<link rel="stylesheet" href="../../engine/dgtl-brand-kit/assets/dgtl-tokens.css">
+<link rel="stylesheet" href="../../engine/dgtl-brand-kit/assets/dgtl-social.css">
+<link rel="stylesheet" href="../social.css">
+<style>
+/* ---- square: one idea per graphic, nothing under 34px so it reads on a phone. Tokens only. ---- */
+.ab.square .h2{font-size:70px;text-wrap:balance}
+.ab.square .foot{font-size:28px;font-weight:500;padding-top:26px;margin-top:36px}
+.ab.square .mark{height:44px}
+.body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:22px;margin-top:36px}
+.note{font-size:34px;line-height:1.35;color:var(--text-muted);font-weight:500;text-wrap:pretty}
+.row{display:flex;justify-content:space-between;align-items:center;gap:28px;padding:20px 0;border-top:1px solid var(--border)}
+.row b,.def b{display:block;font-size:44px;font-weight:700;line-height:1.15}
+.row span,.def span{display:block;font-size:35px;line-height:1.3;color:var(--text-muted);font-weight:500;margin-top:6px}
+.row em{font-style:normal;font-size:44px;font-weight:800;white-space:nowrap;color:var(--text-muted)}
+.row em.hi{color:var(--gold)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.pair>div{background:var(--surface-2);border:1px solid var(--border);border-top:6px solid var(--success);border-radius:var(--r-card);padding:34px 32px}
+.pair>.no{border-top-color:var(--error)}
+.pair h3{font-size:42px;font-weight:800;margin-bottom:24px}
+.pair ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:22px;font-size:42px;font-weight:600;line-height:1.2}
+.pair .no ul{color:var(--text-muted)}
+/* ---- main images: one drawing, no headline. Generic shapes, no platform's logo. ---- */
+.ab.x{padding:0}
+.art{width:100%;height:100%;display:block;font-family:var(--font);font-weight:800}
+.art .card{fill:var(--surface-2);stroke:var(--text-dim);stroke-width:5}
+.art .fd{fill:var(--border)} .art .fl{fill:var(--text-dim)} .art .g{fill:var(--gold)} .art .k,.art .kt{fill:var(--bg)}
+.art .gt{fill:var(--gold)}
+.art .ln,.art .gl,.art .kl,.art .dash,.art .fc,.art .dsh{fill:none;stroke:var(--text-dim);stroke-width:12;stroke-linecap:round;stroke-linejoin:round}
+.art .gl{stroke:var(--gold)} .art .kl{stroke:var(--bg);stroke-width:18}
+.art .fc{stroke:var(--text);stroke-width:9}
+.art .dash,.art .dsh{stroke:var(--border-strong);stroke-width:6;stroke-dasharray:4 20}
+#g01 .body,#g02 .body{gap:0;margin-top:24px} #g01 .row{padding:20px 0} #g02 .row{padding:19px 0} #g01 .row b,#g02 .row b{font-size:42px} #g01 .row em,#g02 .row em{font-size:42px;font-weight:800} #g01 .sub{font-size:32px;color:var(--text-dim);margin:0 0 10px} #g01 .sub.two{margin-top:34px}
+</style>
+</head>
+<body class="gallery">
+<figure><figcaption>01-ugc-canada</figcaption>
+<section class="ab square" id="g01" data-id="01-ugc-canada">
+  <h2 class="h2">What Canadian UGC creators ask per video</h2>
+  <div class="body">
+<p class="sub">UGCStars, 117 creators</p>
+<div class="row"><div><b>Middle price</b></div><em class=hi>$150</em></div>
+<div class="row"><div><b>Middle half</b></div><em>$110 to $200</em></div>
+<p class="sub two">Freelance site, 26 sellers</p>
+<div class="row"><div><b>Middle price</b></div><em>$90</em></div>
+<div class="row"><div><b>Middle half</b></div><em>$60 to $150</em></div>
+  </div>
+  <div class="foot"><span>Asking prices in US dollars, late 2026</span><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"></div>
+</section></figure>
+<figure><figcaption>02-giveaway-canada</figcaption>
+<section class="ab square" id="g02" data-id="02-giveaway-canada">
+  <h2 class="h2">What to put in a giveaway post</h2>
+  <div class="body">
+<div class="row"><div><b>How many prizes, and their value</b></div></div>
+<div class="row"><div><b>Who can enter, and where</b></div></div>
+<div class="row"><div><b>The chances of winning</b></div></div>
+<div class="row"><div><b>When it closes</b></div></div>
+<div class="row"><div><b>No purchase necessary</b></div></div>
+<div class="row"><div><b>Skill-testing question</b></div></div>
+  </div>
+  <div class="foot"><span>Competition Bureau; Miller Thomson, 2026</span><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"></div>
+</section></figure>
+<figure><figcaption>01-ugc-canada-main</figcaption>
+<section class="ab x" id="m01" data-id="01-ugc-canada-main">
+  <svg class="art" viewBox="0 0 1600 900" aria-hidden="true"><path class="ln" d="M560 560L440 830M560 560L680 830M560 560V830"/><rect class="card" x="350" y="200" width="420" height="250" rx="34"/><rect class="fd" x="385" y="232" width="350" height="186" rx="14"/><rect class="g" x="520" y="290" width="80" height="80" rx="10"/><path class="ln" d="M560 450V560"/><path class="ln" d="M810 325H930" stroke-dasharray="4 18"/><rect class="g" x="985" y="260" width="260" height="260" rx="18"/><path d="M1115 260V520" style="stroke:var(--bg);stroke-width:22;fill:none"/><path class="ln" d="M930 530H1300M1115 530V830M1010 830H1220"/></svg>
+</section></figure>
+<figure><figcaption>02-giveaway-canada-main</figcaption>
+<section class="ab x" id="m02" data-id="02-giveaway-canada-main">
+  <svg class="art" viewBox="0 0 1600 900" aria-hidden="true"><g transform="rotate(-10 800 270)"><rect class="g" x="640" y="110" width="320" height="330" rx="18"/><path d="M700 190H900M700 250H900M700 310H830" style="stroke:var(--bg);stroke-width:16;stroke-linecap:round;fill:none"/></g><rect class="card" x="460" y="390" width="680" height="430" rx="30"/><path class="ln" d="M600 440H1000"/><path class="fl" d="M800 520L829 590L905 596L847 645L865 719L800 679L735 719L753 645L695 596L771 590Z"/></svg>
+</section></figure>
+</body>
+</html>
