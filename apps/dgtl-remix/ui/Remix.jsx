@@ -10,6 +10,7 @@ import { player } from "./audio.js";
 import Deck from "./Deck.jsx";
 import Visualizer from "./Visualizer.jsx";
 import Waveform from "./Waveform.jsx";
+import { HAS_LINKS } from "./portable.js";
 
 const formatTime = (s) => {
   const t = Math.max(0, Math.round(s || 0));
@@ -416,12 +417,12 @@ export default function Remix() {
         <button type="button" className="rx-link-button" onClick={clearCache}>
           <Trash2 size={12} aria-hidden /> Clear stem cache
         </button>
-        {tools.worker && (
+        {HAS_LINKS && tools.worker && (
           <button type="button" className="rx-link-button" onClick={updateYtDlp}>
             Update yt-dlp{tools.versions?.yt_dlp ? ` (${tools.versions.yt_dlp})` : ""}
           </button>
         )}
-        <span className="rx-foot__note">YouTube links are for audio you have the rights to use. Everything stays on this Mac.</span>
+        <span className="rx-foot__note">{HAS_LINKS ? "YouTube links are for" : "Use"} audio you have the rights to use. Everything stays on this Mac.</span>
         <span>v{state.version}</span>
       </footer>
 

@@ -20,7 +20,7 @@ import * as jobs from "../lib/jobs.js";
 import * as library from "../lib/library.js";
 import { canonicalYouTube } from "../lib/links.js";
 import { GAIN_DB, MAX_SHIFT, STEMS, STEM_LABELS } from "../lib/mixplan.js";
-import { APP_ROOT, dataDir, exportDir, ffmpegPath, pythonPath } from "../lib/paths.js";
+import { APP_ROOT, dataDir, exportDir, ffmpegPath, isPortable, pythonPath } from "../lib/paths.js";
 import { mixFile, renderMix } from "../lib/render.js";
 import { ToolError, hasFilter, killAll, python, run, runWorker } from "../lib/tools.js";
 import { DIST, buildUi, uiIsStale } from "./build-ui.mjs";
@@ -185,6 +185,9 @@ export async function queueSeparation(trackId) {
   });
 }
 
+// The portable copy ships without yt-dlp: see isPortable() in lib/paths.js.
+const NO_LINKS = () => new RemixError("links_not_included", "YouTube links aren't included in this copy of DGTL Remix. Load an audio file instead.", 403);
+
 function queueFetch(url) {
   python();
   return jobs.enqueue("fetch", {
@@ -304,6 +307,7 @@ async function api(req, res, url) {
       return json(res, result.duplicate ? 200 : 201, { ...result, separation: job });
     }
     if (id === "link" && !action && method === "POST") {
+      if (isPortable()) throw NO_LINKS();
       const body = await readJson(req);
       const link = canonicalYouTube(body.url);
       if (!link) throw new RemixError("link_invalid", "Paste a YouTube video link (youtube.com/watch?v=… or youtu.be/…).", 400);
@@ -355,6 +359,7 @@ async function api(req, res, url) {
 
   if (resource === "cache" && id === "stems" && method === "DELETE") return json(res, 200, { freed: await library.clearStems() });
 
+  if (resource === "tools" && id === "yt-dlp" && method === "POST" && isPortable()) throw NO_LINKS();
   if (resource === "tools" && id === "yt-dlp" && method === "POST") return json(res, 202, { job: queueYtDlpUpdate() });
 
   if (resource === "exports" && !id && method === "POST") {
@@ -382,7 +387,9 @@ async function serveStatic(req, res, url) {
     return res.end("dgtl-remix");
   }
   if (url.pathname === "/" || url.pathname === "/index.html") {
-    const html = await readFile(path.join(APP_ROOT, "ui", "index.html"));
+    const page = await readFile(path.join(APP_ROOT, "ui", "index.html"), "utf8");
+    // The portable copy has no YouTube links: ui/portable.js reads this mark and hides them.
+    const html = isPortable() ? page.replace("<html ", "<html data-portable ") : page;
     res.writeHead(200, {
       "content-type": "text/html; charset=utf-8",
       "cache-control": "no-store",
@@ -426,7 +433,7 @@ export const sessionCookieForTests = () => `${cookieName(PORT)}=${SESSION}`;
 
 async function main() {
   // The packaged app ships a built UI in a signed, often read-only bundle: never rebuild there.
-  if (process.env.DGTL_REMIX_PREBUILT_UI !== "1" && uiIsStale()) {
+  if (!isPortable() && uiIsStale()) {
     console.log("[remix] building the interface…");
     await buildUi();
   }

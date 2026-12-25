@@ -13,6 +13,7 @@
     "setup": "bash native/setup-worker.sh",
     "build:ui": "node server/build-ui.mjs",
     "build:app": "bash native/build-app.sh",
+    "build:dmg": "bash native/build-dmg.sh",
     "test": "node --test \"tests/*.test.js\"",
     "test:worker": "DGTL_REMIX_DEMUCS=1 node --test tests/worker.test.js"
   },
