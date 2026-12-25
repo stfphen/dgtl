@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DGTL social: batch 07 (graphics inside the Journal articles)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!-- Two images per article: a square explainer for the body and a 1600x900 main image.
+     manifest.json names the article, the file each one is saved as, and where its facts come from. -->
+<link rel="stylesheet" href="../../engine/dgtl-brand-kit/assets/dgtl-tokens.css">
+<link rel="stylesheet" href="../../engine/dgtl-brand-kit/assets/dgtl-social.css">
+<link rel="stylesheet" href="../social.css">
+<style>
+/* ---- square: one idea per graphic, nothing under 34px so it reads on a phone. Tokens only. ---- */
+.ab.square .h2{font-size:70px;text-wrap:balance}
+.ab.square .foot{font-size:28px;font-weight:500;padding-top:26px;margin-top:36px}
+.ab.square .mark{height:44px}
+.body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:22px;margin-top:36px}
+.note{font-size:34px;line-height:1.35;color:var(--text-muted);font-weight:500;text-wrap:pretty}
+.row{display:flex;justify-content:space-between;align-items:center;gap:28px;padding:20px 0;border-top:1px solid var(--border)}
+.row b,.def b{display:block;font-size:44px;font-weight:700;line-height:1.15}
+.row span,.def span{display:block;font-size:35px;line-height:1.3;color:var(--text-muted);font-weight:500;margin-top:6px}
+.row em{font-style:normal;font-size:44px;font-weight:800;white-space:nowrap;color:var(--text-muted)}
+.row em.hi{color:var(--gold)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.pair>div{background:var(--surface-2);border:1px solid var(--border);border-top:6px solid var(--success);border-radius:var(--r-card);padding:34px 32px}
+.pair>.no{border-top-color:var(--error)}
+.pair h3{font-size:42px;font-weight:800;margin-bottom:24px}
+.pair ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:22px;font-size:42px;font-weight:600;line-height:1.2}
+.pair .no ul{color:var(--text-muted)}
+/* ---- main images: one drawing, no headline. Generic shapes, no platform's logo. ---- */
+.ab.x{padding:0}
+.art{width:100%;height:100%;display:block;font-family:var(--font);font-weight:800}
+.art .card{fill:var(--surface-2);stroke:var(--text-dim);stroke-width:5}
+.art .fd{fill:var(--border)} .art .fl{fill:var(--text-dim)} .art .g{fill:var(--gold)} .art .k,.art .kt{fill:var(--bg)}
+.art .gt{fill:var(--gold)}
+.art .ln,.art .gl,.art .kl,.art .dash,.art .fc,.art .dsh{fill:none;stroke:var(--text-dim);stroke-width:12;stroke-linecap:round;stroke-linejoin:round}
+.art .gl{stroke:var(--gold)} .art .kl{stroke:var(--bg);stroke-width:18}
+.art .fc{stroke:var(--text);stroke-width:9}
+.art .dash,.art .dsh{stroke:var(--border-strong);stroke-width:6;stroke-dasharray:4 20}
+#g01 .body{margin-top:22px} #g01 table{width:100%;border-collapse:collapse;font-size:38px;font-weight:600}
+#g01 th{font-size:34px;font-weight:700;color:var(--text-muted);text-align:right;padding:0 0 12px} #g01 th:last-child{color:var(--gold)}
+#g01 td{border-top:1px solid var(--border);padding:12px 0;text-align:right;white-space:nowrap;color:var(--text-muted)} #g01 td:first-child{text-align:left;color:var(--text)} #g01 td:last-child{color:var(--gold);font-weight:800}
+#g02 .body{gap:18px;margin-top:26px} #g02 .pair>div{padding:28px 32px} #g02 .pair>.ok{border-top-color:var(--gold)} #g02 .pair>.no{border-top-color:var(--border-strong)}
+</style>
+</head>
+<body class="gallery">
+<figure><figcaption>01-factor-ratings</figcaption>
+<section class="ab square" id="g01" data-id="01-factor-ratings">
+  <h2 class="h2">FACTOR rating thresholds</h2>
+  <div class="body">
+<table><tr><th></th><th>Artist 2</th><th>Artist 3</th></tr><tr><td>Monthly listeners</td><td>100,000</td><td>1 million</td></tr><tr><td>Streaming followers</td><td>25,000</td><td>50,000</td></tr><tr><td>Live dates</td><td>12</td><td>20</td></tr><tr><td>Sync licences</td><td>$5,000</td><td>$10,000</td></tr><tr><td>Radio chart history</td><td>1</td><td>3</td></tr><tr><td>Instagram followers</td><td>10,000</td><td>25,000</td></tr><tr><td>TikTok followers</td><td>20,000</td><td>50,000</td></tr><tr><td>YouTube subscribers</td><td>10,000</td><td>25,000</td></tr></table>
+<p class="note">Meet a majority, not all eight.</p>
+  </div>
+  <div class="foot"><span>FACTOR rating criteria, 2026-2027</span><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"></div>
+</section></figure>
+<figure><figcaption>02-youtube-likeness</figcaption>
+<section class="ab square" id="g02" data-id="02-youtube-likeness">
+  <h2 class="h2">YouTube likeness detection: what to expect</h2>
+  <div class="body">
+<div class="pair"><div class="ok"><h3>It does</h3><ul><li>Check new uploads for your face</li><li>Flag videos that may be AI</li><li>Let you ask for removal</li></ul></div><div class="no"><h3>It does not</h3><ul><li>Take videos down by itself</li><li>Find every fake</li><li>Identify anyone who has not enrolled</li></ul></div></div>
+<p class="note">Setup takes a government ID and a selfie video.</p>
+  </div>
+  <div class="foot"><span>YouTube Help, December 2026</span><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"></div>
+</section></figure>
+<figure><figcaption>01-factor-ratings-main</figcaption>
+<section class="ab x" id="m01" data-id="01-factor-ratings-main">
+  <svg class="art" viewBox="0 0 1600 900" aria-hidden="true"><rect class="card" x="250" y="620" width="340" height="180" rx="16"/><rect class="card" x="630" y="490" width="340" height="310" rx="16"/><rect class="card" x="1010" y="360" width="340" height="440" rx="16"/><path class="ln" d="M330 710H510"/><path class="ln" d="M710 600H890M710 660H840"/><path class="ln" d="M1090 480H1270M1090 540H1230M1090 600H1250"/><circle class="g" cx="1180" cy="215" r="138"/><circle cx="1180" cy="215" r="104" style="fill:none;stroke:var(--bg);stroke-width:5"/><circle cx="1180" cy="215" r="78" style="fill:none;stroke:var(--bg);stroke-width:5"/><circle class="k" cx="1180" cy="215" r="42"/><circle class="g" cx="1180" cy="215" r="10"/><path class="dash" d="M420 570C480 430 560 400 760 410"/><path class="dash" d="M800 400C850 290 920 240 1010 230"/></svg>
+</section></figure>
+<figure><figcaption>02-youtube-likeness-main</figcaption>
+<section class="ab x" id="m02" data-id="02-youtube-likeness-main">
+  <svg class="art" viewBox="0 0 1600 900" aria-hidden="true"><rect class="card" x="190" y="170" width="540" height="500" rx="28"/><g transform="translate(460 0)"><path class="fc" d="M0 270C70 270 112 322 108 395C104 480 58 545 0 545C-58 545 -104 480 -108 395C-112 322 -70 270 0 270Z"/><path class="fc" d="M-58 395H-28M28 395H58"/><path class="fc" d="M-34 475C-14 490 14 490 34 475"/></g><path class="ln" d="M240 620H680"/><path class="gl" d="M240 620H400"/><rect class="card" x="850" y="170" width="540" height="500" rx="28" style="stroke-dasharray:6 20;stroke-linecap:round"/><g transform="translate(1120 0)"><path class="dsh" style="stroke:var(--text-dim);stroke-width:9;stroke-dasharray:3 18" d="M0 270C70 270 112 322 108 395C104 480 58 545 0 545C-58 545 -104 480 -108 395C-112 322 -70 270 0 270Z"/><path class="dsh" style="stroke:var(--text-dim);stroke-width:9;stroke-dasharray:3 18" d="M-58 395H-28M28 395H58"/><path class="dsh" style="stroke:var(--text-dim);stroke-width:9;stroke-dasharray:3 18" d="M-34 475C-14 490 14 490 34 475"/></g><path class="ln" d="M900 620H1340"/><circle cx="1150" cy="425" r="205" style="fill:none;stroke:var(--gold);stroke-width:22"/><path d="M1298 573L1420 700" style="fill:none;stroke:var(--gold);stroke-width:44;stroke-linecap:round"/></svg>
+</section></figure>
+</body>
+</html>
