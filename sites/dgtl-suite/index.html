@@ -3,9 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DGTL Software — the creative suite, boxed | DGTL</title>
+<title>DGTL Software: the studio's tools, boxed</title>
 <meta name="description" content="DGTL Software is the set of tools DGTL builds to plan, find, cut, score and publish content: ClipVault, DGTLize, Sample Forge, DGTL Remix, Slate, Culture Engine and DGTL OS.">
-<meta property="og:title" content="DGTL Software — the creative suite, boxed">
+<meta property="og:title" content="DGTL Software: the studio's tools, boxed">
+<meta property="og:image" content="https://dgtlai.io/assets/store/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The DGTL Software store: eight boxed apps on walnut shelves around a television, under a neon sign">
+<meta property="og:url" content="https://dgtlai.io/">
+<meta name="twitter:card" content="summary_large_image">
 <meta property="og:description" content="Eight tools for planning, finding, cutting, scoring and publishing content, and running the client work around it. Local Mac apps that keep your files where they are.">
 <meta property="og:type" content="website">
 <link rel="icon" href="assets/brand/spark.svg" type="image/svg+xml">
@@ -15,12 +21,9 @@
 <link rel="stylesheet" href="assets/dgtl.css?v=2">
 <link rel="stylesheet" href="assets/marketing.css?v=2">
 <link rel="stylesheet" href="assets/suite.css?v=2">
+<link rel="stylesheet" href="assets/store/store.css">
+<link rel="modulepreload" href="assets/store/three.min.js">
 <style>
-  .home-hero { padding: 168px 0 0; text-align: center; }
-  .home-hero .lead { max-width: 660px; margin: 24px auto 0; }
-  .home-hero .cta-row { justify-content: center; margin-top: 34px; }
-  .home-hero .fineprint { margin-top: 18px; font-size: 13px; color: var(--text-dim); }
-  .home-hero .spark-mark { width: 620px; right: -140px; top: -40px; transform: rotate(12deg); }
   .line { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: var(--r-card); overflow: hidden; }
   .line-step { background: var(--surface-1); padding: 22px 20px 24px; display: flex; flex-direction: column; gap: 8px; }
   .line-step .n { font-size: 11px; font-weight: 700; letter-spacing: 0.15em; color: var(--gold-tan); }
@@ -37,7 +40,6 @@
   @media (max-width: 980px) { .line { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   @media (max-width: 600px) {
     .line { grid-template-columns: 1fr 1fr; }
-    .home-hero { padding-top: 124px; }
     .get-band { padding: 28px 22px; }
   }
 </style>
@@ -82,149 +84,30 @@
 
 <main id="main">
 
-<section class="home-hero atmos">
-  <img class="spark-mark" src="assets/brand/spark.svg" alt="" aria-hidden="true">
-  <div class="wrap">
-    <span class="eyebrow">DGTL Software · the creative suite</span>
-    <h1 class="h-display" style="margin-top:18px">The studio's tools,<br><span class="gold">boxed</span>.</h1>
-    <p class="lead">Eight tools we built to plan, find, cut, score and publish content, and to run the client work around it. Six are local Mac apps that keep your files where they are. Each does one job and hands off to the next.</p>
-    <div class="cta-row">
-      <a class="btn btn-primary" href="download/">Get the apps <span aria-hidden="true">→</span></a>
-      <a class="btn btn-secondary" href="#apps">Browse the suite</a>
+<section class="store" id="store" aria-labelledby="store-title">
+  <picture class="store-still"><source media="(max-width: 800px), (max-aspect-ratio: 1)" srcset="assets/store/still-tall.webp"><img src="assets/store/still.webp" alt="" fetchpriority="high"></picture>
+  <canvas id="store-view" aria-hidden="true"></canvas>
+  <div class="store-words">
+    <div class="store-pitch">
+      <h1 id="store-title">The studio's tools, <span class="gold">boxed</span>.</h1>
+      <p>Eight tools we built to plan, find, cut, score and publish content. Pick a box and we'll put the tape on.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="download/">Get the apps <span aria-hidden="true">→</span></a>
+        <a class="btn btn-secondary" href="#apps">See all eight</a>
+      </div>
     </div>
-    <p class="fineprint">Preview builds. Every version and installer on this site comes from one release manifest, last updated <span data-suite-manifest-date>recently</span>.</p>
+    <div class="store-now" id="store-now">
+      <p class="now-kind"></p>
+      <h2 class="now-name"></h2>
+      <p class="now-tag"></p>
+      <a class="now-go" href="download/">See the app <span aria-hidden="true">→</span></a>
+      <div class="now-keys">
+        <ol id="store-keys" aria-label="Tapes"></ol>
+        <button type="button" id="store-pause"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path class="is-pause" d="M5 3h3.4v14H5zM11.600 3H15v14h-3.400z" fill="currentColor"/><path class="is-play" d="M5 2.500v15l12-7.500z" fill="currentColor"/></svg></button>
+      </div>
+    </div>
   </div>
-  <div class="hero-shelf" aria-label="The eight DGTL Software boxes">
-<a class="vbox" href="apps/clipvault/" aria-label="ClipVault: Your media archive, finally searchable.">
-  <span class="vbox-3d" aria-hidden="true">
-    <span class="vbox-face vbox-front">
-      <span class="vbox-band"><img src="assets/brand/logo-white-gold.svg" alt=""><span>Vol. 01</span></span>
-      <img class="vbox-art" src="assets/boxes/clipvault.svg" alt="" loading="lazy">
-      <span class="vbox-body">
-        <span class="vbox-kicker">Media library</span>
-        <span class="vbox-title">ClipVault</span>
-        <span class="vbox-tag">Your media archive, finally searchable.</span>
-      </span>
-      <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
-    </span>
-    <span class="vbox-face vbox-spine"><span class="vbox-spine-no">01</span><span class="vbox-spine-title">ClipVault</span><span class="vbox-spine-mark">DGTL</span></span>
-    <span class="vbox-face vbox-top"></span>
-  </span>
-</a>
-<a class="vbox" href="apps/dgtlize/" aria-label="DGTLize: Cuts Reels and TikToks to the beat.">
-  <span class="vbox-3d" aria-hidden="true">
-    <span class="vbox-face vbox-front">
-      <span class="vbox-band"><img src="assets/brand/logo-white-gold.svg" alt=""><span>Vol. 02</span></span>
-      <img class="vbox-art" src="assets/boxes/dgtlize.svg" alt="" loading="lazy">
-      <span class="vbox-body">
-        <span class="vbox-kicker">Video editing</span>
-        <span class="vbox-title">DGTLize</span>
-        <span class="vbox-tag">Cuts Reels and TikToks to the beat.</span>
-      </span>
-      <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
-    </span>
-    <span class="vbox-face vbox-spine"><span class="vbox-spine-no">02</span><span class="vbox-spine-title">DGTLize</span><span class="vbox-spine-mark">DGTL</span></span>
-    <span class="vbox-face vbox-top"></span>
-  </span>
-</a>
-<a class="vbox" href="apps/sample-forge/" aria-label="Sample Forge: Loopable samples from reference tracks.">
-  <span class="vbox-3d" aria-hidden="true">
-    <span class="vbox-face vbox-front">
-      <span class="vbox-band"><img src="assets/brand/logo-white-gold.svg" alt=""><span>Vol. 03</span></span>
-      <img class="vbox-art" src="assets/boxes/sample-forge.svg" alt="" loading="lazy">
-      <span class="vbox-body">
-        <span class="vbox-kicker">Sound design</span>
-        <span class="vbox-title is-long">Sample Forge</span>
-        <span class="vbox-tag">Loopable samples from reference tracks.</span>
-      </span>
-      <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
-    </span>
-    <span class="vbox-face vbox-spine"><span class="vbox-spine-no">03</span><span class="vbox-spine-title">Sample Forge</span><span class="vbox-spine-mark">DGTL</span></span>
-    <span class="vbox-face vbox-top"></span>
-  </span>
-</a>
-<a class="vbox" href="apps/dgtl-remix/" aria-label="DGTL Remix: Two songs in, one mashup out.">
-  <span class="vbox-3d" aria-hidden="true">
-    <span class="vbox-face vbox-front">
-      <span class="vbox-band"><img src="assets/brand/logo-white-gold.svg" alt=""><span>Vol. 04</span></span>
-      <img class="vbox-art" src="assets/boxes/dgtl-remix.svg" alt="" loading="lazy">
-      <span class="vbox-body">
-        <span class="vbox-kicker">Mashups</span>
-        <span class="vbox-title is-long">DGTL Remix</span>
-        <span class="vbox-tag">Two songs in, one mashup out.</span>
-      </span>
-      <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
-    </span>
-    <span class="vbox-face vbox-spine"><span class="vbox-spine-no">04</span><span class="vbox-spine-title">DGTL Remix</span><span class="vbox-spine-mark">DGTL</span></span>
-    <span class="vbox-face vbox-top"></span>
-  </span>
-</a>
-<a class="vbox" href="apps/slate/" aria-label="Slate: From a brain dump to a shootable plan.">
-  <span class="vbox-3d" aria-hidden="true">
-    <span class="vbox-face vbox-front">
-      <span class="vbox-band"><img src="assets/brand/logo-white-gold.svg" alt=""><span>Vol. 05</span></span>
-      <img class="vbox-art" src="assets/boxes/slate.svg" alt="" loading="lazy">
-      <span class="vbox-body">
-        <span class="vbox-kicker">Preproduction</span>
-        <span class="vbox-title">Slate</span>
-        <span class="vbox-tag">From a brain dump to a shootable plan.</span>
-      </span>
-      <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
-    </span>
-    <span class="vbox-face vbox-spine"><span class="vbox-spine-no">05</span><span class="vbox-spine-title">Slate</span><span class="vbox-spine-mark">DGTL</span></span>
-    <span class="vbox-face vbox-top"></span>
-  </span>
-</a>
-<a class="vbox" href="apps/culture-engine/" aria-label="Culture Engine: Sources in, reviewed graphics and articles out.">
-  <span class="vbox-3d" aria-hidden="true">
-    <span class="vbox-face vbox-front">
-      <span class="vbox-band"><img src="assets/brand/logo-white-gold.svg" alt=""><span>Vol. 06</span></span>
-      <img class="vbox-art" src="assets/boxes/culture-engine.svg" alt="" loading="lazy">
-      <span class="vbox-body">
-        <span class="vbox-kicker">Publishing desk</span>
-        <span class="vbox-title is-long">Culture Engine</span>
-        <span class="vbox-tag">Sources in, reviewed graphics and articles out.</span>
-      </span>
-      <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
-    </span>
-    <span class="vbox-face vbox-spine"><span class="vbox-spine-no">06</span><span class="vbox-spine-title">Culture Engine</span><span class="vbox-spine-mark">DGTL</span></span>
-    <span class="vbox-face vbox-top"></span>
-  </span>
-</a>
-<a class="vbox" href="apps/dgtl-os/" aria-label="DGTL OS: An AI command line for agency work.">
-  <span class="vbox-3d" aria-hidden="true">
-    <span class="vbox-face vbox-front">
-      <span class="vbox-band"><img src="assets/brand/logo-white-gold.svg" alt=""><span>Vol. 07</span></span>
-      <img class="vbox-art" src="assets/boxes/dgtl-os.svg" alt="" loading="lazy">
-      <span class="vbox-body">
-        <span class="vbox-kicker">Terminal</span>
-        <span class="vbox-title">DGTL OS</span>
-        <span class="vbox-tag">An AI command line for agency work.</span>
-      </span>
-      <span class="vbox-foot"><span>Browser</span><span>Web app</span></span>
-    </span>
-    <span class="vbox-face vbox-spine"><span class="vbox-spine-no">07</span><span class="vbox-spine-title">DGTL OS</span><span class="vbox-spine-mark">DGTL</span></span>
-    <span class="vbox-face vbox-top"></span>
-  </span>
-</a>
-<a class="vbox is-oction" href="apps/oction-studio/" aria-label="Oction Studio: Agency portal. Preview, review, brief, approve, live. Developed by DGTL.">
-  <span class="vbox-3d" aria-hidden="true">
-    <span class="vbox-face vbox-front">
-      <span class="vbox-band"><img src="assets/boxes/oction-mark.svg" alt=""><span>Vol. 08</span></span>
-      <img class="vbox-art" src="assets/boxes/oction-studio.svg" alt="" loading="lazy">
-      <span class="vbox-body">
-        <span class="vbox-kicker">Agency portal</span>
-        <span class="vbox-title is-long">Oction Studio</span>
-        <span class="vbox-tag">Preview, review, brief, approve, live.</span>
-        <span class="vbox-maker"><span>Developed by</span><img src="assets/brand/logo-white-gold.svg" alt=""></span>
-      </span>
-      <span class="vbox-foot"><span>Browser</span><span>Self-hosted</span></span>
-    </span>
-    <span class="vbox-face vbox-spine"><span class="vbox-spine-no">08</span><span class="vbox-spine-title">Oction Studio</span><span class="vbox-spine-mark">By DGTL</span></span>
-    <span class="vbox-face vbox-top"></span>
-  </span>
-</a>
-  </div>
+  <p class="store-sr" role="status" id="store-said"></p>
 </section>
 
 <section class="section" id="suite">
@@ -250,221 +133,84 @@
 <section class="section atmos" id="apps">
   <div class="wrap">
     <div class="section-head reveal">
-      <span class="eyebrow">The shelf</span>
-      <h2 class="h-section">Eight boxes. Pick one up.</h2>
-      <p class="lead">Each box opens its own page: what the app does, how it works, and what you can install today or ask for.</p>
+      <span class="eyebrow">The apps</span>
+      <h2 class="h-section">Everything on the shelves.</h2>
+      <p class="lead">Each app has its own page: what it does, how it works, and what you can install today or ask for.</p>
     </div>
-    <div class="shelf">
-<article class="shelf-item" id="clipvault">
-<a class="vbox" href="apps/clipvault/" aria-label="ClipVault: Your media archive, finally searchable.">
-  <span class="vbox-3d" aria-hidden="true">
-    <span class="vbox-face vbox-front">
-      <span class="vbox-band"><img src="assets/brand/logo-white-gold.svg" alt=""><span>Vol. 01</span></span>
-      <img class="vbox-art" src="assets/boxes/clipvault.svg" alt="" loading="lazy">
-      <span class="vbox-body">
-        <span class="vbox-kicker">Media library</span>
-        <span class="vbox-title">ClipVault</span>
-        <span class="vbox-tag">Your media archive, finally searchable.</span>
-      </span>
-      <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
-    </span>
-    <span class="vbox-face vbox-spine"><span class="vbox-spine-no">01</span><span class="vbox-spine-title">ClipVault</span><span class="vbox-spine-mark">DGTL</span></span>
-    <span class="vbox-face vbox-top"></span>
-  </span>
-</a>
-<div class="shelf-meta">
-  <h3 class="h-card"><a href="apps/clipvault/">ClipVault</a></h3>
-  <p>Indexes video and photo drives into a visual library you can search by what the shot shows. Originals stay read-only.</p>
-  <div class="chip-line">
-    <span class="pill pill-quiet">Media library</span>
-    <span class="pill pill-quiet" data-suite-app="clipvault" data-suite-field="version">preview</span>
-  </div>
-</div>
-</article>
-<article class="shelf-item" id="dgtlize">
-<a class="vbox" href="apps/dgtlize/" aria-label="DGTLize: Cuts Reels and TikToks to the beat.">
-  <span class="vbox-3d" aria-hidden="true">
-    <span class="vbox-face vbox-front">
-      <span class="vbox-band"><img src="assets/brand/logo-white-gold.svg" alt=""><span>Vol. 02</span></span>
-      <img class="vbox-art" src="assets/boxes/dgtlize.svg" alt="" loading="lazy">
-      <span class="vbox-body">
-        <span class="vbox-kicker">Video editing</span>
-        <span class="vbox-title">DGTLize</span>
-        <span class="vbox-tag">Cuts Reels and TikToks to the beat.</span>
-      </span>
-      <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
-    </span>
-    <span class="vbox-face vbox-spine"><span class="vbox-spine-no">02</span><span class="vbox-spine-title">DGTLize</span><span class="vbox-spine-mark">DGTL</span></span>
-    <span class="vbox-face vbox-top"></span>
-  </span>
-</a>
-<div class="shelf-meta">
-  <h3 class="h-card"><a href="apps/dgtlize/">DGTLize</a></h3>
-  <p>Cuts up to 50 clips to a song at one of three paces, then exports MP4s with .otio and FCP7 XML timelines.</p>
-  <div class="chip-line">
-    <span class="pill pill-quiet">Video editing</span>
-    <span class="pill pill-quiet" data-suite-app="dgtlize" data-suite-field="version">preview</span>
-  </div>
-</div>
-</article>
-<article class="shelf-item" id="sample-forge">
-<a class="vbox" href="apps/sample-forge/" aria-label="Sample Forge: Loopable samples from reference tracks.">
-  <span class="vbox-3d" aria-hidden="true">
-    <span class="vbox-face vbox-front">
-      <span class="vbox-band"><img src="assets/brand/logo-white-gold.svg" alt=""><span>Vol. 03</span></span>
-      <img class="vbox-art" src="assets/boxes/sample-forge.svg" alt="" loading="lazy">
-      <span class="vbox-body">
-        <span class="vbox-kicker">Sound design</span>
-        <span class="vbox-title is-long">Sample Forge</span>
-        <span class="vbox-tag">Loopable samples from reference tracks.</span>
-      </span>
-      <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
-    </span>
-    <span class="vbox-face vbox-spine"><span class="vbox-spine-no">03</span><span class="vbox-spine-title">Sample Forge</span><span class="vbox-spine-mark">DGTL</span></span>
-    <span class="vbox-face vbox-top"></span>
-  </span>
-</a>
-<div class="shelf-meta">
-  <h3 class="h-card"><a href="apps/sample-forge/">Sample Forge</a></h3>
-  <p>Turns reference tracks into loopable samples with an audio engine that runs entirely on your Mac.</p>
-  <div class="chip-line">
-    <span class="pill pill-quiet">Sound design</span>
-    <span class="pill pill-quiet" data-suite-app="sample-forge" data-suite-field="version">preview</span>
-  </div>
-</div>
-</article>
-<article class="shelf-item" id="dgtl-remix">
-<a class="vbox" href="apps/dgtl-remix/" aria-label="DGTL Remix: Two songs in, one mashup out.">
-  <span class="vbox-3d" aria-hidden="true">
-    <span class="vbox-face vbox-front">
-      <span class="vbox-band"><img src="assets/brand/logo-white-gold.svg" alt=""><span>Vol. 04</span></span>
-      <img class="vbox-art" src="assets/boxes/dgtl-remix.svg" alt="" loading="lazy">
-      <span class="vbox-body">
-        <span class="vbox-kicker">Mashups</span>
-        <span class="vbox-title is-long">DGTL Remix</span>
-        <span class="vbox-tag">Two songs in, one mashup out.</span>
-      </span>
-      <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
-    </span>
-    <span class="vbox-face vbox-spine"><span class="vbox-spine-no">04</span><span class="vbox-spine-title">DGTL Remix</span><span class="vbox-spine-mark">DGTL</span></span>
-    <span class="vbox-face vbox-top"></span>
-  </span>
-</a>
-<div class="shelf-meta">
-  <h3 class="h-card"><a href="apps/dgtl-remix/">DGTL Remix</a></h3>
-  <p>Splits two songs into vocals, beat, bass and melody, syncs the stems you keep and masters the mashup.</p>
-  <div class="chip-line">
-    <span class="pill pill-quiet">Mashups</span>
-    <span class="pill pill-quiet" data-suite-app="dgtl-remix" data-suite-field="version">preview</span>
-  </div>
-</div>
-</article>
-<article class="shelf-item" id="slate">
-<a class="vbox" href="apps/slate/" aria-label="Slate: From a brain dump to a shootable plan.">
-  <span class="vbox-3d" aria-hidden="true">
-    <span class="vbox-face vbox-front">
-      <span class="vbox-band"><img src="assets/brand/logo-white-gold.svg" alt=""><span>Vol. 05</span></span>
-      <img class="vbox-art" src="assets/boxes/slate.svg" alt="" loading="lazy">
-      <span class="vbox-body">
-        <span class="vbox-kicker">Preproduction</span>
-        <span class="vbox-title">Slate</span>
-        <span class="vbox-tag">From a brain dump to a shootable plan.</span>
-      </span>
-      <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
-    </span>
-    <span class="vbox-face vbox-spine"><span class="vbox-spine-no">05</span><span class="vbox-spine-title">Slate</span><span class="vbox-spine-mark">DGTL</span></span>
-    <span class="vbox-face vbox-top"></span>
-  </span>
-</a>
-<div class="shelf-meta">
-  <h3 class="h-card"><a href="apps/slate/">Slate</a></h3>
-  <p>A canvas that takes an idea from a brain dump to strategy, script, bible, moodboards and storyboards.</p>
-  <div class="chip-line">
-    <span class="pill pill-quiet">Preproduction</span>
-    <span class="pill pill-quiet" data-suite-app="slate" data-suite-field="version">preview</span>
-  </div>
-</div>
-</article>
-<article class="shelf-item" id="culture-engine">
-<a class="vbox" href="apps/culture-engine/" aria-label="Culture Engine: Sources in, reviewed graphics and articles out.">
-  <span class="vbox-3d" aria-hidden="true">
-    <span class="vbox-face vbox-front">
-      <span class="vbox-band"><img src="assets/brand/logo-white-gold.svg" alt=""><span>Vol. 06</span></span>
-      <img class="vbox-art" src="assets/boxes/culture-engine.svg" alt="" loading="lazy">
-      <span class="vbox-body">
-        <span class="vbox-kicker">Publishing desk</span>
-        <span class="vbox-title is-long">Culture Engine</span>
-        <span class="vbox-tag">Sources in, reviewed graphics and articles out.</span>
-      </span>
-      <span class="vbox-foot"><span>macOS</span><span>Local app</span></span>
-    </span>
-    <span class="vbox-face vbox-spine"><span class="vbox-spine-no">06</span><span class="vbox-spine-title">Culture Engine</span><span class="vbox-spine-mark">DGTL</span></span>
-    <span class="vbox-face vbox-top"></span>
-  </span>
-</a>
-<div class="shelf-meta">
-  <h3 class="h-card"><a href="apps/culture-engine/">Culture Engine</a></h3>
-  <p>Runs a desk per brand: pulls stories from sources and packages them into graphics and articles for review.</p>
-  <div class="chip-line">
-    <span class="pill pill-quiet">Publishing desk</span>
-    <span class="pill pill-quiet" data-suite-app="culture-engine" data-suite-field="version">preview</span>
-  </div>
-</div>
-</article>
-<article class="shelf-item" id="dgtl-os">
-<a class="vbox" href="apps/dgtl-os/" aria-label="DGTL OS: An AI command line for agency work.">
-  <span class="vbox-3d" aria-hidden="true">
-    <span class="vbox-face vbox-front">
-      <span class="vbox-band"><img src="assets/brand/logo-white-gold.svg" alt=""><span>Vol. 07</span></span>
-      <img class="vbox-art" src="assets/boxes/dgtl-os.svg" alt="" loading="lazy">
-      <span class="vbox-body">
-        <span class="vbox-kicker">Terminal</span>
-        <span class="vbox-title">DGTL OS</span>
-        <span class="vbox-tag">An AI command line for agency work.</span>
-      </span>
-      <span class="vbox-foot"><span>Browser</span><span>Web app</span></span>
-    </span>
-    <span class="vbox-face vbox-spine"><span class="vbox-spine-no">07</span><span class="vbox-spine-title">DGTL OS</span><span class="vbox-spine-mark">DGTL</span></span>
-    <span class="vbox-face vbox-top"></span>
-  </span>
-</a>
-<div class="shelf-meta">
-  <h3 class="h-card"><a href="apps/dgtl-os/">DGTL OS</a></h3>
-  <p>An early prototype of an AI command line for agency work, built so its API key never reaches a client-side file.</p>
-  <div class="chip-line">
-    <span class="pill pill-quiet">Terminal</span>
-    <span class="pill pill-quiet" data-suite-app="dgtl-os" data-suite-field="version">preview</span>
-  </div>
-</div>
-</article>
-<article class="shelf-item" id="oction-studio">
-<a class="vbox is-oction" href="apps/oction-studio/" aria-label="Oction Studio: Agency portal. Preview, review, brief, approve, live. Developed by DGTL.">
-  <span class="vbox-3d" aria-hidden="true">
-    <span class="vbox-face vbox-front">
-      <span class="vbox-band"><img src="assets/boxes/oction-mark.svg" alt=""><span>Vol. 08</span></span>
-      <img class="vbox-art" src="assets/boxes/oction-studio.svg" alt="" loading="lazy">
-      <span class="vbox-body">
-        <span class="vbox-kicker">Agency portal</span>
-        <span class="vbox-title is-long">Oction Studio</span>
-        <span class="vbox-tag">Preview, review, brief, approve, live.</span>
-        <span class="vbox-maker"><span>Developed by</span><img src="assets/brand/logo-white-gold.svg" alt=""></span>
-      </span>
-      <span class="vbox-foot"><span>Browser</span><span>Self-hosted</span></span>
-    </span>
-    <span class="vbox-face vbox-spine"><span class="vbox-spine-no">08</span><span class="vbox-spine-title">Oction Studio</span><span class="vbox-spine-mark">By DGTL</span></span>
-    <span class="vbox-face vbox-top"></span>
-  </span>
-</a>
-<div class="shelf-meta">
-  <h3 class="h-card"><a href="apps/oction-studio/">Oction Studio</a></h3>
-  <p>A portal an agency hosts itself: protected previews, review notes on the page, briefs, approvals and go-live, with a client portal. White label by inquiry.</p>
-  <div class="chip-line">
-    <span class="pill pill-quiet">Agency portal</span>
-    <span class="pill pill-quiet">By inquiry</span>
-  </div>
-</div>
-</article>
-    </div>
+    <ol class="app-list">
+      <li class="app-row" id="clipvault" data-kind="Media library" data-tag="Your media archive, finally searchable.">
+        <a href="apps/clipvault/">
+          <span class="no" aria-hidden="true">01</span>
+          <h3>ClipVault</h3>
+          <p>Indexes video and photo drives into a visual library you can search by what the shot shows. Originals stay read-only.</p>
+          <span class="meta"><span>macOS</span><span data-suite-app="clipvault" data-suite-field="version">Preview</span></span>
+          <span class="go" aria-hidden="true">→</span>
+        </a>
+      </li>
+      <li class="app-row" id="dgtlize" data-kind="Video editing" data-tag="Cuts Reels and TikToks to the beat.">
+        <a href="apps/dgtlize/">
+          <span class="no" aria-hidden="true">02</span>
+          <h3>DGTLize</h3>
+          <p>Cuts up to 50 clips to a song at one of three paces, then exports MP4s with .otio and FCP7 XML timelines.</p>
+          <span class="meta"><span>macOS</span><span data-suite-app="dgtlize" data-suite-field="version">Preview</span></span>
+          <span class="go" aria-hidden="true">→</span>
+        </a>
+      </li>
+      <li class="app-row" id="sample-forge" data-kind="Sound design" data-tag="Loopable samples from reference tracks.">
+        <a href="apps/sample-forge/">
+          <span class="no" aria-hidden="true">03</span>
+          <h3>Sample Forge</h3>
+          <p>Turns reference tracks into loopable samples with an audio engine that runs entirely on your Mac.</p>
+          <span class="meta"><span>macOS</span><span data-suite-app="sample-forge" data-suite-field="version">Preview</span></span>
+          <span class="go" aria-hidden="true">→</span>
+        </a>
+      </li>
+      <li class="app-row" id="dgtl-remix" data-kind="Mashups" data-tag="Two songs in, one mashup out.">
+        <a href="apps/dgtl-remix/">
+          <span class="no" aria-hidden="true">04</span>
+          <h3>DGTL Remix</h3>
+          <p>Splits two songs into vocals, beat, bass and melody, syncs the stems you keep and masters the mashup.</p>
+          <span class="meta"><span>macOS</span><span data-suite-app="dgtl-remix" data-suite-field="version">Preview</span></span>
+          <span class="go" aria-hidden="true">→</span>
+        </a>
+      </li>
+      <li class="app-row" id="slate" data-kind="Preproduction" data-tag="From a brain dump to a shootable plan.">
+        <a href="apps/slate/">
+          <span class="no" aria-hidden="true">05</span>
+          <h3>Slate</h3>
+          <p>A canvas that takes an idea from a brain dump to strategy, script, bible, moodboards and storyboards.</p>
+          <span class="meta"><span>macOS</span><span data-suite-app="slate" data-suite-field="version">Preview</span></span>
+          <span class="go" aria-hidden="true">→</span>
+        </a>
+      </li>
+      <li class="app-row" id="culture-engine" data-kind="Publishing desk" data-tag="Sources in, reviewed graphics and articles out.">
+        <a href="apps/culture-engine/">
+          <span class="no" aria-hidden="true">06</span>
+          <h3>Culture Engine</h3>
+          <p>Runs a desk per brand: pulls stories from sources and packages them into graphics and articles for review.</p>
+          <span class="meta"><span>macOS</span><span data-suite-app="culture-engine" data-suite-field="version">Preview</span></span>
+          <span class="go" aria-hidden="true">→</span>
+        </a>
+      </li>
+      <li class="app-row" id="dgtl-os" data-kind="Terminal" data-tag="An AI command line for agency work.">
+        <a href="apps/dgtl-os/">
+          <span class="no" aria-hidden="true">07</span>
+          <h3>DGTL OS</h3>
+          <p>An early prototype of an AI command line for agency work, built so its API key never reaches a client-side file.</p>
+          <span class="meta"><span>Browser</span><span data-suite-app="dgtl-os" data-suite-field="version">Preview</span></span>
+          <span class="go" aria-hidden="true">→</span>
+        </a>
+      </li>
+      <li class="app-row" id="oction-studio" data-kind="Agency portal" data-tag="Preview, review, brief, approve, live.">
+        <a href="apps/oction-studio/">
+          <span class="no" aria-hidden="true">08</span>
+          <h3>Oction Studio</h3>
+          <p>A portal an agency hosts itself: protected previews, review notes on the page, briefs, approvals and go-live, with a client portal. White label by inquiry.</p>
+          <span class="meta"><span>Browser</span><span>By inquiry</span></span>
+          <span class="go" aria-hidden="true">→</span>
+        </a>
+      </li>
+    </ol>
   </div>
 </section>
 
@@ -635,6 +381,7 @@
         <h4>DGTL</h4>
         <ul>
           <li><a href="https://dgtlgroup.io">Home</a></li>
+          <li><a href="https://dgtlmedia.io/">DGTL Studios</a></li>
           <li><a href="https://dgtl.mov/">dgtl.mov</a></li>
           <li><a href="https://dgtl.pics/">DGTL Arcade</a></li>
           <li><a href="https://dgtlinfluence.com/">Influence Journal</a></li>
@@ -650,6 +397,7 @@
 </footer>
 
 <script src="assets/site.js?v=2"></script>
+<script type="module" src="assets/store/store.js"></script>
 <script src="assets/suite.js?v=2"></script>
 </body>
 </html>
