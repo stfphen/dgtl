@@ -1,0 +1,226 @@
+{
+  "slug": "engagement-rate-how-to-calculate-and-what-is-normal",
+  "status": "published",
+  "title": "Engagement rate: how to work it out, and what's normal",
+  "titleAccent": "and what's normal",
+  "dek": "The same post can score 3% or 7.5% depending on what you divide by. Here are the three ways to work it out, what is typical for an account your size, and how to quote a number a brand can trust.",
+  "description": "How to calculate engagement rate by followers, reach or views, with a worked example and typical rates for Instagram, TikTok and YouTube by account size.",
+  "section": "Guides",
+  "tags": [
+    "Engagement rate",
+    "Analytics",
+    "Creators",
+    "Instagram",
+    "TikTok"
+  ],
+  "datePublished": "2026-12-25T01:08:00-05:00",
+  "dateModified": "2026-12-25T01:08:00-05:00",
+  "author": "DGTL Influence",
+  "hero": {
+    "src": "media/main.jpg",
+    "alt": "Drawing of a gold heart above three bars of different heights"
+  },
+  "body": [
+    {
+      "type": "p",
+      "text": "Engagement rate is the number of people's reactions to a post, divided by an audience number, times 100. Add up the likes, comments, saves and shares, divide by your followers, and you have the most common version."
+    },
+    {
+      "type": "p",
+      "text": "The catch is that you can also divide by reach or by views, and each gives a different answer. So a rate means nothing until you know how it was worked out."
+    },
+    {
+      "type": "h2",
+      "text": "Three ways to work it out"
+    },
+    {
+      "type": "p",
+      "text": "Say a post got 300 interactions. You have 10,000 followers, it reached 4,000 accounts, and it was viewed 6,000 times."
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "**By followers:** 300 ÷ 10,000 = 3%. Anyone can check a likes-and-comments version from outside, so brands and tools use it a lot.",
+        "**By reach:** 300 ÷ 4,000 = 7.5%. It shows how people who saw the post responded. Only you can see your reach.",
+        "**By views:** 300 ÷ 6,000 = 5%. It suits video, where many viewers do not follow you."
+      ]
+    },
+    {
+      "type": "p",
+      "text": "It is one post with three honest answers. For several posts, work out the rate for each one, then take the middle result. A single hit can pull an average up."
+    },
+    {
+      "type": "p",
+      "text": "Be careful with what goes on top, too. Instagram counts [likes, comments, saves and shares](https://help.instagram.com/788388387972460) among its interactions. Many outside tools count only likes and comments, which gives a lower rate for the same post."
+    },
+    {
+      "type": "h2",
+      "text": "What is a normal rate?"
+    },
+    {
+      "type": "figure",
+      "src": "media/graphic.jpg",
+      "shape": "square",
+      "alt": "Typical engagement rate by followers. 1K to 5K: Instagram 3.1 percent, TikTok 2.5, YouTube 0.7. 5K to 10K: 1.5, 1.1, 0.4. 10K to 25K: 1.0, 0.7, 0.3. 50K to 100K: 0.8, 0.5, 0.2. Over 5 million: 0.7, 0.5, 0.1.",
+      "caption": "Middle rate for active accounts, counting likes and comments and dividing by followers, for five of the ten sizes measured. [IQFluence](https://iqfluence.io/public/industry-reports/the-engagement-curve-how-influencer-performance-drops-as-followers-grow), September 2026, rounded. IQFluence sells influencer data."
+    },
+    {
+      "type": "p",
+      "text": "To compare yourself with this table, count only your likes and comments. Adding saves and shares will make you look better than you are."
+    },
+    {
+      "type": "p",
+      "text": "Small accounts score higher, but the drop comes early. On Instagram, the middle rate falls from [3.10% to 1.46%](https://iqfluence.io/public/industry-reports/the-engagement-curve-how-influencer-performance-drops-as-followers-grow) once an account passes 5,000 followers. Between 25,000 and 5 million, it hardly moves."
+    },
+    {
+      "type": "p",
+      "text": "So compare yourself with accounts your own size. On Instagram, 1% is low for someone with 3,000 followers and about normal for someone with 15,000."
+    },
+    {
+      "type": "p",
+      "text": "The range inside each group is wide. For TikTok accounts with 1,000 to 5,000 followers, the middle half runs [from 1.22% to 4.99%](https://iqfluence.io/public/industry-reports/the-engagement-curve-how-influencer-performance-drops-as-followers-grow). Being below the middle is not a verdict on your work."
+    },
+    {
+      "type": "p",
+      "text": "Company accounts are a different group. [Socialinsider](https://www.socialinsider.io/social-media-benchmarks/instagram) puts the average for brands on Instagram at 0.48% for 2025, using the same basic method. Many \"good engagement rate\" lists are built from brand accounts, so check before you compare yourself with one."
+    },
+    {
+      "type": "h2",
+      "text": "Why the numbers online disagree"
+    },
+    {
+      "type": "p",
+      "text": "Mostly, they measure different things. [Buffer](https://buffer.com/resources/average-engagement-rate/), for example, divides by impressions, which are closer to views. Others divide by followers, count different actions, or use an average where someone else uses the middle result."
+    },
+    {
+      "type": "p",
+      "text": "Before you trust a benchmark, look for four things:"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "what was divided by what",
+        "whether it covers creators or companies",
+        "what size the accounts were",
+        "when the data was collected"
+      ]
+    },
+    {
+      "type": "p",
+      "text": "If the page does not say, skip it."
+    },
+    {
+      "type": "h2",
+      "text": "Which one to use"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "**In a pitch or media kit:** by followers, because a brand can check it. Add the reach version if it helps you.",
+        "**To improve your own posts:** by reach. It takes out how widely the app showed the post.",
+        "**For video:** by views, for one platform at a time."
+      ]
+    },
+    {
+      "type": "p",
+      "text": "Do not combine platforms into one rate. Each one [counts a view differently](https://dgtlinfluence.com/articles/how-to-measure-influencer-marketing-roi/), and on YouTube a view now counts [the moment a video starts to play](https://support.google.com/youtube/answer/2991785?hl=en)."
+    },
+    {
+      "type": "p",
+      "text": "When you share it, write the whole thing out: *\"2.8% by followers, likes and comments, middle of my last 20 Reels, December 2026.\"* It takes one line and answers the obvious questions."
+    },
+    {
+      "type": "h2",
+      "text": "What a rate cannot tell you"
+    },
+    {
+      "type": "p",
+      "text": "A high rate does not mean sales. A giveaway or an argument in the comments can push it up without anyone wanting what you are selling. A low rate can hide a post that many people saved for later, if the tool counts only likes and comments."
+    },
+    {
+      "type": "p",
+      "text": "It can also be faked, since likes and comments can be bought. If you are a brand checking someone, use it as one clue among several. Our guide to [finding and checking influencers](https://dgtlinfluence.com/articles/how-to-find-influencers-canada-check-fake-followers/) covers the others."
+    },
+    {
+      "type": "h2",
+      "text": "Our read for creators and brands"
+    },
+    {
+      "type": "p",
+      "text": "This part is our view. Creators should track one version and stick with it. Whether your own number rises or falls over three months tells you more than how it compares with a stranger's."
+    },
+    {
+      "type": "p",
+      "text": "Brands should not set a minimum rate and reject everyone below it. Ask for the reach version and a few recent examples, and agree on how results will be counted in [the brief](https://dgtlinfluence.com/articles/how-to-write-an-influencer-brief/)."
+    },
+    {
+      "type": "p",
+      "text": "If you are putting your numbers together for a brand, our [media kit guide](https://dgtlinfluence.com/articles/creator-media-kit-what-to-include/) shows where this one goes."
+    },
+    {
+      "type": "callout",
+      "title": "Key takeaways",
+      "items": [
+        "Engagement rate is interactions divided by followers, reach or views, times 100.",
+        "Always say which one you used, and which actions you counted.",
+        "On Instagram, the middle rate is 3.1% at 1,000 to 5,000 followers and about 1% at 10,000 to 25,000.",
+        "Compare yourself with creators your size, not with brand accounts.",
+        "Use the middle result of your last 10 or 20 posts, not your best one."
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "How do you calculate engagement rate?",
+      "a": "Add up the interactions on a post, divide by your followers, reach or views, and multiply by 100. For example, 300 interactions with 10,000 followers is 3%."
+    },
+    {
+      "q": "What is a good engagement rate on Instagram?",
+      "a": "It depends on your size. In September 2026, IQFluence put the middle rate at 3.10% for accounts with 1,000 to 5,000 followers, 1.46% for 5,000 to 10,000 and 1.04% for 10,000 to 25,000. It counts likes and comments, divided by followers."
+    },
+    {
+      "q": "Should I use followers or reach?",
+      "a": "Use followers when someone else needs to check or compare the number. Use reach when you want to know how people who saw the post responded."
+    },
+    {
+      "q": "Why does my engagement rate drop as I grow?",
+      "a": "It is common. The middle rate for larger accounts is lower than for small ones on Instagram, TikTok and YouTube, with the biggest drop after 5,000 followers."
+    }
+  ],
+  "sources": [
+    {
+      "name": "IQFluence",
+      "title": "Engagement rate by follower tier and platform, September 2026",
+      "url": "https://iqfluence.io/public/industry-reports/the-engagement-curve-how-influencer-performance-drops-as-followers-grow"
+    },
+    {
+      "name": "Instagram Help Center",
+      "title": "About Instagram insights",
+      "url": "https://help.instagram.com/788388387972460"
+    },
+    {
+      "name": "Socialinsider",
+      "title": "Instagram benchmarks for brand accounts, 2026",
+      "url": "https://www.socialinsider.io/social-media-benchmarks/instagram"
+    },
+    {
+      "name": "Buffer",
+      "title": "Average engagement rate by platform, April 2025",
+      "url": "https://buffer.com/resources/average-engagement-rate/"
+    },
+    {
+      "name": "YouTube Help",
+      "title": "How engagement metrics are counted",
+      "url": "https://support.google.com/youtube/answer/2991785?hl=en"
+    }
+  ],
+  "review": [
+    {
+      "by": "2027-06-22",
+      "what": "recheck the IQFluence medians and the Socialinsider brand average"
+    }
+  ]
+}
