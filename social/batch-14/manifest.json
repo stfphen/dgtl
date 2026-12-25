@@ -1,0 +1,45 @@
+{
+ "batch": "batch-14",
+ "status": "sample until the owner approves the pull request that adds it",
+ "created": "2026-12-24",
+ "source": "index.html",
+ "render": "python3 social/render.py social/batch-14",
+ "rules": [
+  "Every figure on a graphic is in the article it belongs to, with the source linked there.",
+  "Nothing under 34px on a square, except the source line, which the page repeats in the caption.",
+  "Main images are drawings with no headline and no platform logo.",
+  "No photography in the artboards.",
+  "Brand values come only from the kit."
+ ],
+ "use": "Each rendered PNG is saved as a JPEG (quality 88) at `file`. A changed graphic needs a new file name: the site caches images for a week.",
+ "assets": [
+  {
+   "id": "01-tiktok-music",
+   "format": "square",
+   "article": "how-to-promote-your-music-on-tiktok-canada",
+   "file": "journal/articles/how-to-promote-your-music-on-tiktok-canada/media/graphic.jpg",
+   "fact": "Our plan for a first release; the timing draws on SoundOn (submit 4 to 6 weeks early for a pre-save link)"
+  },
+  {
+   "id": "02-toronto-drones",
+   "format": "square",
+   "article": "drone-filming-toronto-permits-parks-airspace",
+   "file": "journal/articles/drone-filming-toronto-permits-parks-airspace/media/graphic.jpg",
+   "fact": "NAV CANADA categories page (certificate, registration); City of Toronto By-law 1482-2025, s. 608-19 (parks); SOR/2025-70 (advertised events, all weights)"
+  },
+  {
+   "id": "01-tiktok-music-main",
+   "format": "x",
+   "article": "how-to-promote-your-music-on-tiktok-canada",
+   "file": "journal/articles/how-to-promote-your-music-on-tiktok-canada/media/main.jpg",
+   "fact": "none: a drawing with no claim"
+  },
+  {
+   "id": "02-toronto-drones-main",
+   "format": "x",
+   "article": "drone-filming-toronto-permits-parks-airspace",
+   "file": "journal/articles/drone-filming-toronto-permits-parks-airspace/media/main.jpg",
+   "fact": "none: a drawing with no claim"
+  }
+ ]
+}

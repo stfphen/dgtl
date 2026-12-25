@@ -1,0 +1,250 @@
+{
+  "slug": "drone-filming-toronto-permits-parks-airspace",
+  "status": "published",
+  "title": "Drone filming in Toronto: permits, parks and airspace",
+  "titleAccent": "permits, parks and airspace",
+  "dek": "A small drone skips the pilot certificate. It does not skip the parks bylaw or the rule on festivals. Here is what you need before you fly for a video in Toronto, and who to ask.",
+  "description": "Drone filming in Toronto: the 250 gram line, the 2026 parks bylaw, controlled airspace, festivals, and when the Film Office needs to know.",
+  "section": "Toronto",
+  "tags": [
+    "Drones",
+    "Filming in Toronto",
+    "Permits",
+    "Music videos",
+    "Creators"
+  ],
+  "datePublished": "2026-12-25T01:27:00-05:00",
+  "dateModified": "2026-12-25T01:27:00-05:00",
+  "author": "DGTL Influence",
+  "hero": {
+    "src": "media/main.jpg",
+    "alt": "Drawing of a drone in gold above the Toronto skyline"
+  },
+  "body": [
+    {
+      "type": "p",
+      "text": "You can film with a drone in Toronto, but not in a City park without a permit, and not at a festival without a special federal certificate. Those two rules apply to every drone, including the small ones under 250 grams."
+    },
+    {
+      "type": "p",
+      "text": "At 250 grams and up, you also need to register the drone and hold a pilot certificate. In most of the city, you need permission to use the airspace too."
+    },
+    {
+      "type": "figure",
+      "src": "media/graphic.jpg",
+      "shape": "square",
+      "alt": "What a drone needs in Toronto. Pilot certificate: not needed under 250 grams, needed at 250 grams and up. Registration: not needed under 250 grams, needed at 250 grams and up. City park: permit for both. Festival or concert: special federal certificate, called an SFOC, for both.",
+      "caption": "Sources: [NAV CANADA](https://www.navcanada.ca/en/nav-drone-web-categories-of-operations.aspx), [City of Toronto By-law 1482-2025](https://www.toronto.ca/legdocs/bylaws/2025/law1482.pdf) and the [Canada Gazette](https://gazette.gc.ca/rp-pr/p2/2025/2025-03-26/html/sor-dors70-eng.html). Read December 25, 2026."
+    },
+    {
+      "type": "h2",
+      "text": "Start with the weight"
+    },
+    {
+      "type": "p",
+      "text": "The line is 250 grams, counting [anything you attach](https://www.navcanada.ca/en/nav-drone-getting-started.aspx). A light drone that gains a filter or a prop guard can cross it. Under the line, you need [no certificate and no registration](https://www.navcanada.ca/en/nav-drone-web-categories-of-operations.aspx)."
+    },
+    {
+      "type": "p",
+      "text": "From 250 grams to 25 kilograms, you register the drone, for a fee [set at $10 in 2025](https://gazette.gc.ca/rp-pr/p2/2025/2025-03-26/html/sor-dors70-eng.html), and you need a certificate. There are two main kinds:"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "**Basic:** you fly outside controlled airspace and stay at least 30 metres from anyone who is not part of your shoot.",
+        "**Advanced:** you can fly in controlled airspace with permission, and closer to people. You have to pass a flight review, and the maker must have declared that your drone model is fit for that kind of flight."
+      ]
+    },
+    {
+      "type": "p",
+      "text": "With either one, a [2020 City summary](https://www.toronto.ca/legdocs/mmis/2020/ia/bgrd/backgroundfile-157070.pdf) of the federal rules says to stay below 122 metres (400 feet) and keep the drone in sight."
+    },
+    {
+      "type": "p",
+      "text": "It makes no difference whether you are paid. The federal government says the risk comes from [the drone and the place](https://gazette.gc.ca/rp-pr/p2/2025/2025-03-26/html/sor-dors70-eng.html), not from whether the flight is for work or for fun."
+    },
+    {
+      "type": "h2",
+      "text": "Most of the city is controlled airspace"
+    },
+    {
+      "type": "p",
+      "text": "A 2020 City report says [the majority of Toronto](https://www.toronto.ca/legdocs/mmis/2020/ia/bgrd/backgroundfile-157070.pdf) is in controlled airspace. The exceptions it lists are parts of Scarborough. That is why a basic certificate does not get you far here."
+    },
+    {
+      "type": "p",
+      "text": "You ask for permission in NAV Drone, a free app from NAV CANADA. Some low flights are [approved automatically](https://www.navcanada.ca/en/nav-drone-faq.aspx). Higher ones are checked by a person, and that takes longer. Check your exact address before you promise a client the shot."
+    },
+    {
+      "type": "p",
+      "text": "For a drone under 250 grams, NAV CANADA says the app lets you [ask for permission](https://www.navcanada.ca/en/news/blog/nav-drone-helps-drone-pilots-soar-to-new-heights-with-latest-update-.aspx) too. Its pages do not say plainly whether you must. Check [Transport Canada's drone pages](https://tc.canada.ca/en/aviation/drone-safety), and stay well away from airports and hospital helipads either way."
+    },
+    {
+      "type": "h2",
+      "text": "Parks need a permit, at any weight"
+    },
+    {
+      "type": "p",
+      "text": "The City rewrote its parks bylaw in December 2025. Since March 2, 2026, it says no one may operate [a drone in a park](https://www.toronto.ca/legdocs/bylaws/2025/law1482.pdf) unless a permit allows it. It covers remote-controlled aircraft \"irrespective of its weight\"."
+    },
+    {
+      "type": "p",
+      "text": "The City's park rules page is blunter. It calls all City parks [\"no drone zones\"](https://www.toronto.ca/explore-enjoy/parks-recreation/how-to-use-our-services/love-parks/) for recreational use. So flying in Trinity Bellwoods for a Reel without a permit is out, even with a tiny drone. For a real shoot, ask the Film Office about a parks permit."
+    },
+    {
+      "type": "p",
+      "text": "Rouge National Urban Park is federal land. The City's 2020 report says you need [permission from Parks Canada](https://www.toronto.ca/legdocs/mmis/2020/ia/bgrd/backgroundfile-157070.pdf) to take off or land there."
+    },
+    {
+      "type": "h2",
+      "text": "Festivals and concerts"
+    },
+    {
+      "type": "p",
+      "text": "To fly at an advertised outdoor event, you need a [Special Flight Operations Certificate](https://gazette.gc.ca/rp-pr/p2/2025/2025-03-26/html/sor-dors70-eng.html), or SFOC. Heavier drones already needed one. In 2025, the rule was widened to drones under 250 grams. It covers concerts, festivals, markets and sporting events that are advertised to the public. The fee for this type was set at $75."
+    },
+    {
+      "type": "p",
+      "text": "For a drone of 250 grams or more, breaking that rule can cost [up to $3,000 for a person and $15,000 for a company](https://gazette.gc.ca/rp-pr/p2/2025/2025-03-26/html/sor-dors70-eng.html). Smaller drones fall under a separate section, and they can be fined too. If an organizer asks you to \"just grab a few aerials\", ask who holds the SFOC."
+    },
+    {
+      "type": "h2",
+      "text": "When the Film Office needs to know"
+    },
+    {
+      "type": "p",
+      "text": "If you take off or land on City property, including roads, the Film Office asks you to [talk to your permit coordinator](https://www.toronto.ca/business-economy/industry-sector-support/film/plan-your-shoot/) about sending copies of your federal approvals. The cheaper grid permit does not cover drone footage, so you need a location permit."
+    },
+    {
+      "type": "p",
+      "text": "If you add a drone to a permit you already have, the City wants [48 hours' notice to the neighbours](https://www.toronto.ca/business-economy/industry-sector-support/film/guidelines-for-filming-in-toronto/) and two full business days for its own office. It also asks for $2 million in liability insurance on a location permit. Our [film permit guide](https://dgtlinfluence.com/articles/film-permit-toronto-music-video-when-you-need-one/) has the fees and steps."
+    },
+    {
+      "type": "p",
+      "text": "On private property, get the owner's permission. The federal rules still apply once you are in the air."
+    },
+    {
+      "type": "h2",
+      "text": "Before you book"
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        "Weigh the drone with everything attached.",
+        "Look up the address in NAV Drone.",
+        "Check whether it is a park, or near an advertised event.",
+        "If you will launch from City property, call the Film Office.",
+        "Have a second plan for weather, or for a permission that does not come."
+      ]
+    },
+    {
+      "type": "h2",
+      "text": "Our read for creators and brands"
+    },
+    {
+      "type": "p",
+      "text": "This part is our view. For most music videos and brand shoots in Toronto, hire a pilot with an advanced certificate. They will already know the airspace, and it costs less than losing a shoot day."
+    },
+    {
+      "type": "p",
+      "text": "Ask for four things before you pay: their certificate, the drone's registration and model, proof of insurance that covers drones, and the airspace approval for your date and address. If they cannot send all four, find someone else."
+    },
+    {
+      "type": "p",
+      "text": "Ask yourself whether you need the drone at all. A rooftop or a parking garage can give you a high shot with fewer approvals."
+    },
+    {
+      "type": "p",
+      "text": "This is general information, not legal advice. Rules change, so check the official pages before you fly."
+    },
+    {
+      "type": "callout",
+      "title": "Key takeaways",
+      "items": [
+        "At 250 grams and up, you need to register the drone and hold a pilot certificate.",
+        "In a Toronto park, every drone needs a permit, whatever it weighs.",
+        "At an advertised festival or concert, every drone needs a federal SFOC.",
+        "Most of Toronto is controlled airspace, so plan on an advanced pilot.",
+        "Launching from a City street or park? Talk to the Film Office first."
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "Can I fly a drone in a Toronto park?",
+      "a": "Only with a permit. The parks bylaw has covered drones by name since March 2, 2026, and it applies whatever the drone weighs."
+    },
+    {
+      "q": "Do I need a licence for a drone under 250 grams?",
+      "a": "No. You do not need a pilot certificate or registration. You still need a permit in a Toronto park, and a special federal certificate at an advertised outdoor event."
+    },
+    {
+      "q": "Can I fly a drone in downtown Toronto?",
+      "a": "It is possible, but plan for controlled airspace. With a drone of 250 grams or more, you need an advanced certificate and NAV CANADA's permission. Look up the address in the NAV Drone app."
+    },
+    {
+      "q": "Do I need a film permit to use a drone?",
+      "a": "If you take off or land on City property for a commercial shoot, talk to the Film Office. Its quick grid permit does not cover drone footage, so you need a location permit."
+    }
+  ],
+  "sources": [
+    {
+      "name": "City of Toronto",
+      "title": "By-law 1482-2025, amending the Parks bylaw",
+      "url": "https://www.toronto.ca/legdocs/bylaws/2025/law1482.pdf"
+    },
+    {
+      "name": "City of Toronto",
+      "title": "Park and trail rules",
+      "url": "https://www.toronto.ca/explore-enjoy/parks-recreation/how-to-use-our-services/love-parks/"
+    },
+    {
+      "name": "Toronto Film Office",
+      "title": "Plan Your Shoot",
+      "url": "https://www.toronto.ca/business-economy/industry-sector-support/film/plan-your-shoot/"
+    },
+    {
+      "name": "Toronto Film Office",
+      "title": "Guidelines for Filming in Toronto",
+      "url": "https://www.toronto.ca/business-economy/industry-sector-support/film/guidelines-for-filming-in-toronto/"
+    },
+    {
+      "name": "City of Toronto",
+      "title": "Drone safety in the City of Toronto, 2020",
+      "url": "https://www.toronto.ca/legdocs/mmis/2020/ia/bgrd/backgroundfile-157070.pdf"
+    },
+    {
+      "name": "Canada Gazette",
+      "title": "Drone regulations, SOR/2025-70, March 2025",
+      "url": "https://gazette.gc.ca/rp-pr/p2/2025/2025-03-26/html/sor-dors70-eng.html"
+    },
+    {
+      "name": "NAV CANADA",
+      "title": "NAV Drone categories of operation",
+      "url": "https://www.navcanada.ca/en/nav-drone-web-categories-of-operations.aspx"
+    },
+    {
+      "name": "NAV CANADA",
+      "title": "NAV Drone FAQ",
+      "url": "https://www.navcanada.ca/en/nav-drone-faq.aspx"
+    },
+    {
+      "name": "NAV CANADA",
+      "title": "NAV Drone: getting started",
+      "url": "https://www.navcanada.ca/en/nav-drone-getting-started.aspx"
+    },
+    {
+      "name": "NAV CANADA",
+      "title": "NAV Drone update with the micro drone category",
+      "url": "https://www.navcanada.ca/en/news/blog/nav-drone-helps-drone-pilots-soar-to-new-heights-with-latest-update-.aspx"
+    }
+  ],
+  "review": [
+    {
+      "by": "2027-03-02",
+      "what": "recheck the parks bylaw, the drone fees and whether Transport Canada has brought in remote ID"
+    }
+  ]
+}
