@@ -24,3 +24,5 @@
 
 # Keep generated lockfile diffs out of review noise
 package-lock.json linguist-generated=true -diff
+# Minified three.js: its shader strings carry trailing spaces that must stay.
+sites/dgtl-suite/assets/store/three.min.js -whitespace

@@ -1,0 +1,81 @@
+/* The DGTL Software store: the home page hero, and the app list under it.
+   Without WebGL or scripts the still picture stays, and every link still works. */
+.store { position: relative; isolation: isolate; height: 100vh; height: 100svh; min-height: 640px; max-height: 1300px; overflow: hidden; background: var(--bg); }
+.store-still img, #store-view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.store-still img { object-fit: cover; }
+#store-view { opacity: 0; transition: opacity 0.9s; touch-action: pan-y; }
+.store-live #store-view { opacity: 1; }
+.store::after { /* the floor falls into shadow under the words, and into the page below */
+  content: ""; position: absolute; inset: auto 0 0; height: 40%; pointer-events: none;
+  background: linear-gradient(to top, var(--bg), color-mix(in srgb, var(--bg) 58%, transparent) 55%, transparent);
+}
+.in-store .nav { background: linear-gradient(var(--bg), transparent); background-clip: padding-box; border-color: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.store-words {
+  position: absolute; z-index: 1; inset: auto 0 0; pointer-events: none;
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 48px;
+  padding: 0 clamp(20px, 4.4vw, 72px) clamp(28px, 5vh, 56px); transition: opacity 0.4s;
+}
+.store-words :is(a, button) { pointer-events: auto; }
+.store-pitch { max-width: 620px; }
+.store h1 { font-size: clamp(36px, 3.9vw, 64px); line-height: 1; letter-spacing: -0.045em; font-weight: 800; color: #fff; text-wrap: balance; }
+.store-pitch > p { margin-top: 16px; max-width: 30em; font-size: 17px; line-height: 1.5; color: var(--text-muted); }
+.store .cta-row { justify-content: flex-start; margin-top: 24px; }
+.store-now { display: none; flex: none; width: 330px; }
+.store-live .store-now { display: block; }
+.now-kind { font-size: 13px; font-weight: 600; color: var(--text-dim); }
+.now-name { margin-top: 2px; font-size: 30px; line-height: 1.1; font-weight: 800; letter-spacing: -0.035em; color: #fff; }
+.now-tag { margin-top: 6px; font-size: 15px; line-height: 1.45; color: var(--text-muted); }
+.now-go { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 15px; font-weight: 700; color: var(--ink, var(--gold)); text-decoration: none; }
+.now-go:hover { color: #fff; }
+.now-keys { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
+.now-keys ol { display: flex; flex: 1; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.now-keys li { flex: 1; }
+.now-keys button {
+  width: 100%; height: 40px; padding: 0; border: 0; border-radius: 4px; cursor: pointer;
+  font: 700 13px var(--font); color: var(--text-muted); background: rgba(255, 255, 255, 0.1); transition: background 0.2s, color 0.2s;
+}
+.now-keys button:hover { background: rgba(255, 255, 255, 0.24); color: #fff; }
+.now-keys li button[aria-pressed="true"] { background: var(--ink, var(--gold)); color: #000; }
+.now-keys :focus-visible, .now-go:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+#store-pause { width: 40px; flex: none; display: grid; place-items: center; background: none; }
+#store-pause .is-play, #store-pause[aria-pressed="true"] .is-pause { display: none; }
+#store-pause[aria-pressed="true"] .is-play { display: inline; }
+.store.leaving .store-words { opacity: 0; }
+.store.leaving #store-view { opacity: 0; transition: opacity 0.35s 0.42s; }
+.store.leaving .store-still { visibility: hidden; }
+.store-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.app-list { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--border); }
+.app-row { scroll-margin-top: 90px; border-top: 1px solid var(--border); }
+.app-row > a {
+  display: grid; grid-template-columns: 44px 230px minmax(0, 1fr) 130px 24px; align-items: baseline; gap: 20px;
+  padding: 24px 4px; color: var(--text); text-decoration: none; transition: background 0.2s, padding 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.app-row .no { font-size: 14px; font-weight: 700; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.app-row h3 { font-size: 24px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; color: #fff; }
+.app-row p { font-size: 15px; line-height: 1.55; color: var(--text-muted); max-width: 58ch; }
+.app-row .meta { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--text-dim); }
+.app-row .go { color: var(--gold); font-weight: 700; }
+.app-row > a:hover { background: var(--surface-2); padding-inline: 16px; }
+
+@media (max-width: 800px), (max-aspect-ratio: 1) {
+  .store { min-height: 700px; }
+  .store::after { height: 38%; background: linear-gradient(to top, var(--bg) 62%, color-mix(in srgb, var(--bg) 70%, transparent) 80%, transparent); }
+  .store-words { flex-direction: column-reverse; align-items: stretch; gap: 16px; padding-bottom: 20px; }
+  .store h1 { font-size: clamp(32px, 9vw, 52px); }
+  .store-pitch > p { display: none; }
+  .store .cta-row { margin-top: 14px; }
+  .store .cta-row { flex-wrap: nowrap; gap: 10px; }
+  .store .cta-row .btn { flex: 1; justify-content: center; padding-inline: 12px; white-space: nowrap; }
+  .store-now { width: auto; }
+  .now-kind, .now-tag { display: none; }
+  .store-live .store-now { display: grid; grid-template-columns: 1fr auto; align-items: center; }
+  .now-name { font-size: 20px; margin: 0; }
+  .now-keys { grid-column: 1 / -1; margin-top: 0; }
+  .app-row > a { grid-template-columns: 30px minmax(0, 1fr) 20px; gap: 6px 12px; padding: 20px 0; }
+  .app-row p, .app-row .meta { grid-column: 2; }
+  .app-row .meta { justify-content: flex-start; }
+  .app-row .go { grid-column: 3; grid-row: 1; }
+}
+@media (max-height: 760px) and (min-width: 801px) { .store-pitch > p { display: none; } }
+@media (prefers-reduced-motion: reduce) { #store-view, .store-words, .app-row > a { transition: none; } }

@@ -198,33 +198,6 @@ a.vbox:hover { color: #fff; }
 .vbox.is-static { --ry: 24deg; }
 .vbox.is-hero { --w: min(300px, 62vw); }
 
-/* ===================== the shelf ======================================== */
-.shelf {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: 72px 24px;
-  justify-items: center;
-  padding: 24px 0 0;
-}
-.shelf-item { display: flex; flex-direction: column; align-items: center; text-align: center; }
-.shelf-item .vbox { --w: 200px; margin-bottom: 34px; }
-.shelf-item::after {
-  /* the plank */
-  content: "";
-  order: 2;
-  width: 118%;
-  max-width: 320px;
-  height: 1px;
-  margin-bottom: 20px;
-  background: linear-gradient(90deg, transparent, var(--border-strong), transparent);
-}
-.shelf-item .vbox { order: 1; }
-.shelf-meta { order: 3; max-width: 250px; }
-.shelf-meta .h-card a { color: #fff; text-decoration: none; }
-.shelf-meta .h-card a:hover { color: var(--gold); }
-.shelf-meta p { margin-top: 6px; font-size: 14px; line-height: 1.55; color: var(--text-muted); }
-.shelf-meta .chip-line { margin-top: 12px; display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
-
 /* ===================== the Oction Studio box ============================
    The one box that wears its product's own identity and not DGTL's: ink, Signal teal and the
    Oction mark, with DGTL on it only as the maker. Add .is-oction to the .vbox. */
@@ -247,24 +220,6 @@ a.vbox:hover { color: #fff; }
   text-transform: uppercase; color: #7f888d;
 }
 .vbox-maker img { height: 1.7em; width: auto; }
-
-/* hero row of boxes on the suite home */
-.hero-shelf {
-  display: flex;
-  justify-content: center;
-  align-items: flex-end;
-  gap: clamp(4px, 1.4vw, 20px);
-  margin: 64px auto 0;
-  padding: 0 16px 28px;
-  border-bottom: 1px solid var(--border);
-  max-width: 1240px;
-  overflow: hidden;
-}
-.hero-shelf .vbox { --w: clamp(76px, 9.8vw, 136px); }
-@media (max-width: 720px) {
-  .hero-shelf { flex-wrap: wrap; row-gap: 28px; border-bottom: 0; }
-  .hero-shelf .vbox { --w: 96px; }
-}
 
 /* ===================== the DGTL Arcade promo ============================
    Three cartridges from dgtl.pics. Shell colours are the arcade's own plastics

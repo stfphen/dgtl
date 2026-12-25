@@ -9,15 +9,16 @@ every component on dgtl.mov is available here under the same class names.
 
 ```text
 sites/dgtl-suite/
-  index.html              the suite: hero shelf, the eight boxes, how they connect
+  index.html              the suite: the store (hero), the eight apps, how they connect
   download/index.html     every app's installer and release facts, from the manifest
   apps/<slug>/index.html  one marketing page per app
   releases/suite.json     the single source of release truth
   tools/refresh-releases.py   rewrites suite.json from the app checkouts
   assets/
     dgtl.css marketing.css site.js   copied from dgtl.mov, do not fork per page
-    suite.css             the box, the shelf, app-page hero, release rows
+    suite.css             the box, app-page hero, release rows
     suite.js              fills release facts and download rows from suite.json
+    store/                the 3D store on the home page (see below)
     boxes/<slug>.svg      cover illustration for each box
     brand/                DGTL wordmark and spark
 ```
@@ -52,6 +53,30 @@ Pages fetch `releases/suite.json`, so serve over HTTP.
 visit and an edit shows up as soon as it deploys. The `?v=2` on the stylesheet and script links
 dates from the switch on 2026-12-24: it gets past copies saved under Hostinger's old 7-day default.
 A new page should use the same links. The number does not need raising for ordinary edits.
+
+## The store
+
+The home page opens on a room drawn with three.js: the software store next door to the studio at
+`dgtlmedia.io`. Picking a box puts its tape in the player, and the television shows what that app
+does. The door goes back to the studio and the cartridges go to the arcade.
+
+- `store.js` is the room, the boxes, the camera and the controls. `programs.js` is the eight short
+  television programmes. They illustrate the job each app does; they are not screen recordings.
+- `three.min.js` (r188, MIT, trimmed), `kit.js`, `boxes.webp` and the cartridge pictures are copies
+  from the studio's `room/` folder. The build of three.js is trimmed, so check that a class is
+  exported before using it.
+- **App names, kinds and taglines are read from the `#apps` list in `index.html`** (`data-kind`,
+  `data-tag`), and versions from `suite.json`. The list order is the shelf order and must match
+  `boxes.webp`.
+- If a box design changes, redraw `boxes.webp`: 2184 x 1426, four to a row, each a 440 x 713 front
+  followed by its 106 px spine.
+- Without WebGL or scripts, `still.webp` or `still-tall.webp` shows instead and every link still
+  works. Reduced motion gets a still room that changes only when a box is picked.
+- The room stops drawing when it is off screen, and drops resolution and then its floor reflection on
+  a slow machine.
+- After changing how the room looks, redo `still.webp`, `still-tall.webp` and `share.jpg` from
+  the canvas. In the console, `dgtlStore.step(3)` runs three seconds at once and `dgtlStore.play(4)` plays
+  the fifth tape.
 
 ## The arcade promo
 
