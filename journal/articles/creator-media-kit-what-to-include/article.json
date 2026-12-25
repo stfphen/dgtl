@@ -1,0 +1,202 @@
+{
+  "slug": "creator-media-kit-what-to-include",
+  "status": "published",
+  "title": "Creator media kit: what to include, and what to skip",
+  "titleAccent": "what to include, and what to skip",
+  "dek": "A media kit answers a brand's first questions before it has to ask. Here is what belongs in it, which numbers to show, and what to leave out.",
+  "description": "What to put in a creator media kit: audience, dated numbers, examples and past brand work. Plus the free kit YouTube makes, and what to leave out.",
+  "section": "Guides",
+  "tags": [
+    "Media kit",
+    "Brand deals",
+    "Creators",
+    "YouTube",
+    "Instagram"
+  ],
+  "datePublished": "2026-12-24T23:30:00-05:00",
+  "dateModified": "2026-12-24T23:30:00-05:00",
+  "author": "DGTL Influence",
+  "hero": {
+    "src": "media/main.jpg",
+    "alt": "Drawing of a one-page media kit with a profile picture, three video thumbnails and a small bar chart"
+  },
+  "body": [
+    {
+      "type": "p",
+      "text": "A media kit is a page or two that tells a brand who you are, who watches you, and what working with you looks like. Its job is to get you a reply. It does not need to be long, and it does not need a designer."
+    },
+    {
+      "type": "p",
+      "text": "It is tempting to open with your follower count. That may be the wrong place to start. When the software company CreatorIQ [surveyed brands and agencies](https://www.creatoriq.com/hubfs/2025-26%20State%20of%20Creator%20Marketing/CreatorIQ-StateofCreatorMarketing2025-2026.pdf) in 2025, follower count tied for last when they picked the single most important factor."
+    },
+    {
+      "type": "h2",
+      "text": "What brands and agencies look for"
+    },
+    {
+      "type": "figure",
+      "src": "media/graphic.jpg",
+      "shape": "square",
+      "alt": "Bar chart of the single most important factor when choosing a creator. Fit with the brand 22 percent, content performance 17, a diverse group of creators 14, history of posting about the brand 12, audience demographics 10, matching look 9, campaign fit 8, follower count 8.",
+      "caption": "Source: [CreatorIQ, State of Creator Marketing 2025–2026](https://www.creatoriq.com/hubfs/2025-26%20State%20of%20Creator%20Marketing/CreatorIQ-StateofCreatorMarketing2025-2026.pdf). Each figure is the share who picked that factor as the most important. Survey run by Sapio Research. CreatorIQ sells creator marketing software."
+    },
+    {
+      "type": "p",
+      "text": "Followers still matter for money. In a separate 2026 CreatorIQ survey of creators, follower count was the [strongest sign of income](https://www.marketingdive.com/news/creator-fit-beats-follower-count-for-brands-heres-what-the-numbers-say/828421/) on Instagram, YouTube and TikTok. So include the number, but do not lead with it."
+    },
+    {
+      "type": "h2",
+      "text": "What to include"
+    },
+    {
+      "type": "p",
+      "text": "There is no official format. This is the list we would use."
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        "**One line on what you make and for whom.** \"Weeknight cooking for people with small kitchens\" beats \"lifestyle creator\".",
+        "**Your audience.** Country, city, age range and language, from your own analytics. If you want Canadian brands, show how much of your audience is in Canada.",
+        "**Your numbers, with a date.** Followers, typical views and engagement on each platform, and the period they cover.",
+        "**Three or four examples.** Choose work close to what the brand would want, not only your biggest hit.",
+        "**Past brand work.** Who it was for, what you made, and a result if you are allowed to share it.",
+        "**What you offer and how to reach you.** Formats, usual turnaround, and an email address you check."
+      ]
+    },
+    {
+      "type": "h2",
+      "text": "Show numbers a brand can trust"
+    },
+    {
+      "type": "p",
+      "text": "Use a typical figure, not your best one. The middle result of your last ten or twenty posts says more than one video that took off. If you had a hit, show it separately and call it that."
+    },
+    {
+      "type": "p",
+      "text": "Keep platforms apart, because each one [counts a view differently](https://dgtlinfluence.com/articles/how-to-measure-influencer-marketing-roi/). If you give an engagement rate, say what you divided by: followers, reach or views. Those give three different answers for the same post."
+    },
+    {
+      "type": "p",
+      "text": "Instagram [suggests giving brands](https://creators.instagram.com/earn-money/creator-marketplace) your follower count and the average likes, views, comments and shares on your regular posts and on past branded ones. That second part is useful. It shows whether your audience stays when a post is an ad."
+    },
+    {
+      "type": "h2",
+      "text": "The kit YouTube makes for you"
+    },
+    {
+      "type": "stat",
+      "figure": "Free",
+      "text": "YouTube builds a downloadable media kit for every channel in its Partner Program."
+    },
+    {
+      "type": "p",
+      "text": "You can [download it as a PDF](https://support.google.com/youtube/answer/11322980?hl=en) from the Earn page in YouTube Studio, on a computer. It includes your channel stats, audience data and top videos. You can edit some cards, pick up to four videos, and hide what you do not want to share."
+    },
+    {
+      "type": "p",
+      "text": "A separate setting lets advertisers and approved tools [see your channel insights](https://support.google.com/youtube/answer/16261569?hl=en). It is off unless you turn it on, but if you already accepted YouTube's Creator Partnerships terms, your data is shared under those. Official Artist Channels cannot use the setting. On TikTok, your [TikTok One profile](https://ads.tiktok.com/resources/help/article/how-creators-can-sign-up-for-tiktok-one?lang=en) can hold your starting rates, languages, industries and contact details, if you are able to join."
+    },
+    {
+      "type": "h2",
+      "text": "What to leave out"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "**Private details.** Leave out your home address, personal phone number and anything about your children. Kits get forwarded.",
+        "**Another brand's results,** unless your contract lets you share them.",
+        "**Brands you have not worked with.** Buying a product and tagging it is not a partnership.",
+        "**Old numbers.** Update the kit every few months, and before any big pitch."
+      ]
+    },
+    {
+      "type": "h2",
+      "text": "Our read for creators and brands"
+    },
+    {
+      "type": "p",
+      "text": "This part is our view. Change the first line and the examples for each brand you write to. If fit is what brands look for first, a kit that could go to anyone hides your best argument."
+    },
+    {
+      "type": "p",
+      "text": "On rates, we would leave a fixed price list out. The fee depends on usage, exclusivity and how many rounds of edits are included, so a single number can cost you. A \"projects start at\" figure is a fair middle ground. Our guides to [campaign costs](https://dgtlinfluence.com/articles/how-much-does-an-influencer-campaign-cost/) and [contracts](https://dgtlinfluence.com/articles/influencer-contracts-canada-what-to-agree-first/) cover what moves the price."
+    },
+    {
+      "type": "p",
+      "text": "Small channels should send one too. A clear audience and three good examples can make the case that a follower count cannot."
+    },
+    {
+      "type": "p",
+      "text": "Brands should treat a kit as the start of the check, not the end. Ask for a recent screenshot or screen recording of the analytics, then put what you agree in [the brief](https://dgtlinfluence.com/articles/how-to-write-an-influencer-brief/)."
+    },
+    {
+      "type": "callout",
+      "title": "Key takeaways",
+      "items": [
+        "Lead with what you make and who watches, not your follower count.",
+        "Date every number, and show typical results instead of your best one.",
+        "Keep each platform's figures separate, and say how you worked out engagement.",
+        "YouTube Partner Program channels can download a free media kit from Studio.",
+        "Leave out private details and results you are not allowed to share."
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "What should a creator media kit include?",
+      "a": "One line on what you make, your audience, dated numbers for each platform, three or four examples, past brand work, and what you offer with a contact email. One or two pages is enough."
+    },
+    {
+      "q": "Do small creators need a media kit?",
+      "a": "It helps. In CreatorIQ's 2025 survey, only 8% of respondents called follower count the most important factor. A kit lets you show fit and results, which ranked first and second."
+    },
+    {
+      "q": "Should I put my rates in my media kit?",
+      "a": "It is your choice. We suggest leaving out a fixed price list, because the fee depends on usage, exclusivity and edits. A starting price can save time for both sides."
+    },
+    {
+      "q": "Does YouTube make a media kit for creators?",
+      "a": "Yes. Channels in the YouTube Partner Program can download one as a PDF from the Earn page in YouTube Studio on a computer. You can edit some cards and hide others first."
+    }
+  ],
+  "sources": [
+    {
+      "name": "CreatorIQ",
+      "title": "The State of Creator Marketing 2025–2026 (PDF)",
+      "url": "https://www.creatoriq.com/hubfs/2025-26%20State%20of%20Creator%20Marketing/CreatorIQ-StateofCreatorMarketing2025-2026.pdf"
+    },
+    {
+      "name": "Marketing Dive",
+      "title": "Creator fit beats follower count for brands",
+      "url": "https://www.marketingdive.com/news/creator-fit-beats-follower-count-for-brands-heres-what-the-numbers-say/828421/"
+    },
+    {
+      "name": "YouTube Help",
+      "title": "How to use Media Kit",
+      "url": "https://support.google.com/youtube/answer/11322980?hl=en"
+    },
+    {
+      "name": "YouTube Help",
+      "title": "Manage channel insights sharing",
+      "url": "https://support.google.com/youtube/answer/16261569?hl=en"
+    },
+    {
+      "name": "Instagram for Creators",
+      "title": "Partner with brands and earn",
+      "url": "https://creators.instagram.com/earn-money/creator-marketplace"
+    },
+    {
+      "name": "TikTok for Business",
+      "title": "How creators can sign up for TikTok One",
+      "url": "https://ads.tiktok.com/resources/help/article/how-creators-can-sign-up-for-tiktok-one?lang=en"
+    }
+  ],
+  "review": [
+    {
+      "by": "2027-06-15",
+      "what": "check YouTube's Media Kit steps and whether a newer State of Creator Marketing report is out"
+    }
+  ]
+}
