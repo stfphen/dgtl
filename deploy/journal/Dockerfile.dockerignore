@@ -12,3 +12,8 @@ journal/**/*.standalone.html
 **/.DS_Store
 **/._*
 **/*.bak
+
+# The podcast's working files: drafts nobody has reviewed yet, and reviewers' names. No page needs them.
+journal/podcast/*/episode.json
+journal/podcast/show.json
+journal/podcast/README.md

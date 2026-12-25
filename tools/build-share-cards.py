@@ -305,8 +305,15 @@ def build(cards, swatches: bool):
     INDEX.write_text(index_html(cards), encoding="utf-8")
     pngs = render_batch(HOME)
 
+    before = json.loads(LOCK.read_text(encoding="utf-8")) if LOCK.exists() else {}
     lock = {}
     for c in cards:
+        # An unchanged card keeps its file: a new browser version renders it a few bytes differently,
+        # which would put every card on the site into the diff of whoever added one.
+        entry, path = before.get(c["file"]), ROOT / c["file"]
+        if entry and path.is_file() and entry == {"spec": spec_hash(c, css), "sha": file_hash(path)}:
+            lock[c["file"]] = entry
+            continue
         png = pngs[c["id"]]
         with Image.open(png) as im:
             if im.size != (WIDTH, HEIGHT):

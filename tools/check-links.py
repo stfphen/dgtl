@@ -13,7 +13,8 @@ which is how the DMTV x Bose teaser's "See the Full Pitch" button silently broke
 import os, re, glob, sys, json
 
 REPO = os.path.normpath(os.path.join(os.path.dirname(__file__), ".."))
-EXT = (".css", ".js", ".svg", ".png", ".jpg", ".jpeg", ".mp4", ".webp", ".html", ".json", ".webm")
+EXT = (".css", ".js", ".svg", ".png", ".jpg", ".jpeg", ".mp4", ".webp", ".html", ".json", ".webm",
+       ".mp3", ".vtt", ".xml")
 
 # Each entry: (label, glob patterns relative to the repo root, root_absolute_ok)
 #
@@ -27,6 +28,7 @@ SCOPES = [
         "journal/packs/**/*.html",
         "journal/*.html",
         "journal/articles/**/*.html",
+        "journal/podcast/**/*.html",
         "journal/cases/*.html",
         "journal/_templates/*.html",
         "journal/_templates/examples/*.html",
