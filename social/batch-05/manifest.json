@@ -1,0 +1,45 @@
+{
+ "batch": "batch-05",
+ "status": "sample until the owner approves the pull request that adds it",
+ "created": "2026-12-24",
+ "source": "index.html",
+ "render": "python3 social/render.py social/batch-05",
+ "rules": [
+  "Every figure on a graphic is in the article it belongs to, with the source linked there.",
+  "Nothing under 34px on a square, except the source line, which the page repeats in the caption.",
+  "Main images are drawings with no headline and no platform logo.",
+  "No photography in the artboards.",
+  "Brand values come only from the kit."
+ ],
+ "use": "Each rendered PNG is saved as a JPEG (quality 88) at `file`. A changed graphic needs a new file name: the site caches images for a week.",
+ "assets": [
+  {
+   "id": "01-tiktok-terms",
+   "format": "square",
+   "article": "tiktok-terms-of-service-2027-ai-training",
+   "file": "journal/articles/tiktok-terms-of-service-2027-ai-training/media/graphic.jpg",
+   "fact": "body and sources of the article; TikTok terms and privacy policy, December 2026"
+  },
+  {
+   "id": "02-youtube-ypp",
+   "format": "square",
+   "article": "youtube-partner-program-changes-2027",
+   "file": "journal/articles/youtube-partner-program-changes-2027/media/graphic.jpg",
+   "fact": "body and sources of the article; YouTube Help, December 2026"
+  },
+  {
+   "id": "01-tiktok-terms-main",
+   "format": "x",
+   "article": "tiktok-terms-of-service-2027-ai-training",
+   "file": "journal/articles/tiktok-terms-of-service-2027-ai-training/media/main.jpg",
+   "fact": "none: a drawing with no claim"
+  },
+  {
+   "id": "02-youtube-ypp-main",
+   "format": "x",
+   "article": "youtube-partner-program-changes-2027",
+   "file": "journal/articles/youtube-partner-program-changes-2027/media/main.jpg",
+   "fact": "none: a drawing with no claim"
+  }
+ ]
+}
