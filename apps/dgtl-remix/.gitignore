@@ -1,5 +1,8 @@
 node_modules/
 ui/dist/
+# Disk images and what they are built from (npm run build:dmg)
+/dist/
+/build/
 # Native window wrapper (build artifact — rebuild with npm run build:app)
 DGTL Remix.app/
 # The worker's Python environment (rebuild with npm run setup)

@@ -3,7 +3,7 @@
 // so a file name or a link can't become a command.
 
 import { spawn } from "node:child_process";
-import { ffmpegPath, pythonPath, WORKER_DIR, dataDir } from "./paths.js";
+import { ffmpegPath, isPortable, pythonPath, WORKER_DIR, dataDir } from "./paths.js";
 import path from "node:path";
 
 export class ToolError extends Error {
@@ -72,8 +72,11 @@ export function run(command, args, { onLine, env, signal, maxStdout = 2 * 1024 *
 // ffmpeg
 // ---------------------------------------------------------------------------
 
+const DAMAGED = "Part of DGTL Remix is missing. Drag a fresh copy from the disk image to Applications.";
+
 export function ffmpeg() {
   const bin = ffmpegPath();
+  if (!bin && isPortable()) throw new ToolError("ffmpeg_missing", DAMAGED, 503);
   if (!bin) throw new ToolError("ffmpeg_missing", "ffmpeg isn't installed. Install it with Homebrew (brew install ffmpeg), then reopen the app.", 503);
   return bin;
 }
@@ -133,6 +136,7 @@ export async function hasFilter(name) {
 
 export function python() {
   const bin = pythonPath();
+  if (!bin && isPortable()) throw new ToolError("worker_missing", DAMAGED, 503);
   if (!bin)
     throw new ToolError(
       "worker_missing",
@@ -156,6 +160,8 @@ export async function runWorker(args, { onProgress, signal } = {}) {
     env: {
       PYTHONPATH: WORKER_DIR,
       PYTHONUNBUFFERED: "1",
+      // In a signed bundle: write nothing, and don't pick up packages from this person's own Python.
+      ...(isPortable() ? { PYTHONDONTWRITEBYTECODE: "1", PYTHONNOUSERSITE: "1" } : {}),
       // Demucs downloads its model once, into the app's own data folder
       // (DGTL_REMIX_MODEL_DIR overrides it, so tests can share a cache).
       TORCH_HOME: process.env.DGTL_REMIX_MODEL_DIR || path.join(dataDir(), "models"),

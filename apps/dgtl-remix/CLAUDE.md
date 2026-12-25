@@ -35,7 +35,8 @@ The `upstream` remote points at `stfphen/sample-forge` for reading only (its pus
 - **Never a shell.** Run ffmpeg and the worker with argv lists (`lib/tools.js`). A link reaches
   yt-dlp only as the canonical URL `lib/links.js` rebuilds from the video id. Keep both true.
 - **YouTube is for audio the owner has rights to use.** The UI says so. Don't add playlist,
-  channel or batch downloads, other sites, or anything that shares or uploads a mashup.
+  channel or batch downloads, other sites, or anything that shares or uploads a mashup. The copy
+  given to other people (`native/build-dmg.sh`) leaves links and yt-dlp out. Keep it that way.
 - **The worker's pins are load-bearing.** The owner's Mac is Intel: torch 2.2.2 is the last torch
   with x86_64 macOS wheels, and it needs numpy 1.x and Python ≤3.12. `setup-worker.sh` picks
   `python3.12` and then `python3.11` by name. Don't loosen this to "3.11 or newer": `python3.15`
@@ -47,15 +48,15 @@ The `upstream` remote points at `stfphen/sample-forge` for reading only (its pus
   `ui/remix.css` carries no hex literals. Gold marks the primary action (Generate mashup), the
   focus ring, the playhead and the eyebrow. The master deck and toggles use the neutral ladder,
   and states use the functional palette. The brand test enforces this.
-- **`DGTL Remix.app`, `.venv/`, `node_modules/`, `ui/dist/` and `.dgtl-remix/` are local and
-  gitignored.** `build:app` bakes this folder's path, `node`, the worker's Python and ffmpeg into
+- **`DGTL Remix.app`, `.venv/`, `node_modules/`, `ui/dist/`, `dist/`, `build/` and `.dgtl-remix/`
+  are local and gitignored.** `build:app` bakes this folder's path, `node`, the worker's Python and ffmpeg into
   `Info.plist`, so rebuild after a pull that touches `native/` or after moving the folder.
 
 ## Before marking work complete
 
 Report the exact commands and their output:
 
-- `npm test`, with the pass count (38 pass, 2 skip: the token-drift test without `DGTL_REPO`, and
+- `npm test`, with the pass count (41 pass, 2 skip: the token-drift test without `DGTL_REPO`, and
   the Demucs test). Run `DGTL_REPO=~/dgtl-main npm test` when you change `ui/dgtl-tokens.css`.
 - `npm run test:worker` when you change `worker/` or `requirements.txt`.
 - For a UI or `native/` change, also run `npm run build:app` and open the built app the safe way

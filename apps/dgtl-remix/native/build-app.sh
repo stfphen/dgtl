@@ -10,8 +10,8 @@
 # update. Needs the Xcode Command Line Tools (swiftc): xcode-select --install
 #
 # It also sets up the Python worker (.venv, about 1 GB) if it isn't yet, and
-# checks ffmpeg is installed. There is no portable DMG: the worker's venv and
-# torch don't travel, so this app only runs on this Mac, from this folder.
+# checks ffmpeg is installed. This app only runs on this Mac, from this folder: the
+# worker's venv doesn't travel. native/build-dmg.sh makes a copy to give away.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
