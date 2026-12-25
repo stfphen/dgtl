@@ -30,7 +30,7 @@ import math
 import os
 import re
 import sys
-from datetime import datetime
+from datetime import date, datetime
 
 REPO = os.path.normpath(os.path.join(os.path.dirname(__file__), ".."))
 JOURNAL = os.path.join(REPO, "journal")
@@ -44,8 +44,20 @@ DEFAULT_SECTION = "Culture"
 SHARE_CARD = "media/og.jpg"          # an article's share card, from tools/build-share-cards.py
 SHARE_CARD_SIZE = (1200, 627)
 SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
-BLOCKS = ("p", "h2", "h3", "quote", "list", "callout", "stat", "figure")
+BLOCKS = ("p", "h2", "h3", "quote", "list", "callout", "stat", "figure", "embed")
 MEDIA_EXT = (".jpg", ".jpeg", ".png", ".webp")
+
+# A post or video shown through its platform's own embed. The manifest holds the address and
+# nothing else: Meta's terms do not allow storing what an embed returns, and no markup is taken
+# from a manifest. An address that matches none of these is refused.
+EMBEDS = (
+    ("youtube", re.compile(r"^https://(?:www\.youtube\.com/(?:watch\?v=|shorts/)|youtu\.be/)([\w-]{11})$")),
+    ("tiktok", re.compile(r"^https://www\.tiktok\.com/@[\w.]+/video/(\d+)$")),
+    ("instagram", re.compile(r"^https://www\.instagram\.com/(?:p|reel)/([\w-]+)/$")),
+    ("threads", re.compile(r"^https://www\.threads\.com/@[\w.]+/post/([\w-]+)/$")),
+)
+EMBED_SCRIPTS = {"instagram": "https://www.instagram.com/embed.js", "threads": "https://www.threads.com/embed.js"}
+FIGURE_SHAPES = {"wide": None, "square": "1/1"}
 
 e = html.escape
 
@@ -100,6 +112,26 @@ def check_media(a, rel, what):
         raise ArticleError(f"{slug}: {what} is missing on disk: {rel}")
 
 
+def embed_of(url):
+    """(provider, id) for an embeddable address, or None."""
+    for provider, pattern in EMBEDS:
+        m = pattern.match(str(url or ""))
+        if m:
+            return provider, m.group(1)
+    return None
+
+
+def check_own_links(a):
+    """A link to another Journal page has to be absolute, so the link checker cannot follow it.
+    Follow it here: it must name a page that exists in this folder."""
+    for path in re.findall(re.escape(BASE_URL) + r"/([^\s)\"#?]*)", json.dumps(a["body"]) + json.dumps(a.get("faq") or [])):
+        target = os.path.join(JOURNAL, path)
+        if path.endswith("/") or not path:
+            target = os.path.join(target, "article.json" if path.startswith("articles/") and path != "articles/" else "index.html")
+        if not os.path.isfile(target):
+            raise ArticleError(f"{a['slug']}: links to a Journal page that does not exist: {BASE_URL}/{path}")
+
+
 def validate(a, folder):
     slug = a.get("slug")
     if slug != folder or not SLUG.match(str(slug)):
@@ -129,6 +161,14 @@ def validate(a, folder):
             check_media(a, block.get("src"), f"body[{i}].src")
             if not block.get("alt"):
                 raise ArticleError(f"{slug}: body[{i}] (figure) needs alt text")
+            if block.get("shape", "wide") not in FIGURE_SHAPES:
+                raise ArticleError(f"{slug}: body[{i}].shape must be one of {', '.join(FIGURE_SHAPES)}")
+        elif kind == "embed":
+            if not embed_of(block.get("url")):
+                raise ArticleError(f"{slug}: body[{i}] (embed) needs the plain address of a YouTube video or a public "
+                                   f"TikTok, Instagram or Threads post: {block.get('url')!r}")
+            if not block.get("title"):
+                raise ArticleError(f"{slug}: body[{i}] (embed) needs a title that says what it shows")
         elif not str(block.get("text") or "").strip():
             raise ArticleError(f"{slug}: body[{i}] ({kind}) needs text")
         if kind == "stat" and not block.get("figure"):
@@ -152,6 +192,12 @@ def validate(a, folder):
     for i, f in enumerate(a.get("faq") or []):
         if not f.get("q") or not f.get("a"):
             raise ArticleError(f"{slug}: faq[{i}] needs q and a")
+
+    for i, item in enumerate(a.get("review") or []):
+        if not item.get("what"):
+            raise ArticleError(f"{slug}: review[{i}] needs what to check")
+        parse_date(item.get("by"), f"review[{i}].by", slug)
+    check_own_links(a)
 
     words = len(" ".join(block_words(b) for b in body).split())
     a["_readTime"] = a.get("readTime") or f"{max(1, math.ceil(words / 220))} min"
@@ -338,8 +384,53 @@ def render_block(block, first_paragraph) -> str:
         return (f'\n      <div class="stat-callout ph-2 reveal"><div class="big">{e(str(block["figure"]))}</div>'
                 f'<div class="cap">{inline(block["text"])}</div></div>\n')
     caption = f"<figcaption>{inline(block['caption'])}</figcaption>" if block.get("caption") else ""
-    return (f'\n      <figure class="inline reveal"><div class="frame"><img src="{e(block["src"])}" '
+    if kind == "embed":
+        return render_embed(block, caption)
+    ratio = FIGURE_SHAPES[block.get("shape", "wide")]
+    shape = f' style="aspect-ratio:{ratio}"' if ratio else ""
+    return (f'\n      <figure class="inline reveal"><div class="frame"{shape}><img src="{e(block["src"])}" '
             f'alt="{e(block["alt"])}" loading="lazy"></div>{caption}</figure>\n')
+
+
+def render_embed(block, caption) -> str:
+    """The platform's own player or post. Sizes are inline: the shared stylesheet is cached for a
+    week, so a returning reader could have a copy without a new class. No .reveal: the platform's
+    script measures the box as it loads."""
+    provider, ident = embed_of(block["url"])
+    title, url = e(block["title"]), e(block["url"])
+    if provider in ("youtube", "tiktok"):
+        if provider == "youtube":
+            src, frame = f"https://www.youtube-nocookie.com/embed/{ident}", ""
+        else:
+            src, frame = f"https://www.tiktok.com/player/v1/{ident}", ' style="aspect-ratio:9/16;max-width:340px;margin:0 auto"'
+        inner = (f'<div class="frame"{frame}><iframe src="{src}" title="{title}" loading="lazy" '
+                 'referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" '
+                 'allowfullscreen style="display:block;width:100%;height:100%;border:0"></iframe></div>')
+    else:
+        # Without the platform's script this stays a plain link to the post.
+        attrs = (f'class="instagram-media" data-instgrm-permalink="{url}" data-instgrm-version="14"' if provider == "instagram"
+                 else f'class="text-post-media" data-text-post-permalink="{url}" data-text-post-version="0"')
+        # The script adds a frame of its own, so the wrapper centres it. Threads leaves the link
+        # showing under that frame and marks it registered; the rule hides it from then on.
+        hide = "" if provider == "instagram" else "<style>.text-post-media-registered{display:none}</style>"
+        inner = (f'<div style="max-width:542px;margin:0 auto">{hide}<blockquote {attrs} style="width:100%;margin:0">'
+                 f'<a href="{url}" rel="noopener">{title}</a></blockquote></div>')
+    return f'\n      <figure class="inline">{inner}{caption}</figure>\n'
+
+
+def related_to(a, others):
+    """The other articles, closest topic first. A shared tag counts for more the fewer articles
+    carry it, a shared section counts a little, and newest first settles a tie."""
+    count = {}
+    for o in [a, *others]:
+        for t in set(o.get("tags") or []):
+            count[t] = count.get(t, 0) + 1
+    mine = set(a.get("tags") or [])
+
+    def score(o):
+        shared = sum(1 / count[t] for t in sorted(mine & set(o.get("tags") or [])))
+        return shared + (0.3 if (o.get("section") or DEFAULT_SECTION) == (a.get("section") or DEFAULT_SECTION) else 0)
+    return sorted(others, key=lambda o: -score(o))
 
 
 def article_jsonld(a):
@@ -438,7 +529,7 @@ def render_article(a, others) -> str:
       </div>
       ''' if tags else ""
 
-    related = [card(o, f"../{o['slug']}/index.html", f"../{o['slug']}/") for o in others[:3]]
+    related = [card(o, f"../{o['slug']}/index.html", f"../{o['slug']}/") for o in related_to(a, others)[:3]]
     if len(related) < 3:
         related.append(f'''      <a class="wcard reveal" href="{root}roster.html">
         <div class="media ph-3"><span class="ghost">80+</span><span class="flag">Roster</span></div>
@@ -447,6 +538,12 @@ def render_article(a, others) -> str:
       </a>''')
     related_cards = "\n".join(related[:3])
     share = e(url)
+    updated = ""
+    if a["_modified"].date() > a["_published"].date():
+        updated = (f'\n        <span class="sep" aria-hidden="true"></span>'
+                   f'\n        <span>Updated <time datetime="{a["_modified"].date().isoformat()}">{long_date(a["_modified"])}</time></span>')
+    scripts = "".join(f'\n<script async src="{EMBED_SCRIPTS[p]}"></script>' for p in EMBED_SCRIPTS
+                      if any(b["type"] == "embed" and embed_of(b["url"])[0] == p for b in a["body"]))
 
     return head(root, page_title(plain(a['title'])), a["description"], url, "article",
                 a["_share"], article_jsonld(a), share_card=a["_card"],
@@ -476,7 +573,7 @@ def render_article(a, others) -> str:
         <span class="avatar" aria-hidden="true">DI</span>
         <span><b>{author}</b> · Editorial Desk</span>
         <span class="sep" aria-hidden="true"></span>
-        <time datetime="{a["_published"].date().isoformat()}">{long_date(a["_published"])}</time>
+        <time datetime="{a["_published"].date().isoformat()}">{long_date(a["_published"])}</time>{updated}
         <span class="share" aria-label="Share">
           <a href="https://x.com/intent/tweet?url={share}" rel="noopener" aria-label="Share on X">X</a>
           <a href="https://www.linkedin.com/shareArticle?mini=true&amp;url={share}" rel="noopener" aria-label="Share on LinkedIn">in</a>
@@ -508,7 +605,7 @@ def render_article(a, others) -> str:
 {related_cards}
     </div>
   </section>
-</main>
+</main>{scripts}
 ''' + footer(root, "../index.html", a["_modified"].year)
 
 
@@ -654,6 +751,15 @@ def build():
     return out, notes, len(articles), len(pages)
 
 
+def reviews_due(today=None):
+    """Facts whose check date has passed. A reminder only: a date going by must not fail the gate."""
+    today, due = today or date.today(), []
+    for a in load_articles()[0]:
+        due += [f"review due since {i['by']}: {a['slug']}: {i['what']}" for i in a.get("review") or []
+                if parse_date(i["by"], "review.by", a["slug"]).date() <= today]
+    return due
+
+
 def stale_pages(out):
     """Generated article pages on disk whose article is gone or back in draft."""
     stale = []
@@ -673,7 +779,7 @@ def main():
     except ArticleError as err:
         print(f"error: {err}", file=sys.stderr)
         sys.exit(2)
-    for note in notes:
+    for note in notes + reviews_due():
         print(note, file=sys.stderr)
 
     changed = []

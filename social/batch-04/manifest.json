@@ -1,0 +1,163 @@
+{
+ "batch": "batch-04",
+ "status": "sample until the owner approves the pull request that adds it",
+ "created": "2026-12-24",
+ "source": "index.html",
+ "render": "python3 social/render.py social/batch-04",
+ "rules": [
+  "Every figure on a graphic is in the article it belongs to, with the source linked there.",
+  "Nothing under 34px on a square, except the source line, which the page repeats in the caption.",
+  "Main images are drawings with no headline and no platform logo.",
+  "No photography in the artboards.",
+  "Brand values come only from the kit."
+ ],
+ "use": "Each rendered PNG is saved as a JPEG (quality 88) at `file`. A changed graphic needs a new file name: the site caches images for a week.",
+ "assets": [
+  {
+   "id": "01-campaign-cost",
+   "format": "square",
+   "article": "how-much-does-an-influencer-campaign-cost",
+   "file": "journal/articles/how-much-does-an-influencer-campaign-cost/media/graphic.jpg",
+   "fact": "body and sources of the article; OpenSponsorship, July 2026"
+  },
+  {
+   "id": "02-measure-roi",
+   "format": "square",
+   "article": "how-to-measure-influencer-marketing-roi",
+   "file": "journal/articles/how-to-measure-influencer-marketing-roi/media/graphic.jpg",
+   "fact": "body and sources of the article; Platform help pages, December 2026"
+  },
+  {
+   "id": "03-film-permit",
+   "format": "square",
+   "article": "film-permit-toronto-music-video-when-you-need-one",
+   "file": "journal/articles/film-permit-toronto-music-video-when-you-need-one/media/graphic.jpg",
+   "fact": "body and sources of the article; City of Toronto, December 2026"
+  },
+  {
+   "id": "04-music-video-grants",
+   "format": "square",
+   "article": "music-video-grants-canada-who-funds-them-and-who-qualifies",
+   "file": "journal/articles/music-video-grants-canada-who-funds-them-and-who-qualifies/media/graphic.jpg",
+   "fact": "body and sources of the article; FACTOR, 2026-27 program pages"
+  },
+  {
+   "id": "05-disclosure",
+   "format": "square",
+   "article": "influencer-disclosure-rules-canada",
+   "file": "journal/articles/influencer-disclosure-rules-canada/media/graphic.jpg",
+   "fact": "body and sources of the article; Ad Standards, 2025 guidelines"
+  },
+  {
+   "id": "06-influencer-brief",
+   "format": "square",
+   "article": "how-to-write-an-influencer-brief",
+   "file": "journal/articles/how-to-write-an-influencer-brief/media/graphic.jpg",
+   "fact": "body and sources of the article; DGTL Influence Journal"
+  },
+  {
+   "id": "07-usage-rights",
+   "format": "square",
+   "article": "influencer-usage-rights-and-whitelisting-explained",
+   "file": "journal/articles/influencer-usage-rights-and-whitelisting-explained/media/graphic.jpg",
+   "fact": "body and sources of the article; Platform help pages, December 2026"
+  },
+  {
+   "id": "08-eu-act",
+   "format": "square",
+   "article": "eu-digital-fairness-act-influencer-marketing-rules",
+   "file": "journal/articles/eu-digital-fairness-act-influencer-marketing-rules/media/graphic.jpg",
+   "fact": "body and sources of the article; Commission proposal, Hogan Lovells Cadwalader, Cooley"
+  },
+  {
+   "id": "09-instagram-ai-label",
+   "format": "square",
+   "article": "instagram-ai-label-rules-unlabeled-ai-loses-recommendations",
+   "file": "journal/articles/instagram-ai-label-rules-unlabeled-ai-loses-recommendations/media/graphic.jpg",
+   "fact": "body and sources of the article; Instagram, December 2, 2026"
+  },
+  {
+   "id": "10-tiktok-likeness",
+   "format": "square",
+   "article": "tiktok-likeness-detection-how-creators-find-ai-deepfakes",
+   "file": "journal/articles/tiktok-likeness-detection-how-creators-find-ai-deepfakes/media/graphic.jpg",
+   "fact": "body and sources of the article; TikTok help page, December 2026"
+  },
+  {
+   "id": "01-campaign-cost-main",
+   "format": "x",
+   "article": "how-much-does-an-influencer-campaign-cost",
+   "file": "journal/articles/how-much-does-an-influencer-campaign-cost/media/main.jpg",
+   "fact": "none: a drawing with no claim"
+  },
+  {
+   "id": "02-measure-roi-main",
+   "format": "x",
+   "article": "how-to-measure-influencer-marketing-roi",
+   "file": "journal/articles/how-to-measure-influencer-marketing-roi/media/main.jpg",
+   "fact": "none: a drawing with no claim"
+  },
+  {
+   "id": "04-music-video-grants-main",
+   "format": "x",
+   "article": "music-video-grants-canada-who-funds-them-and-who-qualifies",
+   "file": "journal/articles/music-video-grants-canada-who-funds-them-and-who-qualifies/media/main.jpg",
+   "fact": "none: a drawing with no claim"
+  },
+  {
+   "id": "05-disclosure-main",
+   "format": "x",
+   "article": "influencer-disclosure-rules-canada",
+   "file": "journal/articles/influencer-disclosure-rules-canada/media/main.jpg",
+   "fact": "none: a drawing with no claim"
+  },
+  {
+   "id": "06-influencer-brief-main",
+   "format": "x",
+   "article": "how-to-write-an-influencer-brief",
+   "file": "journal/articles/how-to-write-an-influencer-brief/media/main.jpg",
+   "fact": "none: a drawing with no claim"
+  },
+  {
+   "id": "07-usage-rights-main",
+   "format": "x",
+   "article": "influencer-usage-rights-and-whitelisting-explained",
+   "file": "journal/articles/influencer-usage-rights-and-whitelisting-explained/media/main.jpg",
+   "fact": "none: a drawing with no claim"
+  },
+  {
+   "id": "08-eu-act-main",
+   "format": "x",
+   "article": "eu-digital-fairness-act-influencer-marketing-rules",
+   "file": "journal/articles/eu-digital-fairness-act-influencer-marketing-rules/media/main.jpg",
+   "fact": "none: a drawing with no claim"
+  },
+  {
+   "id": "09-instagram-ai-label-main",
+   "format": "x",
+   "article": "instagram-ai-label-rules-unlabeled-ai-loses-recommendations",
+   "file": "journal/articles/instagram-ai-label-rules-unlabeled-ai-loses-recommendations/media/main.jpg",
+   "fact": "none: a drawing with no claim"
+  },
+  {
+   "id": "10-tiktok-likeness-main",
+   "format": "x",
+   "article": "tiktok-likeness-detection-how-creators-find-ai-deepfakes",
+   "file": "journal/articles/tiktok-likeness-detection-how-creators-find-ai-deepfakes/media/main.jpg",
+   "fact": "none: a drawing with no claim"
+  },
+  {
+   "id": "11-youtube-collabs-main",
+   "format": "x",
+   "article": "youtube-collabs-will-show-up-on-every-collaborators-channel-in-2027",
+   "file": "journal/articles/youtube-collabs-will-show-up-on-every-collaborators-channel-in-2027/media/main.jpg",
+   "fact": "none: a drawing with no claim"
+  },
+  {
+   "id": null,
+   "article": "film-permit-toronto-music-video-when-you-need-one",
+   "file": "journal/articles/film-permit-toronto-music-video-when-you-need-one/media/main.jpg",
+   "fact": "not rendered here: a photo by booledozer (CC0), https://www.flickr.com/photos/booledozer/34923233591/, cropped to 16:9"
+  }
+ ]
+}

@@ -134,6 +134,8 @@ and `robots.txt`. The contract is `journal/articles/README.md`.
   home page between its `ARTICLES` markers). Change `article.json` or the builder and run it again.
 - No index file: every folder with an `article.json` is an article.
 - An article names its sources. The builder refuses one with none.
+- Show someone else's post or video with an `embed` block (its plain address), never a copy of it. Give a
+  fact that goes stale a `review` date; the builder prints a reminder once it passes.
 - The Culture Engine writes `article.json` and media only, never HTML.
 - A merge to `main` that touches `journal/` deploys `dgtlinfluence.com`
   (`.github/workflows/deploy-journal.yml`).

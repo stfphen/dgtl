@@ -13,9 +13,12 @@
     "Influencer marketing"
   ],
   "datePublished": "2026-12-21T21:00:00-05:00",
-  "dateModified": "2026-12-21T21:00:00-05:00",
+  "dateModified": "2026-12-24T18:30:00-05:00",
   "author": "DGTL Influence",
-  "hero": {"src": "media/hero.jpg", "alt": "DGTL Influence Journal graphic for the article: How to write an influencer brief creators can actually use"},
+  "hero": {
+    "src": "media/main.jpg",
+    "alt": "Drawing of a clipboard with a seven-line checklist, the first three ticked in gold"
+  },
   "body": [
     {
       "type": "p",
@@ -27,9 +30,10 @@
     },
     {
       "type": "figure",
-      "src": "media/source.jpg",
-      "alt": "Screenshot: ISBA's page for version 4 of the ISBA and IMTB Influencer Marketing Code of Conduct",
-      "caption": "ISBA's page for version 4 of the ISBA and IMTB Influencer Marketing Code of Conduct, captured December 24, 2026. Screenshot of [the source page](https://www.isba.org.uk/knowledge/isba-imtb-influencer-marketing-code-conduct-version-4), © ISBA, shown for reference."
+      "src": "media/graphic.jpg",
+      "shape": "square",
+      "alt": "The seven parts of an influencer brief: objective and audience, brand and product facts, deliverables and dates, messages and claims to avoid, disclosure, usage and paid ads, approvals and payment.",
+      "caption": "The seven parts of a brief, in the order this guide covers them."
     },
     {
       "type": "h2",
@@ -73,7 +77,7 @@
     },
     {
       "type": "p",
-      "text": "Say how the post will be labelled. In Canada, [Ad Standards](https://adstandards.ca/resources/influencer-marketing/) publishes Influencer Marketing Disclosure Guidelines, last updated in 2025. Its page says a material connection between the influencer and the brand must be disclosed, and that the disclosure must be clear, prominent and close to the claim. The [Competition Bureau](https://competition-bureau.canada.ca/en/deceptive-marketing-practices/types-deceptive-marketing-practices/influencer-marketing-and-competition-act) says disclosures should be visible without clicking to expand a post, and that tagging a brand is unlikely to be enough on its own. This is general information, not legal advice."
+      "text": "Say how the post will be labelled. In Canada, [Ad Standards](https://adstandards.ca/resources/influencer-marketing/) publishes Influencer Marketing Disclosure Guidelines, last updated in 2025. Its page says a material connection between the influencer and the brand must be disclosed, and that the disclosure must be clear, prominent and close to the claim. The [Competition Bureau](https://competition-bureau.canada.ca/en/deceptive-marketing-practices/types-deceptive-marketing-practices/influencer-marketing-and-competition-act) says disclosures should be visible without clicking to expand a post, and that tagging a brand is unlikely to be enough on its own. Our guide to [disclosure rules in Canada](https://dgtlinfluence.com/articles/influencer-disclosure-rules-canada/) has the wording. This is general information, not legal advice."
     },
     {
       "type": "h3",
@@ -81,7 +85,7 @@
     },
     {
       "type": "p",
-      "text": "State what happens to the content after it is posted. The Code commits brands to being clear about how the content will be used, including where it will be posted, how often and for how long, and how long it should stay on the creator's channels. If you plan to run the post as an ad, say so here. YouTube's [help page for creators](https://support.google.com/youtube/answer/9385307?hl=en) says a video's use in a boost campaign applies only if boosting was negotiated as part of the campaign."
+      "text": "State what happens to the content after it is posted. The Code commits brands to being clear about how the content will be used, including where it will be posted, how often and for how long, and how long it should stay on the creator's channels. If you plan to run the post as an ad, say so here, because [usage rights and whitelisting](https://dgtlinfluence.com/articles/influencer-usage-rights-and-whitelisting-explained/) are separate permissions. YouTube's [help page for creators](https://support.google.com/youtube/answer/9385307?hl=en) says a video's use in a boost campaign applies only if boosting was negotiated as part of the campaign."
     },
     {
       "type": "h3",
@@ -89,7 +93,7 @@
     },
     {
       "type": "p",
-      "text": "Explain who approves the content and how the creator gets paid. The Code has influencers following the brand's pre-approval process before posting. On the brand side it asks for clarity on the exact fees and how they will be paid, upfront information about the payment process, and payment that does not drift past its deadline."
+      "text": "Explain who approves the content and how the creator gets paid. The Code has influencers following the brand's pre-approval process before posting. On the brand side it asks for clarity on the exact fees and how they will be paid, upfront information about the payment process, and payment that does not drift past its deadline. For what published fees look like, see [what an influencer campaign costs](https://dgtlinfluence.com/articles/how-much-does-an-influencer-campaign-cost/)."
     },
     {
       "type": "h2",
@@ -97,7 +101,7 @@
     },
     {
       "type": "p",
-      "text": "The platforms' tools are a useful creator brief template because they show the minimum a creator expects. A [Creator marketing project in TikTok One](https://ads.tiktok.com/help/article/how-to-create-a-new-creator-marketing-project-in-tiktok-one) asks for a project name and description, the country or region, video guidelines, an optional expected post date, an ad authorization period and a payment preference. The brief can be edited until the project's status turns Active."
+      "text": "The platforms' tools are a useful creator brief template because they show the minimum a creator expects. A [Creator marketing project in TikTok One](https://ads.tiktok.com/resources/help/article/how-to-create-a-new-creator-marketing-project-in-tiktok-one) asks for a project name and description, the country or region, video guidelines, an optional expected post date, an ad authorization period and a payment preference. The brief can be edited until the project's status turns Active."
     },
     {
       "type": "p",
@@ -183,7 +187,7 @@
     {
       "name": "TikTok Business Help Center",
       "title": "How to create a new Creator marketing project in TikTok One",
-      "url": "https://ads.tiktok.com/help/article/how-to-create-a-new-creator-marketing-project-in-tiktok-one"
+      "url": "https://ads.tiktok.com/resources/help/article/how-to-create-a-new-creator-marketing-project-in-tiktok-one"
     },
     {
       "name": "TikTok for Business",
@@ -214,6 +218,12 @@
       "name": "Competition Bureau Canada",
       "title": "Influencer marketing and the Competition Act",
       "url": "https://competition-bureau.canada.ca/en/deceptive-marketing-practices/types-deceptive-marketing-practices/influencer-marketing-and-competition-act"
+    }
+  ],
+  "review": [
+    {
+      "by": "2027-11-01",
+      "what": "a new version of the ISBA and IMTB code, and TikTok One's project fields"
     }
   ]
 }

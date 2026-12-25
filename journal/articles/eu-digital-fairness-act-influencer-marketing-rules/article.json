@@ -13,9 +13,12 @@
     "European Union"
   ],
   "datePublished": "2026-12-21T21:00:00-05:00",
-  "dateModified": "2026-12-21T21:00:00-05:00",
+  "dateModified": "2026-12-24T18:30:00-05:00",
   "author": "DGTL Influence",
-  "hero": {"src": "media/hero.jpg", "alt": "DGTL Influence Journal graphic for the article: EU Digital Fairness Act: the proposed influencer marketing rules"},
+  "hero": {
+    "src": "media/main.jpg",
+    "alt": "Drawing of a ring of twelve stars around a gold label that reads advertisement"
+  },
   "body": [
     {
       "type": "p",
@@ -101,6 +104,13 @@
       "text": "Not soon. The draft pencils in 12 months after entry into force (the figure sits in square brackets in the text), and it cannot enter into force until Parliament and the Council have agreed. Hogan Lovells Cadwalader expects that agreement to take until 2027. Cooley, writing on 10 December 2026, says current estimates are that the rules might apply as early as 2028 to 2029. Both firms note the final text may differ."
     },
     {
+      "type": "figure",
+      "src": "media/graphic.jpg",
+      "shape": "square",
+      "alt": "Timeline. 11 November 2026: proposal published. Until 2027, by one estimate: Parliament and Council agree the text. No date yet: the act enters into force. 12 months later, in the draft: rules apply, with estimates of 2028 to 2029.",
+      "caption": "Only the first date is fixed. The rest are estimates from [Hogan Lovells Cadwalader](https://hlc.com/en/publications/influencer-marketing-under-the-digital-fairness-act-what-companies-can-expect) and [Cooley](https://www.cooley.com/news/insight/2026/2026-12-10-eu-digital-fairness-act-influencer-marketing-rules-for-brands-agencies-and-creators), and the draft text."
+    },
+    {
       "type": "quote",
       "text": "the most significant reform of EU consumer protection rules in more than 20 years",
       "cite": "Michael McGrath, EU consumer protection commissioner, on the package the act belongs to, as reported by Euronews"
@@ -119,7 +129,7 @@
     },
     {
       "type": "p",
-      "text": "The direction is also familiar. Canada's Ad Standards already says in its [disclosure guidelines](https://adstandards.ca/wp-content/uploads/Ad-Standards-Influencer-Marketing-Disclosure-Guidelines-2025-10-08.pdf) that responsibility is shared between the brand, the agency and the creator, and it recommends using a platform's paid partnership tool. The EU proposal would go further on both counts: set wording, and a platform label that is required, not recommended."
+      "text": "The direction is also familiar from [the disclosure rules in Canada](https://dgtlinfluence.com/articles/influencer-disclosure-rules-canada/). Canada's Ad Standards already says in its [disclosure guidelines](https://adstandards.ca/wp-content/uploads/Ad-Standards-Influencer-Marketing-Disclosure-Guidelines-2025-10-08.pdf) that responsibility is shared between the brand, the agency and the creator, and it recommends using a platform's paid partnership tool. The EU proposal would go further on both counts: set wording, and a platform label that is required, not recommended."
     },
     {
       "type": "callout",
@@ -190,6 +200,12 @@
       "name": "Ad Standards",
       "title": "Influencer Marketing Disclosure Guidelines (Update: Fall 2025)",
       "url": "https://adstandards.ca/wp-content/uploads/Ad-Standards-Influencer-Marketing-Disclosure-Guidelines-2025-10-08.pdf"
+    }
+  ],
+  "review": [
+    {
+      "by": "2027-05-11",
+      "what": "progress in Parliament and the Council"
     }
   ]
 }

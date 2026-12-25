@@ -22,7 +22,7 @@
       "type": "p"
     },
     {
-      "text": "[Tubefilter](https://www.tubefilter.com/2026/12/21/youtube-collaboration-visibility-default-setting/), which spotted the update, reports that a collaborator's channel could already show these videos, but only on a separate shelf. YouTube made the change quietly, by updating its help page, with no launch post.",
+      "text": "YouTube announced the change on Threads on December 15, 2026, where its Creator Liaison, Rene Ritchie, [explained how it works](https://www.threads.com/@reneritchie/post/Dg-5lr-kuY9/). [Tubefilter](https://www.tubefilter.com/2026/12/21/youtube-collaboration-visibility-default-setting/) reports that a collaborator's channel could already show these videos, but only on a separate shelf.",
       "type": "p"
     },
     {
@@ -63,9 +63,15 @@
       "type": "p"
     },
     {
-      "cite": "Rene Ritchie, YouTube Creator Liaison, on Threads, as reported by Tubefilter",
-      "text": "You get to choose.",
+      "cite": "Rene Ritchie, YouTube Creator Liaison, on Threads, December 15, 2026",
+      "text": "You get to choose!",
       "type": "quote"
+    },
+    {
+      "type": "embed",
+      "url": "https://www.threads.com/@reneritchie/post/Dg-5lr-kuY9/",
+      "title": "Rene Ritchie on Threads: collaborations in your channel page tabs",
+      "caption": "Rene Ritchie's Threads post of December 15, 2026. The line quoted above is in his replies to it. YouTube's help page says the new default starts in January 2027."
     },
     {
       "text": "Our read for creators and brands",
@@ -76,7 +82,7 @@
       "type": "p"
     },
     {
-      "text": "It also makes a channel's Videos tab something to curate. A creator with a tight format may not want ten guest spots between their own uploads. One building a case for brand work may want exactly that. For brands, YouTube's paid promotion option already links a partner's channel to a video, and a collab with two creators now puts sponsored work in front of visitors to both channels without a second upload.",
+      "text": "It also makes a channel's Videos tab something to curate. A creator with a tight format may not want ten guest spots between their own uploads. One building a case for brand work may want exactly that. For brands, YouTube's paid promotion option already links a partner's channel to a video, and a collab with two creators now puts sponsored work in front of visitors to both channels without a second upload. Say which channels will carry it [in the brief](https://dgtlinfluence.com/articles/how-to-write-an-influencer-brief/).",
       "type": "p"
     },
     {
@@ -88,6 +94,10 @@
         "If a brand is involved, confirm which channel carries the paid promotion label."
       ],
       "title": "Before your next collab"
+    },
+    {
+      "type": "p",
+      "text": "*Correction, December 24, 2026: an earlier version of this article said YouTube made the change with no launch post. YouTube announced it on Threads on December 15.*"
     }
   ],
   "tags": [
@@ -105,6 +115,11 @@
       "title": "Manage Collaborations"
     },
     {
+      "name": "Threads",
+      "title": "Rene Ritchie on collaborations in channel tabs",
+      "url": "https://www.threads.com/@reneritchie/post/Dg-5lr-kuY9/"
+    },
+    {
       "url": "https://www.tubefilter.com/2026/12/21/youtube-collaboration-visibility-default-setting/",
       "name": "Tubefilter",
       "title": "YouTube is making collaborations more visible on channels that don't belong to the video owner"
@@ -113,7 +128,7 @@
   "description": "From January 2027 YouTube shows a collaboration on every credited creator's channel tabs by default. What changes, what does not, and what to settle first.",
   "titleAccent": "every collaborator's channel",
   "datePublished": "2026-12-22T01:20:33+00:00",
-  "dateModified": "2026-12-22T01:58:28+00:00",
+  "dateModified": "2026-12-24T18:30:00-05:00",
   "author": "DGTL Influence",
   "social": [
     {
@@ -204,5 +219,15 @@
     "desk": "influence-journal",
     "itemId": "citm_dbd4276689cc49d2bf3a",
     "articleId": "cart_6429e758f687420080cb"
-  }
+  },
+  "hero": {
+    "src": "media/main.jpg",
+    "alt": "Drawing of three creator channels side by side, each with the same video in gold among its uploads"
+  },
+  "review": [
+    {
+      "by": "2027-01-04",
+      "what": "the change is live, so the future tense can go"
+    }
+  ]
 }

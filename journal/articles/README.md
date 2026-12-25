@@ -49,10 +49,12 @@ Commit the folder and the regenerated files together. The release gate runs
     { "type": "list", "items": ["One", "Two"], "ordered": false },
     { "type": "callout", "title": "Key takeaways", "items": ["One", "Two"] },
     { "type": "stat", "figure": "42%", "text": "The sentence that explains the figure." },
-    { "type": "figure", "src": "media/chart.png", "alt": "What it shows", "caption": "Optional." }
+    { "type": "figure", "src": "media/chart.png", "alt": "What it shows", "caption": "Optional.", "shape": "square" },
+    { "type": "embed", "url": "https://www.youtube.com/watch?v=…", "title": "What it shows", "caption": "Optional." }
   ],
   "faq": [{ "q": "A question people search for?", "a": "A direct answer." }],
   "sources": [{ "name": "Adweek", "title": "The story's headline", "url": "https://…" }],
+  "review": [{ "by": "2027-01-14", "what": "a fact that goes stale on that date" }],
   "social": [{ "file": "media/social/01-signal-post.jpg", "type": "post", "size": "feed", "caption": "…" }],
   "origin": { "engine": "culture-engine", "desk": "influence-journal", "itemId": "…" }
 }
@@ -69,10 +71,21 @@ Commit the folder and the regenerated files together. The release gate runs
   the share image. When `media/og.jpg` exists it is the share image instead:
   the article's 1200×627 share card, made by `tools/build-share-cards.py` from
   `social/share-cards/cards.json`.
+- **A figure is cropped to 16:9** unless it has `"shape": "square"` (1:1), the shape for an explainer
+  that has to be read on a phone. The house explainers and main images come from `social/batch-04/`.
+- **`embed`** shows a post or video in its platform's own player. Give the plain address and nothing
+  else: a YouTube video or Short, or a public TikTok video, Instagram post or reel, or Threads post.
+  The builder refuses any other address, and never takes markup. Do not copy an embedded post's
+  picture or text into `media/`: Meta's terms do not allow keeping it.
+- **`review`** lists facts that go stale. Once a date passes, the builder prints a reminder. It never
+  fails the gate.
+- **Links to other Journal pages** are written in full (`https://dgtlinfluence.com/articles/<slug>/`).
+  The builder refuses one whose page does not exist.
+- **A new picture needs a new file name.** The site tells browsers to keep images for a week.
 - **`social`** lists the graphics made for the story. They are served from
   `https://dgtlinfluence.com/articles/<slug>/media/…`, which is the public address a platform's
   posting API needs for an image. The Culture Engine writes them as JPEGs, the one format
   Instagram's API takes. `origin` records what wrote the article; the builder ignores it.
 
 Read time, the article schema (`Article`, `BreadcrumbList`, `FAQPage`), canonical and Open Graph
-tags, the related cards and the sitemap entry are all derived. Nothing in the manifest repeats them.
+tags, the "Updated" date, the related cards (closest by shared tags, then section) and the sitemap entry are all derived. Nothing in the manifest repeats them.

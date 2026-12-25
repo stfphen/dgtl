@@ -13,9 +13,12 @@
     "Views"
   ],
   "datePublished": "2026-12-21T21:00:00-05:00",
-  "dateModified": "2026-12-21T21:00:00-05:00",
+  "dateModified": "2026-12-24T18:30:00-05:00",
   "author": "DGTL Influence",
-  "hero": {"src": "media/hero.jpg", "alt": "DGTL Influence Journal graphic for the article: How to measure influencer marketing ROI: what to count"},
+  "hero": {
+    "src": "media/main.jpg",
+    "alt": "Drawing of the same video play button three times, each with a different tally beneath it"
+  },
   "body": [
     {
       "type": "p",
@@ -29,12 +32,6 @@
       "type": "stat",
       "figure": "67%",
       "text": "Share of the 53 industry leaders in the IAB's 2026 creator economy survey who named measurement and attribution as not working."
-    },
-    {
-      "type": "figure",
-      "src": "media/source.jpg",
-      "alt": "Screenshot: AMEC's Integrated Evaluation Framework home page",
-      "caption": "AMEC's Integrated Evaluation Framework site, captured December 24, 2026. Screenshot of [the source page](https://amecorg.com/amecframework/), © AMEC, shown for reference."
     },
     {
       "type": "h2",
@@ -66,7 +63,14 @@
     },
     {
       "type": "p",
-      "text": "**TikTok.** TikTok's ads help page on [video play metrics](https://ads.tiktok.com/help/article/video-play?lang=en) defines video views as the number of times a video started to play, with replays excluded. It reports 2-second and 6-second views as separate metrics. Its page on [reach](https://ads.tiktok.com/help/article/what-is-reach?lang=en) defines it as unique accounts exposed to an ad at least once and says the number is estimated and sampled. Both pages describe TikTok's ad reporting. We did not find a TikTok help page that defines views for organic posts, so ask the creator or TikTok which definition a reported number uses."
+      "text": "**TikTok.** TikTok's ads help page on [video play metrics](https://ads.tiktok.com/resources/help/article/video-play) defines video views as the number of times a video started to play, with replays excluded. It reports 2-second and 6-second views as separate metrics. Its page on [reach](https://ads.tiktok.com/resources/help/article/what-is-reach) defines it as unique accounts exposed to an ad at least once and says the number is estimated and sampled. Both pages describe TikTok's ad reporting. We did not find a TikTok help page that defines views for organic posts, so ask the creator or TikTok which definition a reported number uses."
+    },
+    {
+      "type": "figure",
+      "src": "media/graphic.jpg",
+      "shape": "square",
+      "alt": "What counts as a view. Instagram: each time content is played or displayed, which can include several by one account. YouTube: the moment a video starts to play, and public counts also include people watching together on TV. TikTok ads: each time a video starts to play, with replays excluded.",
+      "caption": "What each platform calls a view, from the help pages linked above. TikTok's definition is for ad reports only."
     },
     {
       "type": "quote",
@@ -118,7 +122,7 @@
     },
     {
       "type": "p",
-      "text": "DGTL Influence is the influencer marketing subsidiary of DGTL, a Toronto digital marketing agency. Read more for brands and creators in the [Journal](https://dgtlinfluence.com/)."
+      "text": "DGTL Influence is the influencer marketing subsidiary of DGTL, a Toronto digital marketing agency. For the other half of the sum, see [what an influencer campaign costs](https://dgtlinfluence.com/articles/how-much-does-an-influencer-campaign-cost/), or read more in the [Journal](https://dgtlinfluence.com/)."
     }
   ],
   "faq": [
@@ -178,12 +182,12 @@
     {
       "name": "TikTok Business Help Center",
       "title": "Video play metrics",
-      "url": "https://ads.tiktok.com/help/article/video-play?lang=en"
+      "url": "https://ads.tiktok.com/resources/help/article/video-play"
     },
     {
       "name": "TikTok Business Help Center",
       "title": "About the Reach metric",
-      "url": "https://ads.tiktok.com/help/article/what-is-reach?lang=en"
+      "url": "https://ads.tiktok.com/resources/help/article/what-is-reach"
     },
     {
       "name": "Google Ads Help",
@@ -194,6 +198,12 @@
       "name": "OpenSponsorship",
       "title": "Nano vs Micro vs Mega Influencers: What 1,527 Creator Campaigns Reveal About Cost and ROI",
       "url": "https://opensponsorship.com/blog/nano-micro-mega-influencer-pricing-data"
+    }
+  ],
+  "review": [
+    {
+      "by": "2027-06-21",
+      "what": "platform definitions of a view and of reach"
     }
   ]
 }

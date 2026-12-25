@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DGTL social: batch 04 (graphics inside the Journal articles)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!-- Two images per article: a square explainer for the body and a 1600x900 main image.
+     manifest.json names the article, the file each one is saved as, and where its facts come from. -->
+<link rel="stylesheet" href="../../engine/dgtl-brand-kit/assets/dgtl-tokens.css">
+<link rel="stylesheet" href="../../engine/dgtl-brand-kit/assets/dgtl-social.css">
+<link rel="stylesheet" href="../social.css">
+<style>
+/* ---- square: one idea per graphic, nothing under 34px so it reads on a phone. Tokens only. ---- */
+.ab.square .h2{font-size:70px;text-wrap:balance}
+.ab.square .foot{font-size:28px;font-weight:500;padding-top:26px;margin-top:36px}
+.ab.square .mark{height:44px}
+.body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:22px;margin-top:36px}
+.note{font-size:34px;line-height:1.35;color:var(--text-muted);font-weight:500;text-wrap:pretty}
+.bar-row{display:grid;grid-template-columns:240px 1fr 150px;gap:24px;align-items:center;font-size:40px;font-weight:600}
+.bar-row .track{height:48px;border-left:2px solid var(--border)}
+.bar-row i{display:block;height:100%;background:var(--chart-2);border-radius:0 4px 4px 0}
+.bar-row.hi i{background:var(--gold)}
+.bar-row b{font-size:44px;font-weight:800;text-align:right}
+#g01 .body{gap:28px} #g01 .note{margin-top:14px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:28px;padding:20px 0;border-top:1px solid var(--border)}
+.row b,.def b{display:block;font-size:44px;font-weight:700;line-height:1.15}
+.row span,.def span{display:block;font-size:35px;line-height:1.3;color:var(--text-muted);font-weight:500;margin-top:6px}
+.row em{font-style:normal;font-size:44px;font-weight:800;white-space:nowrap;color:var(--text-muted)}
+.row em.hi{color:var(--gold)}
+#g03 .body,#g04 .body{gap:0} #g03 .note{margin-top:14px} #g03 .row{padding:17px 0} #g04 .row{padding:19px 0}
+.def{border-left:4px solid var(--gold);padding:4px 0 4px 32px}
+#g02 .def b{font-size:52px} #g02 .def span{font-size:42px} #g02 .body{gap:44px}
+.tri span{display:grid;grid-template-columns:200px 1fr;font-size:36px}
+.tri u{text-decoration:none;color:var(--gold-tan)}
+#g07 .body{gap:28px} #g07 .def b{font-size:44px} #g07 .def span{margin-top:3px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.pair>div{background:var(--surface-2);border:1px solid var(--border);border-top:6px solid var(--success);border-radius:var(--r-card);padding:34px 32px}
+.pair>.no{border-top-color:var(--error)}
+#g09 .pair>.ok{border-top-color:var(--gold)} #g09 .pair>.no{border-top-color:var(--border-strong)}
+.pair h3{font-size:42px;font-weight:800;margin-bottom:24px}
+.pair ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:22px;font-size:42px;font-weight:600;line-height:1.2}
+.pair .no ul{color:var(--text-muted)}
+.pair.tags ul{gap:16px;font-size:38px}
+.steps,.time{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:28px}
+.steps li{display:flex;gap:30px;align-items:center}
+.steps i{flex:none;width:76px;height:76px;border-radius:50%;border:3px solid var(--gold);display:grid;place-items:center;font-style:normal;font-size:38px;font-weight:800}
+.steps b,.time b{display:block;font-size:46px;font-weight:700;line-height:1.15}
+.steps span,.time span{display:block;font-size:37px;color:var(--text-muted);font-weight:500;margin-top:4px;line-height:1.25}
+.steps.seven{gap:19px} .steps.seven i{width:68px;height:68px;font-size:34px} .steps.seven b{font-size:44px}
+.time{gap:0}
+.time li{position:relative;padding:0 0 46px 66px;border-left:4px dashed var(--border-strong);margin-left:18px}
+.time li:last-child{border-left-color:transparent;padding-bottom:0}
+.time li::before{content:"";position:absolute;left:-20px;top:8px;width:30px;height:30px;border-radius:50%;background:var(--bg);border:4px solid var(--text-dim)}
+.time li.done::before{background:var(--gold);border-color:var(--gold)}
+/* ---- main images: one drawing, no headline. Generic shapes, no platform's logo. ---- */
+.ab.x{padding:0}
+.art{width:100%;height:100%;display:block;font-family:var(--font);font-weight:800}
+.art .card{fill:var(--surface-2);stroke:var(--text-dim);stroke-width:5}
+.art .fd{fill:var(--border)} .art .fl{fill:var(--text-dim)} .art .g{fill:var(--gold)} .art .k,.art .kt{fill:var(--bg)}
+.art .gt{fill:var(--gold)}
+.art .ln,.art .gl,.art .kl,.art .dash,.art .fc,.art .dsh{fill:none;stroke:var(--text-dim);stroke-width:12;stroke-linecap:round;stroke-linejoin:round}
+.art .gl{stroke:var(--gold)} .art .kl{stroke:var(--bg);stroke-width:18}
+.art .fc{stroke:var(--text);stroke-width:9}
+.art .dash,.art .dsh{stroke:var(--border-strong);stroke-width:6;stroke-dasharray:4 20}
+</style>
+</head>
+<body class="gallery">
+<figure><figcaption>01-campaign-cost</figcaption>
+<section class="ab square" id="g01" data-id="01-campaign-cost">
+  <h2 class="h2">What one paid deliverable costs, by creator size</h2>
+  <div class="body">
+    <div class="bar-row"><span class="lab">Under 10K</span><span class="track"><i style="width:4.9%"></i></span><b class="num">$134</b></div>
+    <div class="bar-row"><span class="lab">10K to 50K</span><span class="track"><i style="width:5.5%"></i></span><b class="num">$150</b></div>
+    <div class="bar-row"><span class="lab">50K to 250K</span><span class="track"><i style="width:15.3%"></i></span><b class="num">$417</b></div>
+    <div class="bar-row"><span class="lab">250K to 1M</span><span class="track"><i style="width:19.0%"></i></span><b class="num">$517</b></div>
+    <div class="bar-row hi"><span class="lab">Over 1M</span><span class="track"><i style="width:100.0%"></i></span><b class="num">$2,727</b></div>
+    <p class="note">Median cash fee per deliverable, by followers. Gifted product not counted. The top group is 53 deliverables.</p>
+  </div>
+  <div class="foot"><span>OpenSponsorship, July 2026</span><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"></div>
+</section></figure>
+<figure><figcaption>02-measure-roi</figcaption>
+<section class="ab square" id="g02" data-id="02-measure-roi">
+  <h2 class="h2">One video, three ways to count a view</h2>
+  <div class="body">
+    <div class="def"><b>Instagram</b><span>Each time it is played or displayed. Can include several by one account.</span></div>
+    <div class="def"><b>YouTube</b><span>The moment it starts to play. Public counts also include people watching together on TV.</span></div>
+    <div class="def"><b>TikTok ads</b><span>Each time it starts to play, replays excluded. Covers ad reports, not organic posts.</span></div>
+
+  </div>
+  <div class="foot"><span>Platform help pages, December 2026</span><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"></div>
+</section></figure>
+<figure><figcaption>03-film-permit</figcaption>
+<section class="ab square" id="g03" data-id="03-film-permit">
+  <h2 class="h2">Which film permit does your music video need?</h2>
+  <div class="body">
+    <div class="row"><div><b>All on private property</b><span>7 a.m. to 11 p.m., parking included</span></div><em>None</em></div>
+    <div class="row"><div><b>Quick street shots</b><span>An hour or less at each site</span></div><em class=hi>Grid $100</em></div>
+    <div class="row"><div><b>Over an hour at one site</b><span>Or street parking for a private shoot</span></div><em class=hi>Location $150</em></div>
+    <div class="row"><div><b>In a City park</b><span>Allow an extra business day</span></div><em class=hi>Parks $200</em></div>
+    <p class="note">Plus $100 to register the production. Special effects, and any work from 11 p.m. to 7 a.m., always need a permit.</p>
+  </div>
+  <div class="foot"><span>City of Toronto, December 2026</span><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"></div>
+</section></figure>
+<figure><figcaption>04-music-video-grants</figcaption>
+<section class="ab square" id="g04" data-id="04-music-video-grants">
+  <h2 class="h2">FACTOR video money, by artist rating</h2>
+  <div class="body">
+    <div class="row"><div><b>Artist 3</b><span>Video program, half the budget</span></div><em class=hi>Up to $30,000</em></div>
+    <div class="row"><div><b>Artist 2</b><span>Video program, half the budget</span></div><em class=hi>Up to $20,000</em></div>
+    <div class="row"><div><b>General</b><span>Artist Development, 75% of costs. Closed for 2026-27</span></div><em>Up to $5,000</em></div>
+    <div class="row"><div><b>General or Artist 2</b><span>Juried Sound Recording, half of video costs. Closed for 2026-27</span></div><em>Up to $20,000</em></div>
+
+  </div>
+  <div class="foot"><span>FACTOR, 2026-27 program pages</span><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"></div>
+</section></figure>
+<figure><figcaption>05-disclosure</figcaption>
+<section class="ab square" id="g05" data-id="05-disclosure">
+  <h2 class="h2">Which tags count as clear disclosure?</h2>
+  <div class="body">
+    <div class="pair tags"><div class="ok"><h3>Clear</h3><ul><li>#ad</li><li>#sponsored</li><li>#BrandAmbassador</li><li>#BrandPartner</li><li>#Gifted</li><li>#InvitedGuest</li></ul></div><div class="no"><h3>Not clear enough</h3><ul><li>#Ambassador</li><li>#Partner</li><li>#Spon</li><li>#PR</li><li>#Promo</li><li>#Collab</li></ul></div></div>
+    <p class="note">Put the brand’s own name in place of “Brand”.</p>
+  </div>
+  <div class="foot"><span>Ad Standards, 2025 guidelines</span><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"></div>
+</section></figure>
+<figure><figcaption>06-influencer-brief</figcaption>
+<section class="ab square" id="g06" data-id="06-influencer-brief">
+  <h2 class="h2">Seven things to put in the brief</h2>
+  <div class="body">
+    <ol class="steps seven"><li><i>1</i><div><b>Objective and audience</b></div></li><li><i>2</i><div><b>Brand and product facts</b></div></li><li><i>3</i><div><b>Deliverables and dates</b></div></li><li><i>4</i><div><b>Messages and claims to avoid</b></div></li><li><i>5</i><div><b>Disclosure</b></div></li><li><i>6</i><div><b>Usage and paid ads</b></div></li><li><i>7</i><div><b>Approvals and payment</b></div></li></ol>
+
+  </div>
+  <div class="foot"><span>DGTL Influence Journal</span><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"></div>
+</section></figure>
+<figure><figcaption>07-usage-rights</figcaption>
+<section class="ab square" id="g07" data-id="07-usage-rights">
+  <h2 class="h2">Running a creator’s post as an ad</h2>
+  <div class="body">
+    <div class="def tri"><b>Meta</b><span><u>Permission</u>Ad code, toggle or account request</span><span><u>Lasts</u>No end date given</span><span><u>Ending it</u>Revoke any time</span></div>
+    <div class="def tri"><b>TikTok</b><span><u>Permission</u>Video code from the creator</span><span><u>Lasts</u>7, 30, 60 or 365 days</span><span><u>Ending it</u>Not while a paid ad is using it</span></div>
+    <div class="def tri"><b>YouTube</b><span><u>Permission</u>Video linked to the brand’s Google Ads</span><span><u>Lasts</u>No end date given</span><span><u>Ending it</u>Remove any time</span></div>
+
+  </div>
+  <div class="foot"><span>Platform help pages, December 2026</span><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"></div>
+</section></figure>
+<figure><figcaption>08-eu-act</figcaption>
+<section class="ab square" id="g08" data-id="08-eu-act">
+  <h2 class="h2">When the EU influencer rules could apply</h2>
+  <div class="body">
+    <ol class="time"><li class="done"><b>11 November 2026</b><span>Proposal published</span></li><li><b>Until 2027, by one estimate</b><span>Parliament and Council agree the text</span></li><li><b>No date yet</b><span>The act enters into force</span></li><li><b>12 months later, in the draft</b><span>Rules apply. Estimates say 2028 to 2029</span></li></ol>
+
+  </div>
+  <div class="foot"><span>Commission proposal, Hogan Lovells Cadwalader, Cooley</span><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"></div>
+</section></figure>
+<figure><figcaption>09-instagram-ai-label</figcaption>
+<section class="ab square" id="g09" data-id="09-instagram-ai-label">
+  <h2 class="h2">Does it need an AI label on Instagram?</h2>
+  <div class="body">
+    <div class="pair "><div class="ok"><h3>Label it</h3><ul><li>Photorealistic AI images</li><li>Photorealistic AI video</li><li>Realistic-sounding AI audio</li></ul></div><div class="no"><h3>No label needed</h3><ul><li>Minor AI edits only</li><li>Clearly stylized work, such as cartoons or animation</li></ul></div></div>
+    <p class="note">The test: could someone take it for a real photo, video or recording?</p>
+  </div>
+  <div class="foot"><span>Instagram, December 2, 2026</span><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"></div>
+</section></figure>
+<figure><figcaption>10-tiktok-likeness</figcaption>
+<section class="ab square" id="g10" data-id="10-tiktok-likeness">
+  <h2 class="h2">How to turn on Likeness Detection</h2>
+  <div class="body">
+    <ol class="steps "><li><i>1</i><div><b>Settings and privacy</b><span>From your profile menu</span></div></li><li><i>2</i><div><b>TikTok Studio, then More tools</b><span>Tap Likeness Detection, if you have it</span></div></li><li><i>3</i><div><b>Agree to the terms</b><span>Includes consent to use biometric data</span></div></li><li><i>4</i><div><b>Verify who you are</b><span>Government ID and a facial scan</span></div></li></ol>
+    <p class="note">It only scans content posted after you enroll.</p>
+  </div>
+  <div class="foot"><span>TikTok help page, December 2026</span><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"></div>
+</section></figure>
+<figure><figcaption>01-campaign-cost-main</figcaption>
+<section class="ab x" id="m01" data-id="01-campaign-cost-main">
+  <svg class="art" viewBox="0 0 1600 900" aria-hidden="true"><path class="card" d="M560 120H1040V760L1000 724L960 760L920 724L880 760L840 724L800 760L760 724L720 760L680 724L640 760L600 724L560 760Z"/><path class="ln" d="M620 210H810M900 210H980"/><path class="ln" d="M620 280H770M920 280H980"/><path class="ln" d="M620 350H830M930 350H980"/><path class="ln" d="M620 420H740M910 420H980"/><path class="ln" d="M620 490H790M920 490H980"/><path class="dash" d="M620 560H980"/><path class="gl" d="M620 630H740M880 630H980"/></svg>
+</section></figure>
+<figure><figcaption>02-measure-roi-main</figcaption>
+<section class="ab x" id="m02" data-id="02-measure-roi-main">
+  <svg class="art" viewBox="0 0 1600 900" aria-hidden="true"><circle class="card" cx="360" cy="360" r="170"/><path class="fl" d="M316.0 299.5L426.0 360L316.0 420.5Z"/><path class="ln" d="M228 620V720"/><path class="ln" d="M272 620V720"/><path class="ln" d="M316 620V720"/><path class="ln" d="M360 620V720"/><path class="ln" d="M404 620V720"/><path class="ln" d="M448 620V720"/><path class="ln" d="M492 620V720"/><circle class="card" cx="800" cy="360" r="170"/><path class="g" d="M756.0 299.5L866.0 360L756.0 420.5Z"/><path class="gl" d="M734 620V720"/><path class="gl" d="M778 620V720"/><path class="gl" d="M822 620V720"/><path class="gl" d="M866 620V720"/><circle class="card" cx="1240" cy="360" r="170"/><path class="fl" d="M1196.0 299.5L1306.0 360L1196.0 420.5Z"/><path class="ln" d="M1218 620V720"/><path class="ln" d="M1262 620V720"/></svg>
+</section></figure>
+<figure><figcaption>04-music-video-grants-main</figcaption>
+<section class="ab x" id="m04" data-id="04-music-video-grants-main">
+  <svg class="art" viewBox="0 0 1600 900" aria-hidden="true"><rect class="card" x="460" y="330" width="680" height="430" rx="24"/><g transform="rotate(-9 460 320)"><rect class="card" x="460" y="190" width="680" height="110" rx="16"/><path class="fl" d="M500 190H580L540 300H460Z"/><path class="fl" d="M660 190H740L700 300H620Z"/><path class="fl" d="M820 190H900L860 300H780Z"/><path class="fl" d="M980 190H1060L1020 300H940Z"/></g><text class="gt" x="800" y="640" text-anchor="middle" font-size="260">$</text></svg>
+</section></figure>
+<figure><figcaption>05-disclosure-main</figcaption>
+<section class="ab x" id="m05" data-id="05-disclosure-main">
+  <svg class="art" viewBox="0 0 1600 900" aria-hidden="true"><rect class="card" x="570" y="60" width="460" height="780" rx="56"/><circle class="fd" cx="640" cy="190" r="34"/><path class="ln" d="M700 178H880M700 206H800"/><rect class="g" x="610" y="260" width="250" height="110" rx="55"/><text class="kt" x="735" y="337" text-anchor="middle" font-size="66">#ad</text><rect class="fd" x="610" y="400" width="380" height="380" rx="20"/><path class="fl" d="M748.0 529.5L858.0 590L748.0 650.5Z"/></svg>
+</section></figure>
+<figure><figcaption>06-influencer-brief-main</figcaption>
+<section class="ab x" id="m06" data-id="06-influencer-brief-main">
+  <svg class="art" viewBox="0 0 1600 900" aria-hidden="true"><rect class="card" x="530" y="110" width="540" height="690" rx="28"/><rect class="fl" x="700" y="80" width="200" height="60" rx="16"/><circle class="gl" cx="610" cy="215" r="24"/><path class="ln" d="M670 215H960"/><path class="gl" d="M600 216l8 9l14 -18"/><circle class="gl" cx="610" cy="297" r="24"/><path class="ln" d="M670 297H900"/><path class="gl" d="M600 298l8 9l14 -18"/><circle class="gl" cx="610" cy="379" r="24"/><path class="ln" d="M670 379H840"/><path class="gl" d="M600 380l8 9l14 -18"/><circle class="ln" cx="610" cy="461" r="24"/><path class="ln" d="M670 461H960"/><circle class="ln" cx="610" cy="543" r="24"/><path class="ln" d="M670 543H900"/><circle class="ln" cx="610" cy="625" r="24"/><path class="ln" d="M670 625H840"/><circle class="ln" cx="610" cy="707" r="24"/><path class="ln" d="M670 707H960"/></svg>
+</section></figure>
+<figure><figcaption>07-usage-rights-main</figcaption>
+<section class="ab x" id="m07" data-id="07-usage-rights-main">
+  <svg class="art" viewBox="0 0 1600 900" aria-hidden="true"><rect class="dash" x="330" y="230" width="380" height="480" rx="24"/><rect class="dash" x="890" y="230" width="380" height="480" rx="24"/><rect class="card" x="580" y="140" width="440" height="600" rx="28"/><circle class="fd" cx="645" cy="205" r="30"/><path class="ln" d="M695 195H850M695 221H790"/><rect class="fd" x="610" y="265" width="380" height="440" rx="16"/><path class="gl" d="M735 460V415A65 65 0 0 1 865 415V460"/><rect class="g" x="700" y="455" width="200" height="160" rx="20"/><path class="kl" d="M800 515V560"/></svg>
+</section></figure>
+<figure><figcaption>08-eu-act-main</figcaption>
+<section class="ab x" id="m08" data-id="08-eu-act-main">
+  <svg class="art" viewBox="0 0 1600 900" aria-hidden="true"><polygon class="fl" points="800,80 807,100 829,101 811,114 818,134 800,122 782,134 789,114 771,101 793,100"/><polygon class="fl" points="965,124 972,145 994,145 976,158 983,178 965,166 947,178 954,158 936,145 958,145"/><polygon class="fl" points="1086,245 1093,265 1114,266 1097,279 1103,299 1086,287 1068,299 1074,279 1057,266 1079,265"/><polygon class="fl" points="1130,410 1137,430 1159,431 1141,444 1148,464 1130,452 1112,464 1119,444 1101,431 1123,430"/><polygon class="fl" points="1086,575 1093,595 1114,596 1097,609 1103,629 1086,617 1068,629 1074,609 1057,596 1079,595"/><polygon class="fl" points="965,696 972,716 994,717 976,729 983,750 965,738 947,750 954,729 936,717 958,716"/><polygon class="fl" points="800,740 807,760 829,761 811,774 818,794 800,782 782,794 789,774 771,761 793,760"/><polygon class="fl" points="635,696 642,716 664,717 646,729 653,750 635,738 617,750 624,729 606,717 628,716"/><polygon class="fl" points="514,575 521,595 543,596 526,609 532,629 514,617 497,629 503,609 486,596 507,595"/><polygon class="fl" points="470,410 477,430 499,431 481,444 488,464 470,452 452,464 459,444 441,431 463,430"/><polygon class="fl" points="514,245 521,265 543,266 526,279 532,299 514,287 497,299 503,279 486,266 507,265"/><polygon class="fl" points="635,124 642,145 664,145 646,158 653,178 635,166 617,178 624,158 606,145 628,145"/><rect class="g" x="560" y="385" width="480" height="110" rx="55"/><text class="kt" x="800" y="457" text-anchor="middle" font-size="58">advertisement</text></svg>
+</section></figure>
+<figure><figcaption>09-instagram-ai-label-main</figcaption>
+<section class="ab x" id="m09" data-id="09-instagram-ai-label-main">
+  <svg class="art" viewBox="0 0 1600 900" aria-hidden="true"><rect class="ln" x="240" y="200" width="500" height="500" rx="28"/><circle class="ln" cx="590" cy="330" r="44"/><path class="ln" d="M270 640L430 420L530 550L590 480L710 640"/><rect class="dash" x="860" y="200" width="500" height="500" rx="28"/><circle class="dash" cx="1210" cy="330" r="44"/><path class="dash" d="M890 640L1050 420L1150 550L1210 480L1330 640"/><rect class="g" x="280" y="235" width="170" height="90" rx="45"/><text class="kt" x="365" y="299" text-anchor="middle" font-size="54">AI</text></svg>
+</section></figure>
+<figure><figcaption>10-tiktok-likeness-main</figcaption>
+<section class="ab x" id="m10" data-id="10-tiktok-likeness-main">
+  <svg class="art" viewBox="0 0 1600 900" aria-hidden="true"><g class="dsh" transform="translate(320 430) scale(0.75)"><path d="M-95 -60C-95 -200 95 -200 95 -60C95 60 50 130 0 130C-50 130 -95 60 -95 -60Z"/><path d="M-200 300C-190 200 -110 170 -50 160M200 300C190 200 110 170 50 160M-50 118V165M50 118V165"/><path d="M-55 -45H-20M20 -45H55M-30 55C-10 70 10 70 30 55"/></g><g class="dsh" transform="translate(1280 430) scale(0.75)"><path d="M-95 -60C-95 -200 95 -200 95 -60C95 60 50 130 0 130C-50 130 -95 60 -95 -60Z"/><path d="M-200 300C-190 200 -110 170 -50 160M200 300C190 200 110 170 50 160M-50 118V165M50 118V165"/><path d="M-55 -45H-20M20 -45H55M-30 55C-10 70 10 70 30 55"/></g><g class="fc" transform="translate(800 410) scale(1.15)"><path d="M-95 -60C-95 -200 95 -200 95 -60C95 60 50 130 0 130C-50 130 -95 60 -95 -60Z"/><path d="M-200 300C-190 200 -110 170 -50 160M200 300C190 200 110 170 50 160M-50 118V165M50 118V165"/><path d="M-55 -45H-20M20 -45H55M-30 55C-10 70 10 70 30 55"/></g><path class="gl" d="M560 260V150H670M930 150H1040V260M1040 620V730H930M670 730H560V620"/><path class="gl" d="M560 400H1040"/></svg>
+</section></figure>
+<figure><figcaption>11-youtube-collabs-main</figcaption>
+<section class="ab x" id="m11" data-id="11-youtube-collabs-main">
+  <svg class="art" viewBox="0 0 1600 900" aria-hidden="true"><rect class="card" x="190" y="170" width="380" height="560" rx="24"/><circle class="fd" cx="252" cy="236" r="30"/><path class="ln" d="M302 226H480M302 250H410"/><rect class="fd" x="220" y="300" width="154" height="118" rx="10"/><rect class="g" x="386" y="300" width="154" height="118" rx="10"/><path class="k" d="M442.0 337.0L482.0 359L442.0 381.0Z"/><rect class="fd" x="220" y="438" width="154" height="118" rx="10"/><rect class="fd" x="386" y="438" width="154" height="118" rx="10"/><rect class="fd" x="220" y="576" width="154" height="118" rx="10"/><rect class="fd" x="386" y="576" width="154" height="118" rx="10"/><rect class="card" x="610" y="170" width="380" height="560" rx="24"/><circle class="fd" cx="672" cy="236" r="30"/><path class="ln" d="M722 226H900M722 250H830"/><rect class="fd" x="640" y="300" width="154" height="118" rx="10"/><rect class="fd" x="806" y="300" width="154" height="118" rx="10"/><rect class="g" x="640" y="438" width="154" height="118" rx="10"/><path class="k" d="M696.0 475.0L736.0 497L696.0 519.0Z"/><rect class="fd" x="806" y="438" width="154" height="118" rx="10"/><rect class="fd" x="640" y="576" width="154" height="118" rx="10"/><rect class="fd" x="806" y="576" width="154" height="118" rx="10"/><rect class="card" x="1030" y="170" width="380" height="560" rx="24"/><circle class="fd" cx="1092" cy="236" r="30"/><path class="ln" d="M1142 226H1320M1142 250H1250"/><rect class="fd" x="1060" y="300" width="154" height="118" rx="10"/><rect class="fd" x="1226" y="300" width="154" height="118" rx="10"/><rect class="fd" x="1060" y="438" width="154" height="118" rx="10"/><rect class="fd" x="1226" y="438" width="154" height="118" rx="10"/><rect class="fd" x="1060" y="576" width="154" height="118" rx="10"/><rect class="g" x="1226" y="576" width="154" height="118" rx="10"/><path class="k" d="M1282.0 613.0L1322.0 635L1282.0 657.0Z"/></svg>
+</section></figure>
+</body>
+</html>
