@@ -1,5 +1,5 @@
-// The DGTL Software store: the hero of the home page. Take a box off a shelf and its tape goes into the
-// player, and the television shows what the app does. The room is made of the same brick, walnut, concrete and
+// The DGTL Software store: the hero of the home page. Click a box and it comes off the shelf
+// and opens that app's page. The television plays a short picture of each app in turn. The room is made of the same brick, walnut, concrete and
 // neon as the studio at dgtlmedia.io, which links here from its shelf.
 // The page works without this file: the words, the links and a still picture of the room are in index.html.
 import * as T from './three.min.js';
@@ -15,9 +15,8 @@ const css = n => getComputedStyle(root).getPropertyValue(n).trim();
 const GOLD = css('--gold'), TEAL = '#5ac8b4', std = o => new T.MeshStandardMaterial(o);
 
 // The apps are read from the list further down the page, so each name and line is written once.
-const apps = Array.from(document.querySelectorAll('#apps .app-row')).map((li, i) => ({
-  slug: li.id, vol: String(i + 1).padStart(2, '0'), name: li.querySelector('h3').textContent.trim(), kind: li.dataset.kind,
-  tag: li.dataset.tag, href: li.querySelector('a').href, accent: li.id === 'oction-studio' ? TEAL : ''
+const apps = Array.from(document.querySelectorAll('#apps .app-row')).map(li => ({
+  slug: li.id, name: li.querySelector('h3').textContent.trim(), href: li.querySelector('a').href, accent: li.id === 'oction-studio' ? TEAL : ''
 }));
 const games = ['dgtl-camera', 'paint-up', 'k6-convoy'], shells = ['#e3b62e', '#b3200f', '#5c636c'];
 
@@ -86,18 +85,18 @@ function furnish({tall, small, load}) {
   let top, setAt;
   if (tall) {
     unit(0, 1.86, [.14, .86], 1.52, [0, 1, 2, 3, 4, 5, 6, 7].map(i => [i, (i % 4 - 1.5) * .452, i < 4 ? 1 : 0]), false);
-    top = 1.58; setAt = [-.16, -.08];
+    top = 1.58; setAt = [0, -.08];
   } else {
     [-1, 1].forEach((s, b) => unit(s * 1.93, 1.42, [.62, 1.34], 2.02, [0, 1, 4, 5].map((i, n) => [i + b * 2, (n % 2 - .5) * .7, n < 2 ? 1 : 0]), true));
     const c = new T.Group(); place(c, room, 0, 0, -.06); contact(c, 2.7, 1.2, 0, .004, .1, .9);
     place(box(2.3, .46, .52, M.walnut, .012), c, 0, .33, 0); place(box(2.18, .36, .03, M.black, .004), c, 0, .33, .25);
     for (let i = 0; i < 53; i++) place(box(.021, .35, .02, M.walnut, .004), c, -1.066 + i * .041, .33, .272);
     for (const x of [-1.05, 1.05]) for (const z of [-.18, .18]) place(cyl(.018, .1, M.black), c, x, .05, z);
-    top = .56; setAt = [-.06, -.04];
+    top = .56; setAt = [0, -.04];
   }
 
   // ---- The player and the television on it
-  const deck = new T.Group(); place(deck, room, setAt[0], top, setAt[1]); const D = tall ? 1.02 : 1.22; deck.scale.setScalar(D);
+  const deck = new T.Group(); place(deck, room, setAt[0], top, setAt[1]); const D = tall ? 1.08 : 1.34; deck.scale.setScalar(D);
   contact(deck, 1.4, .8, 0, .003, .06, .8);
   place(box(.76, .13, .46, M.gloss, .01), deck, 0, .075, 0); place(box(.77, .02, .47, M.alu, .004), deck, 0, .012, 0);
   place(box(.3, .046, .008, M.rubber, .004), deck, -.17, .098, .232); place(box(.306, .004, .01, M.alu, 0), deck, -.17, .0735, .232);
@@ -162,19 +161,13 @@ function furnish({tall, small, load}) {
   }
   bake(room);
 
-  // ---- The boxes you can pick up, and the tape that comes out
+  // ---- The boxes you can pick up
   const boxes = apps.map((a, i) => {
     const g = new T.Group(), own = card.clone(), m = new T.Mesh(carton(i), own); m.castShadow = m.receiveShadow = true; g.add(m); g.userData = {what: {box: i}, home: slots[i], own};
     g.position.copy(slots[i]); g.rotation.y = .14; scene.add(g); spots.push(g); return g;
   });
-  const tape = new T.Group(), label = words(512, 128, () => {}), sticker = std({map: label, roughness: .6});
-  place(box(.262, .036, .15, M.black, .006), tape); place(plane(.2, .024, sticker), tape, 0, 0, .0757); place(plane(.17, .08, std({color: '#e9e6dc', roughness: .7})), tape, 0, .0186, 0, -Math.PI / 2); for (const x of [-.055, .055]) place(cyl(.022, .003, M.rubber, .022, 24), tape, x, .0195, 0);
-  tape.visible = false; scene.add(tape);
-  const write = i => { const g = label.image.getContext('2d'); g.fillStyle = '#ece9e1'; g.fillRect(0, 0, 512, 128); g.fillStyle = apps[i].accent || GOLD; g.fillRect(0, 0, 70, 128); g.fillStyle = '#111'; g.textBaseline = 'middle'; g.font = '800 72px Manrope, Arial'; g.letterSpacing = '-2px'; g.fillText(apps[i].name, 92, 68, 400); label.needsUpdate = true; };
   const screenHit = new T.Mesh(new T.BoxGeometry(TW * D, (TH + .15) * D, .3)); screenHit.position.set(setAt[0], top + ty * D, setAt[1] + .1); screenHit.updateMatrixWorld(); screenHit.userData.what = {tv: true}; spots.push(screenHit);
-  const mouth = new T.Vector3(setAt[0] - .17 * D, top + .098 * D, setAt[1] + .2 * D), stand = tall ? new T.Vector3(.7, top + BH / 2 + .002, .1) : new T.Vector3(.93, top + BH / 2 + .002, .02);
-  const glass = new T.Vector3(setAt[0] - .055 * D, top + (ty + .035) * D, setAt[1] + .25 * D);
-  return {scene, floor, mirror, boxes, tape, write, mouth, stand, glass, spots, program, map, read, spill, bolt, flare, key, waits};
+  return {scene, floor, mirror, boxes, spots, program, map, read, spill, bolt, flare, key, waits};
 }
 
 function open() {
@@ -192,111 +185,86 @@ function open() {
     const p = new T.PMREMGenerator(renderer), t = p.fromScene(s, .03).texture; p.dispose(); return t;
   })();
   const camera = new T.PerspectiveCamera(34, 1, .05, 60); camera.layers.enable(1);
-  let ratio = Math.min(devicePixelRatio || 1, small ? 1.75 : 2), W = 0, H = 0, tall = null, s, clock = 0, lookX = 0, lookY = 0, toX = 0, toY = 0, dive = 0, leaving = '';
-  let raf = 0, then = 0, seen = true, slow = 0, count = 0, drawn = 0, shown = -1;
+  let ratio = Math.min(devicePixelRatio || 1, small ? 1.75 : 2), W = 0, H = 0, tall = null, s, clock = 0, lookX = 0, lookY = 0, toX = 0, toY = 0, dive = 0;
+  const words = find('.store-words'); let raf = 0, then = 0, seen = true, slow = 0, count = 0, drawn = 0, shown = -1;
   const eye = new T.Vector3(), aim = new T.Vector3(), V = new T.Vector3(), A = new T.Vector3();
 
   function resize() {
     W = store.clientWidth; H = store.clientHeight; if (!W || !H) return;
     const now = matchMedia('(max-width: 800px), (max-aspect-ratio: 1)').matches;
-    if (now !== tall) { tall = now; s = furnish({tall, small, load}); s.scene.environment = around; s.scene.environmentIntensity = .42; s.write(Math.max(0, on)); if (on >= 0) seat(on); }
+    if (now !== tall) { tall = now; s = furnish({tall, small, load}); s.scene.environment = around; s.scene.environmentIntensity = .42; }
     renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); camera.aspect = W / H;
     if (s.mirror) renderer.getDrawingBufferSize(s.mirror.uniforms.screen.value);
     // The room fills the window down to the words, which sit over the empty floor.
-    const k = Math.tan(T.MathUtils.degToRad(17)) * 2, use = tall ? {w: 2.2, h: 5.38, y: 1.17} : {w: 7.95, h: 4.72, y: 1.0};
-    const d = Math.max(use.h / k, use.w / (k * W / H)); aim.set(0, use.y, 0); eye.set(0, tall ? 1.75 : 1.5, d);
-    if (tall) aim.y = use.y + (d * k - use.h) * .12;
+    const k = Math.tan(T.MathUtils.degToRad(17)) * 2; let d = Math.max(4.72 / k, 7.95 / (k * W / H)); aim.set(0, 1, 0);
+    if (tall) { // everything from the sign to the lowest shelf fits between the menu and the words
+      const top = 84, end = H - words.offsetHeight - 14, px = Math.min((end - top) / 3.36, W / 2.2);
+      d = H / px / k; aim.y = 1.76 + ((top + end) / 2 - H / 2) / px;
+    }
+    eye.set(0, tall ? 1.75 : 1.5, d);
     renderer.shadowMap.needsUpdate = true; wake();
   }
 
-  // ---- What is playing. at: when it was picked. auto: the shop changes tapes by itself until someone picks.
-  let on = -1, before = -1, at = 0, auto = !still.matches, paused = still.matches, hot = -1, held = 0;
-  const LOAD = 2.3, STAY = 10;
-  const now = find('#store-now'), keys = find('#store-keys'), pause = find('#store-pause'), said = find('#store-said');
-  const buttons = apps.map((a, i) => {
-    const b = document.createElement('button'); b.type = 'button'; b.textContent = a.vol; b.title = a.name; b.setAttribute('aria-label', 'Play ' + a.name); b.setAttribute('aria-pressed', 'false');
-    b.addEventListener('click', () => play(i, true)); for (const [e, v] of [['pointerenter', i], ['focus', i], ['pointerleave', -1], ['blur', -1]]) b.addEventListener(e, () => { hot = v; wake(); });
-    const li = document.createElement('li'); li.append(b); keys.append(li); return b;
-  });
-  function caption(i) {
-    const a = apps[i], m = window.DGTL_SUITE?.apps.find(x => x.slug === a.slug);
-    now.querySelector('.now-kind').textContent = `Vol. ${a.vol} · ${a.kind}` + (m?.version ? ` · v${m.version}` : '');
-    now.querySelector('.now-name').textContent = a.name; now.querySelector('.now-tag').textContent = a.tag;
-    const go = now.querySelector('.now-go'); go.href = a.href; go.firstChild.textContent = 'See ' + a.name + ' '; now.style.setProperty('--ink', a.accent || 'var(--gold)');
-    buttons.forEach((b, n) => b.setAttribute('aria-pressed', String(n === i)));
-  }
-  document.addEventListener('dgtl-suite-ready', () => on >= 0 && caption(on));
-  function seat(i) { s.boxes.forEach((b, n) => { b.position.copy(n === i ? s.stand : b.userData.home); b.rotation.set(0, n === i ? -.28 : .14, 0); }); }
-  function play(i, chosen) {
-    if (chosen) { auto = false; if (i === on) return; said.textContent = 'Now playing ' + apps[i].name + '. ' + apps[i].tag; }
-    before = on; on = i; at = clock; s.write(i); caption(i);
-    if (still.matches) { seat(i); at = clock - LOAD - 7; }
-    wake();
-  }
-  function setPaused(v) { paused = v; pause.setAttribute('aria-pressed', String(v)); pause.setAttribute('aria-label', v ? 'Play the television' : 'Pause the television'); wake(); }
-  pause.addEventListener('click', () => { if (paused) at = Math.max(at, clock - 40); setPaused(!paused); }); setPaused(paused);
-  function move(dt) {
-    const u = clock - at, k = 1 - Math.exp(-dt * 7);
-    s.boxes.forEach((b, i) => {
-      if (i === on && !still.matches) { // off the shelf, over the counter, turned to face the room
-        const f = part(u, 0, 1.15); if (u > 1.5) { b.position.copy(s.stand); b.rotation.y = -.28; return; }
-        V.lerpVectors(b.userData.home, s.stand, f); V.z += Math.sin(f * Math.PI) * .85; V.y += Math.sin(f * Math.PI) * .22; b.position.copy(V); b.rotation.y = mix(.14, Math.PI * 2 * Math.sign(s.stand.x - b.userData.home.x || 1) - .28, f);
-      } else if (i !== on) {
-        V.copy(b.userData.home); if (i === hot) { V.z += .1; V.y += .02; }
-        if (still.matches) b.position.copy(V); else { if (i === before && u < .8 && b.position.distanceTo(V) > .25) V.z += .5; b.position.lerp(V, k); }
-        b.rotation.y = b.rotation.y % (Math.PI * 2); b.rotation.y += (.14 - b.rotation.y) * (still.matches ? 1 : k);
-      }
-      b.userData.own.emissiveIntensity += ((i === hot || i === on ? .62 : .38) - b.userData.own.emissiveIntensity) * k;
-    });
-    s.tape.visible = !still.matches && on >= 0 && u > .85 && u < 2.2;
-    if (s.tape.visible) {
-      const out = part(u, .85, 1.3), go = part(u, 1.2, 1.75), put = part(u, 1.75, 2.15);
-      A.copy(s.stand); A.y += mix(.1, BH / 2 + .12, out); V.copy(s.mouth); V.z += .26; s.tape.position.lerpVectors(A, V, go); s.tape.position.z += Math.sin(go * Math.PI) * .22 + (out - go) * .05 - put * .3; s.tape.rotation.set((1 - go) * 1.2, (1 - go) * -.5, 0);
-    }
-    s.read.say(on < 0 ? 'DGTL' : u < 1.6 ? 'LOAD' : u < LOAD ? 'TAPE IN' : paused ? 'PAUSE' : 'PLAY ' + apps[on].vol);
-  }
+  // ---- The television changes app by itself, or shows the box under the pointer. on: the app, since: when it came on.
+  const SNOW = .35, STAY = 9; let on = 0, since = -SNOW, hot = -1, picked = -1;
+  function show(i) { if (i === on) return; on = i; since = clock; wake(); }
+  function point(i) { if (i === hot) return; hot = i; if (i >= 0) show(i); }
 
-  // ---- Leaving through the screen
-  function leave(href) { if (still.matches) { location.assign(href); return; } leaving = href; dive = clock; store.classList.add('leaving'); wake(); setTimeout(() => location.assign(href), 760); }
-  const plain = e => !(e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) && !e.button;
-  now.querySelector('.now-go').addEventListener('click', e => { if (plain(e) && root.classList.contains('store-live') && seen) { e.preventDefault(); leave(e.currentTarget.href); } });
-  addEventListener('pageshow', e => { if (e.persisted) { leaving = ''; store.classList.remove('leaving'); wake(); } });
+  // ---- Picking a box: it comes off the shelf, turns once in front of you, and its page opens.
+  const TAKE = .85;
+  function take(i) {
+    if (picked >= 0) return; const {href} = apps[i];
+    if (still.matches) { location.assign(href); return; }
+    picked = i; dive = clock; store.classList.add('leaving'); wake(); setTimeout(() => location.assign(href), TAKE * 1000 + 100);
+  }
+  addEventListener('pageshow', e => { if (e.persisted) { picked = hot = -1; store.classList.remove('leaving'); s?.boxes.forEach(b => { b.position.copy(b.userData.home); b.rotation.y = .14; }); wake(); } });
+  function move(dt) {
+    const k = still.matches ? 1 : 1 - Math.exp(-dt * 7);
+    s.boxes.forEach((b, i) => {
+      const {home, own} = b.userData;
+      if (i === picked) {
+        const f = part(clock - dive, 0, TAKE); camera.getWorldDirection(A).multiplyScalar(tall ? 2 : 1.5).add(camera.position);
+        b.position.lerpVectors(home, A, f); b.position.z += Math.sin(f * Math.PI) * .3; b.rotation.y = mix(.14, Math.PI * 2, f);
+      } else { V.copy(home); if (i === hot) { V.z += .12; V.y += .02; } b.position.lerp(V, k); }
+      own.emissiveIntensity += ((i === picked ? 1.1 : i === hot ? .66 : .38) - own.emissiveIntensity) * k;
+    });
+  }
 
   // ---- Pointer. The page keeps its own scrolling; the room only looks and clicks.
   const ray = new T.Raycaster(), spot = new T.Vector2();
   const under = e => { const r = view.getBoundingClientRect(); spot.set((e.clientX - r.left) / W * 2 - 1, 1 - (e.clientY - r.top) / H * 2); ray.setFromCamera(spot, camera); let o = ray.intersectObjects(s.spots, true)[0]?.object; while (o && !o.userData.what) o = o.parent; return o?.userData.what; };
-  store.addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; toX = e.clientX / W * 2 - 1; toY = e.clientY / H * 2 - 1; if (e.target === view) { const w = under(e); hot = w?.box ?? -1; view.style.cursor = w ? 'pointer' : ''; } wake(); });
-  store.addEventListener('pointerleave', () => { toX = toY = 0; hot = -1; wake(); });
-  view.addEventListener('click', e => { const w = under(e); if (!w) return; if (w.href) location.assign(w.href); else if (w.tv) on >= 0 && leave(apps[on].href); else w.box === on ? leave(apps[on].href) : play(w.box, true); });
+  store.addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; toX = e.clientX / W * 2 - 1; toY = e.clientY / H * 2 - 1; if (e.target === view) { const w = under(e); point(w?.box ?? -1); view.style.cursor = w ? 'pointer' : ''; } wake(); });
+  store.addEventListener('pointerleave', () => { toX = toY = 0; point(-1); wake(); });
+  view.addEventListener('click', e => { const w = under(e); if (!w) return; if (w.href) location.assign(w.href); else take(w.tv ? on : w.box); });
 
   // ---- Frame
   function wake() { if (!raf && seen && !document.hidden && s) { then = performance.now(); raf = requestAnimationFrame(frame); } }
   function frame(t) {
-    raf = 0; const gap = (t - then) / 1000, dt = clamp(gap, .001, .05); then = t; if (!paused || clock - at < LOAD || leaving) clock += dt; else held += dt;
-    const u = clock - at; if (auto && !paused && !leaving && on >= 0 && u > LOAD + STAY) play((on + 1) % apps.length);
+    raf = 0; const gap = (t - then) / 1000, dt = clamp(gap, .001, .05); then = t; clock += dt;
+    if (!still.matches && picked < 0 && hot < 0 && clock - since > SNOW + STAY) show((on + 1) % apps.length);
     const soft = still.matches ? 1 : 1 - Math.exp(-dt * 4); lookX += (toX - lookX) * soft; lookY += (toY - lookY) * soft;
     const sway = still.matches ? 0 : tall ? .1 : .5; camera.position.set(eye.x + lookX * sway, eye.y - lookY * sway * .3, eye.z); V.copy(aim);
-    if (leaving) { const f = part(clock - dive, 0, .8); camera.position.lerp(A.copy(s.glass).setZ(s.glass.z + .75), f); V.lerp(s.glass, f); }
     camera.lookAt(V); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); move(dt);
-    if (on >= 0 && (drawn < 5 || clock - shown > .038 || clock < shown)) { shown = clock; s.program.draw(apps[on], still.matches ? 7 : u - LOAD, still.matches); s.map.needsUpdate = true; s.spill.intensity = 3 + Math.sin(clock * 7.3) * Math.sin(clock * 3.1) * .7; }
-    if (u < 2 || drawn < 5 || drawn % 30 === 0) renderer.shadowMap.needsUpdate = true;
+    if ((drawn < 5 || clock - shown > .038 || clock < shown)) { shown = clock; s.program.draw(apps[on], still.matches ? 7 : clock - since - SNOW, still.matches); s.map.needsUpdate = true; s.spill.intensity = 3 + Math.sin(clock * 7.3) * Math.sin(clock * 3.1) * .7; }
+    if (picked >= 0 || hot >= 0 || drawn < 5 || drawn % 30 === 0) renderer.shadowMap.needsUpdate = true;
     s.mirror?.render(renderer, s.scene, camera, s.floor); renderer.render(s.scene, camera); drawn++;
     if (gap < .2) { slow += gap; count++; }
     if (count === 50) { // can't keep up: fewer pixels first, then no reflection
       const mean = slow / count; slow = count = 0;
       if (mean > .04) { if (ratio > 1) { ratio = Math.max(1, ratio * .78); resize(); } else if (s.mirror) { s.mirror.uniforms.wet.value = 0; s.mirror = null; } else if (ratio > .7) { ratio = .7; resize(); } }
     }
-    const settling = Math.abs(toX - lookX) + Math.abs(toY - lookY) > .004 || drawn < 8 || hot >= 0 || s.boxes.some((b, i) => i !== on && b.position.distanceToSquared(b.userData.home) > 1e-6);
-    if (!raf && seen && !document.hidden && (settling || !paused || leaving || u < LOAD)) raf = requestAnimationFrame(frame);
+    const settling = Math.abs(toX - lookX) + Math.abs(toY - lookY) > .004 || drawn < 8 || hot >= 0 || s.boxes.some(b => b.position.distanceToSquared(b.userData.home) > 1e-6);
+    if (!raf && seen && !document.hidden && (settling || !still.matches)) raf = requestAnimationFrame(frame);
   }
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; root.classList.toggle('in-store', e.intersectionRatio > .12); if (seen) wake(); else { cancelAnimationFrame(raf); raf = 0; } }, {threshold: [0, .12, .2]}).observe(store);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else wake(); });
-  view.addEventListener('webglcontextlost', e => { e.preventDefault(); cancelAnimationFrame(raf); raf = 0; s = null; root.classList.remove('store-live'); });
-  new ResizeObserver(() => { if (store.clientWidth !== W || store.clientHeight !== H) resize(); }).observe(store);
+  view.addEventListener('webglcontextlost', e => { e.preventDefault(); cancelAnimationFrame(raf); raf = 0; s = null; root.classList.remove('store-live'); root.classList.add('store-flat'); });
+  const fit = new ResizeObserver(() => { const h = words.offsetHeight; if (store.clientWidth !== W || store.clientHeight !== H || h !== wordsH) { wordsH = h; resize(); } });
+  let wordsH = words.offsetHeight; for (const el of [store, words]) fit.observe(el);
 
-  resize(); play(0); clock = LOAD + .6; at = 0; seat(0); // the first tape is already in
-  Promise.all([Promise.race([Promise.all([pictures, ...s.waits, renderer.compileAsync(s.scene, camera).catch(() => {})]), new Promise(r => setTimeout(r, 9000))])]).then(() => { if (!s) return; s.write(on); drawn = 0; wake(); requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('store-live'))); });
-  // For checking by hand: dgtlStore.step(3) runs three seconds at once, dgtlStore.play(4) puts a tape in.
-  window.dgtlStore = {play: i => play(i, true), step: secs => { for (let i = 0; i < secs * 25; i++) { cancelAnimationFrame(raf); slow = count = 0; then = 0; frame(40); } root.classList.add('store-live'); }, get state() { return {on, clock, auto, paused, seen, ratio, tall, mirror: !!s?.mirror, raf}; }};
+  resize();
+  Promise.all([Promise.race([Promise.all([pictures, ...s.waits, renderer.compileAsync(s.scene, camera).catch(() => {})]), new Promise(r => setTimeout(r, 9000))])]).then(() => { if (!s) return; drawn = 0; wake(); requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('store-live'))); });
+  // For checking by hand: dgtlStore.step(3) runs three seconds at once, dgtlStore.show(4) changes the television.
+  window.dgtlStore = {show, step: secs => { for (let i = 0; i < secs * 25; i++) { cancelAnimationFrame(raf); slow = count = 0; then = 0; frame(40); } root.classList.add('store-live'); }, get state() { return {on, clock, picked, hot, seen, ratio, tall, mirror: !!s?.mirror, raf}; }};
 }
-try { open(); } catch (e) { console.warn('The store stays a picture:', e); root.classList.remove('store-live'); }
+try { open(); } catch (e) { console.warn('The store stays a picture:', e); root.classList.remove('store-live'); root.classList.add('store-flat'); }

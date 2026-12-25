@@ -132,7 +132,7 @@ export class Broadcast {
       programs[app.slug](g, t, ink); g.globalAlpha = 1; g.textAlign = 'left';
       g.fillStyle = '#fff'; g.shadowColor = '#000'; g.shadowBlur = 8; g.font = '700 27px ui-monospace, Menlo, monospace';
       const p = n => String(Math.floor(n)).padStart(2, '0');
-      g.fillText('PLAY ►', 44, 58); g.textAlign = 'right'; g.fillText(`SP 0:${p(t / 60)}:${p(t % 60)}`, W - 44, 58); g.textAlign = 'left'; g.fillText(`VOL. ${app.vol}  ${app.name.toUpperCase()}`, 44, H - 32); g.shadowBlur = 0;
+      g.fillText('PLAY ►', 44, 58); g.textAlign = 'right'; g.fillText(`SP 0:${p(t / 60)}:${p(t % 60)}`, W - 44, 58); g.shadowBlur = 0;
       if (t < .5 && !still) this.noise(1 - t * 2);
       if (!still) { const y = (t * 70) % (H + 160) - 160, f = g.createLinearGradient(0, y, 0, y + 160); f.addColorStop(0, 'rgba(255,255,255,0)'); f.addColorStop(1, 'rgba(255,255,255,.05)'); g.fillStyle = f; g.fillRect(0, y, W, 160); }
     }

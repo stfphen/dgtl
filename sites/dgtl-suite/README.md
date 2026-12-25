@@ -57,26 +57,28 @@ A new page should use the same links. The number does not need raising for ordin
 ## The store
 
 The home page opens on a room drawn with three.js: the software store next door to the studio at
-`dgtlmedia.io`. Picking a box puts its tape in the player, and the television shows what that app
-does. The door goes back to the studio and the cartridges go to the arcade.
+`dgtlmedia.io`. Clicking a box takes it off the shelf and opens that app's page. The
+television runs a short picture of each app in turn, or of the box under the pointer. The door goes back to the studio and the cartridges go to the arcade.
 
 - `store.js` is the room, the boxes, the camera and the controls. `programs.js` is the eight short
   television programmes. They illustrate the job each app does; they are not screen recordings.
 - `three.min.js` (r188, MIT, trimmed), `kit.js`, `boxes.webp` and the cartridge pictures are copies
   from the studio's `room/` folder. The build of three.js is trimmed, so check that a class is
   exported before using it.
-- **App names, kinds and taglines are read from the `#apps` list in `index.html`** (`data-kind`,
-  `data-tag`), and versions from `suite.json`. The list order is the shelf order and must match
+- **App names and links are read from the `#apps` list in `index.html`.** The list order is the shelf order and must match
   `boxes.webp`.
 - If a box design changes, redraw `boxes.webp`: 2184 x 1426, four to a row, each a 440 x 713 front
   followed by its 106 px spine.
 - Without WebGL or scripts, `still.webp` or `still-tall.webp` shows instead and every link still
-  works. Reduced motion gets a still room that changes only when a box is picked.
+  works. Reduced motion gets a still room, and a box opens its page at once.
+- **No controls or captions over the room.** The owner removed the numbered buttons and changing
+  app titles on 2026-12-24 as clutter. A "See all eight" link appears for keyboard users, and when
+  there is no 3D.
 - The room stops drawing when it is off screen, and drops resolution and then its floor reflection on
   a slow machine.
 - After changing how the room looks, redo `still.webp`, `still-tall.webp` and `share.jpg` from
-  the canvas. In the console, `dgtlStore.step(3)` runs three seconds at once and `dgtlStore.play(4)` plays
-  the fifth tape.
+  the canvas. In the console, `dgtlStore.step(3)` runs three seconds at once and `dgtlStore.show(4)` puts
+  the fifth app on the television.
 
 ## The arcade promo
 
