@@ -1,0 +1,45 @@
+{
+ "batch": "batch-13",
+ "status": "sample until the owner approves the pull request that adds it",
+ "created": "2026-12-24",
+ "source": "index.html",
+ "render": "python3 social/render.py social/batch-13",
+ "rules": [
+  "Every figure on a graphic is in the article it belongs to, with the source linked there.",
+  "Nothing under 34px on a square, except the source line, which the page repeats in the caption.",
+  "Main images are drawings with no headline and no platform logo.",
+  "No photography in the artboards.",
+  "Brand values come only from the kit."
+ ],
+ "use": "Each rendered PNG is saved as a JPEG (quality 88) at `file`. A changed graphic needs a new file name: the site caches images for a week.",
+ "assets": [
+  {
+   "id": "01-engagement-rate",
+   "format": "square",
+   "article": "engagement-rate-how-to-calculate-and-what-is-normal",
+   "file": "journal/articles/engagement-rate-how-to-calculate-and-what-is-normal/media/graphic.jpg",
+   "fact": "IQFluence, engagement rate by follower tier, September 2026: medians, likes and comments divided by followers, active accounts with 1,000+ followers. Instagram 3.10, 1.46, 1.04, 0.82, 0.70; TikTok 2.45, 1.06, 0.66, 0.47, 0.47; YouTube 0.74, 0.40, 0.32, 0.23, 0.08"
+  },
+  {
+   "id": "02-find-influencers",
+   "format": "square",
+   "article": "how-to-find-influencers-canada-check-fake-followers",
+   "file": "journal/articles/how-to-find-influencers-canada-check-fake-followers/media/graphic.jpg",
+   "fact": "Our checklist; the first four draw on Modash (fake follower check page, and its 2024 vetting survey)"
+  },
+  {
+   "id": "01-engagement-rate-main",
+   "format": "x",
+   "article": "engagement-rate-how-to-calculate-and-what-is-normal",
+   "file": "journal/articles/engagement-rate-how-to-calculate-and-what-is-normal/media/main.jpg",
+   "fact": "none: a drawing with no claim"
+  },
+  {
+   "id": "02-find-influencers-main",
+   "format": "x",
+   "article": "how-to-find-influencers-canada-check-fake-followers",
+   "file": "journal/articles/how-to-find-influencers-canada-check-fake-followers/media/main.jpg",
+   "fact": "none: a drawing with no claim"
+  }
+ ]
+}
