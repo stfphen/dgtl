@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DGTL social: batch 12 (graphics inside the Journal articles)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!-- Two images per article: a square explainer for the body and a 1600x900 main image.
+     manifest.json names the article, the file each one is saved as, and where its facts come from. -->
+<link rel="stylesheet" href="../../engine/dgtl-brand-kit/assets/dgtl-tokens.css">
+<link rel="stylesheet" href="../../engine/dgtl-brand-kit/assets/dgtl-social.css">
+<link rel="stylesheet" href="../social.css">
+<style>
+/* ---- square: one idea per graphic, nothing under 34px so it reads on a phone. Tokens only. ---- */
+.ab.square .h2{font-size:70px;text-wrap:balance}
+.ab.square .foot{font-size:28px;font-weight:500;padding-top:26px;margin-top:36px}
+.ab.square .mark{height:44px}
+.body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:22px;margin-top:36px}
+.note{font-size:34px;line-height:1.35;color:var(--text-muted);font-weight:500;text-wrap:pretty}
+.row{display:flex;justify-content:space-between;align-items:center;gap:28px;padding:20px 0;border-top:1px solid var(--border)}
+.row b,.def b{display:block;font-size:44px;font-weight:700;line-height:1.15}
+.row span,.def span{display:block;font-size:35px;line-height:1.3;color:var(--text-muted);font-weight:500;margin-top:6px}
+.row em{font-style:normal;font-size:44px;font-weight:800;white-space:nowrap;color:var(--text-muted)}
+.row em.hi{color:var(--gold)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.pair>div{background:var(--surface-2);border:1px solid var(--border);border-top:6px solid var(--success);border-radius:var(--r-card);padding:34px 32px}
+.pair>.no{border-top-color:var(--error)}
+.pair h3{font-size:42px;font-weight:800;margin-bottom:24px}
+.pair ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:22px;font-size:42px;font-weight:600;line-height:1.2}
+.pair .no ul{color:var(--text-muted)}
+/* ---- main images: one drawing, no headline. Generic shapes, no platform's logo. ---- */
+.ab.x{padding:0}
+.art{width:100%;height:100%;display:block;font-family:var(--font);font-weight:800}
+.art .card{fill:var(--surface-2);stroke:var(--text-dim);stroke-width:5}
+.art .fd{fill:var(--border)} .art .fl{fill:var(--text-dim)} .art .g{fill:var(--gold)} .art .k,.art .kt{fill:var(--bg)}
+.art .gt{fill:var(--gold)}
+.art .ln,.art .gl,.art .kl,.art .dash,.art .fc,.art .dsh{fill:none;stroke:var(--text-dim);stroke-width:12;stroke-linecap:round;stroke-linejoin:round}
+.art .gl{stroke:var(--gold)} .art .kl{stroke:var(--bg);stroke-width:18}
+.art .fc{stroke:var(--text);stroke-width:9}
+.art .dash,.art .dsh{stroke:var(--border-strong);stroke-width:6;stroke-dasharray:4 20}
+#g01 .body,#g02 .body{gap:0;margin-top:24px} #g01 .row{padding:26px 0} #g02 .row{padding:48px 0} #g01 .row b{font-size:42px;display:block} #g01 .row i{font-size:30px;font-style:normal;color:var(--text-dim)} #g01 .row em{font-size:38px;font-weight:800} #g02 .row b{font-size:46px} #g02 .row em{font-size:76px;font-weight:800}
+</style>
+</head>
+<body class="gallery">
+<figure><figcaption>01-royalties-canada</figcaption>
+<section class="ab square" id="g01" data-id="01-royalties-canada">
+  <h2 class="h2">Who pays you for your music in Canada</h2>
+  <div class="body">
+<div class="row"><div><b>Song, played</b><i>radio, streams, shows</i></div><em class=hi>SOCAN</em></div>
+<div class="row"><div><b>Song, copied</b><i>streams, CDs, downloads</i></div><em>SOCAN or CMRRA</em></div>
+<div class="row"><div><b>Recording, played</b><i>radio, background music</i></div><em>Re:Sound</em></div>
+<div class="row"><div><b>Recording, streamed</b><i>Spotify, Apple Music</i></div><em>Your distributor</em></div>
+  </div>
+  <div class="foot"><span>SOCAN, CMRRA and Re:Sound, December 2026</span><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"></div>
+</section></figure>
+<figure><figcaption>02-brand-deals</figcaption>
+<section class="ab square" id="g02" data-id="02-brand-deals">
+  <h2 class="h2">How creators find brand deals</h2>
+  <div class="body">
+<div class="row"><div><b>Pitched the brand</b></div><em class=hi>30%</em></div>
+<div class="row"><div><b>The brand contacted them</b></div><em>27%</em></div>
+<div class="row"><div><b>Through a platform</b></div><em>18%</em></div>
+  </div>
+  <div class="foot"><span>1,000 US creators, January 2026</span><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"></div>
+</section></figure>
+<figure><figcaption>01-royalties-canada-main</figcaption>
+<section class="ab x" id="m01" data-id="01-royalties-canada-main">
+  <svg class="art" viewBox="0 0 1600 900" aria-hidden="true"><circle class="card" cx="520" cy="450" r="300"/><circle class="ln" cx="520" cy="450" r="235"/><circle class="ln" cx="520" cy="450" r="175"/><circle class="g" cx="520" cy="450" r="105"/><circle cx="520" cy="450" r="18" style="fill:var(--bg)"/><path class="ln" d="M850 400L1040 230M860 450H1040M850 500L1040 670"/><rect class="card" x="1050" y="150" width="280" height="150" rx="22"/><circle class="g" cx="1115" cy="225" r="26"/><path class="ln" d="M1170 205H1285M1170 247H1245"/><rect class="card" x="1050" y="375" width="280" height="150" rx="22"/><circle class="g" cx="1115" cy="450" r="26"/><path class="ln" d="M1170 430H1285M1170 472H1245"/><rect class="card" x="1050" y="600" width="280" height="150" rx="22"/><circle class="g" cx="1115" cy="675" r="26"/><path class="ln" d="M1170 655H1285M1170 697H1245"/></svg>
+</section></figure>
+<figure><figcaption>02-brand-deals-main</figcaption>
+<section class="ab x" id="m02" data-id="02-brand-deals-main">
+  <svg class="art" viewBox="0 0 1600 900" aria-hidden="true"><rect class="card" x="250" y="250" width="270" height="500" rx="38"/><rect class="fd" x="280" y="295" width="210" height="400" rx="14"/><path class="ln" d="M325 380H445M325 430H445M325 480H400"/><path class="ln" d="M560 520C650 600 700 520 740 440" stroke-dasharray="4 20"/><path class="g" d="M700 330L1000 180L890 440L820 365Z"/><path d="M1000 180L820 365L815 455L858 405" style="stroke:var(--bg);stroke-width:12;fill:none;stroke-linejoin:round"/><path class="card" d="M1070 480H1390V750H1070Z"/><path class="card" d="M1050 370H1410L1440 480H1020Z"/><path class="ln" d="M1125 370L1115 480M1230 370V480M1335 370L1345 480"/><path class="ln" d="M1120 750V570H1215V750M1260 570H1345V665H1260Z"/></svg>
+</section></figure>
+</body>
+</html>

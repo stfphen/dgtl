@@ -1,0 +1,45 @@
+{
+ "batch": "batch-12",
+ "status": "sample until the owner approves the pull request that adds it",
+ "created": "2026-12-24",
+ "source": "index.html",
+ "render": "python3 social/render.py social/batch-12",
+ "rules": [
+  "Every figure on a graphic is in the article it belongs to, with the source linked there.",
+  "Nothing under 34px on a square, except the source line, which the page repeats in the caption.",
+  "Main images are drawings with no headline and no platform logo.",
+  "No photography in the artboards.",
+  "Brand values come only from the kit."
+ ],
+ "use": "Each rendered PNG is saved as a JPEG (quality 88) at `file`. A changed graphic needs a new file name: the site caches images for a week.",
+ "assets": [
+  {
+   "id": "01-royalties-canada",
+   "format": "square",
+   "article": "socan-cmrra-resound-music-royalties-canada",
+   "file": "journal/articles/socan-cmrra-resound-music-royalties-canada/media/graphic.jpg",
+   "fact": "SOCAN performing and reproduction rights pages, CMRRA FAQ, Re:Sound FAQ, read December 25, 2026"
+  },
+  {
+   "id": "02-brand-deals",
+   "format": "square",
+   "article": "how-to-get-brand-deals-canada-small-creator",
+   "file": "journal/articles/how-to-get-brand-deals-canada-small-creator/media/graphic.jpg",
+   "fact": "The Influencer Marketing Factory, 2026 Creator Economy Report, p. 22: 30.2% pitching, 27% direct outreach, 18% third-party platforms; 1,000 US creators, January 2026; multi-select"
+  },
+  {
+   "id": "01-royalties-canada-main",
+   "format": "x",
+   "article": "socan-cmrra-resound-music-royalties-canada",
+   "file": "journal/articles/socan-cmrra-resound-music-royalties-canada/media/main.jpg",
+   "fact": "none: a drawing with no claim"
+  },
+  {
+   "id": "02-brand-deals-main",
+   "format": "x",
+   "article": "how-to-get-brand-deals-canada-small-creator",
+   "file": "journal/articles/how-to-get-brand-deals-canada-small-creator/media/main.jpg",
+   "fact": "none: a drawing with no claim"
+  }
+ ]
+}
