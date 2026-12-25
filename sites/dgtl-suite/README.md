@@ -56,27 +56,33 @@ A new page should use the same links. The number does not need raising for ordin
 
 ## The store
 
-The home page opens on a room drawn with three.js: the software store next door to the studio at
-`dgtlmedia.io`. Picking a box puts its tape in the player, and the television shows what that app
-does. The door goes back to the studio and the cartridges go to the arcade.
+The home page opens on a room drawn with three.js: the web and software floor of the DGTL tower at
+`dgtl.wiki`, which links here. The eight boxes stand on a long desk under monitors full of code, with a
+rack of servers beside them. Clicking a box takes it off the desk and opens that app's page. The middle
+monitor runs a short picture of each app in turn, or of the box under the pointer. Phones get the same
+boxes on a shelf unit under two monitors.
 
-- `store.js` is the room, the boxes, the camera and the controls. `programs.js` is the eight short
-  television programmes. They illustrate the job each app does; they are not screen recordings.
-- `three.min.js` (r188, MIT, trimmed), `kit.js`, `boxes.webp` and the cartridge pictures are copies
-  from the studio's `room/` folder. The build of three.js is trimmed, so check that a class is
-  exported before using it.
-- **App names, kinds and taglines are read from the `#apps` list in `index.html`** (`data-kind`,
-  `data-tag`), and versions from `suite.json`. The list order is the shelf order and must match
-  `boxes.webp`.
+- `store.js` is the room, the boxes and the camera. `programs.js` is the eight short pictures for the
+  middle monitor. They illustrate the job each app does; they are not screen recordings.
+- The furniture, servers, neon and code follow `wiki/web.js`, `wiki/props.js` and `room/stage.js` on
+  `dgtl.wiki`. `three.min.js` (r188, MIT, trimmed), `kit.js` and `boxes.webp` are copies from the studio's
+  `room/` folder. The build of three.js is trimmed, so check that a class is exported before using it.
+- **App names and links are read from the `#apps` list in `index.html`.** The list order is the order on
+  the desk and must match `boxes.webp`.
 - If a box design changes, redraw `boxes.webp`: 2184 x 1426, four to a row, each a 440 x 713 front
   followed by its 106 px spine.
-- Without WebGL or scripts, `still.webp` or `still-tall.webp` shows instead and every link still
-  works. Reduced motion gets a still room that changes only when a box is picked.
+- **No controls or captions over the room.** The owner removed the numbered buttons and changing app
+  titles as clutter, and then the brick shop with its old television, both on 2026-12-24. A "See all
+  eight" link appears for keyboard users, and when there is no 3D.
+- **The words sell the work, not the packaging.** The owner dropped "The studio's tools, boxed" on 2026-12-24.
+  The hero says "Idea in. Post out." Don't bring box, shelf or store wording back into the copy.
+- Without WebGL or scripts, `still.webp` or `still-tall.webp` shows instead and every link still works.
+  Reduced motion gets a still room, and a box opens its page at once.
 - The room stops drawing when it is off screen, and drops resolution and then its floor reflection on
   a slow machine.
-- After changing how the room looks, redo `still.webp`, `still-tall.webp` and `share.jpg` from
-  the canvas. In the console, `dgtlStore.step(3)` runs three seconds at once and `dgtlStore.play(4)` plays
-  the fifth tape.
+- After changing how the room looks, redo `still.webp`, `still-tall.webp` and `share.jpg` from the
+  canvas. In the console, `dgtlStore.step(3)` runs three seconds at once and `dgtlStore.show(4)` puts the
+  fifth app on the middle monitor.
 
 ## The arcade promo
 
