@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DGTL social: batch 09 (graphics inside the Journal articles)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!-- Two images per article: a square explainer for the body and a 1600x900 main image.
+     manifest.json names the article, the file each one is saved as, and where its facts come from. -->
+<link rel="stylesheet" href="../../engine/dgtl-brand-kit/assets/dgtl-tokens.css">
+<link rel="stylesheet" href="../../engine/dgtl-brand-kit/assets/dgtl-social.css">
+<link rel="stylesheet" href="../social.css">
+<style>
+/* ---- square: one idea per graphic, nothing under 34px so it reads on a phone. Tokens only. ---- */
+.ab.square .h2{font-size:70px;text-wrap:balance}
+.ab.square .foot{font-size:28px;font-weight:500;padding-top:26px;margin-top:36px}
+.ab.square .mark{height:44px}
+.body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:22px;margin-top:36px}
+.note{font-size:34px;line-height:1.35;color:var(--text-muted);font-weight:500;text-wrap:pretty}
+.row{display:flex;justify-content:space-between;align-items:center;gap:28px;padding:20px 0;border-top:1px solid var(--border)}
+.row b,.def b{display:block;font-size:44px;font-weight:700;line-height:1.15}
+.row span,.def span{display:block;font-size:35px;line-height:1.3;color:var(--text-muted);font-weight:500;margin-top:6px}
+.row em{font-style:normal;font-size:44px;font-weight:800;white-space:nowrap;color:var(--text-muted)}
+.row em.hi{color:var(--gold)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.pair>div{background:var(--surface-2);border:1px solid var(--border);border-top:6px solid var(--success);border-radius:var(--r-card);padding:34px 32px}
+.pair>.no{border-top-color:var(--error)}
+.pair h3{font-size:42px;font-weight:800;margin-bottom:24px}
+.pair ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:22px;font-size:42px;font-weight:600;line-height:1.2}
+.pair .no ul{color:var(--text-muted)}
+/* ---- main images: one drawing, no headline. Generic shapes, no platform's logo. ---- */
+.ab.x{padding:0}
+.art{width:100%;height:100%;display:block;font-family:var(--font);font-weight:800}
+.art .card{fill:var(--surface-2);stroke:var(--text-dim);stroke-width:5}
+.art .fd{fill:var(--border)} .art .fl{fill:var(--text-dim)} .art .g{fill:var(--gold)} .art .k,.art .kt{fill:var(--bg)}
+.art .gt{fill:var(--gold)}
+.art .ln,.art .gl,.art .kl,.art .dash,.art .fc,.art .dsh{fill:none;stroke:var(--text-dim);stroke-width:12;stroke-linecap:round;stroke-linejoin:round}
+.art .gl{stroke:var(--gold)} .art .kl{stroke:var(--bg);stroke-width:18}
+.art .fc{stroke:var(--text);stroke-width:9}
+.art .dash,.art .dsh{stroke:var(--border-strong);stroke-width:6;stroke-dasharray:4 20}
+#g01 .body{gap:0;margin-top:24px} #g01 .row{padding:22px 0} #g01 .row b{font-size:42px} #g01 .row em{font-size:42px;font-weight:800}
+#g02 .body{gap:22px;margin-top:26px} #g02 .bar{display:grid;grid-template-columns:420px 1fr 92px;align-items:center;gap:20px;font-size:35px;font-weight:600;color:var(--text)}
+#g02 .bar i{display:block;height:30px;border-radius:0 4px 4px 0;background:var(--text-dim)} #g02 .bar em{font-style:normal;text-align:right;font-weight:800} #g02 .bar.hi i{background:var(--gold)}
+</style>
+</head>
+<body class="gallery">
+<figure><figcaption>01-kids-ads</figcaption>
+<section class="ab square" id="g01" data-id="01-kids-ads">
+  <h2 class="h2">Who counts as a child?</h2>
+  <div class="body">
+<div class="row"><div><b>Quebec's ad ban</b></div><em class=hi>Under 13</em></div>
+<div class="row"><div><b>Food and drink ads</b></div><em>Under 13</em></div>
+<div class="row"><div><b>TV and radio ads</b></div><em>Under 12</em></div>
+<div class="row"><div><b>Canadian ad code</b></div><em>Under 12</em></div>
+<div class="row"><div><b>Federal privacy code</b></div><em>Under 18</em></div>
+  </div>
+  <div class="foot"><span>Canadian ad and privacy rules, 2026</span><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"></div>
+</section></figure>
+<figure><figcaption>02-media-kit</figcaption>
+<section class="ab square" id="g02" data-id="02-media-kit">
+  <h2 class="h2">The most important factor when choosing a creator</h2>
+  <div class="body">
+<div class="bar hi"><span>Fit with the brand</span><div><i style="width:100.0%"></i></div><em>22%</em></div>
+<div class="bar"><span>Content performance</span><div><i style="width:77.3%"></i></div><em>17%</em></div>
+<div class="bar"><span>Diverse mix of creators</span><div><i style="width:63.6%"></i></div><em>14%</em></div>
+<div class="bar"><span>History with the brand</span><div><i style="width:54.5%"></i></div><em>12%</em></div>
+<div class="bar"><span>Audience demographics</span><div><i style="width:45.5%"></i></div><em>10%</em></div>
+<div class="bar"><span>Matching look</span><div><i style="width:40.9%"></i></div><em>9%</em></div>
+<div class="bar"><span>Campaign fit</span><div><i style="width:36.4%"></i></div><em>8%</em></div>
+<div class="bar"><span>Follower count</span><div><i style="width:36.4%"></i></div><em>8%</em></div>
+  </div>
+  <div class="foot"><span>CreatorIQ survey, 2025</span><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"></div>
+</section></figure>
+<figure><figcaption>01-kids-ads-main</figcaption>
+<section class="ab x" id="m01" data-id="01-kids-ads-main">
+  <svg class="art" viewBox="0 0 1600 900" aria-hidden="true"><rect class="card" x="435" y="570" width="230" height="230" rx="24"/><text x="550" y="720" font-size="100" text-anchor="middle" style="fill:var(--text-dim)">A</text><rect class="card" x="685" y="570" width="230" height="230" rx="24"/><text x="800" y="720" font-size="100" text-anchor="middle" style="fill:var(--text-dim)">B</text><rect class="card" x="935" y="570" width="230" height="230" rx="24"/><text x="1050" y="720" font-size="100" text-anchor="middle" style="fill:var(--text-dim)">C</text><rect class="card" x="560" y="320" width="230" height="230" rx="24"/><text x="675" y="470" font-size="100" text-anchor="middle" style="fill:var(--text-dim)">1</text><rect class="card" x="810" y="320" width="230" height="230" rx="24"/><text x="925" y="470" font-size="100" text-anchor="middle" style="fill:var(--text-dim)">2</text><rect class="g" x="685" y="70" width="230" height="230" rx="24"/><text x="800" y="220" font-size="100" text-anchor="middle" style="fill:var(--bg)">13+</text></svg>
+</section></figure>
+<figure><figcaption>02-media-kit-main</figcaption>
+<section class="ab x" id="m02" data-id="02-media-kit-main">
+  <svg class="art" viewBox="0 0 1600 900" aria-hidden="true"><rect class="card" x="480" y="70" width="640" height="760" rx="26"/><circle class="g" cx="610" cy="200" r="66"/><path class="ln" d="M720 175H1010M720 225H900"/><rect class="fd" x="544" y="320" width="160" height="200" rx="14"/><path class="fl" d="M606 390L650 420L606 450Z"/><rect class="fd" x="720" y="320" width="160" height="200" rx="14"/><path class="fl" d="M782 390L826 420L782 450Z"/><rect class="fd" x="896" y="320" width="160" height="200" rx="14"/><path class="fl" d="M958 390L1002 420L958 450Z"/><rect class="fl" x="544" y="680" width="70" height="70" rx="8"/><rect class="fl" x="640" y="640" width="70" height="110" rx="8"/><rect class="g" x="736" y="585" width="70" height="165" rx="8"/><path class="ln" d="M870 620H1050M870 680H1050M870 740H980"/></svg>
+</section></figure>
+</body>
+</html>

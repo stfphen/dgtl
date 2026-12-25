@@ -1,0 +1,45 @@
+{
+ "batch": "batch-09",
+ "status": "sample until the owner approves the pull request that adds it",
+ "created": "2026-12-24",
+ "source": "index.html",
+ "render": "python3 social/render.py social/batch-09",
+ "rules": [
+  "Every figure on a graphic is in the article it belongs to, with the source linked there.",
+  "Nothing under 34px on a square, except the source line, which the page repeats in the caption.",
+  "Main images are drawings with no headline and no platform logo.",
+  "No photography in the artboards.",
+  "Brand values come only from the kit."
+ ],
+ "use": "Each rendered PNG is saved as a JPEG (quality 88) at `file`. A changed graphic needs a new file name: the site caches images for a week.",
+ "assets": [
+  {
+   "id": "01-kids-ads",
+   "format": "square",
+   "article": "advertising-to-children-canada-quebec-influencer-rules",
+   "file": "journal/articles/advertising-to-children-canada-quebec-influencer-rules/media/graphic.jpg",
+   "fact": "Quebec Consumer Protection Act s.248 (under 13); Ad Standards food and beverage code, January 2026 (under 13); Gowling WLG, August 27, 2026 (Canadian Code and Broadcast Code, under 12); Privacy Commissioner, Children's Privacy Code, October 2026 (under 18)"
+  },
+  {
+   "id": "02-media-kit",
+   "format": "square",
+   "article": "creator-media-kit-what-to-include",
+   "file": "journal/articles/creator-media-kit-what-to-include/media/graphic.jpg",
+   "fact": "CreatorIQ, State of Creator Marketing 2025-2026, page 18: which factor is most important when selecting new creators"
+  },
+  {
+   "id": "01-kids-ads-main",
+   "format": "x",
+   "article": "advertising-to-children-canada-quebec-influencer-rules",
+   "file": "journal/articles/advertising-to-children-canada-quebec-influencer-rules/media/main.jpg",
+   "fact": "none: a drawing with no claim"
+  },
+  {
+   "id": "02-media-kit-main",
+   "format": "x",
+   "article": "creator-media-kit-what-to-include",
+   "file": "journal/articles/creator-media-kit-what-to-include/media/main.jpg",
+   "fact": "none: a drawing with no claim"
+  }
+ ]
+}
