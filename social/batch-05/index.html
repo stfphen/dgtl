@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DGTL social: batch 05 (graphics inside the Journal articles)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!-- Two images per article: a square explainer for the body and a 1600x900 main image.
+     manifest.json names the article, the file each one is saved as, and where its facts come from. -->
+<link rel="stylesheet" href="../../engine/dgtl-brand-kit/assets/dgtl-tokens.css">
+<link rel="stylesheet" href="../../engine/dgtl-brand-kit/assets/dgtl-social.css">
+<link rel="stylesheet" href="../social.css">
+<style>
+/* ---- square: one idea per graphic, nothing under 34px so it reads on a phone. Tokens only. ---- */
+.ab.square .h2{font-size:70px;text-wrap:balance}
+.ab.square .foot{font-size:28px;font-weight:500;padding-top:26px;margin-top:36px}
+.ab.square .mark{height:44px}
+.body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:22px;margin-top:36px}
+.note{font-size:34px;line-height:1.35;color:var(--text-muted);font-weight:500;text-wrap:pretty}
+.row{display:flex;justify-content:space-between;align-items:center;gap:28px;padding:20px 0;border-top:1px solid var(--border)}
+.row b,.def b{display:block;font-size:44px;font-weight:700;line-height:1.15}
+.row span,.def span{display:block;font-size:35px;line-height:1.3;color:var(--text-muted);font-weight:500;margin-top:6px}
+.row em{font-style:normal;font-size:44px;font-weight:800;white-space:nowrap;color:var(--text-muted)}
+.row em.hi{color:var(--gold)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.pair>div{background:var(--surface-2);border:1px solid var(--border);border-top:6px solid var(--success);border-radius:var(--r-card);padding:34px 32px}
+.pair>.no{border-top-color:var(--error)}
+.pair h3{font-size:42px;font-weight:800;margin-bottom:24px}
+.pair ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:22px;font-size:42px;font-weight:600;line-height:1.2}
+.pair .no ul{color:var(--text-muted)}
+/* ---- main images: one drawing, no headline. Generic shapes, no platform's logo. ---- */
+.ab.x{padding:0}
+.art{width:100%;height:100%;display:block;font-family:var(--font);font-weight:800}
+.art .card{fill:var(--surface-2);stroke:var(--text-dim);stroke-width:5}
+.art .fd{fill:var(--border)} .art .fl{fill:var(--text-dim)} .art .g{fill:var(--gold)} .art .k,.art .kt{fill:var(--bg)}
+.art .gt{fill:var(--gold)}
+.art .ln,.art .gl,.art .kl,.art .dash,.art .fc,.art .dsh{fill:none;stroke:var(--text-dim);stroke-width:12;stroke-linecap:round;stroke-linejoin:round}
+.art .gl{stroke:var(--gold)} .art .kl{stroke:var(--bg);stroke-width:18}
+.art .fc{stroke:var(--text);stroke-width:9}
+.art .dash,.art .dsh{stroke:var(--border-strong);stroke-width:6;stroke-dasharray:4 20}
+#g01 .pair>.ok{border-top-color:var(--gold)} #g01 .pair>.no{border-top-color:var(--border-strong)}
+#g01 .body{gap:18px;margin-top:26px} #g01 .pair>div{padding:28px 32px} #g01 .pair ul{gap:16px}
+#g02 .body{gap:0} #g02 .row{padding:30px 0} #g02 .row em{font-size:54px} #g02 .note{margin-top:22px}
+</style>
+</head>
+<body class="gallery">
+<figure><figcaption>01-tiktok-terms</figcaption>
+<section class="ab square" id="g01" data-id="01-tiktok-terms">
+  <h2 class="h2">TikTok’s 2027 terms: what is new, and what is not</h2>
+  <div class="body">
+    <div class="pair "><div class="ok"><h3>New</h3><ul><li>AI training named in the licence</li><li>Rules for TikTok’s AI features</li><li>Image and voice line removed</li></ul></div><div class="no"><h3>Already there</h3><ul><li>A licence you can’t revoke</li><li>Royalty-free use</li><li>Disputes settled in Singapore</li><li>Machine learning, in the privacy policy</li></ul></div></div>
+    <p class="note">You still own what you post. No opt-out setting is named.</p>
+  </div>
+  <div class="foot"><span>TikTok terms and privacy policy, December 2026</span><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"></div>
+</section></figure>
+<figure><figcaption>02-youtube-ypp</figcaption>
+<section class="ab square" id="g02" data-id="02-youtube-ypp">
+  <h2 class="h2">YouTube ad money: the bar from February 1, 2027</h2>
+  <div class="body">
+    <div class="row"><div><b>To join, long videos</b><span>Watch hours in a year. Now 4,000</span></div><em class=hi>8,000</em></div>
+    <div class="row"><div><b>To join, Shorts</b><span>Views in 90 days. Now 10 million</span></div><em class=hi>20 million</em></div>
+    <div class="row"><div><b>To earn from Shorts</b><span>Views in 90 days. New, and it includes current members</span></div><em class=hi>10 million</em></div>
+    <p class="note">Joining also takes 1,000 subscribers. Channels already in the program keep their place.</p>
+  </div>
+  <div class="foot"><span>YouTube Help, December 2026</span><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"></div>
+</section></figure>
+<figure><figcaption>01-tiktok-terms-main</figcaption>
+<section class="ab x" id="m01" data-id="01-tiktok-terms-main">
+  <svg class="art" viewBox="0 0 1600 900" aria-hidden="true"><rect class="card" x="230" y="100" width="520" height="700" rx="28"/><path class="ln" d="M300 190H560"/><path class="ln" d="M300 260H680"/><path class="ln" d="M300 320H640"/><path class="ln" d="M300 580H680"/><path class="ln" d="M300 640H600"/><path class="ln" d="M300 700H660"/><rect class="g" x="280" y="385" width="420" height="120" rx="18"/><path class="kl" d="M320 425H660M320 468H560"/><path class="dash" d="M770 445H1040"/><path class="ln" style="stroke-width:5" d="M1060 250L1240 190"/><path class="ln" style="stroke-width:5" d="M1240 190L1390 300"/><path class="ln" style="stroke-width:5" d="M1060 250L1110 450"/><path class="ln" style="stroke-width:5" d="M1060 250L1290 430"/><path class="ln" style="stroke-width:5" d="M1240 190L1290 430"/><path class="ln" style="stroke-width:5" d="M1390 300L1290 430"/><path class="ln" style="stroke-width:5" d="M1110 450L1290 430"/><path class="ln" style="stroke-width:5" d="M1290 430L1420 560"/><path class="ln" style="stroke-width:5" d="M1390 300L1420 560"/><path class="ln" style="stroke-width:5" d="M1110 450L1070 650"/><path class="ln" style="stroke-width:5" d="M1070 650L1250 680"/><path class="ln" style="stroke-width:5" d="M1290 430L1250 680"/><path class="ln" style="stroke-width:5" d="M1420 560L1250 680"/><path class="ln" style="stroke-width:5" d="M1110 450L1250 680"/><circle class="card" cx="1060" cy="250" r="26"/><circle class="card" cx="1240" cy="190" r="26"/><circle class="card" cx="1390" cy="300" r="26"/><circle class="g" cx="1110" cy="450" r="34"/><circle class="g" cx="1290" cy="430" r="34"/><circle class="card" cx="1420" cy="560" r="26"/><circle class="card" cx="1070" cy="650" r="26"/><circle class="card" cx="1250" cy="680" r="26"/></svg>
+</section></figure>
+<figure><figcaption>02-youtube-ypp-main</figcaption>
+<section class="ab x" id="m02" data-id="02-youtube-ypp-main">
+  <svg class="art" viewBox="0 0 1600 900" aria-hidden="true"><path class="ln" d="M320 780H1280"/><rect class="card" x="430" y="500" width="280" height="280" rx="16"/><rect class="g" x="890" y="220" width="280" height="560" rx="16"/><path class="dash" d="M430 500H1240"/><circle class="card" cx="570" cy="400" r="62"/><path class="fl" d="M548.4 375.8L592.4 400L548.4 424.2Z"/><circle class="gl" cx="1030" cy="120" r="62"/><path class="g" d="M1008.4 95.8L1052.4 120L1008.4 144.2Z"/><path class="kl" d="M910 500H1150"/></svg>
+</section></figure>
+</body>
+</html>
