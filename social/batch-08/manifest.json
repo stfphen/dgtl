@@ -1,0 +1,45 @@
+{
+ "batch": "batch-08",
+ "status": "sample until the owner approves the pull request that adds it",
+ "created": "2026-12-24",
+ "source": "index.html",
+ "render": "python3 social/render.py social/batch-08",
+ "rules": [
+  "Every figure on a graphic is in the article it belongs to, with the source linked there.",
+  "Nothing under 34px on a square, except the source line, which the page repeats in the caption.",
+  "Main images are drawings with no headline and no platform logo.",
+  "No photography in the artboards.",
+  "Brand values come only from the kit."
+ ],
+ "use": "Each rendered PNG is saved as a JPEG (quality 88) at `file`. A changed graphic needs a new file name: the site caches images for a week.",
+ "assets": [
+  {
+   "id": "01-tiktok-canada",
+   "format": "square",
+   "article": "tiktok-monetization-canada-without-creator-rewards",
+   "file": "journal/articles/tiktok-monetization-canada-without-creator-rewards/media/graphic.jpg",
+   "fact": "TikTok Creator Academy, help pages and Canadian newsroom, December 2026; the 70% rate for Canada: Digital Music News, October 7, 2025, quoting TikTok"
+  },
+  {
+   "id": "02-contracts",
+   "format": "square",
+   "article": "influencer-contracts-canada-what-to-agree-first",
+   "file": "journal/articles/influencer-contracts-canada-what-to-agree-first/media/graphic.jpg",
+   "fact": "CIPO, Copyright: Learn the basics (someone you commission may own the copyright; employer exception); For Founders Law, brand deal contracts, reviewed October 28, 2026"
+  },
+  {
+   "id": "01-tiktok-canada-main",
+   "format": "x",
+   "article": "tiktok-monetization-canada-without-creator-rewards",
+   "file": "journal/articles/tiktok-monetization-canada-without-creator-rewards/media/main.jpg",
+   "fact": "none: a drawing with no claim"
+  },
+  {
+   "id": "02-contracts-main",
+   "format": "x",
+   "article": "influencer-contracts-canada-what-to-agree-first",
+   "file": "journal/articles/influencer-contracts-canada-what-to-agree-first/media/main.jpg",
+   "fact": "none: a drawing with no claim"
+  }
+ ]
+}
