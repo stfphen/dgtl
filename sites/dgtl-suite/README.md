@@ -74,6 +74,8 @@ boxes on a shelf unit under two monitors.
 - **No controls or captions over the room.** The owner removed the numbered buttons and changing app
   titles as clutter, and then the brick shop with its old television, both on 2026-12-24. A "See all
   eight" link appears for keyboard users, and when there is no 3D.
+- **The words sell the work, not the packaging.** The owner dropped "The studio's tools, boxed" on 2026-12-24.
+  The hero says "Idea in. Post out." Don't bring box, shelf or store wording back into the copy.
 - Without WebGL or scripts, `still.webp` or `still-tall.webp` shows instead and every link still works.
   Reduced motion gets a still room, and a box opens its page at once.
 - The room stops drawing when it is off screen, and drops resolution and then its floor reflection on
