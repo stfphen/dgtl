@@ -464,6 +464,9 @@
           right-click (or Control-click) the app and choose Open. On macOS 15 and later, try to
           open it once, then go to System Settings, Privacy &amp; Security, and choose Open Anyway.
           You confirm once. After that it opens like any other app.</p>
+        <p>DGTLize and DGTL Remix carry their own Python and ffmpeg, which macOS can block one by
+          one. If that happens, the Terminal line in <span class="code-inline">Open me first.txt</span>
+          clears it.</p>
       </div></li>
     </ol>
 
@@ -515,10 +518,10 @@
             </tr>
             <tr>
               <th scope="row"><a href="#dgtl-remix">DGTL Remix</a></th>
-              <td><span class="dlp-ns">Not stated</span></td>
-              <td>Intel and Apple Silicon</td>
-              <td>Node 22.9 or newer, the Xcode Command Line Tools, Python 3.12 or 3.11, and an ffmpeg with the rubberband filter.</td>
-              <td>About 3 GB free</td>
+              <td>DMG: macOS 12 Monterey or newer</td>
+              <td>One DMG per chip: Apple Silicon or Intel</td>
+              <td>DMG: nothing else. It carries its own node, Python, stem splitter and ffmpeg, but not YouTube links. The 80 MB stem model downloads once, on the first song. From source: Node 22.9 or newer, the Xcode Command Line Tools, Python 3.12 or 3.11, and an ffmpeg with the rubberband filter.</td>
+              <td>About 1 GB for the app, and at least 2 GB free to split a song</td>
             </tr>
             <tr>
               <th scope="row"><a href="#slate">Slate</a></th>
@@ -569,11 +572,10 @@
         <div class="faq-item">
           <h3><button class="faq-q" aria-expanded="false" aria-controls="dq2" id="dqb2">Why do some apps have no DMG? <span class="ind" aria-hidden="true">+</span></button></h3>
           <div class="faq-a" id="dq2" role="region" aria-labelledby="dqb2" hidden>
-            <p>A DMG has to carry everything the app runs on. ClipVault, DGTLize, Sample Forge, Slate and
-     Culture Engine each have a build
+            <p>A DMG has to carry everything the app runs on. ClipVault, DGTLize, Sample Forge, DGTL Remix,
+     Slate and Culture Engine each have a build
      script that does this, and their cards show whether a build exists for the current version.</p>
-     <p>DGTL Remix has no portable build: its stem splitter runs on Torch in its own Python
-     environment, which does not travel, so each Mac builds its own. DGTL OS is a
+     <p>DGTL OS is a
      page in the browser with an optional Mac-local server, so there is nothing to install.</p>
           </div>
         </div>

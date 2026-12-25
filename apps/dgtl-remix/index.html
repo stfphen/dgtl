@@ -287,9 +287,8 @@
           <a class="btn btn-primary" href="../../download/#dgtl-remix">Get DGTL Remix <span aria-hidden="true">→</span></a>
           <a class="btn btn-secondary" href="#how">How it works</a>
         </div>
-        <p class="fineprint">One person, one Mac. No sign-in, no keys, nothing uploaded. A deck
-          also takes a YouTube link, for audio you have the rights to use. There is no portable
-          installer: each Mac builds its own copy.</p>
+        <p class="fineprint">One person, one Mac. No sign-in, no keys, nothing uploaded. Use audio
+          you have the rights to use. There is one DMG for Apple Silicon and one for Intel.</p>
       </div>
       <div class="box-stage">
         <span class="vbox is-static is-hero">
@@ -323,7 +322,7 @@
         mixing and mastering run in the background on your Mac.</p>
     </div>
     <div class="flow reveal">
-      <div class="flow-step"><p class="n">01</p><b>Load two songs</b><p>Drop an audio file on a deck, click to choose one, or paste a YouTube link for audio you have the rights to use. Tempo, key and beat grid are read straight away.</p></div>
+      <div class="flow-step"><p class="n">01</p><b>Load two songs</b><p>Drop an audio file on a deck, or click to choose one. Use audio you have the rights to use. Tempo, key and beat grid are read straight away.</p></div>
       <div class="flow-step"><p class="n">02</p><b>Split</b><p>Separation starts as soon as a track loads, one track at a time. Each song becomes four stems. They are kept, so a track is only separated once.</p></div>
       <div class="flow-step"><p class="n">03</p><b>Keep the stems you want</b><p>Every stem has a toggle, a fader from −24 to +6 dB, and a headphone button to hear it alone. A vocal from one deck over the beat and bass of the other is a few toggles.</p></div>
       <div class="flow-step"><p class="n">04</p><b>Sync</b><p>The master deck sets the tempo and key and plays as it is. The other deck is stretched and, with Key match on, moved to the master's key. Swap master flips them.</p></div>
@@ -460,7 +459,7 @@
             <div class="rmx-deck is-b">
               <div class="rmx-deck-head">
                 <span class="rmx-letter">B</span>
-                <div class="rmx-deck-title"><b>Second song</b><span>YouTube · 4:05</span></div>
+                <div class="rmx-deck-title"><b>Second song</b><span>File · 4:05</span></div>
                 <span class="rmx-chip is-optional">Make master</span>
               </div>
               <div class="rmx-deck-body">
@@ -506,7 +505,7 @@
             <span>Stem cache</span>
             <span>Clear stem cache</span>
             <span>Update yt-dlp</span>
-            <span class="rmx-note">YouTube links are for audio you have the rights to use. Everything stays on this Mac.</span>
+            <span class="rmx-note">Use audio you have the rights to use. Everything stays on this Mac.</span>
           </div>
         </div>
       </div>
@@ -593,7 +592,7 @@
       </ul>
       <ul class="check-list">
         <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b style="color:#fff">The app talks only to itself.</b> Its local server listens on <span class="code-inline">127.0.0.1</span> and nowhere else.</span></li>
-        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b style="color:#fff">A link is one video.</b> A pasted link is reduced to its video id and rebuilt, so nothing else in the text is passed on. No playlists, no channels, no other sites.</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b style="color:#fff">It carries its own tools.</b> The DMG has its own node, Python, stem splitter and ffmpeg, and uses only those.</span></li>
         <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b style="color:#fff">You control the disk.</b> The footer shows what the stem cache uses, and Clear stem cache empties it for every track that is not on a deck.</span></li>
         <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b style="color:#fff">The library trims itself.</b> It keeps at most 30 tracks and drops the least recently used.</span></li>
       </ul>
@@ -613,20 +612,14 @@
         <span class="what"><b>The stem model</b>, an 80 MB download on the first separation</span>
       </div>
       <div class="trust-row is-off">
-        <span class="zone">Network, if you ask</span>
-        <span class="what"><b>A YouTube link you paste</b>, fetched to this Mac only, for audio you have the rights to use</span>
-      </div>
-      <div class="trust-row is-off">
         <span class="zone">Never</span>
         <span class="what"><b>Your music, to DGTL</b> or to anyone else</span>
       </div>
     </div>
 
     <div class="notice is-warning reveal" style="margin-top:32px">
-      <h4>YouTube links are for audio you have the rights to use</h4>
-      <p>Downloading from YouTube is against its terms unless YouTube offers a download, and most
-        music is copyrighted. DGTL Remix fetches the audio to your Mac only, for personal practice
-        and sketches. Releasing a mashup is your responsibility, and needs the rights to both songs.</p>
+      <h4>Use audio you have the rights to use</h4>
+      <p>Most music is copyrighted. DGTL Remix is for personal practice and sketches. Releasing a mashup is your responsibility, and needs the rights to both songs.</p>
     </div>
   </div>
 </section>
@@ -651,7 +644,7 @@
         <div class="icon-chip" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01"/></svg></div>
         <h3 class="h-card">A heavier engine room</h3>
         <p>Unlike Sample Forge, the audio work runs behind the window: ffmpeg for stretching,
-          pitching, mixing and limiting, and a Python worker for Demucs and links.</p>
+          pitching, mixing and limiting, and a Python worker for Demucs.</p>
       </article>
       <article class="card card-hover feature-card">
         <div class="icon-chip" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg></div>
@@ -678,19 +671,19 @@
       <div class="faq-item">
         <h3><button class="faq-q" aria-expanded="true" aria-controls="faq-1" id="faqb-1">Is there an installer I can download? <span class="ind" aria-hidden="true">×</span></button></h3>
         <div class="faq-a" id="faq-1" role="region" aria-labelledby="faqb-1">
-          <p>No. There is no DMG to give to another Mac. The stem splitter runs in its own Python
-            environment with its own model, and those do not travel between machines, so each Mac
-            builds its own copy from the source. The
-            <a href="#download">release section</a> lists what a build needs.</p>
+          <p>Yes. There is one DMG for Apple Silicon and one for Intel, in the
+            <a href="#download">release section</a>. Each carries its own node, Python, stem
+            splitter and ffmpeg, so there is nothing else to install. The 80 MB stem model
+            downloads once, on the first song.</p>
+          <p>The builds are not notarized. The <span class="code-inline">Open me first.txt</span>
+            in the DMG has the steps for the first launch.</p>
         </div>
       </div>
       <div class="faq-item">
-        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-2" id="faqb-2">Can I paste any YouTube link? <span class="ind" aria-hidden="true">+</span></button></h3>
+        <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-2" id="faqb-2">Can I paste a YouTube link? <span class="ind" aria-hidden="true">+</span></button></h3>
         <div class="faq-a" id="faq-2" role="region" aria-labelledby="faqb-2" hidden>
-          <p>The link loader is for audio you have the rights to use. Downloading from YouTube is
-            against its terms unless YouTube offers a download, and most music is copyrighted. The
-            app fetches one video at a time, up to 12 minutes, to your Mac only. Releasing a mashup
-            is your responsibility, and needs the rights to both songs.</p>
+          <p>No. YouTube links are not in the DMG. Load audio files you have the rights to use.
+            Releasing a mashup is your responsibility, and needs the rights to both songs.</p>
         </div>
       </div>
       <div class="faq-item">
@@ -736,8 +729,8 @@
       <div class="faq-item">
         <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-8" id="faqb-8">How much disk space does it use? <span class="ind" aria-hidden="true">+</span></button></h3>
         <div class="faq-a" id="faq-8" role="region" aria-labelledby="faqb-8" hidden>
-          <p>The splitter's environment is about 1 GB, set up once, and a build wants about 3 GB
-            free. After that it depends on your library. The footer shows what the stem cache uses,
+          <p>The app is about 1 GB once installed, and it needs at least 2 GB free to split a song.
+            After that it depends on your library. The footer shows what the stem cache uses,
             Clear stem cache deletes the stems of every track that is not on a deck, and the
             library keeps at most 30 tracks.</p>
         </div>
@@ -745,8 +738,9 @@
       <div class="faq-item">
         <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-9" id="faqb-9">Intel or Apple Silicon? <span class="ind" aria-hidden="true">+</span></button></h3>
         <div class="faq-a" id="faq-9" role="region" aria-labelledby="faqb-9" hidden>
-          <p>Both. It was built on an Intel Mac, and its pinned versions were chosen so that the
-            stem splitter still installs there. The same pins work on Apple Silicon.</p>
+          <p>Both, with one DMG for each. Both need macOS 12 Monterey or newer. The builds are made on
+            an Intel Mac: the Intel one has been run there, and the Apple Silicon one has been
+            inspected but not yet run on an Apple Silicon Mac.</p>
         </div>
       </div>
     </div>
@@ -758,7 +752,7 @@
   <div class="wrap">
     <div class="section-head reveal">
       <span class="eyebrow">Release</span>
-      <h2 class="h-section">Built on the Mac it runs on.</h2>
+      <h2 class="h-section">One DMG for each chip.</h2>
       <p class="lead">These facts are read from the suite's release manifest, not typed into this page.</p>
     </div>
     <dl class="relfacts reveal">
@@ -773,7 +767,7 @@
         <h3 class="h-card">Download</h3>
         <div data-suite-download="dgtl-remix">
           <p class="dl-note">The release manifest has not loaded, so this page cannot show a download
-            row. DGTL Remix has no portable installer. The
+            row. The
             <a href="../../download/#dgtl-remix">download page</a> has the current release facts.</p>
         </div>
         <div class="cta-row" style="justify-content:flex-start;margin-top:24px">
@@ -781,14 +775,13 @@
         </div>
       </div>
       <div class="card card-solid">
-        <h3 class="h-card">What a build needs</h3>
+        <h3 class="h-card">What it needs</h3>
         <ul class="rmx-needs">
-          <li>A Mac with the Xcode Command Line Tools</li>
-          <li>Node 22.9 or newer</li>
-          <li>Python 3.12 or 3.11</li>
-          <li>Homebrew's ffmpeg, which has the rubberband filter</li>
-          <li>About 3 GB free. The splitter's environment is about 1 GB, set up once.</li>
-          <li>The DGTL Remix source, on request from DGTL</li>
+          <li>macOS 12 Monterey or newer</li>
+          <li>The DMG for your chip: Apple Silicon or Intel</li>
+          <li>An internet connection for the first song, to download the 80 MB stem model once</li>
+          <li>At least 2 GB free to split a song</li>
+          <li>Nothing else to install</li>
         </ul>
       </div>
     </div>
