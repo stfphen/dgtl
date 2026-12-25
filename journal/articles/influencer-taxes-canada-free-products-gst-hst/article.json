@@ -1,0 +1,244 @@
+{
+  "slug": "influencer-taxes-canada-free-products-gst-hst",
+  "status": "published",
+  "title": "Influencer taxes in Canada: free products, GST and deadlines",
+  "titleAccent": "free products, GST and deadlines",
+  "dek": "The CRA counts free trips and products as income, not only cash. Here is what to add up for 2026, when GST/HST starts, and the dates that matter in 2027.",
+  "description": "How influencer income is taxed in Canada: what the CRA says about free products and trips, the $30,000 GST/HST line, and the 2027 deadlines.",
+  "section": "Guides",
+  "tags": [
+    "Canada",
+    "Taxes",
+    "CRA",
+    "GST/HST",
+    "Creator business"
+  ],
+  "datePublished": "2026-12-24T19:59:00-05:00",
+  "dateModified": "2026-12-24T19:59:00-05:00",
+  "author": "DGTL Influence",
+  "hero": {
+    "src": "media/main.jpg",
+    "alt": "Drawing of an open gift box joined by a dotted line to a long receipt, where one line is highlighted in gold"
+  },
+  "body": [
+    {
+      "type": "p",
+      "text": "If a brand sent you a free trip this year, the Canada Revenue Agency (CRA) expects to see it on your tax return. Its [page for social media influencers](https://www.canada.ca/en/revenue-agency/programs/about-canada-revenue-agency-cra/compliance/platform-economy/social-media-influencers.html) says to report all income from your accounts, \"monetary and non-monetary\", whether it was earned in Canada or abroad."
+    },
+    {
+      "type": "p",
+      "text": "The tax year closes on December 31, so now is the time to add things up. This covers creators who live in Canada and work for themselves, without a corporation."
+    },
+    {
+      "type": "h2",
+      "text": "What counts as income"
+    },
+    {
+      "type": "p",
+      "text": "The CRA's list is long: ads, sponsorships, subscriptions, referral codes, tips, donations and gifts from followers, and trips from brands. It works through two made-up creators to show what it means."
+    },
+    {
+      "type": "p",
+      "text": "Maya is a travel creator who gets a free all-inclusive vacation valued at $5,000. The CRA says she must include it in her income, along with her sponsored posts and commissions. Saddaf is a gamer whose year looks like this:"
+    },
+    {
+      "type": "figure",
+      "src": "media/graphic.jpg",
+      "shape": "square",
+      "alt": "What the CRA counts as income, from its own example of a gamer. Channel subscriptions, $4,000. Fan donations and bits, $1,400. Link sales, $1,500. Video ads, $1,100. Free sporting goods, $900. The example also counts a $50,000 prize and $5,000 for pictures.",
+      "caption": "Source: the CRA's [worked example](https://www.canada.ca/en/revenue-agency/programs/about-canada-revenue-agency-cra/compliance/platform-economy/social-media-influencers.html). We added two lines together: $1,000 in Twitch bits and $400 in donations."
+    },
+    {
+      "type": "p",
+      "text": "The free sporting goods are the line people miss. The company gave them in recognition of Saddaf's skill, and the CRA still counts them. Its examples use the dollar value of the item, so note what each product sells for on the day it arrives."
+    },
+    {
+      "type": "p",
+      "text": "The page does not cover every case. It does not say what to do with a package you never asked for and never posted about, or set a minimum value. If you get many of those, ask an accountant."
+    },
+    {
+      "type": "h2",
+      "text": "How to report it"
+    },
+    {
+      "type": "p",
+      "text": "The CRA treats this as self-employment income. It goes on [Form T2125](https://www.canada.ca/en/revenue-agency/programs/about-canada-revenue-agency-cra/compliance/platform-economy/social-media-influencers.html), filed with your personal return. You can deduct expenses that are reasonable and directly tied to earning the income. In Saddaf's example that means a share of the cost of a gaming computer, claimed over time, and the part of the internet bill that is not personal."
+    },
+    {
+      "type": "p",
+      "text": "Budget for more than income tax. Self-employed people pay both the worker's and the employer's share of [Canada Pension Plan contributions](https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/payroll/payroll-deductions-contributions/canada-pension-plan-cpp/cpp-contribution-rates-maximums-exemptions.html). For 2026 that adds up to 11.9% of net earnings between $3,500 and $74,600, plus [8% on earnings from there to $85,000](https://www.canada.ca/en/services/benefits/publicpensions/cpp/contributions.html). Quebec has its own plan."
+    },
+    {
+      "type": "h2",
+      "text": "When GST/HST starts"
+    },
+    {
+      "type": "stat",
+      "figure": "$30,000",
+      "text": "Go over this in taxable sales, in one calendar quarter or over four in a row, and you have to register for GST/HST."
+    },
+    {
+      "type": "p",
+      "text": "The CRA says online content published by influencers is generally a taxable supply. Three points about [the $30,000 test](https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/gst-hst-businesses/when-register-charge.html) are easy to get wrong:"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "**It is not a calendar-year test.** It looks at any four calendar quarters in a row.",
+        "**It counts sales before expenses, worldwide.** Clients outside Canada count toward the total. How much tax you then charge them is a separate question to ask an accountant.",
+        "**Speed matters.** Pass $30,000 inside one quarter and you must charge GST/HST on the sale that took you over. Pass it over four quarters and you have until the end of the following month before you stop being a small supplier."
+      ]
+    },
+    {
+      "type": "p",
+      "text": "Not all income counts toward the $30,000. In the gamer example, the CRA leaves out the $50,000 prize. The page does not say how to count free products, so ask if you are close to the line."
+    },
+    {
+      "type": "p",
+      "text": "Once you register, you can generally claim back the GST/HST you pay on business costs. You can also register before you have to. In Quebec, [you deal with Revenu Québec](https://www.canada.ca/en/revenue-agency/services/forms-publications/publications/rc4022/general-information-gst-hst-registrants.html) instead of the CRA."
+    },
+    {
+      "type": "h2",
+      "text": "The dates for your 2026 return"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "**April 30, 2027:** the day to pay what you owe. Interest starts the day after.",
+        "**June 15, 2027:** the day to file if you or your spouse or common-law partner is self-employed."
+      ]
+    },
+    {
+      "type": "p",
+      "text": "The gap catches people out: [you can file in June, but the money is due in April](https://www.canada.ca/en/revenue-agency/news/newsroom/tax-tips/tax-tips-2026/self-employed-make-filing-easier-with-these-tips-from-the-cra.html). The CRA's [dates page](https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/important-dates-individuals.html) still shows the 2025 tax year, and the days are the same each year unless one lands on a weekend or holiday. Neither does in 2027."
+    },
+    {
+      "type": "p",
+      "text": "File late while owing and [the penalty](https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/about-your-tax-return/interest-penalties/late-filing-penalty.html) is 5% of the balance, plus 1% for each full month, up to 12. Leaving out $500 or more, after also doing it in one of the three years before, can bring [separate federal and provincial or territorial penalties](https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/about-your-tax-return/interest-penalties/false-reporting.html) based on 10% of the missing amount. The CRA says it may give relief if you come forward before it contacts you."
+    },
+    {
+      "type": "h2",
+      "text": "What to do now"
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        "**List every product, trip and event** you received in 2026, with the date, the brand and the value. Search your email for shipping notices.",
+        "**Download payout reports** from each platform and affiliate program.",
+        "**Add up the last four quarters** and check the total against $30,000.",
+        "**Put money aside** for April, including pension contributions.",
+        "**Keep the paperwork.** The CRA generally wants records kept for [six years](https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/keeping-records/where-keep-your-records-long-request-permission-destroy-them-early.html) after the tax year they relate to."
+      ]
+    },
+    {
+      "type": "h2",
+      "text": "Our read for creators and brands"
+    },
+    {
+      "type": "p",
+      "text": "This part is our view. A free product is not free if it adds to your tax bill and brings in no cash to pay it. When a brand offers product only, work out what the tax will cost you, and ask for a fee that at least covers it."
+    },
+    {
+      "type": "p",
+      "text": "Brands can help by putting the product's value in writing when they send it. It takes a line, it saves the creator guessing, and it belongs in [the brief](https://dgtlinfluence.com/articles/how-to-write-an-influencer-brief/) with the fee. The same goes for GST/HST: ask if the creator is registered before you [set the budget](https://dgtlinfluence.com/articles/how-much-does-an-influencer-campaign-cost/). And a gifted post still needs [a clear disclosure](https://dgtlinfluence.com/articles/influencer-disclosure-rules-canada/)."
+    },
+    {
+      "type": "p",
+      "text": "This is general information, not tax advice. Your own numbers deserve an accountant."
+    },
+    {
+      "type": "callout",
+      "title": "Key takeaways",
+      "items": [
+        "Free products and trips can be income, at their dollar value.",
+        "Self-employed creators report on Form T2125 and pay both halves of CPP.",
+        "GST/HST registration starts above $30,000 in taxable sales, in one calendar quarter or over four in a row.",
+        "For 2026, pay by April 30, 2027 and file by June 15, 2027.",
+        "List what brands sent you now, while you can still find it."
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "Do influencers pay tax on free products in Canada?",
+      "a": "Yes, when the products come from their work as a creator. The CRA says influencers must report non-monetary income, and its examples include a free vacation valued at $5,000 and free sporting goods valued at $900."
+    },
+    {
+      "q": "When do influencers have to charge GST/HST?",
+      "a": "Once taxable sales pass $30,000 in a single calendar quarter or over four calendar quarters in a row. The total is worldwide and before expenses. Below that, registering is optional."
+    },
+    {
+      "q": "What tax form do influencers use in Canada?",
+      "a": "Self-employed creators use Form T2125, Statement of Business or Professional Activities, with their personal return. Incorporated creators file a T2 corporate return instead."
+    },
+    {
+      "q": "When are taxes due for self-employed creators in 2027?",
+      "a": "Payment for the 2026 tax year is due April 30, 2027. The return itself is due June 15, 2027."
+    }
+  ],
+  "sources": [
+    {
+      "name": "Canada Revenue Agency",
+      "title": "Social media influencers: taxes and the platform economy",
+      "url": "https://www.canada.ca/en/revenue-agency/programs/about-canada-revenue-agency-cra/compliance/platform-economy/social-media-influencers.html"
+    },
+    {
+      "name": "Canada Revenue Agency",
+      "title": "Self-employed? Make filing easier with these tips",
+      "url": "https://www.canada.ca/en/revenue-agency/news/newsroom/tax-tips/tax-tips-2026/self-employed-make-filing-easier-with-these-tips-from-the-cra.html"
+    },
+    {
+      "name": "Canada Revenue Agency",
+      "title": "When to register for and start charging the GST/HST",
+      "url": "https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/gst-hst-businesses/when-register-charge.html"
+    },
+    {
+      "name": "Canada Revenue Agency",
+      "title": "Due dates and payment dates",
+      "url": "https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/important-dates-individuals.html"
+    },
+    {
+      "name": "Canada Revenue Agency",
+      "title": "Interest and penalties on late taxes",
+      "url": "https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/about-your-tax-return/interest-penalties/late-filing-penalty.html"
+    },
+    {
+      "name": "Canada Revenue Agency",
+      "title": "False reporting or repeated failure to report income",
+      "url": "https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/about-your-tax-return/interest-penalties/false-reporting.html"
+    },
+    {
+      "name": "Canada Revenue Agency",
+      "title": "CPP contribution rates, maximums and exemptions",
+      "url": "https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/payroll/payroll-deductions-contributions/canada-pension-plan-cpp/cpp-contribution-rates-maximums-exemptions.html"
+    },
+    {
+      "name": "Government of Canada",
+      "title": "Contributions to the Canada Pension Plan",
+      "url": "https://www.canada.ca/en/services/benefits/publicpensions/cpp/contributions.html"
+    },
+    {
+      "name": "Canada Revenue Agency",
+      "title": "General information for GST/HST registrants",
+      "url": "https://www.canada.ca/en/revenue-agency/services/forms-publications/publications/rc4022/general-information-gst-hst-registrants.html"
+    },
+    {
+      "name": "Canada Revenue Agency",
+      "title": "How long to keep your records",
+      "url": "https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/keeping-records/where-keep-your-records-long-request-permission-destroy-them-early.html"
+    }
+  ],
+  "review": [
+    {
+      "by": "2027-02-15",
+      "what": "the CRA should have posted the 2026 tax year dates and penalty pages: confirm April 30 and June 15, 2027"
+    },
+    {
+      "by": "2027-06-16",
+      "what": "the filing season is over: move the dates and CPP figures to the next tax year"
+    }
+  ]
+}
