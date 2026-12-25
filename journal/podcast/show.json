@@ -1,0 +1,31 @@
+{
+  "title": "The Influence Journal Podcast",
+  "tagline": "Short, sourced answers for creators and the brands that work with them.",
+  "description": "Short episodes that answer one practical question about working as a creator, or working with one, in Canada. Each episode is built from Influence Journal articles, and every figure traces to a source listed on its page.",
+  "aiNotice": "The hosts are AI-generated voices, not real people. The script is drafted with AI from sourced Journal articles, and a person at DGTL reviews it before it is published.",
+  "author": "DGTL Influence",
+  "language": "en-ca",
+  "category": "Business",
+  "subcategory": "Marketing",
+  "ownerEmail": "",
+  "hosts": {
+    "host": {
+      "label": "Host",
+      "voice": "af_heart",
+      "speed": 1.0
+    },
+    "analyst": {
+      "label": "Analyst",
+      "voice": "am_michael",
+      "speed": 1.0
+    }
+  },
+  "sayAs": {
+    "DGTL": "digital",
+    "dgtlinfluence.com": "digital influence dot com",
+    "SOCAN": "sowcan",
+    "GST/HST": "GST or HST",
+    "ROI": "R O I",
+    "vs.": "versus"
+  }
+}

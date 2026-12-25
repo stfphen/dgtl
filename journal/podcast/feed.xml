@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:podcast="https://podcastindex.org/namespace/1.0">
+  <channel>
+    <title>The Influence Journal Podcast</title>
+    <link>https://dgtlinfluence.com/podcast/</link>
+    <atom:link href="https://dgtlinfluence.com/podcast/feed.xml" rel="self" type="application/rss+xml"/>
+    <description>Short episodes that answer one practical question about working as a creator, or working with one, in Canada. Each episode is built from Influence Journal articles, and every figure traces to a source listed on its page. The hosts are AI-generated voices, not real people. The script is drafted with AI from sourced Journal articles, and a person at DGTL reviews it before it is published.</description>
+    <language>en-ca</language>
+    <copyright>DGTL Influence</copyright>
+    <lastBuildDate>Fri, 25 Dec 2026 18:49:39 -0500</lastBuildDate>
+    <itunes:author>DGTL Influence</itunes:author>
+    <itunes:image href="https://dgtlinfluence.com/podcast/cover.jpg"/>
+    <itunes:category text="Business"><itunes:category text="Marketing"/></itunes:category>
+    <itunes:explicit>false</itunes:explicit>
+    <itunes:type>episodic</itunes:type>
+    <podcast:guid>4ffd499e-a1d9-577f-b2e4-4a907ae65bdf</podcast:guid>
+    <podcast:locked>no</podcast:locked>
+    <item>
+      <title>Does the engagement rate in a media kit mean anything?</title>
+      <link>https://dgtlinfluence.com/podcast/does-engagement-rate-mean-anything/</link>
+      <guid isPermaLink="false">a33a3b57-c3b9-4ab8-bd78-d92012eb215b</guid>
+      <pubDate>Fri, 25 Dec 2026 18:49:39 -0500</pubDate>
+      <description>An engagement rate means something only once you know what was counted, what it was divided by, and how big the account is. Even then it's one clue among six, because likes and comments can be bought. Do four checks yourself tonight, ask the creator to show you growth and audience location, and settle what's left with a small paid test. The hosts are AI-generated voices, not real people. The script is drafted with AI from sourced Journal articles, and a person at DGTL reviews it before it is published.</description>
+      <content:encoded><![CDATA[<p>An engagement rate means something only once you know what was counted, what it was divided by, and how big the account is. Even then it&#x27;s one clue among six, because likes and comments can be bought. Do four checks yourself tonight, ask the creator to show you growth and audience location, and settle what&#x27;s left with a small paid test.</p><p>The hosts are AI-generated voices, not real people. The script is drafted with AI from sourced Journal articles, and a person at DGTL reviews it before it is published.</p><p>Transcript and sources: <a href="https://dgtlinfluence.com/podcast/does-engagement-rate-mean-anything/">https://dgtlinfluence.com/podcast/does-engagement-rate-mean-anything/</a></p><ul><li><a href="https://dgtlinfluence.com/articles/how-to-find-influencers-canada-check-fake-followers/">How to find influencers in Canada and check they&#x27;re real</a></li><li><a href="https://dgtlinfluence.com/articles/engagement-rate-how-to-calculate-and-what-is-normal/">Engagement rate: how to work it out, and what&#x27;s normal</a></li></ul>]]></content:encoded>
+      <enclosure url="https://dgtlinfluence.com/podcast/does-engagement-rate-mean-anything/media/does-engagement-rate-mean-anything.mp3" length="3404746" type="audio/mpeg"/>
+      <itunes:duration>426</itunes:duration>
+      <itunes:episode>1</itunes:episode>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:explicit>false</itunes:explicit>
+      <podcast:transcript url="https://dgtlinfluence.com/podcast/does-engagement-rate-mean-anything/media/transcript.vtt" type="text/vtt" language="en"/>
+      <podcast:chapters url="https://dgtlinfluence.com/podcast/does-engagement-rate-mean-anything/media/chapters.json" type="application/json+chapters"/>
+    </item>
+  </channel>
+</rss>

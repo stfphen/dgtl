@@ -7,6 +7,10 @@
   "sha": "32b1f2263153498d",
   "spec": "c0e0e11ee32d258f"
  },
+ "journal/_shared/og/podcast.jpg": {
+  "sha": "1a84c17043cf9e9e",
+  "spec": "ae4040e160b9544a"
+ },
  "journal/_shared/og/roster.jpg": {
   "sha": "11c66c55a716117d",
   "spec": "18212b8d345243a6"
@@ -226,5 +230,9 @@
  "journal/packs/sorisa/media/og.jpg": {
   "sha": "3ac458f96316b5ff",
   "spec": "504c8a487e048ada"
+ },
+ "journal/podcast/does-engagement-rate-mean-anything/media/og.jpg": {
+  "sha": "4f1fe8456b5c070f",
+  "spec": "96de613cc685cbe9"
  }
 }
