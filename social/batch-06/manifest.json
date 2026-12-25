@@ -1,0 +1,45 @@
+{
+ "batch": "batch-06",
+ "status": "sample until the owner approves the pull request that adds it",
+ "created": "2026-12-24",
+ "source": "index.html",
+ "render": "python3 social/render.py social/batch-06",
+ "rules": [
+  "Every figure on a graphic is in the article it belongs to, with the source linked there.",
+  "Nothing under 34px on a square, except the source line, which the page repeats in the caption.",
+  "Main images are drawings with no headline and no platform logo.",
+  "No photography in the artboards.",
+  "Brand values come only from the kit."
+ ],
+ "use": "Each rendered PNG is saved as a JPEG (quality 88) at `file`. A changed graphic needs a new file name: the site caches images for a week.",
+ "assets": [
+  {
+   "id": "01-sponsored-music",
+   "format": "square",
+   "article": "music-in-sponsored-posts-universal-lawsuits",
+   "file": "journal/articles/music-in-sponsored-posts-universal-lawsuits/media/graphic.jpg",
+   "fact": "body and sources of the article; TikTok, TikTok for Business and Instagram help pages, December 2026"
+  },
+  {
+   "id": "02-creator-taxes",
+   "format": "square",
+   "article": "influencer-taxes-canada-free-products-gst-hst",
+   "file": "journal/articles/influencer-taxes-canada-free-products-gst-hst/media/graphic.jpg",
+   "fact": "body and sources of the article; the CRA's Saddaf example, page dated 2025-01-31"
+  },
+  {
+   "id": "01-sponsored-music-main",
+   "format": "x",
+   "article": "music-in-sponsored-posts-universal-lawsuits",
+   "file": "journal/articles/music-in-sponsored-posts-universal-lawsuits/media/main.jpg",
+   "fact": "none: a drawing with no claim"
+  },
+  {
+   "id": "02-creator-taxes-main",
+   "format": "x",
+   "article": "influencer-taxes-canada-free-products-gst-hst",
+   "file": "journal/articles/influencer-taxes-canada-free-products-gst-hst/media/main.jpg",
+   "fact": "none: a drawing with no claim"
+  }
+ ]
+}
