@@ -1,0 +1,45 @@
+{
+ "batch": "batch-11",
+ "status": "sample until the owner approves the pull request that adds it",
+ "created": "2026-12-24",
+ "source": "index.html",
+ "render": "python3 social/render.py social/batch-11",
+ "rules": [
+  "Every figure on a graphic is in the article it belongs to, with the source linked there.",
+  "Nothing under 34px on a square, except the source line, which the page repeats in the caption.",
+  "Main images are drawings with no headline and no platform logo.",
+  "No photography in the artboards.",
+  "Brand values come only from the kit."
+ ],
+ "use": "Each rendered PNG is saved as a JPEG (quality 88) at `file`. A changed graphic needs a new file name: the site caches images for a week.",
+ "assets": [
+  {
+   "id": "01-ugc-canada",
+   "format": "square",
+   "article": "ugc-creator-canada-how-to-start-and-what-it-pays",
+   "file": "journal/articles/ugc-creator-canada-how-to-start-and-what-it-pays/media/graphic.jpg",
+   "fact": "UGCStars rates, December 2026: Canada median US$150, middle half 110 to 200, 117 profiles. Fluencify, November 2, 2026: Canada median US$90, middle half 60 to 150, 37 listings from 26 sellers. Asking prices."
+  },
+  {
+   "id": "02-giveaway-canada",
+   "format": "square",
+   "article": "giveaway-rules-canada-how-to-run-a-contest",
+   "file": "journal/articles/giveaway-rules-canada-how-to-run-a-contest/media/graphic.jpg",
+   "fact": "Competition Bureau promotional contests enforcement guidelines; Miller Thomson mini-rules checklist, June 18, 2026"
+  },
+  {
+   "id": "01-ugc-canada-main",
+   "format": "x",
+   "article": "ugc-creator-canada-how-to-start-and-what-it-pays",
+   "file": "journal/articles/ugc-creator-canada-how-to-start-and-what-it-pays/media/main.jpg",
+   "fact": "none: a drawing with no claim"
+  },
+  {
+   "id": "02-giveaway-canada-main",
+   "format": "x",
+   "article": "giveaway-rules-canada-how-to-run-a-contest",
+   "file": "journal/articles/giveaway-rules-canada-how-to-run-a-contest/media/main.jpg",
+   "fact": "none: a drawing with no claim"
+  }
+ ]
+}
