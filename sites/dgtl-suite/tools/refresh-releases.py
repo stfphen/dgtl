@@ -71,7 +71,16 @@ APPS = {
                      HOME / "Code" / "sample-forge" / "dist"],
         "dmgs": [("macos-universal", "Intel and Apple Silicon", "Sample-Forge-{version}.dmg")],
     },
-    "dgtl-remix": {"root": HOME / "Code" / "dgtl-remix", "refs": ["origin/main"], "version": PACKAGE_JSON},
+    "dgtl-remix": {
+        "root": HOME / "Code" / "dgtl-remix",
+        "refs": ["origin/main"],
+        "version": PACKAGE_JSON,
+        "dmg_dirs": [HOME / "Code" / "dgtl-remix-dmg" / "dist", HOME / "Code" / "dgtl-remix" / "dist"],
+        "dmgs": [
+            ("macos-arm64", "Apple Silicon", "DGTL-Remix-{version}-apple-silicon.dmg"),
+            ("macos-x86_64", "Intel", "DGTL-Remix-{version}-intel.dmg"),
+        ],
+    },
     "slate": {
         "root": HOME / "Code" / "slate",
         "refs": ["origin/main"],

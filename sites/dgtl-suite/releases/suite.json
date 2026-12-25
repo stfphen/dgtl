@@ -120,10 +120,31 @@
       "channel": "preview",
       "commit": "88b8ec0",
       "updated": "2026-12-21",
-      "platform": "macOS",
-      "distribution": "source",
-      "distribution_note": "No portable DMG: the stem splitter needs its own Python environment and model, set up on the Mac it runs on.",
-      "artifacts": []
+      "platform": "macOS 12 or newer",
+      "distribution": "dmg",
+      "distribution_note": "Self-contained DMG per chip, with its own node, Python, stem splitter and ffmpeg. YouTube links are not in the DMG. The stem model downloads once, on the first song. Signed ad hoc and not notarized, so macOS asks before the first launch. The download page has the steps.",
+      "artifacts": [
+        {
+          "id": "macos-arm64",
+          "label": "Apple Silicon",
+          "filename": "DGTL-Remix-0.1.0-apple-silicon.dmg",
+          "url": "https://downloads.dgtl.mov/dgtl-remix/0.1.0/DGTL-Remix-0.1.0-apple-silicon.dmg",
+          "size_bytes": 138727015,
+          "sha256": "9b37451c72ae5e2993e65a28023e9691b18fe517b491b75bb2043068e8197a71",
+          "built": "2026-12-24",
+          "notarized": false
+        },
+        {
+          "id": "macos-x86_64",
+          "label": "Intel",
+          "filename": "DGTL-Remix-0.1.0-intel.dmg",
+          "url": "https://downloads.dgtl.mov/dgtl-remix/0.1.0/DGTL-Remix-0.1.0-intel.dmg",
+          "size_bytes": 214286399,
+          "sha256": "f7ca3fab72d01ab9553f19ca6164616ea37cef392c1a4c13c202881119ee7c83",
+          "built": "2026-12-24",
+          "notarized": false
+        }
+      ]
     },
     {
       "slug": "slate",
