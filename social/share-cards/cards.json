@@ -630,6 +630,27 @@
     "*Sorisa.*"
    ],
    "lede": "Toronto's 16-year-old breakout."
+  },
+  {
+   "page": "journal/podcast/index.html",
+   "file": "journal/_shared/og/podcast.jpg",
+   "kind": "site",
+   "kicker": "The Influence Journal",
+   "title": [
+    "The *Podcast*"
+   ],
+   "lede": "Short, sourced answers for creators and the brands that work with them."
+  },
+  {
+   "page": "journal/podcast/does-engagement-rate-mean-anything/index.html",
+   "file": "journal/podcast/does-engagement-rate-mean-anything/media/og.jpg",
+   "kind": "article",
+   "kicker": "Podcast",
+   "title": [
+    "Does the engagement rate in",
+    "a media kit *mean anything*?"
+   ],
+   "lede": "How to test the engagement rate in a creator's media kit before you pay for a post: four checks you can do yourself, and two to ask about."
   }
  ]
 }

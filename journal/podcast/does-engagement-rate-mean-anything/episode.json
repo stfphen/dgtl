@@ -1,0 +1,447 @@
+{
+  "slug": "does-engagement-rate-mean-anything",
+  "status": "published",
+  "guid": "a33a3b57-c3b9-4ab8-bd78-d92012eb215b",
+  "basedOn": [
+    "how-to-find-influencers-canada-check-fake-followers",
+    "engagement-rate-how-to-calculate-and-what-is-normal"
+  ],
+  "hosts": {
+    "host": {
+      "label": "Host",
+      "voice": "af_heart",
+      "speed": 1.0
+    },
+    "analyst": {
+      "label": "Analyst",
+      "voice": "am_michael",
+      "speed": 1.0
+    }
+  },
+  "title": "Does the engagement rate in a media kit mean anything?",
+  "titleAccent": "mean anything",
+  "description": "How to test the engagement rate in a creator's media kit before you pay for a post: four checks you can do yourself, and two to ask about.",
+  "summary": "An engagement rate means something only once you know what was counted, what it was divided by, and how big the account is. Even then it's one clue among six, because likes and comments can be bought. Do four checks yourself tonight, ask the creator to show you growth and audience location, and settle what's left with a small paid test.",
+  "angle": "It sorts the six checks into what a business can do alone in an evening and what only the creator can show, and uses the other five to test whether the engagement rate deserves any trust.",
+  "tags": [
+    "engagement rate",
+    "media kits",
+    "fake followers",
+    "small business",
+    "Canada"
+  ],
+  "takeaways": [
+    "Ask what was counted, what it was divided by, and which posts were included before you judge any engagement rate.",
+    "Compare a creator with accounts of the same size on the same platform, and never with brand accounts.",
+    "Read the comments before you trust the rate, because likes and comments can be bought.",
+    "Ask for a live screen share or a screen recording of follower growth and audience location, since screenshots are easy to edit.",
+    "If the checks hold up, start with a small paid test and agree in the brief on how results will be counted."
+  ],
+  "chapters": [
+    {
+      "title": "Does the engagement rate in a media kit mean anything?",
+      "lines": [
+        {
+          "who": "host",
+          "text": "You run a small business, a creator's media kit is open in front of you, and you have to decide tonight whether the engagement rate in it means anything.",
+          "from": []
+        },
+        {
+          "who": "host",
+          "text": "This is an Influence Journal podcast from DGTL, and we're both AI voices.",
+          "from": []
+        },
+        {
+          "who": "host",
+          "text": "So, say the kit claims 7.5% engagement. Is that worth paying for?",
+          "from": [
+            "engagement-rate-how-to-calculate-and-what-is-normal"
+          ]
+        },
+        {
+          "who": "analyst",
+          "text": "You can't tell yet. The figure only becomes useful when you know what was counted and what it was divided by.",
+          "from": [
+            "engagement-rate-how-to-calculate-and-what-is-normal"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "How much can that really change the answer?",
+          "from": []
+        },
+        {
+          "who": "analyst",
+          "text": "A lot. The Journal's worked example is a post with 300 interactions, from an account with 10,000 followers. Divide by followers and you get 3%.",
+          "from": [
+            "engagement-rate-how-to-calculate-and-what-is-normal"
+          ]
+        },
+        {
+          "who": "analyst",
+          "text": "That post reached 4,000 accounts, so dividing by reach gives 7.5%. It had 6,000 views, so dividing by views gives 5%. All three are honest.",
+          "from": [
+            "engagement-rate-how-to-calculate-and-what-is-normal"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So the creator with 7.5% and the creator with 3% could be the same person. What do I ask for?",
+          "from": [
+            "engagement-rate-how-to-calculate-and-what-is-normal"
+          ]
+        },
+        {
+          "who": "analyst",
+          "text": "Three things. Which actions were counted, what they were divided by, and which posts went in. You want the middle result from the last 10 or 20 posts, because one hit can drag an average upward.",
+          "from": [
+            "engagement-rate-how-to-calculate-and-what-is-normal"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "What is a normal engagement rate for an account this size?",
+      "lines": [
+        {
+          "who": "host",
+          "text": "Let's say the kit does spell it out. What's a normal rate for the size of account I'm looking at?",
+          "from": []
+        },
+        {
+          "who": "analyst",
+          "text": "On Instagram, the middle rate is about 3.1% for accounts with 1,000 to 5,000 followers, and about 1% for 10,000 to 25,000. That's from IQFluence in September 2026, and IQFluence sells influencer data.",
+          "from": [
+            "engagement-rate-how-to-calculate-and-what-is-normal"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So 1% could be fine or poor, depending on who's showing it to me.",
+          "from": [
+            "engagement-rate-how-to-calculate-and-what-is-normal"
+          ]
+        },
+        {
+          "who": "analyst",
+          "text": "Yes. With 3,000 followers, 1% is low. With 15,000, it's about normal.",
+          "from": [
+            "engagement-rate-how-to-calculate-and-what-is-normal"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Can I hold the kit's number straight up against those figures?",
+          "from": []
+        },
+        {
+          "who": "analyst",
+          "text": "Only if it was built the same way. IQFluence counts likes and comments, then divides by followers. If the kit adds saves and shares, it'll look stronger than the benchmark for no real reason.",
+          "from": [
+            "engagement-rate-how-to-calculate-and-what-is-normal"
+          ]
+        },
+        {
+          "who": "analyst",
+          "text": "You can rebuild that version yourself. Take recent posts, add the visible likes and comments on each, divide by the follower count, multiply by 100, and use the middle result.",
+          "from": [
+            "engagement-rate-how-to-calculate-and-what-is-normal"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "And if it lands under the middle, do I close the file?",
+          "from": []
+        },
+        {
+          "who": "analyst",
+          "text": "No, the spread is wide. For TikTok accounts with 1,000 to 5,000 followers, IQFluence's middle half goes from 1.22% to 4.99%. DGTL's view is that brands shouldn't set a minimum and reject everybody beneath it.",
+          "from": [
+            "engagement-rate-how-to-calculate-and-what-is-normal"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "What can I check tonight without contacting the creator?",
+      "lines": [
+        {
+          "who": "host",
+          "text": "The rate is one check of six. Which of the others can I do on my own tonight?",
+          "from": [
+            "how-to-find-influencers-canada-check-fake-followers"
+          ]
+        },
+        {
+          "who": "analyst",
+          "text": "Three more: the comments, a handful of followers, and past sponsored posts. Start with the comments, because they're free to read and can give you a good clue about whether the rate was earned.",
+          "from": [
+            "how-to-find-influencers-canada-check-fake-followers",
+            "engagement-rate-how-to-calculate-and-what-is-normal"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Why would the comments tell me that?",
+          "from": []
+        },
+        {
+          "who": "analyst",
+          "text": "Because likes and comments can be bought, and a giveaway or an argument can lift the rate too. You're looking for people responding to what's in the post. Rows of emoji, or the same five creators every time, should worry you.",
+          "from": [
+            "engagement-rate-how-to-calculate-and-what-is-normal",
+            "how-to-find-influencers-canada-check-fake-followers"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "And the followers? I can't inspect thousands of them.",
+          "from": []
+        },
+        {
+          "who": "analyst",
+          "text": "Open a few. A missing photo, a scrambled username and an empty profile are common signs of a fake. One of those accounts proves little, since real creators attract bots as well.",
+          "from": [
+            "how-to-find-influencers-canada-check-fake-followers"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "What am I looking for in the sponsored posts?",
+          "from": []
+        },
+        {
+          "who": "analyst",
+          "text": "Two things. Did people still respond when it was an ad, and was the ad labelled? The Competition Bureau's 2018 guidance says advertisers may be liable for what influencers say on their behalf.",
+          "from": [
+            "how-to-find-influencers-canada-check-fake-followers"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So a creator who hides past ads could become my problem.",
+          "from": [
+            "how-to-find-influencers-canada-check-fake-followers"
+          ]
+        },
+        {
+          "who": "analyst",
+          "text": "It could. Someone who doesn't label ads now may not label yours, and the Bureau tells advertisers to make sure the paid connection is clear in every post.",
+          "from": [
+            "how-to-find-influencers-canada-check-fake-followers"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "What should I ask the creator to show me?",
+      "lines": [
+        {
+          "who": "host",
+          "text": "That's four checks. What's left that I can't see from my side?",
+          "from": []
+        },
+        {
+          "who": "analyst",
+          "text": "Follower growth and where the audience lives. Ask for both on a shared screen or in a screen recording, because screenshots are easy to edit.",
+          "from": [
+            "how-to-find-influencers-canada-check-fake-followers"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Is that a big favour to ask?",
+          "from": []
+        },
+        {
+          "who": "analyst",
+          "text": "It shouldn't be. Instagram already shows creators their growth, along with their top countries and cities.",
+          "from": [
+            "how-to-find-influencers-canada-check-fake-followers"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "What would bother me on the growth chart?",
+          "from": []
+        },
+        {
+          "who": "analyst",
+          "text": "A sudden leap followed by a flat line, which is how bought followers tend to look. A viral post can cause a leap too, so ask what happened before you judge.",
+          "from": [
+            "how-to-find-influencers-canada-check-fake-followers"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "And location? If the rate is healthy, does it matter where people are?",
+          "from": []
+        },
+        {
+          "who": "analyst",
+          "text": "It does if you need them to walk in. An engagement rate doesn't tell you where anyone lives, and a follower abroad can't visit your shop.",
+          "from": [
+            "how-to-find-influencers-canada-check-fake-followers",
+            "engagement-rate-how-to-calculate-and-what-is-normal"
+          ]
+        },
+        {
+          "who": "analyst",
+          "text": "DGTL's view is that 4,000 followers in your city beat 80,000 scattered around the world for that kind of business. DGTL Influence works with creators for brands, so it has an interest here.",
+          "from": [
+            "how-to-find-influencers-canada-check-fake-followers"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Can a free fake follower checker settle it?",
+      "lines": [
+        {
+          "who": "host",
+          "text": "Couldn't I skip all this and run the account through a free fake follower checker?",
+          "from": []
+        },
+        {
+          "who": "analyst",
+          "text": "No, a checker gives you an estimate. Use it to decide what to ask about, and don't treat the score as proof.",
+          "from": [
+            "how-to-find-influencers-canada-check-fake-followers"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "If it came back at 20% fake, I'd be alarmed.",
+          "from": [
+            "how-to-find-influencers-canada-check-fake-followers"
+          ]
+        },
+        {
+          "who": "analyst",
+          "text": "For a small account, that can be ordinary. Modash, which sells influencer software, says 18% to 24% is typical on Instagram for 1,000 to 5,000 followers. It calls over 37% high at that size.",
+          "from": [
+            "how-to-find-influencers-canada-check-fake-followers"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So size changes how I read this score, the same way it changes how I read the engagement rate.",
+          "from": [
+            "how-to-find-influencers-canada-check-fake-followers",
+            "engagement-rate-how-to-calculate-and-what-is-normal"
+          ]
+        },
+        {
+          "who": "analyst",
+          "text": "Right, and the method matters for both. Checkers work differently, so if you're weighing two creators, run them through the same one.",
+          "from": [
+            "how-to-find-influencers-canada-check-fake-followers"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "How do I decide by the end of the evening?",
+      "lines": [
+        {
+          "who": "host",
+          "text": "It's the end of the evening and I've got mixed signals. How do I decide?",
+          "from": []
+        },
+        {
+          "who": "analyst",
+          "text": "Choose between three answers: a small paid test, a question, or a no. You don't have to commit to a full campaign tonight.",
+          "from": [
+            "how-to-find-influencers-canada-check-fake-followers"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "When is it a test?",
+          "from": []
+        },
+        {
+          "who": "analyst",
+          "text": "When the comments read like real people, the rate is reasonable for the size, and the audience is where you need it. Agree in the brief on how you'll count results, because a high rate doesn't mean sales.",
+          "from": [
+            "engagement-rate-how-to-calculate-and-what-is-normal",
+            "how-to-find-influencers-canada-check-fake-followers"
+          ]
+        },
+        {
+          "who": "analyst",
+          "text": "Put the terms in a contract as well, with a line stating that the creator hasn't bought followers or engagement.",
+          "from": [
+            "how-to-find-influencers-canada-check-fake-followers"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "And when is it a question, or a no?",
+          "from": []
+        },
+        {
+          "who": "analyst",
+          "text": "One odd sign is a question, since no single sign proves an audience is fake. DGTL's view is that a creator with a real following can usually explain a jump quickly, and that you should move on if they refuse to show their numbers.",
+          "from": [
+            "how-to-find-influencers-canada-check-fake-followers"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Here's the one thing to do today. Send the creator a short message asking how the rate was worked out, and for a screen recording of their follower growth and top cities.",
+          "from": [
+            "engagement-rate-how-to-calculate-and-what-is-normal",
+            "how-to-find-influencers-canada-check-fake-followers"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "The transcript and every source are at dgtlinfluence.com.",
+          "from": []
+        }
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "What should I ask if a media kit lists an engagement rate with no explanation?",
+      "a": "Ask which actions were counted, whether they were divided by followers, reach or views, and which posts were included. Without those answers, you can't compare the rate with a benchmark or with another creator."
+    },
+    {
+      "q": "Which creator checks can a business do without contacting the creator?",
+      "a": "You can read the comments, open a few follower profiles, work out a rate from visible likes and comments, and look at past sponsored posts. Follower growth and audience location have to come from the creator."
+    },
+    {
+      "q": "Should I turn down a creator whose engagement rate is below the middle for their size?",
+      "a": "Not on that alone. The range within each size group is wide, and DGTL's view is that brands shouldn't use a minimum rate as a cut-off. Ask for the reach version and a few recent examples, then weigh the other five checks."
+    }
+  ],
+  "audit": {
+    "on": "2026-12-25T18:11:06-05:00",
+    "hash": "f5dbf67bf10eae477aa00bf9b5b3117d410a78888bb434cd60b2e3096d40f278",
+    "open": []
+  },
+  "datePublished": "2026-12-25T18:49:39-05:00",
+  "number": 1,
+  "audio": {
+    "file": "media/does-engagement-rate-mean-anything.mp3",
+    "bytes": 3404746,
+    "seconds": 425.5,
+    "sha256": "99432e8be9f5fbd6e2c0fb6785ac4d115f1123b91ad98c6b7e20b1ae76d12bd7",
+    "scriptHash": "b5305ea92b54654fdc1c680711a322f6856a07bd37169f3dacb10c170561641e",
+    "chapters": [
+      0,
+      75.36,
+      163.14,
+      245.35,
+      308.38,
+      356.99
+    ]
+  },
+  "reviewed": {
+    "by": "Stephen",
+    "on": "2026-12-25T18:49:39-05:00",
+    "hash": "f5dbf67bf10eae477aa00bf9b5b3117d410a78888bb434cd60b2e3096d40f278"
+  }
+}

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<!-- The podcast's square cover. Render it with: python3 tools/podcast.py cover -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Podcast cover</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../engine/dgtl-brand-kit/assets/dgtl-tokens.css">
+<style>
+body{margin:0}
+.cover{position:relative;box-sizing:border-box;width:1500px;height:1500px;padding:130px;overflow:hidden;background:var(--bg);
+  display:flex;flex-direction:column;justify-content:space-between}
+.cover .wm{position:absolute;width:1180px;right:-330px;bottom:-250px;opacity:.13}
+.cover .mark{width:250px;height:auto}
+.cover h1{position:relative;margin:0;font-size:232px;font-weight:800;line-height:.98;letter-spacing:-9px;color:var(--text)}
+.cover h1 span{display:block}
+.cover h1 .key{color:var(--gold)}
+</style>
+</head>
+<body>
+<section class="cover">
+  <img class="wm" src="../../engine/dgtl-brand-kit/assets/logos/spark.svg" alt="">
+  <img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL">
+  <h1><span>The</span><span>Influence</span><span>Journal</span><span class="key">Podcast</span></h1>
+</section>
+</body>
+</html>

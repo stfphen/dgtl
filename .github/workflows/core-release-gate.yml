@@ -45,8 +45,12 @@ jobs:
         run: python3 tools/build-roster.py --check
       - name: Validate generated Journal articles, sitemap and robots
         run: python3 tools/build-journal.py --check
+      - name: Run the podcast contract tests
+        run: python3 -W ignore -m unittest discover -s tools/tests
       - name: Validate Journal share cards
         run: python3 tools/build-share-cards.py --check
+      - name: Test the Journal's nginx config (a merge deploys it)
+        run: docker run --rm -v "$PWD/deploy/journal/nginx.conf:/etc/nginx/conf.d/default.conf:ro" nginx:alpine nginx -t
       - name: Validate DGTL Pay compliance copy
         run: python3 tools/check-compliance.py
 

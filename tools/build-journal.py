@@ -10,6 +10,7 @@ tool renders everything else from the manifests:
   journal/index.html                   the "Latest" block between the ARTICLES markers
   journal/sitemap.xml                  every page whose canonical is its own live URL
   journal/robots.txt
+  journal/podcast/**                   the podcast's pages and feed (tools/journal_podcast.py)
 
   python3 tools/build-journal.py           # rewrite them
   python3 tools/build-journal.py --check   # exit 1 if any is stale (the release gate runs this)
@@ -31,6 +32,10 @@ import os
 import re
 import sys
 from datetime import date, datetime
+from types import SimpleNamespace
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import journal_podcast as podcast  # noqa: E402
 
 REPO = os.path.normpath(os.path.join(os.path.dirname(__file__), ".."))
 JOURNAL = os.path.join(REPO, "journal")
@@ -470,7 +475,7 @@ def article_jsonld(a):
     return {"@context": "https://schema.org", "@graph": graph}
 
 
-def render_article(a, others) -> str:
+def render_article(a, others, episodes=()) -> str:
     root = "../../"
     url = a["_url"]
     section = e(a.get("section") or DEFAULT_SECTION)
@@ -582,7 +587,7 @@ def render_article(a, others) -> str:
     </div>
 {hero}
     <div class="read article">
-{chr(10).join(body)}
+{podcast.listen_link(a, episodes)}{chr(10).join(body)}
     </div>
 
     <section class="read section article" aria-label="Sources">
@@ -650,7 +655,7 @@ def render_archive(articles) -> str:
 ''' + footer(root, "index.html", year)
 
 
-def index_block(articles) -> str:
+def index_block(articles, episodes=()) -> str:
     """The home page's Latest section. Empty until the first article is published."""
     if not articles:
         return f"{MARK_START}\n  {MARK_END}"
@@ -661,15 +666,15 @@ def index_block(articles) -> str:
     <div class="grid-3">
 {cards}
     </div>
-  </section>
+  </section>{podcast.home_block(episodes, kit())}
   {MARK_END}'''
 
 
-def with_index_block(page, articles) -> str:
+def with_index_block(page, articles, episodes=()) -> str:
     start, end = page.find(MARK_START), page.find(MARK_END)
     if start < 0 or end < start:
         raise ArticleError("journal/index.html has lost its ARTICLES:START / ARTICLES:END markers")
-    return page[:start] + index_block(articles) + page[end + len(MARK_END):]
+    return page[:start] + index_block(articles, episodes) + page[end + len(MARK_END):]
 
 
 def page_url(rel) -> str:
@@ -727,24 +732,38 @@ Sitemap: {BASE_URL}/sitemap.xml
 
 # ---------------------------------------------------------------- main
 
+def kit():
+    """This page chrome, for the podcast's renderer."""
+    return SimpleNamespace(**globals())
+
+
+def load_podcast(articles):
+    """Published episodes ready to render, the drafts, and the show."""
+    episodes, drafts = podcast.load_episodes(JOURNAL, articles)
+    k = kit()
+    return [podcast.prepare(ep, articles, k, JOURNAL) for ep in episodes], drafts, podcast.load_show(JOURNAL)
+
+
 def build():
     """Every generated file as {path relative to journal/: text}, plus the report lines."""
     articles, drafts = load_articles()
-    out = {}
+    episodes, episode_drafts, show = load_podcast(articles)
+    out, podcast_pages = podcast.render(JOURNAL, episodes, show, kit())
     for a in articles:
-        out[f"articles/{a['slug']}/index.html"] = render_article(a, [o for o in articles if o is not a])
+        out[f"articles/{a['slug']}/index.html"] = render_article(a, [o for o in articles if o is not a], episodes)
     out["articles/index.html"] = render_archive(articles)
-    out["index.html"] = with_index_block(open(os.path.join(JOURNAL, "index.html"), encoding="utf-8").read(), articles)
+    out["index.html"] = with_index_block(open(os.path.join(JOURNAL, "index.html"), encoding="utf-8").read(), articles, episodes)
 
     # index.html is generated only in part: it stays a page the sitemap reads from disk.
     listed, skipped = sitemap_pages({k for k in out if k != "index.html"})
-    pages = listed + [(a["_url"], a["_modified"].date().isoformat()) for a in articles]
+    pages = listed + [(a["_url"], a["_modified"].date().isoformat()) for a in articles] + podcast_pages
     if articles:
         pages.append((f"{BASE_URL}/articles/", articles[0]["_modified"].date().isoformat()))
     out["sitemap.xml"] = render_sitemap(pages)
     out["robots.txt"] = ROBOTS
 
     notes = [f"note: {a['slug']} is status=draft, not published" for a in drafts]
+    notes += [f"note: podcast {ep.get('slug')} is status=draft, not published" for ep in episode_drafts]
     if skipped:
         notes.append(f"note: {len(skipped)} page(s) are left out of the sitemap because their canonical is not "
                      f"their live URL, e.g. {skipped[0][0]} -> {skipped[0][1]}")
@@ -754,15 +773,17 @@ def build():
 def reviews_due(today=None):
     """Facts whose check date has passed. A reminder only: a date going by must not fail the gate."""
     today, due = today or date.today(), []
-    for a in load_articles()[0]:
+    articles = load_articles()[0]
+    due += podcast.reminders(podcast.load_episodes(JOURNAL, articles)[0], articles, today)
+    for a in articles:
         due += [f"review due since {i['by']}: {a['slug']}: {i['what']}" for i in a.get("review") or []
                 if parse_date(i["by"], "review.by", a["slug"]).date() <= today]
     return due
 
 
 def stale_pages(out):
-    """Generated article pages on disk whose article is gone or back in draft."""
-    stale = []
+    """Generated pages on disk whose article or episode is gone or back in draft."""
+    stale = [rel for rel in podcast.on_disk(JOURNAL) if rel not in out]
     for path in glob.glob(os.path.join(ARTICLES, "*", "index.html")):
         rel = os.path.relpath(path, JOURNAL).replace(os.sep, "/")
         if rel not in out and GENERATED in open(path, encoding="utf-8", errors="replace").read(2000):
@@ -776,7 +797,7 @@ def main():
     args = ap.parse_args()
     try:
         out, notes, n_articles, n_pages = build()
-    except ArticleError as err:
+    except (ArticleError, podcast.EpisodeError) as err:
         print(f"error: {err}", file=sys.stderr)
         sys.exit(2)
     for note in notes + reviews_due():

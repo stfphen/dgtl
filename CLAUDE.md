@@ -140,6 +140,26 @@ and `robots.txt`. The contract is `journal/articles/README.md`.
 - A merge to `main` that touches `journal/` deploys `dgtlinfluence.com`
   (`.github/workflows/deploy-journal.yml`).
 
+## The podcast: articles in, an episode out
+
+`journal/podcast/<slug>/episode.json` is one episode: the script, its sources and the facts about its MP3.
+`tools/podcast.py` makes it from published articles, and `tools/journal_podcast.py` (called by
+`tools/build-journal.py`) renders the page, the feed and the sitemap rows. The contract is
+`journal/podcast/README.md`.
+
+- `python3 tools/podcast.py make <slug> --from <article>...` drafts, checks, audits, voices and previews,
+  then stops. Only a person's listen and `publish --reviewed-by` make an episode public. Never run
+  `publish` on your own judgment, and never put your own name in it.
+- **The voices are AI and always say so**: in the audio, on the page and in the feed. Apple's guideline 1.11
+  requires it. The hosts have no human names, no past and no opinions of their own, and are never DGTL
+  Universe characters, who are based on real people.
+- Voices are Kokoro only (`~/.dgtl-studio/kokoro`, shared with DGTL Studio). Never macOS `say`: Apple's
+  licence does not allow publishing it.
+- Every figure and date traces to the article its line cites, and a script that repeats its articles is
+  refused. Don't loosen a check to let a script through; change the script.
+- Volume stays small, like the articles. One episode a week is plenty until Search Console says otherwise.
+- `draft` and `audit` run on the owner's own Claude sign-in, on this Mac. That never moves to a server.
+
 ## Pitches — same model, one folder per pitch
 
 `pitches/<slug>/` with `index.html` as the hub, `teaser.html` beside it when there is a short
@@ -371,6 +391,7 @@ Report the exact commands you ran and their output. Do not claim a check passed 
 | `apps/slate/` | A mirror: work and test in the `stfphen/slate` clone first (its CI must be green). After `tools/sync-slate.sh`, run `cd apps/slate && npm test` (94; the two stylesheet pins run here, unlike upstream). For a UI or `native/` change, `npm run build:app` in the clone and open the app |
 | `journal/`, `pitches/` | `python3 tools/check-links.py` — must report `missing=0` |
 | `journal/articles/` | `python3 tools/build-journal.py`, then `python3 tools/build-journal.py --check` and the link check |
+| `journal/podcast/`, `tools/*podcast*` | `python3 -W ignore -m unittest discover -s tools/tests` (21), then `python3 tools/build-journal.py --check` and the link check |
 | a Journal page added, retitled or its share card changed | `python3 tools/build-share-cards.py`, look at `social/share-cards/dist/contact-sheet.png`, then `python3 tools/build-share-cards.py --check` (see `social/share-cards/README.md`) |
 | `social/` | `python3 social/render.py social/batch-NN` — no `WARN` lines, then look at `dist/contact-sheet.png` |
 | a new pack | the link check, plus confirm `pack.json` exists and the journal index links it |
