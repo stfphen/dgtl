@@ -2,9 +2,11 @@
    Without WebGL or scripts the still picture stays, and every link still works. */
 .store { position: relative; isolation: isolate; height: 100vh; height: 100svh; min-height: 640px; max-height: 1300px; overflow: hidden; background: var(--bg); }
 .store-still img, #store-view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.store-still img { object-fit: cover; }
-#store-view { opacity: 0; transition: opacity 0.9s; touch-action: pan-y; }
-.store-live #store-view { opacity: 1; }
+/* The picture goes dark before the room comes up: the two never line up at every window size, so a cross-fade shows double. */
+.store-still img { object-fit: cover; transition: opacity 0.35s; }
+.store-live .store-still img { opacity: 0; }
+#store-view { opacity: 0; touch-action: pan-y; }
+.store-live #store-view { opacity: 1; transition: opacity 0.6s 0.3s; }
 .store::after { /* the floor falls into shadow under the words, and into the page below */
   content: ""; position: absolute; inset: auto 0 0; height: 40%; pointer-events: none;
   background: linear-gradient(to top, var(--bg), color-mix(in srgb, var(--bg) 58%, transparent) 55%, transparent);
