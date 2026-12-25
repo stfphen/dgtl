@@ -609,29 +609,73 @@ Not built: Threads, LinkedIn, TikTok and X, scheduling, and deleting a post from
 
 ### Connecting an account
 
-This needs your own Meta developer app; the Culture Engine has none of its own. In short:
+This needs your own Meta developer app; the Culture Engine has none of its own. For Instagram, use
+Meta's **Instagram API with Unified Login**. It needs no Facebook Page, its token can be set never to
+expire, and accounts you own or manage need no App Review.
 
-1. At developers.facebook.com, create a Business app. The Instagram account must be a
-   professional account linked to the Facebook Page.
-2. Get a long-lived token with `instagram_basic`, `instagram_content_publish`,
-   `pages_read_engagement` and, for the Page, `pages_manage_posts` and `pages_show_list`. A Page
-   access token made from a long-lived user token does not expire.
-3. Save it per desk in `~/.culture-engine/posting.json`, then reopen the app:
+Once, for the app:
 
-   ```json
-   {
-     "desks": {
-       "influence-journal": {
-         "instagram": { "igUserId": "1784…", "accessToken": "…", "handle": "yourhandle" },
-         "facebook": { "pageId": "1020…", "accessToken": "…", "name": "Your Page" }
-       }
-     }
-   }
-   ```
+1. **A business portfolio** at business.facebook.com that you fully control.
+2. **An app** at developers.facebook.com, owned by that portfolio, with the use case **Manage
+   messaging & content on Instagram**. Give it the privacy, terms and data deletion links it asks for.
+3. **What the token may do.** In the use case, **Customize > API setup with Unified login >
+   Configure your app**, create a configuration and edit its permissions down to
+   `instagram_basic`, `instagram_content_publish` and `instagram_manage_messages` (Meta requires the
+   last one). Meta's default also asks for ads and comments, which the app never uses. Check that
+   the preview says the token never expires.
+4. **Publish the app** before the first real post. A post made while the app is unpublished can be
+   seen only by people with a role on it.
+
+Then, for each Instagram account:
+
+1. Make it a professional account (Business or Creator) and add it to the portfolio, under
+   **Settings > Accounts > Instagram accounts**. If it is stuck in a portfolio you can no longer
+   open, switch the account to personal and back to professional in Instagram, then add it again.
+2. In **Generate access tokens**, add the account as an Instagram Tester. Accept the invitation on
+   instagram.com, under **Settings > Website permissions > Apps and websites > Tester Invites**.
+3. Start the script first, since Meta shows a token only once:
 
    ```bash
-   chmod 600 ~/.culture-engine/posting.json
+   npm run posting:connect -- influence-journal
    ```
+
+4. Select **Generate token**, choose only that account, and paste the token into the script. Nothing
+   shows as you paste. The script lists the accounts the token covers, asks which one is this desk's,
+   checks that the token may publish there, and saves it. It posts nothing.
+5. Check the way to a post without posting. Any public JPEG will do, such as a graphic from an
+   article that is already on the journal:
+
+   ```bash
+   npm run posting:check -- influence-journal https://…/media/social/01-post.jpg
+   ```
+
+   Instagram builds a draft from the image and the draft is left unpublished: nobody can see it, and
+   Meta drops it after 24 hours. Only the publish step itself is not checked.
+
+An app cannot take a post down through this kind of login. Delete it in Instagram.
+
+**A Facebook Page** is added by hand. It needs a Page access token with `pages_read_engagement`,
+`pages_manage_posts` and `pages_show_list`. One made from a long-lived user token does not expire.
+
+The accounts are in `~/.culture-engine/posting.json` (mode 0600), read each time they are needed, so
+the app does not have to be reopened:
+
+```json
+{
+  "desks": {
+    "influence-journal": {
+      "instagram": { "igUserId": "1784…", "accessToken": "…", "handle": "yourhandle" },
+      "facebook": { "pageId": "1020…", "accessToken": "…", "name": "Your Page" }
+    }
+  }
+}
+```
+
+After adding a Page by hand:
+
+```bash
+chmod 600 ~/.culture-engine/posting.json
+```
 
 The key of each entry is the desk's id, so one desk never posts as another. `handle` and `name`
 are only what the window shows. The token is read by the local server, sent only to
@@ -928,12 +972,13 @@ More in `extension/README.md`.
 | `~/.culture-engine/server.log` | the server log for the current launch (app menu > Show Server Log) |
 | `~/.culture-engine/chat` | the empty folder chats run in (their Claude Code sessions sit under it in `~/.claude/projects`) |
 | `~/Downloads` | PNG and ZIP downloads from the app window |
-| `~/.culture-engine/posting.json` | the social accounts each desk posts to (you write it; see Posting) |
+| `~/.culture-engine/posting.json` | the social accounts each desk posts to (`npm run posting:connect` writes it; see Posting) |
 | `lib/` | the engine: sources, video links, normalise, analyse, package, render, sizes, export, posting, store |
 | `lib/vendor/` | copies of platform helpers (SSRF guard, zip, brand kit, brand assets): keep in step by hand |
 | `migrations/` | the schema, applied on every start (idempotent) |
 | `ui/` | the React workspace, bundled by esbuild into `ui/dist` on start when stale |
 | `scripts/samples.mjs` | sample pulls and renders for one desk, in the dev database |
+| `scripts/posting-connect.mjs`, `scripts/posting-check.mjs` | connect a desk's Instagram account, and check it without posting (see Posting) |
 | `assets/` | vendored fonts, one folder per family with its licence (Manrope, Bricolage Grotesque, Space Grotesk, Geist, Inter, JetBrains Mono, EB Garamond, Roboto: OFL; Technor: ITF Free Font License), and desk logos |
 | `mcp/` | the MCP server for Claude Code |
 | `extension/` | the Chrome extension (load unpacked); its token copy `styles/dgtl-tokens.css` is pinned to `ui/dgtl-tokens.css` by a test |
@@ -998,6 +1043,9 @@ history's per-desk isolation; no test starts the real binary. `tests/capture.tes
 
 `tests/capture-extension.test.js` checks the extension's manifest, token copy, no-hex rule,
 pairing codes and its page readers' helpers.
+
+`tests/culture-posting-scripts.test.js` covers connecting and checking an account against a fake Meta:
+the check cannot publish, and a token never reaches an address, the screen or an error.
 
 `tests/culture-video.test.js` covers video links against canned platform answers (no network):
 - which links are one video, and which are left to the ordinary reader;

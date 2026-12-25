@@ -44,7 +44,10 @@ first: the next sync overwrites it.
   read of the public address before Meta is called. Account tokens live in
   `~/.culture-engine/posting.json`, never in the repo; they go to `graph.facebook.com` in a header
   and never into a URL, a stored post, the page or an error. Tests use a fake Meta: never post from
-  a test, a script or a dev run. Adding a network, scheduling or auto-posting is the owner's call.
+  a test, a script or a dev run. `npm run posting:check` may leave an unpublished draft with Meta;
+  the call that publishes must never be in `scripts/`, and a test checks that. A person runs it and
+  `npm run posting:connect`, which asks for the token in the terminal. Adding a network, scheduling
+  or auto-posting is the owner's call.
 - **The MCP server (`mcp/`) drives the running app through a per-launch token.** The app writes it to
   `~/.culture-engine/mcp.json` (mode 0600). Never copy that file into the repo or into an MCP config.
 - **The browser extension (`extension/`) has its own token, and it opens two routes only.** The

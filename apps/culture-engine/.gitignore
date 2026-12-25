@@ -19,4 +19,4 @@ oauth-token.txt
 .DS_Store
 
 # Social account tokens belong in ~/.culture-engine, never here
-posting.json
+posting.json*
