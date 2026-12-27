@@ -74,6 +74,24 @@ Hostinger's per-site Git deployment pulls it via webhook. Full hookup runbook:
 `sites/_briefs/DEPLOY-PIPELINE.md`. Secrets never ride the pipeline — per-site
 `.env` lives above the webroot, uploaded once by hand.
 
+## Google Search Console (2026-12-27)
+
+These domains are verified as Domain properties under the owner's `octionagency.com` Google account.
+Each has one `google-site-verification` TXT record at `@`. **Leave it there: removing it drops the
+property.**
+
+| Domain | Sitemap |
+|---|---|
+| dgtlinfluence.com | `https://dgtlinfluence.com/sitemap.xml`, written by `tools/build-journal.py` |
+| dgtl.rent | `https://dgtl.rent/sitemap.xml` (one page) |
+| dgtlai.io | `sites/dgtl-suite/sitemap.xml`, by hand: add a row for every new page |
+| dgtlmedia.io | One indexable page; every other page is noindex. Source: `stfphen/artist-sites` |
+| dgtl.pics, dgtl.wiki | None. The pages are requested one by one in URL Inspection |
+
+Not in this account: **dgtlgroup.io** (its `/sitemap.xml` answers 500, and it already carries another
+`google-site-verification` record), **dgtl.press** (its canonicals still name `join.dgtlinfluence.com`,
+see [[53-Known-Issues]]) and **dgtl.mov** (no sitemap; its DNS is outside the reachable Hostinger account).
+
 ## Day-of-unlock batch runbook (per domain, ~4 min)
 
 1. Move domain into the hosting account (internal move; zone intact, no downtime).
