@@ -1,6 +1,6 @@
 {
   "slug": "release-date-inside-drake-iceman-ice-block",
-  "status": "draft",
+  "status": "published",
   "guid": "49841546-531f-45da-9747-0db1779a080d",
   "format": {
     "name": "breakdown",
@@ -757,5 +757,27 @@
     "on": "2026-12-27T06:44:33-05:00",
     "hash": "b67d122e2307f5de6057f8125f8713d1deca4ca3ecc4d741621c3dea639d7281",
     "open": []
+  },
+  "datePublished": "2026-12-27T07:04:22-05:00",
+  "number": 7,
+  "audio": {
+    "file": "media/release-date-inside-drake-iceman-ice-block.mp3",
+    "bytes": 8132529,
+    "seconds": 677.61,
+    "sha256": "d3c9abb7416e1d14a31f2a8f25f888670c6f893d517663c0fbca6d4fe6dc0b7a",
+    "scriptHash": "f7207125c7d4b488aa68fe0a1cc5e506e5cc177c71752ccf86a908ff1e8bdc5e",
+    "chapters": [
+      0,
+      90.5,
+      184.1,
+      271.14,
+      411.34,
+      522.9
+    ]
+  },
+  "reviewed": {
+    "by": "Stephen",
+    "on": "2026-12-27T07:04:22-05:00",
+    "hash": "b67d122e2307f5de6057f8125f8713d1deca4ca3ecc4d741621c3dea639d7281"
   }
 }
