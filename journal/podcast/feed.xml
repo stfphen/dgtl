@@ -7,7 +7,7 @@
     <description>Reported stories about creators, campaigns and pop culture, and the business behind them. Two hosts talk through what happened, what it took and what other creators can use. Each episode is built from Influence Journal articles, and every figure traces to a source listed on its page. The hosts are AI-generated voices, not real people. The script is drafted with AI from sourced Journal articles, and a person at DGTL reviews it before it is published.</description>
     <language>en-ca</language>
     <copyright>DGTL Influence</copyright>
-    <lastBuildDate>Sun, 27 Dec 2026 05:27:40 -0500</lastBuildDate>
+    <lastBuildDate>Sun, 27 Dec 2026 06:06:51 -0500</lastBuildDate>
     <itunes:author>DGTL Influence</itunes:author>
     <itunes:owner><itunes:name>DGTL Influence</itunes:name><itunes:email>stephen@dgtlgroup.io</itunes:email></itunes:owner>
     <itunes:image href="https://dgtlinfluence.com/podcast/cover.jpg"/>
@@ -16,6 +16,21 @@
     <itunes:type>episodic</itunes:type>
     <podcast:guid>4ffd499e-a1d9-577f-b2e4-4a907ae65bdf</podcast:guid>
     <podcast:locked>no</podcast:locked>
+    <item>
+      <title>Shane Boyer asked his glasses for a sunset</title>
+      <link>https://dgtlinfluence.com/podcast/shane-boyer-asked-his-glasses-for-a-sunset/</link>
+      <guid isPermaLink="false">db5dd5ec-a3a0-4547-a782-d0c240025356</guid>
+      <pubDate>Sun, 27 Dec 2026 06:06:51 -0500</pubDate>
+      <description>Shane Boyer started on TikTok with skateboard clips and now makes films that brands pay for. In one of them, an ad for Ray-Ban Meta, he asks his glasses about the sunset and hears that thunderstorms are due. The episode follows the weather through his work, from fog in the Pacific Northwest to the mist at Niagara Falls. It also shows that, of the 13 brand and camera films we watched, the most viewed is not the most liked, and explains why view counts need care. The hosts are AI-generated voices, not real people. The script is drafted with AI from sourced Journal articles, and a person at DGTL reviews it before it is published. The music and background sound are made with AI too, and are not recordings of the events described.</description>
+      <content:encoded><![CDATA[<p>Shane Boyer started on TikTok with skateboard clips and now makes films that brands pay for. In one of them, an ad for Ray-Ban Meta, he asks his glasses about the sunset and hears that thunderstorms are due. The episode follows the weather through his work, from fog in the Pacific Northwest to the mist at Niagara Falls. It also shows that, of the 13 brand and camera films we watched, the most viewed is not the most liked, and explains why view counts need care.</p><p>The hosts are AI-generated voices, not real people. The script is drafted with AI from sourced Journal articles, and a person at DGTL reviews it before it is published. The music and background sound are made with AI too, and are not recordings of the events described.</p><p>Transcript and sources: <a href="https://dgtlinfluence.com/podcast/shane-boyer-asked-his-glasses-for-a-sunset/">https://dgtlinfluence.com/podcast/shane-boyer-asked-his-glasses-for-a-sunset/</a></p><ul><li><a href="https://dgtlinfluence.com/articles/shane-boyer-brand-films-odds-of-a-sunset/">Shane Boyer and the odds of a sunset</a></li></ul>]]></content:encoded>
+      <enclosure url="https://dgtlinfluence.com/podcast/shane-boyer-asked-his-glasses-for-a-sunset/media/shane-boyer-asked-his-glasses-for-a-sunset.mp3" length="8179854" type="audio/mpeg"/>
+      <itunes:duration>682</itunes:duration>
+      <itunes:episode>5</itunes:episode>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:explicit>false</itunes:explicit>
+      <podcast:transcript url="https://dgtlinfluence.com/podcast/shane-boyer-asked-his-glasses-for-a-sunset/media/transcript.vtt" type="text/vtt" language="en"/>
+      <podcast:chapters url="https://dgtlinfluence.com/podcast/shane-boyer-asked-his-glasses-for-a-sunset/media/chapters.json" type="application/json+chapters"/>
+    </item>
     <item>
       <title>He already had one: 5alive, the G-Shock and the stars</title>
       <link>https://dgtlinfluence.com/podcast/he-already-had-one-5alive-g-shock/</link>
