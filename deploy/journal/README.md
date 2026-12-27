@@ -63,7 +63,8 @@ ssh root@37.27.198.189 'cd /opt/dgtl && git pull && cd deploy/journal && docker 
 ### Auto-deploy on merge
 
 `.github/workflows/deploy-journal.yml` redeploys when `journal/` or `deploy/journal/` changes on
-`main`, then checks that `/`, `/sitemap.xml` and `/robots.txt` answer 200. It runs
+`main`, then checks that `/`, `/sitemap.xml` and `/robots.txt` answer 200, asking for up to a minute while the
+new container starts. It runs
 `deploy/journal/deploy.sh` on the VPS over SSH, with a key that can do nothing else. Until the
 setup below is done the job warns and passes.
 

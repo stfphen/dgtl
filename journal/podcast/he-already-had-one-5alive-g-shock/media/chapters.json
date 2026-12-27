@@ -1,0 +1,33 @@
+{
+ "version": "1.2.0",
+ "chapters": [
+  {
+   "startTime": 0,
+   "title": "Name every album"
+  },
+  {
+   "startTime": 88.0,
+   "title": "Ninety-nine likes"
+  },
+  {
+   "startTime": 200.45,
+   "title": "Three words"
+  },
+  {
+   "startTime": 315.38,
+   "title": "Come to the party"
+  },
+  {
+   "startTime": 390.83,
+   "title": "The harder rooms"
+  },
+  {
+   "startTime": 505.55,
+   "title": "Not mad about it"
+  },
+  {
+   "startTime": 628.62,
+   "title": "The wrist"
+  }
+ ]
+}
