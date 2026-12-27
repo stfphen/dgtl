@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DGTLize: Reels and TikToks cut to the beat | DGTL Software</title>
-<meta name="description" content="DGTLize is a local Mac app that cuts up to 50 clips to a song. Pick a pace, get a few variations in hard cuts, and export MP4s with .otio and FCP7 XML timelines for Resolve and Premiere.">
+<meta name="description" content="DGTLize is a local Mac app that cuts up to 50 clips to a song. Pick a pace, get a few variations in hard cuts, change any shot on a timeline, and export MP4s with .otio and FCP7 XML timelines for Resolve and Premiere.">
 <meta property="og:title" content="DGTLize: Reels and TikToks cut to the beat">
 <meta property="og:description" content="Up to 50 clips, one song, three paces. Hard cuts placed on the music, exported as MP4 with editable timelines. Runs on your Mac.">
 <meta property="og:type" content="website">
@@ -46,6 +46,9 @@
 .dz-mark img { height: 16px; width: auto; align-self: center; }
 .dz-mark b { font-size: 16px; font-weight: 800; color: var(--gold); letter-spacing: -0.02em; }
 .dz-top span { font-size: 11px; color: var(--text-dim); }
+.dz-modes { display: flex; gap: 2px; margin: 0 auto; padding: 3px; border-radius: 999px; background: var(--surface-1, color-mix(in srgb, var(--text) 6%, transparent)); }
+.dz-modes b, .dz-modes span { padding: 4px 11px; border-radius: 999px; font-size: 11px; font-weight: 700; color: var(--text-dim); }
+.dz-modes b { color: var(--text); background: color-mix(in srgb, var(--text) 10%, transparent); }
 .dz-panel { display: grid; grid-template-columns: minmax(0, 1fr) 300px; }
 .dz-stage { min-width: 0; border-right: 1px solid var(--border); }
 .dz-tabs { display: flex; align-items: center; gap: 4px; padding: 10px 12px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
@@ -130,7 +133,7 @@
 }
 @media (max-width: 680px) {
   .dz-files td:first-child { white-space: normal; width: 40%; }
-  .dz-top span { display: none; }
+  .dz-top .dz-status { display: none; }
   .dz-line span:last-child { display: none; }
   .section { padding: 76px 0; }
 }
@@ -154,9 +157,9 @@
     <ul class="nav-links">
       <li><a href="../../index.html#suite">Suite</a></li>
       <li><a href="#how">How It Works</a></li>
-      <li><a href="#paces">Paces</a></li>
+      <li><a href="#edit">Edit</a></li>
       <li><a href="#transition">Transition</a></li>
-      <li><a href="#handoff">Handoff</a></li>
+      <li><a href="#motion">Motion</a></li>
       <li><a href="#faq">FAQ</a></li>
       <li><a href="../../download/">Download</a></li>
     </ul>
@@ -173,7 +176,9 @@
   <a class="m-link" href="../../index.html#suite">Suite</a>
   <a class="m-link" href="#how">How It Works</a>
   <a class="m-link" href="#paces">Paces</a>
+  <a class="m-link" href="#edit">Edit</a>
   <a class="m-link" href="#transition">Transition</a>
+  <a class="m-link" href="#motion">Motion</a>
   <a class="m-link" href="#handoff">Handoff</a>
   <a class="m-link" href="#faq">FAQ</a>
   <a class="m-link" href="../../download/">Download</a>
@@ -297,7 +302,8 @@
       <div>
         <p class="step-num">04</p>
         <h3 class="h-card">DGTLize</h3>
-        <p class="dz-body">Drafts render at 540×960 in seconds. Tick the ones to keep and export.
+        <p class="dz-body">Drafts render at 540×960 in seconds. Tick the ones to keep and export,
+          or press Edit to change one first.
           Full-size renders land in <span class="code-inline">~/Movies/DGTLize</span> at 1080×1920.</p>
       </div>
     </div>
@@ -311,7 +317,7 @@
       <span class="pipeline-arrow" aria-hidden="true">→</span>
       <div class="pipeline-node"><div class="k">Renders</div><div class="v">Hard cuts, exact length</div><div class="d">Every file is exactly as long as the music.</div></div>
     </div>
-    <p class="dz-capline reveal">The engine is plain Python on numpy and OpenCV, with ffmpeg for
+    <p class="dz-capline reveal">The cutting engine is plain Python on numpy and OpenCV, with ffmpeg for
       the encode. No model downloads and nothing in the cloud.</p>
   </div>
 </section>
@@ -382,14 +388,14 @@
       <div class="dz-app" role="img" aria-label="Illustration of the DGTLize window. Left: the Clips tab with four clips, each with a filmstrip, a gold 5 second window and chips for camera move, shot size and score. Right: the song with its chosen section, the three paces with Driving chosen, length, variations and the DGTLize button.">
         <div class="dz-top">
           <div class="dz-mark"><img src="../../assets/brand/logo-white-gold.svg" alt=""><b>ize</b></div>
-          <span>Reels and TikToks cut to the beat</span>
+          <div class="dz-modes"><b>Montage</b><span>Transition</span><span>Motion</span></div>
+          <span class="dz-status">Reels and TikToks cut to the beat</span>
         </div>
         <div class="dz-panel">
           <div class="dz-stage">
             <div class="dz-tabs">
               <span class="dz-tab on">Clips <small>6 / 50</small></span>
               <span class="dz-tab">ClipVault</span>
-              <span class="dz-tab">Transition</span>
               <span class="dz-tab">Drafts <small>3</small></span>
               <span class="dz-btn">Add clips</span>
             </div>
@@ -461,8 +467,39 @@
   </div>
 </section>
 
+<!-- ============================ edit ================================== -->
+<section class="section" id="edit">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">The Edit view</span>
+      <h2 class="h-section">Keep the draft. Change the shots.</h2>
+      <p class="lead">Press Edit under any draft and it opens as a timeline on its song. The music
+        never moves, and nothing is rendered until you export.</p>
+    </div>
+    <div class="grid grid-3 reveal">
+      <div class="card card-solid feature-card">
+        <h3 class="h-card">Slip the moment</h3>
+        <p>Slide the footage under a shot to show an earlier or later moment of the same clip. The
+          cut stays where it is.</p>
+      </div>
+      <div class="card card-solid feature-card">
+        <h3 class="h-card">Replace a clip</h3>
+        <p>Select a shot, then click another clip from your board, your ClipVault library or a file.
+          Or drag the clip onto any shot.</p>
+      </div>
+      <div class="card card-solid feature-card">
+        <h3 class="h-card">Move the cuts</h3>
+        <p>Drag a shot's edge and it lands on a beat, or hold Option to place it freely. Swap two
+          shots, split one, or remove one and the next fills the gap.</p>
+      </div>
+    </div>
+    <p class="dz-capline reveal">Speed and framing can be changed on each shot. Undo goes back up to
+      80 steps and is saved with the edit. Shuffling again doesn't touch your edits.</p>
+  </div>
+</section>
+
 <!-- ============================ transition ============================ -->
-<section class="section" id="transition">
+<section class="section atmos" id="transition">
   <div class="wrap">
     <div class="section-head reveal">
       <span class="eyebrow">The Transition tab</span>
@@ -511,12 +548,47 @@
         </table>
       </div>
       <div class="notice">
-        <h4>These are the only effects in DGTLize.</h4>
+        <h4>The montage itself has no effects.</h4>
         <p>The montage engine cuts clean: hard cuts, each shot at one constant speed, no grade.
           Transitions are never fed back into the montage. A transition is a clip of its own that
           you place where you want it.</p>
       </div>
     </div>
+  </div>
+</section>
+
+<!-- ============================ motion ================================ -->
+<section class="section" id="motion">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">The Motion tab</span>
+      <h2 class="h-section">A script in. A motion graphic out.</h2>
+      <p class="lead">Paste a script, or add a recording with its words. DGTLize drafts a storyboard
+        with one phrase to a scene and one thing to look at. Play it straight away, change what you
+        like, then export.</p>
+    </div>
+    <div class="dz-split reveal">
+      <div class="table-wrap">
+        <table class="spec-table">
+          <tbody>
+            <tr><td>Start from</td><td>A script, or a recording and its words. Music is optional</td></tr>
+            <tr><td>To build with</td><td>11 scene types and 50 3D objects, all drawn in code</td></tr>
+            <tr><td>Yours to change</td><td>Every scene's type, words, figure, object, background, camera and length</td></tr>
+            <tr><td>Format</td><td>1080×1920 at 30 fps, or story, 4:5 and square</td></tr>
+            <tr><td>Export</td><td>MP4 with a cover image, plus captions when there is a voice</td></tr>
+            <tr><td>Needs</td><td>Google Chrome on the same Mac, to draw the exported frames</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="notice">
+        <h4>A style guide that checks your work.</h4>
+        <p>Every scene is checked against a brand kit. A second gold moment, a figure with no source
+          or a missing end card stops the export, and a scene too short to read gets a warning. There
+          is one kit so far, DGTL's own, so each video carries the DGTL look and logo.</p>
+      </div>
+    </div>
+    <p class="dz-capline reveal">In the download, a recording's words are spaced evenly across it. Drag
+      a scene's edge to fit the voice.</p>
   </div>
 </section>
 
@@ -667,7 +739,8 @@
         <h3><button class="faq-q" aria-expanded="false" aria-controls="faq-7" id="faqb-7">Which Macs does the installer run on? <span class="ind" aria-hidden="true">+</span></button></h3>
         <div class="faq-a" id="faq-7" role="region" aria-labelledby="faqb-7" hidden>
           <p>There is one DMG per chip: Apple Silicon and Intel. Each is self-contained, with its
-            own Python, numpy, OpenCV and ffmpeg, and uses nothing else on your Mac. The Apple
+            own Python, numpy, OpenCV and ffmpeg. The one thing it uses from your Mac is Google
+            Chrome, and only to export from the Motion tab. The Apple
             Silicon build needs macOS 13 or newer, and the Intel build macOS 14 or newer.</p>
         </div>
       </div>
@@ -688,8 +761,11 @@
         <div class="faq-a" id="faq-9" role="region" aria-labelledby="faqb-9" hidden>
           <p>Into <span class="code-inline">~/Movies/DGTLize</span>, in a folder named for the
             date and pace, inside a project folder when you set one. Transitions go in a
-            <span class="code-inline">Transitions</span> folder. The app's own caches live in
-            <span class="code-inline">~/.dgtlize</span>, which is safe to delete. It rebuilds.</p>
+            <span class="code-inline">Transitions</span> folder and motion graphics in a
+            <span class="code-inline">Motion</span> folder.</p>
+          <p>Your session, edits and motion projects live in <span class="code-inline">~/.dgtlize</span>.
+            Don't delete that folder. Only the <span class="code-inline">cache</span> folder inside it is
+            safe to remove, and DGTLize rebuilds it.</p>
         </div>
       </div>
     </div>
@@ -702,7 +778,7 @@
     <div class="section-head reveal">
       <span class="eyebrow">Download</span>
       <h2 class="h-section">Get DGTLize.</h2>
-      <p class="lead">Two installers, one per chip. Each carries everything it needs.</p>
+      <p class="lead">Two installers, one per chip. Exporting from the Motion tab also needs Google Chrome.</p>
     </div>
     <div class="dz-download-grid reveal">
       <div>
@@ -873,7 +949,9 @@
         <ul>
           <li><a href="#how">How it works</a></li>
           <li><a href="#paces">The three paces</a></li>
+          <li><a href="#edit">Edit view</a></li>
           <li><a href="#transition">Transition tab</a></li>
+          <li><a href="#motion">Motion tab</a></li>
           <li><a href="#handoff">Handoff</a></li>
         </ul>
       </div>
