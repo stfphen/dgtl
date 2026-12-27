@@ -89,5 +89,13 @@ person's business, a claim resting on one source). Commit only when asked: the r
 Reuse the kit; a show sounds like itself because its music does not change. When a story needs a place the kit does not
 have, make it with `mirelo_text_to_sfx_2` (music: `elevenlabs_music_v2_5`, instrumental), put the file in
 `~/.dgtl-studio/podcast/sound/` and its entry in `tools/podcast_sound.json` with prompt, job and SHA-256. A sound you cannot hear, you
-can look at: ffmpeg's `showspectrumpic` filter shows whether there are events in it or only hiss. Never name an artist, song or label in a prompt, and never commit the audio. No recordings of real people or events, no creator's own
+can look at (and a short, sparse one measures quieter than its `alone` level, so check it in the mix): ffmpeg's `showspectrumpic` filter shows whether there are events in it or only hiss. Never name an artist, song or label in a prompt, and never commit the audio. No recordings of real people or events, no creator's own
 songs, and no made-up sound presented as the real thing.
+
+To put the listener somewhere, stage the place: let it be heard before the voice, then step back (`lead`, `alone`, `under`, `wide`,
+`pan` in the kit; `journal/podcast/README.md` explains them). One staged place to a scene, on the line that names it.
+
+## A video from the episode
+
+`tools/recut.py` cuts one scene of a mixed episode to a creator's own films (`recuts/README.md`). Only with the creator's yes, and
+nobody posts it until the brands in the shots have said yes too.

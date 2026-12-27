@@ -85,7 +85,7 @@ How a line is played is optional and sits beside `text`: `say` (the same words w
 
 | `cue` | does |
 |---|---|
-| `break` | plays a piece on its own, then the line: `theme`, `break` (intermission), `turn` (short sting) |
+| `break` | plays a piece on its own, then the line: `theme`, `break` (intermission), `turn` (short sting), `swell` (rises into a scene) |
 | `bed` | starts music under the talk until the next `bed` or `break`; `none` stops it |
 | `sound` | a place heard under the line |
 | `out` | the closing music, on the last line |
@@ -106,10 +106,20 @@ the tool does not notice a `sayAs` change by itself. The cover is `cover.jpg`, m
 
 ## The music and background sound
 
-`tools/podcast_sound.json` lists the show's own kit: a theme, an intermission, a turn, four beds and a few places, each with its
+`tools/podcast_sound.json` lists the show's own kit: a theme, an intermission, a turn, a swell, five beds and a set of places, each with its
 prompt, job and SHA-256. The audio stays in `~/.dgtl-studio/podcast/sound`, outside this public repo, because the licence does not
 allow handing it out as a library. **Back that folder up**: a piece made again from its prompt will not be the same piece. Never put an artist, song or label in a prompt, use
 a creator's own songs, or present a made-up sound as a recording of a real event.
+
+A place can be staged, with five optional fields in its kit entry. Leave them out and it plays as it always did.
+
+| field | does |
+|---|---|
+| `lead` | seconds it is heard before the voice comes in (1.2) |
+| `alone`, `under` | its level in LUFS while nobody talks, and under the voice (−28, −33) |
+| `in` | seconds it takes to fade up (0.8) |
+| `wide` | 0 to 1: how far it opens to the sides. It folds down to mono cleanly |
+| `pan` | `[from, to]`, −1 to 1: it moves across, for something that goes past |
 
 Higgsfield's terms (section 4.4, read 2026-12-26) claim no rights in what it makes and allow commercial use. ElevenLabs' music terms allow online commercial
 use, but neither company says which ElevenLabs plan applies through Higgsfield, and attribution depends on the plan.
