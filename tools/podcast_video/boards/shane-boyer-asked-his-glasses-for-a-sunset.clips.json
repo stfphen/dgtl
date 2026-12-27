@@ -1,0 +1,32 @@
+[
+ {
+  "name": "episode",
+  "url": "https://dgtlinfluence.com/podcast/shane-boyer-asked-his-glasses-for-a-sunset/",
+  "seconds": 9,
+  "warm": 2,
+  "before": [
+   [
+    "scroll",
+    0
+   ]
+  ],
+  "during": [
+   [
+    1.2,
+    [
+     "glide",
+     900,
+     2.6
+    ]
+   ],
+   [
+    4.6,
+    [
+     "glide",
+     2000,
+     3.4
+    ]
+   ]
+  ]
+ }
+]

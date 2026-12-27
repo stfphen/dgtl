@@ -65,7 +65,8 @@ ssh root@37.27.198.189 'cd /opt/dgtl && git pull && cd deploy/journal && docker 
 `.github/workflows/deploy-journal.yml` redeploys when `journal/` or `deploy/journal/` changes on
 `main`, then checks that `/`, `/sitemap.xml` and `/robots.txt` answer 200, asking for up to a minute while the
 new container starts. It runs
-`deploy/journal/deploy.sh` on the VPS over SSH, with a key that can do nothing else. Until the
+`deploy/journal/deploy.sh` on the VPS over SSH, with a key that can do nothing else. The script also clears the
+copy of `journal/` each build leaves in Docker's cache; a deploy by hand does not. Until the
 setup below is done the job warns and passes.
 
 One-time setup (the owner's, since it creates a key and changes the VPS):
@@ -123,6 +124,21 @@ docker build -f deploy/journal/Dockerfile -t dgtl-journal .
 
 `Dockerfile.dockerignore` trims that root context down to `journal/` plus the two files this image
 copies, so the build doesn't stream `platform/`, `brain/` and `sites/` to the daemon.
+
+## Podcast films
+
+Films are not in git. They sit in `/opt/dgtl-publish/site/journal-video` on the VPS, mounted read-only and served at `/video/<file>`.
+Make a web copy, copy it over, and never replace a file that is already there: a new cut is `-v2`.
+
+```bash
+ffmpeg -i <slug>.mp4 -c:v libx264 -preset medium -crf 25 -x264-params aq-mode=3:keyint=120 -pix_fmt yuv420p -c:a copy -movflags +faststart <slug>-v1.mp4
+```
+
+```bash
+rsync --ignore-existing --partial --progress <slug>-v1.mp4 root@37.27.198.189:/opt/dgtl-publish/site/journal-video/
+```
+
+The file needs mode 644 and the folder 755. `df -h /opt` first: the disk was 94% full on 2026-12-27.
 
 ## Verify after deploy
 

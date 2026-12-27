@@ -425,6 +425,9 @@ document.addEventListener('click', function (ev) {
   p.currentTime = +a.dataset.at;
   p.play();
 });
+document.addEventListener('play', function (ev) {
+  document.querySelectorAll('audio, video').forEach(function (m) { if (m !== ev.target) m.pause(); });
+}, true);
 </script>
 
 <footer class="foot">

@@ -126,8 +126,18 @@ use, but neither company says which ElevenLabs plan applies through Higgsfield, 
 
 ## The long-form video
 
-`tools/podcast_video/` turns a mixed episode into a 1920×1080 film with captions beside it, for YouTube. It is optional, it stays in
-`dist/podcast/<slug>/video/`, and nothing publishes it. Its README has the steps and the rules for what may be shown.
+`tools/podcast_video/` turns a mixed episode into a 1920×1080 film with captions beside it. It is optional and made in
+`dist/podcast/<slug>/video/`. Its README has the steps and the rules for what may be shown.
+
+A film is too big for git, so it sits on the site's server and the page plays it from `https://dgtlinfluence.com/video/<file>`. A person
+decides to put it there, as with the episode. `deploy/journal/README.md` has the copy command. Then add this to `episode.json`:
+
+```json
+"video": { "file": "<slug>-v1.mp4", "bytes": 0, "seconds": 818.43, "poster": "media/video-poster.jpg", "uploaded": "2026-12-27T06:30:00-05:00" }
+```
+
+It is not part of what the reviewer's hash covers. The builder refuses a film whose length differs from the audio, because its captions are
+the episode's `transcript.vtt`. Copy the file first and merge after, or the page shows a player with nothing to play.
 
 ## Before sending the feed to Apple or Spotify
 

@@ -164,7 +164,7 @@ Latest blocks, `sitemap.xml` and `robots.txt`. The contract is `journal/articles
   refused. Don't loosen a check to let a script through; change the script.
 - **An episode can have a long-form video**, drawn in code by `tools/podcast_video/` and timed to the finished mix: its README has the
   steps and the rules. It films the pages a story is about, uses DGTLize's DGTL motion kit read-only, and leaves its files in
-  `dist/`. Never draw an AI answer or a search result that did not happen, and never feed an artist's photo to a generator.
+  `dist/`. A film the owner wants public is copied to the site's server and named in `episode.json` (`journal/podcast/README.md`). Never draw an AI answer or a search result that did not happen, and never feed an artist's photo to a generator.
 - Volume stays small, like the articles. One episode a week is plenty until Search Console says otherwise.
 - `draft` and `audit` run on the owner's own Claude sign-in, on this Mac. That never moves to a server.
 
@@ -421,8 +421,8 @@ Report the exact commands you ran and their output. Do not claim a check passed 
 | `apps/slate/` | A mirror: work and test in the `stfphen/slate` clone first (its CI must be green). After `tools/sync-slate.sh`, run `cd apps/slate && npm test` (94; the two stylesheet pins run here, unlike upstream). For a UI or `native/` change, `npm run build:app` in the clone and open the app |
 | `journal/`, `pitches/` | `python3 tools/check-links.py` — must report `missing=0` |
 | `journal/articles/` | `python3 tools/build-journal.py`, then `python3 tools/build-journal.py --check` and the link check |
-| `recuts/`, `tools/recut.py` | `python3 -W ignore -m unittest discover -s tools/tests` (56), then `python3 tools/recut.py render <slug>` and look at `dist/recuts/<slug>/contact-sheet.jpg` |
-| `journal/podcast/`, `tools/*podcast*` | `python3 -W ignore -m unittest discover -s tools/tests` (56), then `python3 tools/build-journal.py --check` and the link check |
+| `recuts/`, `tools/recut.py` | `python3 -W ignore -m unittest discover -s tools/tests` (57), then `python3 tools/recut.py render <slug>` and look at `dist/recuts/<slug>/contact-sheet.jpg` |
+| `journal/podcast/`, `tools/*podcast*` | `python3 -W ignore -m unittest discover -s tools/tests` (57), then `python3 tools/build-journal.py --check` and the link check |
 | a Journal page added, retitled or its share card changed | `python3 tools/build-share-cards.py`, look at `social/share-cards/dist/contact-sheet.png`, then `python3 tools/build-share-cards.py --check` (see `social/share-cards/README.md`) |
 | `social/` | `python3 social/render.py social/batch-NN` — no `WARN` lines, then look at `dist/contact-sheet.png` |
 | a new pack | the link check, plus confirm `pack.json` exists and the journal index links it |

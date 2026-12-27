@@ -101,7 +101,10 @@ python3 engine/dgtl-brand-kit/scripts/logo-data-urls.py   # then rebuild the JSO
    SMTP + R2 + admin hash + a fresh `TOKEN_PEPPER`), then
    `scp -P 65002 .env user@host:~/domains/dgtl.press/.env`
    — one level **above** public_html, outside the webroot.
-7. **Deploy**: `./deploy.sh user@host:65002`
+7. **Deploy**: merging a change to `site/` on `main` publishes it (Hostinger
+   auto-deploys the branch `deploy/creator-intake`). That covers `site/` only:
+   copy `cron/` beside `public_html` by hand. Don't run `./deploy.sh` against the
+   live site, because its `--delete` removes the `.git` folder auto-deploy uses
 8. **Cron**: hPanel → Cron Jobs → daily →
    `php ~/domains/dgtl.press/cron/maintenance.php`
 9. **Launch gate**: `./tests/smoke.sh https://dgtl.press`

@@ -14,6 +14,7 @@ Latest sweep: `docs/audits/2026-07-02-codebase-audit.md` (branch `audit/2026-07-
 
 ## Influence Journal indexing (2026-12-21)
 
+- 🟡 **OPEN — the VPS disk is 92% full** (38 GB, 3.1 GB free on 2026-12-27, after clearing 1.2 GB of old Journal build copies). Every Journal deploy left about 150 MB in Docker's build cache; `deploy/journal/deploy.sh` now clears those copies itself. The rest is images in use, databases and Oction's build cache, most of it shared with running apps. A full disk would stop deploys and could stop the sites on it. Check `df -h /opt` before adding another film.
 - 🟡 **OPEN — the six Artist Sites cannot be found by search engines.** Checked 2026-12-27: all six are on Oction preview addresses (`pitch.oction.dev`, `kit.oction.dev`) whose `robots.txt` disallows every crawler, and Grayski's, Freem's, Paper Skies' and Dom Vallie's pages also say `noindex`. Swavy's canonical is `swavy.cloud`, a parked page. Four arrive with under 125 words before their code runs. `dgtlmedia.io/discs.html` is `noindex` too. The website article and the podcast episode *Who gets found?* say so; both need a new line when a site moves.
 - 🟡 **OPEN — picture permission not recorded.** The six artist articles use pictures from the artists' sites, and Shane Shaw's pages use DMTV's team photo. Nobody has confirmed the artists or DMTV agreed to them on `dgtlinfluence.com`. Settle before merging.
 - 🟡 **OPEN — the feed's cache rule in `deploy/journal/nginx.conf` was not run locally** (no Docker or nginx on the Mac). The release gate tests it.
@@ -269,13 +270,18 @@ mirror of it (see the Decision Log). File new Culture Engine issues there.
   saved: the temporary address gets `bad_json`, `dgtl.press` gets `bad_origin`. Fix: set
   `APP_URL=https://dgtl.press` in `~/domains/dgtl.press/.env` (above the webroot), then repeat the check in
   `apps/creator-intake/README.md`.
-- **OPEN — merges do not reach `dgtl.press` (MED).** The site has no Git auto-deployment in Hostinger, unlike
-  `dgtlai.io`. `deploy/creator-intake` is current, but the live files are older: the home page still links the
-  unpublished Casper profile (changed 2026-12-21) and `/admin/status.php` answers 404. Connect the branch in
-  hPanel, or upload `site/`.
-- **RESOLVED in the repo 2026-12-27 — the old address `join.dgtlinfluence.com`.** The owner confirmed
-  `https://dgtl.press` is permanent. The canonical and OG tags, JSON-LD, `deploy.sh`, `.env.example`, the README and
-  the Journal roster's join links all name it. Live once the item above is done.
+- **OPEN — photo and video uploads fail on `dgtl.press` (HIGH, found 2026-12-27).** `R2_ACCOUNT_ID`,
+  `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` are blank in the server's `.env`, so `api/presign.php` answers
+  `500 server_misconfigured` (reproduced on a local copy). Applicants can still paste a media link. Fix: README
+  provisioning steps for R2, including the bucket's CORS policy for `https://dgtl.press`.
+- **OPEN — the daily cleanup is not installed on `dgtl.press` (LOW, found 2026-12-27).** `cron/maintenance.php` is
+  not on the server, so expired links and drafts older than 90 days are not purged. Auto-deploy ships `site/`
+  only: upload `cron/` beside `public_html` and add the hPanel cron job.
+- **RESOLVED 2026-12-27 — merges now reach `dgtl.press`.** Hostinger auto-deploys the branch `deploy/creator-intake`,
+  like `dgtlai.io`. Before that the site ran the 2026-08-03 version (`74b993b`).
+- **RESOLVED 2026-12-27 — the old address `join.dgtlinfluence.com`.** The owner confirmed `https://dgtl.press` is
+  permanent. The canonical and OG tags, JSON-LD, `deploy.sh`, `.env.example`, the README and the Journal
+  roster's join links all name it, and it is live.
 - **UNVERIFIED — nobody has confirmed which database production is writing to, or that mail leaves the box.**
   Reported symptoms (submissions possibly not landing, no admin emails) are consistent with any of:
   `APP_ENV` ≠ `production` (falls back to the SQLite dev file *and* to `dev-mail/*.eml`), the `APP_URL`

@@ -240,6 +240,22 @@ def audio_problems(ep, folder_path):
     return out
 
 
+def video_problems(ep, folder_path):
+    """An episode's film is optional. The file sits on the server, so only what the page says about it is checked here."""
+    v, out = ep.get("video"), []
+    if v is None:
+        return out
+    if not re.match(r"^[a-z0-9-]+-v\d+\.mp4$", str(v.get("file") or "")):
+        out.append("video.file is the name on the server, ending in its version: <slug>-v1.mp4")
+    if not isinstance(v.get("bytes"), int) or not v.get("uploaded"):
+        out.append("video needs its bytes and the uploaded date")
+    if abs(float(v.get("seconds") or 0) - ep["audio"]["seconds"]) > 1:
+        out.append("the video is not as long as the audio, so its captions would drift")
+    if not re.match(r"^media/[a-z0-9.-]+\.jpg$", str(v.get("poster") or "")) or not os.path.isfile(os.path.join(folder_path, v["poster"])):
+        out.append("video.poster is missing")
+    return out
+
+
 def load_show(journal):
     with open(os.path.join(journal, "podcast", "show.json"), encoding="utf-8") as fh:
         return json.load(fh)
@@ -260,7 +276,7 @@ def load_episodes(journal, articles):
             drafts.append(ep)
             continue
         found = problems(ep, folder, by_slug, against_sources=False)
-        found += [] if found else audio_problems(ep, folder_path)
+        found += [] if found else audio_problems(ep, folder_path) or video_problems(ep, folder_path)
         if not found:
             try:
                 ep["_published"] = datetime.fromisoformat(ep["datePublished"])
@@ -334,7 +350,32 @@ document.addEventListener('click', function (ev) {
   p.currentTime = +a.dataset.at;
   p.play();
 });
+document.addEventListener('play', function (ev) {
+  document.querySelectorAll('audio, video').forEach(function (m) { if (m !== ev.target) m.pause(); });
+}, true);
 </script>"""
+
+
+def video_url(ep, k) -> str:
+    return f"{k.BASE_URL}/video/{ep['video']['file']}"
+
+
+def render_video(ep, k) -> str:
+    """The film, from the server's own folder. Its captions are the transcript, which has the same timing."""
+    if not ep.get("video"):
+        return ""
+    v = ep["video"]
+    return f'''
+    <section class="read section" aria-label="Watch">
+      <span class="eyebrow">Watch</span>
+      <video controls playsinline preload="none" width="1920" height="1080" poster="{e(v["poster"])}" aria-label="{e(ep["title"])}, the film"
+        style="display:block;width:100%;height:auto;margin-top:14px;border:1px solid var(--border);border-radius:var(--r-card);background:var(--surface-1)">
+        <source src="{e(video_url(ep, k))}" type="video/mp4">
+        <track kind="captions" src="media/transcript.vtt" srclang="en" label="English">
+      </video>
+      <p class="dim" style="margin-top:12px;font-size:14px;line-height:1.55">The same episode with pictures, {clock(v["seconds"])}. The motion graphics are drawn in code.</p>
+    </section>
+'''
 
 
 def episode_jsonld(ep, show, k):
@@ -355,6 +396,11 @@ def episode_jsonld(ep, show, k):
     }
     if ep.get("_published"):
         episode["datePublished"] = ep["_published"].isoformat()
+    if ep.get("video"):
+        v = ep["video"]
+        episode["video"] = {"@type": "VideoObject", "name": ep["title"], "description": f"{ep['description']} {notice(ep, show)}",
+                            "thumbnailUrl": f"{url}{v['poster']}", "uploadDate": v["uploaded"], "duration": iso_duration(v["seconds"]),
+                            "contentUrl": video_url(ep, k), "encodingFormat": "video/mp4", "contentSize": str(v["bytes"])}
     graph = [
         {"@type": "Organization", "@id": "https://dgtlgroup.io/#organization", "name": "DGTL Group", "url": "https://dgtlgroup.io/"},
         {"@type": "PodcastSeries", "@id": f"{k.BASE_URL}/podcast/#series", "name": show["title"],
@@ -454,7 +500,7 @@ def render_episode(ep, show, k, root="../../", preview=False) -> str:
         <p><a href="{e(audio["file"])}" download>Download the MP3</a></p>
       </div>
     </section>
-
+{render_video(ep, k)}
     <div class="read article">
       <div class="callout"><div class="h">The short version</div><ul>{points}</ul></div>
     </div>
