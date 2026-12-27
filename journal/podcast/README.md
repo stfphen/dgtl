@@ -117,8 +117,9 @@ use, but neither company says which ElevenLabs plan applies through Higgsfield, 
 ## Before sending the feed to Apple or Spotify
 
 - Publish at least one episode, and check the feed in [Apple's validator](https://podcasters.apple.com/support/829-validate-your-podcast).
-- Directories may email a code to the feed's address to prove who owns it. Put one in `ownerEmail` in `show.json` first. It is
-  public in the feed, so use a role address.
+- Spotify emails an 8-digit code to the feed's address to prove who owns the show. That address is `ownerEmail` in `show.json`, set
+  2026-12-27. It is public in the feed. Spotify says its codes sometimes miss company addresses; if so, change it, run
+  `tools/build-journal.py`, merge, and allow a few hours for Spotify to see it.
 - The accounts and the terms are the owner's to accept.
 
 ## Limits
