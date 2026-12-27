@@ -65,7 +65,8 @@ ssh root@37.27.198.189 'cd /opt/dgtl && git pull && cd deploy/journal && docker 
 `.github/workflows/deploy-journal.yml` redeploys when `journal/` or `deploy/journal/` changes on
 `main`, then checks that `/`, `/sitemap.xml` and `/robots.txt` answer 200, asking for up to a minute while the
 new container starts. It runs
-`deploy/journal/deploy.sh` on the VPS over SSH, with a key that can do nothing else. Until the
+`deploy/journal/deploy.sh` on the VPS over SSH, with a key that can do nothing else. The script also clears the
+copy of `journal/` each build leaves in Docker's cache; a deploy by hand does not. Until the
 setup below is done the job warns and passes.
 
 One-time setup (the owner's, since it creates a key and changes the VPS):
