@@ -33,7 +33,8 @@ Expiry/renewal as read 2026-08-02 — **verify after fixing auto-renewals.**
 | **dgtlmag.com** | 2 · Platform | **2026-08-28** | **OFF — CRITICAL** | Platform app, admin, Stripe/Twilio webhooks, 5 tenant subs, `pitch.*` (still serving existing pitches), `deploy.*` (legacy portal hostname) | Stays on VPS. **Renew multi-year NOW** — the 2026-08-25 portal merge kept `pitch.dgtlmag.com` live rather than migrating its slugs, so client pitch links already sent die with this domain. |
 | dgtlgroup.io | 1 · Brand hub | — | — | Live HELI-built marketing site | ⚠ Do NOT point at VPS — tenant-config collision (map finding). |
 | dgtlinfluence.com | 3 · Publishing | 2027-01-17 | OFF | Journal (VPS); `join` sub → Hostinger intake | Turn auto-renew on. Root stays on VPS. |
-| join.dgtlinfluence.com | — · Intake funnel | (sub) | — | **Live on Hostinger** (temp-domain site; DNS A → 147.93.42.96; awaiting domain account-move to connect) | Cutover when the ~4-day move lock clears. |
+| join.dgtlinfluence.com | — · Retired | (sub) | — | Dead: its DNS still points at Hostinger, but no site answers (2026-12-27) | Replaced by `dgtl.press`. Nothing in the repo links it any more except old briefs. |
+| **dgtl.press** | 3 · Intake funnel | 2027-08-03 | — | Live on Hostinger: `apps/creator-intake/site`, uploaded by hand | The permanent address (owner, 2026-12-27). Connect `deploy/creator-intake` so merges deploy; fix `APP_URL` first, see [[53-Known-Issues]]. |
 | on-homedecor.com | 5 · Client | 2028-01-22 | OFF | Paying client tenant host | Turn auto-renew on. |
 | polishstone.ca / .com | 5 · Client | — | — | Client site in `sites/polishstone/` | Candidate for Hostinger fleet. |
 | dgtlneon.com | — | 2026-10-02 | OFF | Unrouted | Decide keep/lapse before Oct. |
@@ -90,8 +91,8 @@ property.**
 | dgtl.wiki | None. Its one page was already indexed |
 
 Not in this account: **dgtlgroup.io** (its `/sitemap.xml` answers 500, and it already carries another
-`google-site-verification` record), **dgtl.press** (its canonicals still name `join.dgtlinfluence.com`,
-see [[53-Known-Issues]]) and **dgtl.mov** (no sitemap; its DNS is outside the reachable Hostinger account).
+`google-site-verification` record), **dgtl.press** (corrected in the repo on 2026-12-27; add it once
+the new files are live, see [[53-Known-Issues]]) and **dgtl.mov** (no sitemap; its DNS is outside the reachable Hostinger account).
 
 ## Day-of-unlock batch runbook (per domain, ~4 min)
 
