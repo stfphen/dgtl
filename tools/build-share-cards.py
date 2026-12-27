@@ -56,6 +56,12 @@ e = lambda s: html.escape(str(s), quote=True)
 
 # ------------------------------------------------------------------ manifest
 
+def is_draft(page: str) -> bool:
+    """A draft article has no page yet, so its card waits in cards.json until the article is published."""
+    article = (ROOT / page).parent / "article.json"
+    return article.is_file() and json.loads(article.read_text(encoding="utf-8")).get("status") == "draft"
+
+
 def load():
     data = json.loads(MANIFEST.read_text(encoding="utf-8"))
     defaults = data.get("defaults") or {}
@@ -65,6 +71,8 @@ def load():
         for field in ("page", "file", "kind", "kicker", "title", "lede"):
             if not c.get(field):
                 raise CardError(f"{page or '?'}: card needs `{field}`")
+        if is_draft(page):
+            continue
         if not page.startswith("journal/") or not (ROOT / page).is_file():
             raise CardError(f"{page}: no such Journal page")
         if not c["file"].startswith("journal/") or not c["file"].endswith(".jpg"):
