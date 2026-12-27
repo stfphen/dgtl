@@ -1,0 +1,186 @@
+/* ==========================================================================
+   DGTL social layer: 1080px canvases for feed posts, carousels, stories,
+   reels and reel covers. Spec: references/social-system.md.
+
+   Load AFTER dgtl-tokens.css. This file declares only --sc-* tokens and reads
+   every brand value (--gold, --text, --gold-tan, --border-strong, --font …)
+   from there, so a palette change happens in one place.
+
+   Usage:  <div class="sc" data-format="feed|square|story|reel|cover|linkedin|linkedin-square|x"> … </div>
+   Add data-guides to any .sc to draw its safe zone.
+
+   This is the one source of social formats and safe zones. social/social.css
+   (DGTL's own batches) reads these tokens; it declares no sizes of its own.
+   ========================================================================== */
+:root{
+  /* canvas sizes and safe zones (house rules, social-system.md §2) */
+  --sc-width:1080px;
+  --sc-feed-h:1350px;
+  --sc-square-h:1080px;
+  --sc-tall-h:1920px;
+  --sc-margin:72px;
+  --sc-story-top:250px;
+  --sc-story-bottom:340px;
+  --sc-reel-top:220px;
+  --sc-reel-bottom:460px;
+  --sc-reel-right:160px;
+  --sc-cover-top:312px;
+  --sc-cover-bottom:312px;
+  /* cross-post canvases: LinkedIn and X, seen on desktop as much as on a phone */
+  --sc-linkedin-w:1200px;
+  --sc-linkedin-h:627px;
+  --sc-linkedin-square-h:1200px;
+  --sc-linkedin-margin:60px;
+  --sc-x-w:1600px;
+  --sc-x-h:900px;
+  --sc-x-margin:88px;
+
+  /* type scale on a 1080 canvas (1 canvas px ≈ 0.36pt on a phone) */
+  --sc-display:132px;
+  --sc-headline:84px;
+  --sc-title:56px;
+  --sc-body:40px;
+  --sc-label:28px;
+  --sc-meta:26px;          /* the floor: nothing smaller */
+  --sc-number:300px;
+  --sc-cta:32px;
+
+  /* lockup */
+  --sc-lockup-h:80px;
+  --sc-lockup-rule:40px;
+  --sc-lockup-gap:20px;
+  --sc-descriptor:28px;
+
+  /* spacing steps */
+  --sc-space-1:8px;
+  --sc-space-2:16px;
+  --sc-space-3:24px;
+  --sc-space-4:40px;
+  --sc-space-5:72px;
+
+  /* texture */
+  --sc-watermark-opacity:.05;
+  --sc-scrim-foot:rgba(0,0,0,.88);
+  --sc-scrim-mid:rgba(0,0,0,.6);
+  --sc-scrim-head:rgba(0,0,0,.55);
+
+  /* motion */
+  --sc-ease:cubic-bezier(.2,.7,.2,1);
+  --sc-enter:300ms;
+}
+
+/* ---------- canvases ---------- */
+.sc{position:relative;overflow:hidden;width:var(--sc-width);background:var(--bg);color:var(--text);
+    font-family:var(--font);-webkit-font-smoothing:antialiased;
+    --sc-safe-top:var(--sc-margin);--sc-safe-right:var(--sc-margin);
+    --sc-safe-bottom:var(--sc-margin);--sc-safe-left:var(--sc-margin)}
+.sc[data-format="feed"]{height:var(--sc-feed-h)}
+.sc[data-format="square"]{height:var(--sc-square-h)}
+.sc[data-format="story"]{height:var(--sc-tall-h);--sc-safe-top:var(--sc-story-top);--sc-safe-bottom:var(--sc-story-bottom)}
+.sc[data-format="reel"]{height:var(--sc-tall-h);--sc-safe-top:var(--sc-reel-top);--sc-safe-bottom:var(--sc-reel-bottom);--sc-safe-right:var(--sc-reel-right)}
+.sc[data-format="cover"]{height:var(--sc-tall-h);--sc-safe-top:var(--sc-cover-top);--sc-safe-bottom:var(--sc-cover-bottom)}
+.sc[data-format="linkedin"]{width:var(--sc-linkedin-w);height:var(--sc-linkedin-h);
+    --sc-safe-top:var(--sc-linkedin-margin);--sc-safe-right:var(--sc-linkedin-margin);
+    --sc-safe-bottom:var(--sc-linkedin-margin);--sc-safe-left:var(--sc-linkedin-margin)}
+.sc[data-format="linkedin-square"]{width:var(--sc-linkedin-w);height:var(--sc-linkedin-square-h)}
+.sc[data-format="x"]{width:var(--sc-x-w);height:var(--sc-x-h);
+    --sc-safe-top:var(--sc-x-margin);--sc-safe-right:var(--sc-x-margin);
+    --sc-safe-bottom:var(--sc-x-margin);--sc-safe-left:var(--sc-x-margin)}
+.sc[data-transparent]{background:transparent}
+
+/* the content box: everything that must be read sits inside it */
+.sc-frame{position:absolute;z-index:3;display:flex;flex-direction:column;
+          top:var(--sc-safe-top);right:var(--sc-safe-right);
+          bottom:var(--sc-safe-bottom);left:var(--sc-safe-left)}
+.sc-frame--center{justify-content:center}
+.sc-frame--end{justify-content:flex-end}
+.sc-push{margin-top:auto}
+.sc-row{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--sc-space-3)}
+
+/* ---------- ground and texture ---------- */
+.sc-photo{position:absolute;inset:0;z-index:0;background-color:var(--surface-2);
+          background-size:cover;background-position:center}
+.sc-photo--empty{background-image:
+    radial-gradient(90% 60% at 70% 30%, #2b2a26 0%, transparent 70%),
+    linear-gradient(160deg, #1a1a1a 0%, #0a0a0a 100%)}
+.sc-photo--empty::after{content:"photo";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+    font-size:var(--sc-meta);letter-spacing:.15em;text-transform:uppercase;color:var(--text-ghost)}
+.sc-scrim-bottom{position:absolute;inset:0;z-index:1;pointer-events:none;
+    background:linear-gradient(to top,var(--sc-scrim-foot) 0%,var(--sc-scrim-mid) 30%,rgba(0,0,0,0) 62%)}
+.sc-scrim-top{position:absolute;inset:0;z-index:1;pointer-events:none;
+    background:linear-gradient(to bottom,var(--sc-scrim-head) 0%,rgba(0,0,0,0) 22%)}
+.sc-vignette{position:absolute;inset:0;z-index:0;pointer-events:none;
+    background:radial-gradient(120% 70% at 50% 0%,rgba(255,255,255,.045) 0%,rgba(255,255,255,0) 60%)}
+.sc-watermark{position:absolute;z-index:1;pointer-events:none;height:1500px;width:auto;
+    right:-300px;top:-140px;transform:rotate(-12deg);opacity:var(--sc-watermark-opacity)}
+
+/* ---------- lockup: DGTL wordmark | DESCRIPTOR ---------- */
+.sc-lockup{display:flex;align-items:center;gap:var(--sc-lockup-gap)}
+.sc-lockup__mark{display:block;height:var(--sc-lockup-h);width:auto}
+.sc-lockup__rule{width:1px;height:var(--sc-lockup-rule);background:var(--border-strong)}
+.sc-lockup__name{font-size:var(--sc-descriptor);font-weight:700;letter-spacing:.18em;
+    text-transform:uppercase;color:var(--text);line-height:1}
+.sc-lockup--xl{--sc-lockup-h:160px;--sc-lockup-rule:80px;--sc-lockup-gap:40px;--sc-descriptor:56px}
+
+/* ---------- type ---------- */
+.sc-display{font-size:var(--sc-display);line-height:1;font-weight:800;letter-spacing:-.025em;color:var(--text);text-wrap:balance}
+.sc-headline{font-size:var(--sc-headline);line-height:1.06;font-weight:700;letter-spacing:-.02em;color:var(--text);text-wrap:balance}
+.sc-title{font-size:var(--sc-title);line-height:1.15;font-weight:700;letter-spacing:-.01em;color:var(--text);text-wrap:balance}
+.sc-body{font-size:var(--sc-body);line-height:1.35;font-weight:500;color:var(--text-muted);text-wrap:pretty}
+.sc-label{font-size:var(--sc-label);line-height:1.2;font-weight:700;letter-spacing:.15em;
+    text-transform:uppercase;color:var(--gold-tan)}
+.sc-meta{font-size:var(--sc-meta);line-height:1.3;font-weight:500;color:var(--text-dim);
+    font-variant-numeric:tabular-nums}
+.sc-number{font-size:var(--sc-number);line-height:.9;font-weight:800;letter-spacing:-.04em;
+    color:var(--gold);font-variant-numeric:tabular-nums}
+.sc-accent{color:var(--gold)}
+.sc-label + .sc-display,.sc-label + .sc-headline,.sc-label + .sc-title{margin-top:var(--sc-space-3)}
+.sc-display + .sc-body,.sc-headline + .sc-body,.sc-title + .sc-body{margin-top:var(--sc-space-3)}
+
+/* ---------- small parts ---------- */
+.sc-source::before{content:"Source: "}
+.sc-counter,.sc-swipe{white-space:nowrap}
+.sc-cta{display:inline-flex;align-items:center;gap:12px;align-self:flex-start;
+    background:var(--gold);color:#000;font-weight:700;font-size:var(--sc-cta);line-height:1;
+    padding:24px 40px;border-radius:var(--r-pill);white-space:nowrap}
+.sc-step{font-size:var(--sc-title);font-weight:800;line-height:1;color:var(--text-dim);
+    font-variant-numeric:tabular-nums}
+
+/* shot-on rows */
+.sc-rows{display:grid;grid-template-columns:max-content 1fr;column-gap:var(--sc-space-4);
+    row-gap:var(--sc-space-3);border-top:1px solid var(--border);padding-top:var(--sc-space-4)}
+.sc-rows dt{font-size:var(--sc-label);font-weight:700;letter-spacing:.15em;text-transform:uppercase;
+    color:var(--gold-tan);line-height:1.6}
+.sc-rows dd{font-size:var(--sc-body);font-weight:600;color:var(--text);line-height:1.3;
+    font-variant-numeric:tabular-nums}
+
+/* myth / fact */
+.sc-myth{font-size:var(--sc-title);line-height:1.15;font-weight:600;color:var(--text-dim);
+    text-decoration:line-through;text-decoration-thickness:4px;text-decoration-color:var(--text-ghost)}
+.sc-fact{font-size:var(--sc-headline);line-height:1.06;font-weight:700;letter-spacing:-.02em;color:var(--text);text-wrap:balance}
+.sc-divider{height:1px;background:var(--border);margin-block:var(--sc-space-5)}
+
+/* lower third: transparent PNG over video */
+.sc-lower-third{display:flex;gap:var(--sc-space-3);align-items:stretch}
+.sc-lower-third__rule{width:4px;background:var(--gold);border-radius:2px}
+.sc-lower-third__name{font-size:44px;font-weight:700;line-height:1.1;color:var(--text);
+    text-shadow:0 2px 12px rgba(0,0,0,.6)}
+.sc-lower-third__role{margin-top:var(--sc-space-1);text-shadow:0 2px 12px rgba(0,0,0,.6)}
+
+/* burned-in caption, as Studio's dgtl preset renders it (for previews):
+   centred on the canvas, its middle at y 1229 (pos_y .64) */
+.sc-caption{position:absolute;z-index:3;left:0;right:0;top:1183px;font-size:84px;font-weight:800;line-height:1.1;text-align:center;color:var(--text);
+    -webkit-text-stroke:12px #000;paint-order:stroke fill}
+.sc-caption__active{color:var(--gold)}
+
+/* ---------- safe-zone guides (design time only, never exported) ---------- */
+.sc[data-guides]::after{content:"";position:absolute;z-index:9;pointer-events:none;
+    top:var(--sc-safe-top);right:var(--sc-safe-right);bottom:var(--sc-safe-bottom);left:var(--sc-safe-left);
+    outline:3px dashed var(--info);outline-offset:0}
+.sc[data-format="cover"][data-guides]::before{content:"";position:absolute;z-index:9;pointer-events:none;
+    left:0;right:0;top:240px;bottom:240px;outline:3px dotted var(--warning)}
+
+@media (prefers-reduced-motion: no-preference){
+  .sc [data-enter]{animation:sc-enter var(--sc-enter) var(--sc-ease) both}
+}
+@keyframes sc-enter{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}

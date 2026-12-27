@@ -288,6 +288,29 @@ def _summary(p: dict, video: Path, poster: Path) -> dict:
             "drop": p["drop"] is not None}
 
 
+def export_folder(project: str | None, label: str) -> Path:
+    """A new folder for one export: <exports>/[<project>/]<date> <label>/"""
+    stamp = time.strftime("%Y-%m-%d %H%M")
+    root = paths.export_dir() / project if project else paths.export_dir()
+    folder = root / f"{stamp} {label}"
+    n = 2
+    while folder.exists():
+        folder = root / f"{stamp} {label} ({n})"
+        n += 1
+    folder.mkdir(parents=True)
+    return folder
+
+
+def song_for_export(audio: str, source: str, folder: Path) -> str:
+    """The song file the timelines point at. A processed song lives in the cache, so the
+    timelines get a copy that lasts."""
+    if os.path.realpath(audio) == os.path.realpath(source):
+        return audio
+    song = folder / f"{Path(source).stem} (DGTLize sound).wav"
+    shutil.copyfile(audio, song)
+    return str(song)
+
+
 def run_export(job: dict, emit: Emit) -> dict:
     """Render chosen draft plans at full size, with timelines and a manifest."""
     pace = pace_mod.get(job["pace"])
@@ -305,22 +328,11 @@ def run_export(job: dict, emit: Emit) -> dict:
         shots[sid] = shot_for(meta, clip_starts[sid]["start"], an)
     sources = {sid: source_for(*shots_meta[sid]) for sid in shots_meta}
 
-    stamp = time.strftime("%Y-%m-%d %H%M")
-    root = paths.export_dir() / job["project"] if job.get("project") else paths.export_dir()
-    folder = root / f"{stamp} {pace.name}"
-    n = 2
-    while folder.exists():
-        folder = root / f"{stamp} {pace.name} ({n})"
-        n += 1
-    folder.mkdir(parents=True)
+    folder = export_folder(job.get("project"), pace.name)
     source = job.get("source") or job["audio"]
-    song = job["audio"]
-    if os.path.realpath(song) != os.path.realpath(source):
-        # The processed song lives in the cache; the timelines need a copy that lasts.
-        song = str(folder / f"{Path(source).stem} (DGTLize sound).wav")
-        shutil.copyfile(job["audio"], song)
+    song = song_for_export(job["audio"], source, folder)
     manifest = {"app": "DGTLize", "pace": pace.key, "audio": source, "bpm": round(a.bpm, 2),
-                "made": stamp, "project": job.get("project"), "variations": []}
+                "made": time.strftime("%Y-%m-%d %H%M"), "project": job.get("project"), "variations": []}
     if song != job["audio"] or job.get("sound"):
         manifest["song_file"] = Path(song).name if song != job["audio"] else None
         manifest["sound"] = sound_mod.sanitize(job.get("sound"))

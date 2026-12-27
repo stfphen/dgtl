@@ -13,8 +13,8 @@ Four surfaces, one identity:
 - **`apps/`** — standalone products. `apps/dgtl-os/` is the DGTL OS terminal with its Worker API
   and Mac-local server; `apps/culture-engine/` mirrors the Culture Engine, a local Mac app whose home is
   `stfphen/culture-engine` (refresh it with `tools/sync-culture-engine.sh`);
-  `apps/dgtlize/` mirrors DGTLize, a local Mac app that cuts Reels and TikToks to the beat, whose
-  home is `stfphen/dgtlize` (refresh it with `tools/sync-dgtlize.sh`);
+  `apps/dgtlize/` mirrors DGTLize, a local Mac app that cuts Reels and TikToks to the beat and makes
+  branded motion graphics, whose home is `stfphen/dgtlize` (refresh it with `tools/sync-dgtlize.sh`);
   `apps/sample-forge/` mirrors Sample Forge, a local Mac app that makes loopable samples from
   reference tracks, whose home is `stfphen/sample-forge` (refresh it with `tools/sync-sample-forge.sh`);
   `apps/dgtl-remix/` mirrors DGTL Remix, a local Mac app that splits two songs into stems and mixes

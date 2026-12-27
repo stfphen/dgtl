@@ -181,6 +181,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             env["PATH"] = "\(ffmpegDir):/usr/bin:/bin"
             env["PYTHONNOUSERSITE"] = "1"
             env["PYTHONDONTWRITEBYTECODE"] = "1"
+            env["DGTLIZE_SELF_CONTAINED"] = "1"     // a copy made to give away: no Claude in it
             env.removeValue(forKey: "PYTHONHOME")
             env.removeValue(forKey: "PYTHONPATH")
         } else {

@@ -8,6 +8,7 @@
                                                   the whole thing, no UI: drafts then exports
     python -m dgtlize transition A B --style xray --out OUT.mp4 [--a-out S] [--b-in S]
                                                   one clip into another through a designed move
+    python -m dgtlize motion …                    motion graphics projects (see dgtlize/motion/cli.py)
 """
 
 from __future__ import annotations
@@ -26,9 +27,14 @@ def _emit(event: dict) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["motion"]:
+        from .motion import cli
+        return cli.main(argv[1:])
     ap = argparse.ArgumentParser(prog="dgtlize")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("serve")
+    sub.add_parser("motion")
     j = sub.add_parser("job")
     j.add_argument("file")
     a = sub.add_parser("audio")
@@ -81,8 +87,12 @@ def main(argv: list[str] | None = None) -> int:
         try:
             if job["kind"] == "transition":
                 from .transition import run_job as fn
+            elif job["kind"] == "edit":
+                from .edit import run_export as fn
+            elif job["kind"] == "motion":
+                from .motion.jobs import run_job as fn
             else:
-                fn = pipeline.run_export if job["kind"] == "export" else pipeline.run_draft
+                fn = {"draft": pipeline.run_draft, "export": pipeline.run_export}[job["kind"]]
             _emit({"event": "done", "result": fn(job, _emit)})
             return 0
         except Exception as e:   # the server shows this line to the user

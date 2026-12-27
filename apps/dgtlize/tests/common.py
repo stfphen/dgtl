@@ -27,6 +27,10 @@ os.environ["CLIPVAULT_URL"] = "http://127.0.0.1:9"
 # Sample Forge's library and exports likewise: test_sound makes its own.
 os.environ["SAMPLE_FORGE_DATA_DIR"] = str(ROOT / "sampleforge")
 os.environ["SAMPLE_FORGE_EXPORT_DIR"] = str(ROOT / "sampleforge-exports")
+# Motion: no journal, no recogniser and no Claude unless a test brings its own.
+os.environ["DGTL_JOURNAL"] = str(ROOT / "journal")
+os.environ["DGTLIZE_LISTEN"] = ""
+os.environ["DGTLIZE_CLAUDE"] = ""
 
 import fixtures  # noqa: E402  (after the environment is set)
 

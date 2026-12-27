@@ -7,6 +7,8 @@
   <link rel="stylesheet" href="dgtl-tokens.css">
   <link rel="stylesheet" href="app.css">
   <link rel="stylesheet" href="transition.css">
+  <link rel="stylesheet" href="edit.css">
+  <link rel="stylesheet" href="motion.css">
 </head>
 <body class="core-shell">
   <div class="app">
@@ -15,25 +17,28 @@
         <img src="brand/dgtl-logo.svg" alt="DGTL" class="mark-logo">
         <span class="mark-ize">ize</span>
       </div>
+      <nav class="modes" aria-label="What to make">
+        <button class="mode is-on" data-mode="montage" aria-pressed="true">Montage</button>
+        <button class="mode" data-mode="transition" aria-pressed="false">Transition</button>
+        <button class="mode" data-mode="motion" aria-pressed="false">Motion</button>
+      </nav>
       <p class="top-status" id="topStatus">Reels and TikToks cut to the beat</p>
     </header>
 
     <main class="panel">
       <!-- left: the clips, or the drafts once there are some -->
       <section class="stage" aria-label="Clips and drafts">
-        <nav class="tabs" role="tablist">
+        <nav class="tabs" role="tablist" id="tabs">
           <button class="tab is-on" role="tab" id="tabClips" aria-selected="true" data-view="clips">
             Clips <span class="tab-count" id="clipCount">0 / 50</span>
           </button>
           <button class="tab" role="tab" id="tabLibrary" aria-selected="false" data-view="library">
             ClipVault <span class="tab-count" id="libraryMode"></span>
           </button>
-          <button class="tab" role="tab" id="tabTransition" aria-selected="false" data-view="transition">
-            Transition
-          </button>
           <button class="tab" role="tab" id="tabDrafts" aria-selected="false" data-view="drafts" hidden>
             Drafts <span class="tab-count" id="draftCount"></span>
           </button>
+          <button class="tab" role="tab" id="tabEdit" aria-selected="false" data-view="edit" hidden>Edit</button>
           <div class="tabs-actions" id="clipActions">
             <button class="btn btn-ghost" id="clearClips" hidden>Clear all</button>
             <button class="btn" id="addClips">Add clips</button>
@@ -97,6 +102,57 @@
           </div>
         </div>
 
+        <!-- a draft as a timeline (edit.js) -->
+        <div class="view ed" id="viewEdit" hidden>
+          <div class="ed-top">
+            <div class="ed-player">
+              <div class="ed-media" id="edMedia"></div>
+            </div>
+            <div class="ed-bin">
+              <div class="ed-bin-head">
+                <div class="seg" id="edBinTabs" role="radiogroup" aria-label="Where clips come from">
+                  <button role="radio" data-bin="board" aria-checked="true">Board</button>
+                  <button role="radio" data-bin="vault" aria-checked="false">ClipVault</button>
+                </div>
+                <input class="lib-search" id="edSearch" type="search" placeholder="Search names and tags"
+                       aria-label="Search ClipVault" autocomplete="off" spellcheck="false" hidden>
+                <button class="btn btn-small" id="edFile">Choose file</button>
+              </div>
+              <p class="muted ed-hint" id="edBinHint"></p>
+              <div class="ed-grid" id="edGrid" aria-label="Clips to put in"></div>
+            </div>
+          </div>
+          <div class="ed-line">
+            <div class="ed-bar">
+              <button class="play" id="edPlay" aria-label="Play"></button>
+              <span class="ed-time" id="edTime"></span>
+              <div class="seg" id="edTools" role="radiogroup" aria-label="Tool">
+                <button role="radio" data-tool="move" aria-checked="true" title="Move (V)">Move</button>
+                <button role="radio" data-tool="slip" aria-checked="false" title="Slip (S)">Slip</button>
+                <button role="radio" data-tool="split" aria-checked="false" title="Split (B)">Split</button>
+              </div>
+              <div class="ed-icons">
+                <button class="icon-btn" id="edUndo" aria-label="Undo" title="Undo (⌘Z)"><svg viewBox="0 0 16 16"><path d="M6 3 2.5 6.5 6 10M3 6.5h6a4 4 0 0 1 0 8H7"/></svg></button>
+                <button class="icon-btn" id="edRedo" aria-label="Redo" title="Redo (⇧⌘Z)"><svg viewBox="0 0 16 16"><path d="M10 3l3.5 3.5L10 10M13 6.5H7a4 4 0 0 0 0 8h2"/></svg></button>
+                <button class="icon-btn" id="edRemove" aria-label="Remove the shot" title="Remove the shot (⌫)"><svg viewBox="0 0 16 16"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.800l.6-8.5"/></svg></button>
+              </div>
+              <button class="btn btn-small lib-toggle" id="edSnap" aria-pressed="true" title="Cuts land on beats (N). Hold Option to place one freely.">Snap to beat</button>
+              <div class="ed-icons ed-zoom">
+                <button class="icon-btn" id="edZoomOut" aria-label="Zoom out">&minus;</button>
+                <button class="icon-btn" id="edZoomIn" aria-label="Zoom in">+</button>
+              </div>
+            </div>
+            <div class="ed-scroll" id="edScroll">
+              <div class="ed-scrub" id="edScrub"><canvas id="edRuler" aria-hidden="true"></canvas></div>
+              <div class="ed-shots" id="edShots" data-tool="move" aria-label="Shots"></div>
+              <canvas id="edWave" aria-hidden="true"></canvas>
+              <div class="ed-head" id="edHead" aria-hidden="true"></div>
+            </div>
+            <p class="muted ed-hint" id="edHint"></p>
+          </div>
+          <audio id="edSong" preload="auto"></audio>
+        </div>
+
         <!-- one clip into another through one designed move (transition.js) -->
         <div class="view tx" id="viewTransition" hidden>
           <div class="tx-main">
@@ -127,6 +183,74 @@
             <p class="stale" id="txStale" hidden>Changed since this preview.</p>
             <p class="tx-notes muted" id="txNotes"></p>
           </div>
+        </div>
+
+        <!-- motion graphics (motion.js): a start page, then one project as a stage, a board and a timeline -->
+        <div class="view mo" id="viewMotion" hidden>
+          <div class="mo-start" id="moStart">
+            <div class="mo-saved" id="moSavedBlock">
+              <h2>Motion</h2>
+              <p class="muted">A voice or a script, told in 3D objects, figures and type from the brand kit.</p>
+              <div class="mo-saved-list" id="moSaved"></div>
+            </div>
+            <div class="mo-new">
+              <div class="mo-new-head">
+                <h3>Start from</h3>
+                <div class="seg" id="moFrom" role="radiogroup" aria-label="Start from">
+                  <button role="radio" data-from="podcast" aria-checked="true">Podcast</button>
+                  <button role="radio" data-from="article" aria-checked="false">Article</button>
+                  <button role="radio" data-from="audio" aria-checked="false">Recording</button>
+                  <button role="radio" data-from="script" aria-checked="false">Script</button>
+                </div>
+              </div>
+              <div class="mo-new-body" id="moNew"></div>
+            </div>
+          </div>
+          <div class="mo-open" id="moOpen" hidden>
+            <div class="mo-top">
+              <div class="mo-player"><canvas id="moCanvas" aria-label="Preview"></canvas><div class="spinner" id="moSpin" hidden></div></div>
+              <div class="mo-side">
+                <div class="mo-side-head">
+                  <div class="seg" id="moSide" role="radiogroup" aria-label="Show">
+                    <button role="radio" data-side="board" aria-checked="true">Board</button>
+                    <button role="radio" data-side="objects" aria-checked="false">3D objects</button>
+                    <button role="radio" data-side="script" aria-checked="false">Script</button>
+                  </div>
+                  <span class="muted ed-hint" id="moSideHint"></span>
+                </div>
+                <div class="mo-board" id="moBoard" aria-label="Scenes"></div>
+                <div class="mo-objects" id="moObjects" aria-label="3D objects" hidden></div>
+                <div class="mo-script" id="moScript" hidden>
+                  <textarea class="field" id="moScriptText" spellcheck="true" aria-label="Script" placeholder="What is said, word for word"></textarea>
+                  <div class="mo-row-end"><span class="muted ed-hint" id="moScriptHint"></span><button class="btn btn-small" id="moListen">Time the words</button></div>
+                </div>
+              </div>
+            </div>
+            <div class="ed-line">
+              <div class="ed-bar">
+                <button class="play" id="moPlay" aria-label="Play"></button>
+                <span class="ed-time" id="moTime"></span>
+                <div class="ed-icons">
+                  <button class="icon-btn" id="moUndo" aria-label="Undo" title="Undo (⌘Z)"><svg viewBox="0 0 16 16"><path d="M6 3 2.5 6.5 6 10M3 6.5h6a4 4 0 0 1 0 8H7"/></svg></button>
+                  <button class="icon-btn" id="moRedo" aria-label="Redo" title="Redo (⇧⌘Z)"><svg viewBox="0 0 16 16"><path d="M10 3l3.5 3.5L10 10M13 6.5H7a4 4 0 0 0 0 8h2"/></svg></button>
+                </div>
+                <button class="btn btn-small" id="moAdd" title="Cut the scene in two here (B)">Add scene here</button>
+                <button class="btn btn-small btn-ghost" id="moRemove" title="Remove the scene (⌫)">Remove</button>
+                <div class="ed-icons ed-zoom">
+                  <button class="icon-btn" id="moZoomOut" aria-label="Zoom out">&minus;</button>
+                  <button class="icon-btn" id="moZoomIn" aria-label="Zoom in">+</button>
+                </div>
+              </div>
+              <div class="ed-scroll" id="moScroll">
+                <div class="ed-scrub" id="moScrub"><canvas id="moRuler" aria-hidden="true"></canvas></div>
+                <div class="mo-blocks" id="moBlocks" aria-label="Scenes over time"></div>
+                <canvas id="moWave" aria-hidden="true"></canvas>
+                <div class="ed-head" id="moHead" aria-hidden="true"></div>
+              </div>
+            </div>
+          </div>
+          <audio id="moSound" preload="auto"></audio>
+          <audio id="moVoice" preload="none"></audio>
         </div>
       </section>
 
@@ -168,9 +292,9 @@
                      aria-label="Section of the song to cut to" aria-valuemin="0"></div>
               </div>
               <p class="muted wave-hint" id="waveHint"></p>
-              <div class="sound" id="sound">
-                <div class="sound-head">
-                  <h4>Sound</h4>
+              <details class="sound" id="sound">
+                <summary class="sound-head"><h4>Sound</h4><span class="muted" id="soundNow"></span></summary>
+                <div>
                   <div class="sound-presets">
                     <button class="link" data-preset="sped">Sped up</button>
                     <button class="link" data-preset="slowed">Slowed + reverb</button>
@@ -180,7 +304,7 @@
                 <div class="sound-grid" id="soundGrid"></div>
                 <p class="muted sound-note">Sample Forge's controls, run on the song itself. Pitch is
                   varispeed, so the tempo moves with it.</p>
-              </div>
+              </details>
             </div>
           </div>
         </section>
@@ -233,6 +357,51 @@
         </div>
       </aside>
 
+      <!-- right, on the Edit tab: the shot in hand, and export -->
+      <aside class="controls" id="editControls" aria-label="Edit" hidden>
+        <section class="block">
+          <h3>Edit</h3>
+          <div class="ed-edit-row">
+            <input class="field" id="edName" maxlength="80" autocomplete="off" spellcheck="false" aria-label="Name of this edit">
+            <select class="lib-place" id="edPick" aria-label="Open another edit"></select>
+          </div>
+          <div class="ed-foot"><span class="muted" id="edFacts"></span><button class="link" id="edDelete">Delete</button></div>
+        </section>
+
+        <section class="block" id="edShotBlock">
+          <h3 id="edShotTitle">Shot</h3>
+          <p class="ed-shot-name" id="edShotName"></p>
+          <p class="muted ed-shot-facts" id="edShotFacts"></p>
+          <div class="track" id="edSlip">
+            <div class="track-dim left" id="edSlipL"></div>
+            <div class="track-dim right" id="edSlipR"></div>
+            <div class="track-win" id="edSlipWin" tabindex="0" role="slider" aria-label="Part of the clip this shot shows"></div>
+          </div>
+          <p class="muted ed-slip-hint">Drag to choose the moment this shot shows. Comma and full stop move it one frame.</p>
+          <div class="ed-row"><span>Speed</span><div class="seg" id="edSpeed" role="radiogroup" aria-label="Speed"></div></div>
+          <label class="ed-row" id="edFrameRow"><span>Framing</span>
+            <input type="range" id="edFrame" min="0" max="1" step="0.01" aria-label="Where the 9:16 frame sits"></label>
+          <p class="muted ed-why" id="edWhy"></p>
+        </section>
+
+        <label class="switch">
+          <input type="checkbox" id="edOverlay">
+          <span class="switch-track" aria-hidden="true"><span></span></span>
+          <span>Audio-reactive visualiser</span>
+        </label>
+
+        <div class="go">
+          <button class="btn btn-primary btn-go" id="edExport">Export</button>
+          <p class="go-why muted" id="edBusy"></p>
+          <div class="job" id="edJob" hidden>
+            <div class="job-bar"><span id="edJobFill"></span></div>
+            <div class="job-line"><span id="edJobLabel"></span><button class="link" id="edJobCancel">Cancel</button></div>
+          </div>
+          <p class="job-error" id="edError" role="alert" hidden></p>
+          <div class="exports" id="edExports"></div>
+        </div>
+      </aside>
+
       <!-- right, on the Transition tab: the move, its handles, and go -->
       <aside class="controls" id="txControls" aria-label="Transition" hidden>
         <section class="block">
@@ -273,6 +442,57 @@
           <p class="job-error" id="txError" role="alert" hidden></p>
         </div>
       </aside>
+
+      <!-- right, in Motion: the scene in hand, Claude, the check, and render -->
+      <aside class="controls" id="moControls" aria-label="Motion" hidden>
+        <p class="muted" id="moIdle">Open a project, or start one. A scene is one phrase with one thing to look at; the kit decides the look, so every video matches the last.</p>
+        <div class="mo-panel" id="moPanel" hidden>
+          <section class="block">
+            <div class="ed-edit-row">
+              <input class="field" id="moName" maxlength="80" autocomplete="off" spellcheck="false" aria-label="Name of this video">
+              <button class="btn" id="moClose">All projects</button>
+            </div>
+            <div class="mo-pair">
+              <label>Format<select class="lib-place" id="moFormat"></select></label>
+              <label>Page<select class="lib-place" id="moPage"></select></label>
+            </div>
+          </section>
+
+          <section class="block" id="moScene"></section>
+
+          <section class="block">
+            <h3>Storyboard</h3>
+            <textarea class="field mo-note" id="moNote" maxlength="4000" aria-label="What to ask Claude for" placeholder="What should change, or what is this video for?"></textarea>
+            <div class="mo-row-end">
+              <button class="btn btn-small" id="moDraft" title="One scene a phrase, without AI">Plain draft</button>
+              <button class="btn btn-small" id="moWrite">Write with Claude</button>
+            </div>
+          </section>
+
+          <section class="block">
+            <h3>Sound</h3>
+            <div class="mo-track"><span class="muted">Voice</span><span class="mo-file" id="moVoiceName"></span></div>
+            <div class="mo-track"><span class="muted">Music</span><span class="mo-file" id="moMusicName"></span>
+              <button class="link" id="moMusicPick">Choose</button><button class="link" id="moMusicOff">Remove</button></div>
+            <label class="ed-row" id="moLevelRow"><span>Level</span><input type="range" id="moLevel" min="-30" max="-6" step="1" aria-label="Music level under the voice"></label>
+            <label class="switch"><input type="checkbox" id="moFx"><span class="switch-track" aria-hidden="true"><span></span></span><span>Sound effects on the cuts</span></label>
+          </section>
+
+          <section class="block" id="moCheckBlock"><h3>Check</h3><ul class="mo-check" id="moCheck"></ul></section>
+
+          <div class="go">
+            <button class="btn btn-primary btn-go" id="moRender">Render</button>
+            <p class="go-why muted" id="moWhy"></p>
+            <div class="job" id="moJob" hidden>
+              <div class="job-bar"><span id="moJobFill"></span></div>
+              <div class="job-line"><span id="moJobLabel"></span><button class="link" id="moJobCancel">Cancel</button></div>
+            </div>
+            <p class="job-error" id="moError" role="alert" hidden></p>
+            <div class="exports" id="moRenders"></div>
+            <div class="ed-foot"><button class="link" id="moCopy">Duplicate</button><button class="link" id="moDelete">Delete project</button></div>
+          </div>
+        </div>
+      </aside>
     </main>
   </div>
 
@@ -285,5 +505,7 @@
   <audio id="songAudio" preload="none"></audio>
   <script src="app.js"></script>
   <script src="transition.js"></script>
+  <script src="edit.js"></script>
+  <script src="motion.js"></script>
 </body>
 </html>

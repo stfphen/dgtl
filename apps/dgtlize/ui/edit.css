@@ -1,0 +1,99 @@
+/* The Edit tab. Tokens only, like app.css. Gold is the playhead and the shot in hand. */
+.ed { display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; }
+.ed-top { min-height: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px; padding: 18px 20px 14px; }
+.ed-player { min-height: 0; height: 100%; display: flex; }
+.ed-media {
+  position: relative; height: 100%; aspect-ratio: 9 / 16; border-radius: var(--r-card); overflow: hidden;
+  background: var(--surface-2); border: 1px solid var(--border); cursor: pointer;
+}
+.ed-media video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+.ed-media video.is-on { opacity: 1; }
+
+.ed-bin { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.ed-bin-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ed-bin-head .lib-search { height: 32px; min-width: 140px; }
+.ed-bin-head .btn { margin-left: auto; }
+.ed-hint { font-size: 12px; }
+.ed-grid {
+  flex: 1; min-height: 0; overflow-y: auto; display: grid; gap: 10px; align-content: start;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); grid-auto-rows: max-content;
+}
+.ed-grid > p { grid-column: 1 / -1; font-size: 12px; }
+.ed-more { grid-column: 1 / -1; justify-self: center; }
+.ed-tile {
+  display: grid; gap: 2px; padding: 0 0 6px; text-align: left; border: 0; background: none; cursor: pointer;
+  touch-action: none; min-width: 0;
+}
+.ed-tile-img {
+  aspect-ratio: 4 / 3; border-radius: 8px; background: var(--surface-2) center / cover no-repeat;
+  border: 1px solid var(--border); margin-bottom: 3px;
+}
+.ed-tile:hover .ed-tile-img { border-color: var(--text-secondary); }
+.ed-tile.is-here .ed-tile-img { border-color: var(--text-primary); }
+.ed-tile.is-off { opacity: .35; cursor: default; }
+.ed-tile-name { font-size: 11px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ed-tile-facts { font-size: 11px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ed-ghost {
+  position: fixed; left: -28px; top: -40px; width: 56px; height: 80px; border-radius: 8px; z-index: 20; pointer-events: none;
+  background: var(--surface-3) center / cover no-repeat; border: 2px solid var(--gold); box-shadow: var(--shadow-lg);
+}
+
+.ed-line { border-top: 1px solid var(--row-line); background: var(--surface); padding: 10px 20px 14px; min-width: 0; }
+.ed-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.ed-bar .play { width: 32px; height: 32px; }
+.ed-time { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 92px; color: var(--text-secondary); }
+.ed-bar .seg button { height: 28px; font-size: 12px; }
+.ed-icons { display: flex; gap: 4px; }
+.ed-icons .icon-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ed-icons .icon-btn:disabled { opacity: .35; cursor: default; }
+.ed-bar .lib-toggle { font-size: 12px; }
+.ed-bar .ed-zoom { margin-left: auto; }
+.ed-scroll { position: relative; overflow-x: auto; overflow-y: hidden; }
+.ed-scroll::-webkit-scrollbar { height: 8px; }
+.ed-scroll::-webkit-scrollbar-thumb { background: var(--surface-3); border-radius: 4px; }
+.ed-scrub { position: relative; cursor: ew-resize; touch-action: none; width: max-content; }
+.ed-scrub canvas { display: block; }
+#edRuler { height: 22px; }
+#edWave { height: 34px; margin-top: 4px; }
+.ed-shots { position: relative; height: 74px; touch-action: none; }
+.ed-block {
+  position: absolute; top: 0; bottom: 0; border-radius: 6px; overflow: hidden; background: var(--surface-3);
+  border: 1px solid var(--bg); cursor: grab; outline-offset: -2px;
+}
+.ed-shots[data-tool="slip"] .ed-block { cursor: ew-resize; }
+.ed-shots[data-tool="split"] .ed-block { cursor: crosshair; }
+.ed-block:hover { filter: brightness(1.12); }
+.ed-block.is-sel { outline: 2px solid var(--gold); z-index: 2; }
+.ed-block.is-target { outline: 2px dashed var(--text-primary); z-index: 3; }
+.ed-block.is-held { z-index: 4; opacity: .85; cursor: grabbing; box-shadow: var(--shadow-lg); }
+.ed-block.is-wait .ed-thumbs { animation: pulse 1.2s ease-in-out infinite; }
+.ed-thumbs { position: absolute; inset: 0; display: flex; }
+.ed-thumbs img { flex: 1 1 0; min-width: 0; height: 100%; object-fit: cover; pointer-events: none; }
+.ed-num, .ed-label {
+  position: absolute; left: 4px; font-size: 10px; font-weight: 700; line-height: 15px; padding: 0 4px;
+  border-radius: 4px; background: var(--overlay); color: var(--text-primary); pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+.ed-num { top: 4px; }
+.ed-label { bottom: 4px; max-width: calc(100% - 8px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.ed-label:empty { display: none; }
+.ed-edge { position: absolute; left: 0; top: 0; bottom: 0; width: 8px; }
+.ed-shots[data-tool="move"] .ed-edge { cursor: col-resize; }
+.ed-shots[data-tool="move"] .ed-edge:hover, .ed-shots.is-roll .ed-block.is-sel .ed-edge { background: linear-gradient(90deg, var(--text-primary) 3px, transparent 3px); }
+.ed-head { position: absolute; top: 0; bottom: 0; left: 0; width: 2px; margin-left: -1px; background: var(--gold); pointer-events: none; z-index: 5; }
+.ed-head::before { content: ""; position: absolute; top: 0; left: -4px; width: 10px; height: 8px; background: var(--gold); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+
+/* the selected shot */
+.ed-shot-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ed-shot-facts { font-size: 12px; font-variant-numeric: tabular-nums; margin-bottom: 10px; }
+.ed-slip-hint { font-size: 12px; margin: 6px 0 14px; }
+.ed-row { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: center; gap: 10px; font-size: 12px; color: var(--text-dim); margin-top: 10px; }
+.ed-row input[type="range"] { width: 100%; margin: 0; accent-color: var(--text-primary); }
+.ed-row .seg button { height: 28px; min-width: 40px; font-size: 12px; flex: 1; }
+.ed-row .seg button:disabled { opacity: .35; cursor: default; }
+.ed-why { font-size: 12px; margin-top: 12px; }
+.ed-edit-row { display: flex; gap: 8px; margin-bottom: 8px; }
+.ed-edit-row .field { flex: 1; min-width: 0; }
+.ed-edit-row .lib-place { max-width: 120px; }
+.ed-foot { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; }
+@media (max-height: 720px) { .ed-top { padding-top: 12px; } .ed-shots { height: 60px; } }
