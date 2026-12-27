@@ -1,0 +1,761 @@
+{
+  "slug": "release-date-inside-drake-iceman-ice-block",
+  "status": "draft",
+  "guid": "49841546-531f-45da-9747-0db1779a080d",
+  "format": {
+    "name": "breakdown",
+    "label": "Campaign breakdown"
+  },
+  "basedOn": [
+    "drake-iceman-ice-block-toronto-campaign-breakdown"
+  ],
+  "hosts": {
+    "host": {
+      "label": "Host",
+      "voice": "af_heart",
+      "speed": 1.0,
+      "performer": {
+        "engine": "elevenlabs_v4",
+        "voice_id": "b0f766b7-8703-4bd1-b973-f857c36837b6",
+        "name": "Maya"
+      }
+    },
+    "reporter": {
+      "label": "Reporter",
+      "voice": "am_michael",
+      "speed": 1.0,
+      "performer": {
+        "engine": "elevenlabs_v4",
+        "voice_id": "95429266-c0ac-4137-a209-63b8812b0f23",
+        "name": "Julian"
+      }
+    }
+  },
+  "title": "Release date inside: Drake's ice block, taken apart",
+  "titleAccent": "Release date inside",
+  "description": "Who built Drake's Iceman ice block in Toronto, who paid to melt it, and why its first-week number can't show the stunt worked.",
+  "summary": "In April 2026 Drake hid his album's release date in a pile of ice in downtown Toronto. The post said the date was inside, the signs said do not touch, and security said chip but don't climb. A streamer found the date hours before fire crews started melting the pile. The episode follows who built it and who paid for the ending, then explains why Billboard's first-week figures can't show whether the ice sold the album.",
+  "angle": "It follows three instructions that didn't match, puts the discovery and the fire crews in the right order, and takes apart the number people use to say it worked.",
+  "tags": [
+    "Toronto",
+    "Campaign breakdown",
+    "Drake",
+    "Music marketing"
+  ],
+  "takeaways": [
+    "Make the post, the sign and the person at the door say the same thing. In DGTL's view, people follow the most exciting instruction they are given.",
+    "Plan for the turnout you ask for: who stops it, who pays, and what happens if the prize is found early.",
+    "You don't have to build the stage. MDMotivator brought a car key to a crowd that was already there.",
+    "Choose what you will count before you start, and count it the same way before and after. Billboard's rules changed between For All the Dogs and Iceman."
+  ],
+  "chapters": [
+    {
+      "title": "Half past eleven",
+      "lines": [
+        {
+          "who": "reporter",
+          "text": "Toronto, April 2026. It's about half past 11 on a Tuesday night. There's a fire truck beside a parking lot, spraying warm water, and it isn't pointed at a building. It's pointed at a pile of ice, about 25 feet high.",
+          "say": "[quietly] Toronto, April 2026. It's about half past 11 on a Tuesday night. There's a fire truck beside a parking lot, spraying warm water... and it isn't pointed at a building. It's pointed at a pile of ice, about 25 feet high.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ],
+          "cue": {
+            "sound": "hose"
+          }
+        },
+        {
+          "who": "host",
+          "text": "They're watering ice.",
+          "say": "[amused] They're watering ice.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "They're melting it. Drake put out word that there's a date inside, for his new album, and since last night people have been up there with hammers and blowtorches. And here's the odd part. Somebody found that date this afternoon.",
+          "say": "They're melting it. Drake put out word that there's a date inside, for his new album, and since last night people have been up there with hammers and blowtorches. [quietly] And here's the odd part. Somebody found that date this afternoon.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ],
+          "cue": {
+            "bed": "night"
+          }
+        },
+        {
+          "who": "host",
+          "text": "This is the Influence Journal podcast, from DGTL. We're both AI voices, and the music and background sound are made with AI too. Today we take one campaign apart: the block of ice that helped launch Iceman. Who built it, who paid to get rid of it, and whether it did what everybody says it did.",
+          "say": "[warmly] This is the Influence Journal podcast, from DGTL. We're both AI voices, and the music and background sound are made with AI too. Today we take one campaign apart: the block of ice that helped launch Iceman. Who built it, who paid to get rid of it... and whether it did what everybody says it did.",
+          "from": [],
+          "cue": {
+            "break": "theme",
+            "bed": "drive"
+          }
+        },
+        {
+          "who": "reporter",
+          "text": "One thing first. DGTL has a tie here. It says it helped manage a set of custom watches that 5alive made for the same launch. And it knows the streamer who found the date. I'll tell you how when we get to him. Nothing you'll hear about the ice comes from that.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Can we go back to when it was just ice?",
+          "say": "[curious] Can we go back to when it was just ice?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "We can go back to when it was in a freezer.",
+          "say": "[amused] We can go back to when it was in a freezer.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "A phone in Hensall",
+      "lines": [
+        {
+          "who": "reporter",
+          "text": "It's the night of April 19, and it's raining. There are six trucks on the road out of Hensall, Ontario. That's a farm town, north of London. About 1,100 people.",
+          "say": "[quietly] It's the night of April 19, and it's raining. There are six trucks on the road out of Hensall, Ontario. That's a farm town, north of London. About 1,100 people.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ],
+          "cue": {
+            "break": "turn",
+            "bed": "drive",
+            "sound": "truck"
+          }
+        },
+        {
+          "who": "host",
+          "text": "Hauling ice. In the spring.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Hauling very good ice. There's a family business there called Iceculture. Heidi Bayley runs it now. Her father started it in 1991, with ice blocks and punch bowls.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Punch bowls.",
+          "say": "[laughs softly] Punch bowls.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Punch bowls. And then one day in April a marketing firm in Toronto gets on the phone. Mawg Design. And they'd like more than 3,500 blocks, please, at around 300 pounds each. And soon.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Does anybody just have that?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "She nearly did. Spring's slow, so there was plenty in the freezer. She still had to get partners in Quebec to help make up the number.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "And what makes it good ice?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "They freeze it from the bottom up, and that pushes the air out. So it comes out really hard, and crystal clear.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Which is a terrible place to hide something.",
+          "say": "[deadpan] Which is a terrible place to hide something.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "It held for about a day.",
+          "say": "[laughs] It held for about a day.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "I keep seeing that it weighed a million pounds. Did it?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "If you go by the block count, it's roughly that. But the trucking company, Erb, says it carried more than 430,000 pounds, in 12 loads. And the CBC says about 20 truckloads.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So somebody's got it wrong.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Or nobody has. If Erb only hauled part of it, they can all be right. We just couldn't find anyone who's said so.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Do not touch",
+      "lines": [
+        {
+          "who": "reporter",
+          "text": "Monday, April 20. Drake posts the spot. It's a parking lot at 81 Bond Street, right downtown. And there are three words with it. Release date inside.",
+          "say": "Monday, April 20. Drake posts the spot. It's a parking lot at 81 Bond Street, right downtown. And there are three words with it. [slowly] Release date inside.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ],
+          "cue": {
+            "break": "turn",
+            "bed": "night",
+            "sound": "street"
+          }
+        },
+        {
+          "who": "host",
+          "text": "So it's a dare.",
+          "say": "[amused] So it's a dare.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "And then you get there, and there are signs up. Do not touch.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Release date inside. Do not touch.",
+          "say": "[laughs] Release date inside. Do not touch.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Which one would you go with?",
+          "say": "[amused] Which one would you go with?",
+          "from": []
+        },
+        {
+          "who": "host",
+          "text": "I don't have hands. But the fun one.",
+          "say": "[deadpan] I don't have hands. But the fun one.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "So did they. Just after 11 that night, the police get a call. There are people on top of it, breaking bits off with pickaxes and hammers. Somebody's set a fire up there. And big pieces are coming down, near the crowd.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ],
+          "cue": {
+            "sound": "ice"
+          }
+        },
+        {
+          "who": "host",
+          "text": "How big a crowd?",
+          "say": "[quietly] How big a crowd?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "As many as 800, by about half past midnight. Nobody was hurt.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So what are the rules the next day?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "By then, security's telling CTV that you can chip at it. You just can't climb it.",
+          "say": "[amused] By then, security's telling CTV that you can chip at it. You just can't climb it.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Okay. So look inside, don't touch it, chip it, and stay on the ground. Had the people who built it not thought of this?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "They'd thought about it a lot. Michael Gingerich owns Mawg, and he told the CBC that a lot of work went into making it safe. What they didn't expect was that many people. Or the blowtorches.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "But it said release date inside.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "It did say that.",
+          "say": "[quietly] It did say that.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Frozen Moments",
+      "lines": [
+        {
+          "who": "reporter",
+          "text": "Tuesday afternoon. There's a Toronto streamer who goes by Kishka, and he's one of the people who's been climbing it. He's live. And he pulls a blue bag out of the ice.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ],
+          "cue": {
+            "break": "turn",
+            "bed": "drive"
+          }
+        },
+        {
+          "who": "host",
+          "text": "Is that the one DGTL knows?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "That's him. By DGTL's own account, he's been promised one of 5alive's watches. He hasn't been given it yet, and he's asked somebody at DGTL about it on a stream.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So he's still waiting on a watch. But he's got the bag. Does he open it?",
+          "say": "[amused] So he's still waiting on a watch. But he's got the bag. Does he open it?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Not there. It looks like he gets a FaceTime from another streamer, Adin Ross, who tells him what's in there, and says go to Drake's house. So that's where he opens it. On a table, in the driveway.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "With the stream still going.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Still going. There's a booklet, and it says May 15. And there's what looks like stacks of cash. And that evening Drake says yes. That's the date.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So that's it. Everybody go home.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Nobody goes home. That same evening the fire chief, Jim Jessop, says people are using flammable liquids on it, and open flames. And he calls it an immediate threat to life.",
+          "say": "[quietly] Nobody goes home. That same evening the fire chief, Jim Jessop, says people are using flammable liquids on it, and open flames. And he calls it an immediate threat to life.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ],
+          "cue": {
+            "bed": "quiet"
+          }
+        },
+        {
+          "who": "host",
+          "text": "And that's our fire truck.",
+          "say": "[quietly] And that's our fire truck.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "That's our fire truck. And they're there until about 2:20 the next afternoon.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ],
+          "cue": {
+            "sound": "hose"
+          }
+        },
+        {
+          "who": "host",
+          "text": "Who gets the bill for that?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "The city. It's a private lot, so the owner didn't need a permit. The fire crews came out of the city's yearly budget. And the mayor said there weren't any plans to get it back, but she'd check with her chiefs.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "How much was it?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "The CBC asked, and the city didn't answer. We looked for a total since then, and we couldn't find one.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "And whatever was still standing?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "A private crew came in for that. And they told The Canadian Press who'd hired them. It was a company called Frozen Moments.",
+          "say": "A private crew came in for that. And they told The Canadian Press who'd hired them. It was a company called... Frozen Moments.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "No, it wasn't.",
+          "say": "[laughs] No, it wasn't.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Frozen Moments LLC. And the news agency says it's one of Drake's.",
+          "say": "[amused] Frozen Moments LLC. And the news agency says it's one of Drake's.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So what did the ice cost?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Nobody who'd know has said. One site has it at over a million dollars, reportedly. A newsletter guessed about a quarter of a million. So that's not a price. That's a shrug.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Two rulers",
+      "lines": [
+        {
+          "who": "reporter",
+          "text": "So. Did it work? Because by now this is getting called a masterclass.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ],
+          "cue": {
+            "break": "break",
+            "bed": "quiet"
+          }
+        },
+        {
+          "who": "host",
+          "text": "Well, the album went to number one.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "It did. It had 463,000 units in the States in its first week, and it stayed at number one for its first four weeks. The solo album before it opened with 402,000.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So it went up. That's a very good block of ice.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "That's how it looks. Now look at how they count it. A lot of paid streams make one unit. It used to take 1,250 of them. In January 2026, Billboard made it 1,000.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So the same listening scores higher. Then forget units. Just count the streams.",
+          "say": "[slowly] So the same listening scores higher. Then forget units. Just count the streams.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Okay. The one before had 514 million in its first week. Iceman had 462.2 million.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Hang on. It went down?",
+          "say": "[surprised] Hang on. It went down?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "You can't say that either.",
+          "say": "[jumping in] You can't say that either.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ],
+          "over": 0.3
+        },
+        {
+          "who": "host",
+          "text": "Oh, come on.",
+          "say": "[amused] Oh, come on.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "YouTube used to be in that count, and in January it pulled its numbers out. So one of those totals has YouTube in it, and one hasn't. And one album has 23 songs, and the other one's got 18.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So it isn't up, and it isn't down.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "It's two different rulers.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "And the ice wasn't out there on its own.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Nowhere near. He'd been doing livestreams since July 2025. On the night of May 14 the CN Tower's lit up icy blue, and there's a fourth one, and it ends by announcing two more albums that nobody expected. And he already had 14 number ones.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "But it might've helped.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "It may well have. We just couldn't find anybody with a number that shows it. That same newsletter says it paid back 50 to 100 times what it cost.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "The cost it guessed. So it's a guess, times a guess.",
+          "say": "[deadpan] The cost it guessed. So it's a guess, times a guess.",
+          "from": []
+        }
+      ]
+    },
+    {
+      "title": "Two hundred phone calls",
+      "lines": [
+        {
+          "who": "reporter",
+          "text": "But here's something somebody did count. Go back to July 2025, to the very first of those livestreams. Drake's in a warehouse, in Toronto. It belongs to a family ice business, nearly 40 years old. And it's called The Iceman.",
+          "say": "[warmly] But here's something somebody did count. Go back to July 2025, to the very first of those livestreams. Drake's in a warehouse, in Toronto. It belongs to a family ice business, nearly 40 years old. And it's called... The Iceman.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ],
+          "cue": {
+            "break": "turn",
+            "bed": "origin"
+          }
+        },
+        {
+          "who": "host",
+          "text": "It's really called that?",
+          "say": "[surprised] It's really called that?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Really. And it's a different company. The blocks came from Hensall. Jake Silva works at this one with his dad, and he told CTV that about 200 calls came in, in the first half of the stream.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "And did they want ice?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "We don't know. We couldn't find anybody who went back and asked.",
+          "say": "[amused] We don't know. We couldn't find anybody who went back and asked.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Who else got something out of this?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "There's a creator called Zachery Dereniowski. He's MDMotivator, he's got more than nine million followers on Instagram. And on the Monday he climbs up, hides a car key in the ice, and whoever finds it gets a car.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So he puts his show on Drake's stage.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "And he hasn't built a thing. It's also one more reason to dig, right by a sign that says don't.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Okay. So say I've got a small launch, and no ice. What do I take from this?",
+          "say": "[curious] Okay. So say I've got a small launch, and no ice. What do I take from this?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "This is DGTL's view now, not reporting. Say one thing. The post, the sign and the person at the door. If they don't match, people pick the most exciting one.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "The fun one.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Every time. And plan for the crowd you're asking for. Who stops it, who pays for that, and what happens if somebody finds the prize early.",
+          "say": "Every time. And plan for the crowd you're asking for. Who stops it, who pays for that... and what happens if somebody finds the prize early.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "And count something.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Pick it before you start. Calls, or sign-ups, or sales. The Iceman could count its phone calls. The chart changed its rules in between.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "And what should people hold against us?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "We didn't interview anybody. Not Drake, not Mawg, not Iceculture, not Kishka, and not the city. It's all published reporting, and Billboard, and the trucking company's own account.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Every source is on this episode's page, at dgtlinfluence.com. So we know who built it, and we know who found it.",
+          "say": "Every source is on this episode's page, at dgtlinfluence.com. [thoughtful] So we know who built it... and we know who found it.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "And we don't know what it cost. Not the ice, and not the water.",
+          "say": "[quietly] And we don't know what it cost. Not the ice, and not the water.",
+          "from": [
+            "drake-iceman-ice-block-toronto-campaign-breakdown"
+          ],
+          "cue": {
+            "sound": "hose"
+          }
+        },
+        {
+          "who": "host",
+          "text": "All that warm water, to melt a secret everybody already knew.",
+          "say": "[quietly] All that warm water... to melt a secret everybody already knew.",
+          "from": [],
+          "cue": {
+            "out": "theme"
+          }
+        }
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "Who found the release date in Drake's ice block?",
+      "a": "Kishka, a Toronto streamer, pulled a blue bag out of the ice on the afternoon of Tuesday, April 21, 2026. He opened it at Drake's house. The booklet inside said May 15."
+    },
+    {
+      "q": "Did Drake's ice block make Iceman a hit?",
+      "a": "It may have helped, but the chart can't show it. Iceman opened with 463,000 US units against 402,000 for his previous solo album. In between, Billboard changed how many streams make a unit and YouTube stopped sending its numbers."
+    }
+  ],
+  "audit": {
+    "on": "2026-12-27T06:44:33-05:00",
+    "hash": "b67d122e2307f5de6057f8125f8713d1deca4ca3ecc4d741621c3dea639d7281",
+    "open": []
+  }
+}

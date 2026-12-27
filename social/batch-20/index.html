@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DGTL social: batch 20 (graphics inside the Journal articles)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!-- Two images per article: a square explainer for the body and a 1600x900 main image.
+     manifest.json names the article, the file each one is saved as, and where its facts come from. -->
+<link rel="stylesheet" href="../../engine/dgtl-brand-kit/assets/dgtl-tokens.css">
+<link rel="stylesheet" href="../../engine/dgtl-brand-kit/assets/dgtl-social.css">
+<link rel="stylesheet" href="../social.css">
+<style>
+/* ---- square: one idea per graphic, nothing under 34px so it reads on a phone. Tokens only. ---- */
+.ab.square .h2{font-size:70px;text-wrap:balance}
+.ab.square .foot{font-size:28px;font-weight:500;padding-top:26px;margin-top:36px}
+.ab.square .mark{height:44px}
+.body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:22px;margin-top:36px}
+.note{font-size:34px;line-height:1.35;color:var(--text-muted);font-weight:500;text-wrap:pretty}
+.row{display:flex;justify-content:space-between;align-items:center;gap:28px;padding:20px 0;border-top:1px solid var(--border)}
+.row b,.def b{display:block;font-size:44px;font-weight:700;line-height:1.15}
+.row span,.def span{display:block;font-size:35px;line-height:1.3;color:var(--text-muted);font-weight:500;margin-top:6px}
+.row em{font-style:normal;font-size:44px;font-weight:800;white-space:nowrap;color:var(--text-muted)}
+.row em.hi{color:var(--gold)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.pair>div{background:var(--surface-2);border:1px solid var(--border);border-top:6px solid var(--success);border-radius:var(--r-card);padding:34px 32px}
+.pair>.no{border-top-color:var(--error)}
+.pair h3{font-size:42px;font-weight:800;margin-bottom:24px}
+.pair ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:22px;font-size:42px;font-weight:600;line-height:1.2}
+.pair .no ul{color:var(--text-muted)}
+/* ---- main images: one drawing, no headline. Generic shapes, no platform's logo. ---- */
+.ab.x{padding:0}
+.art{width:100%;height:100%;display:block;font-family:var(--font);font-weight:800}
+.art .card{fill:var(--surface-2);stroke:var(--text-dim);stroke-width:5}
+.art .fd{fill:var(--border)} .art .fl{fill:var(--text-dim)} .art .g{fill:var(--gold)} .art .k,.art .kt{fill:var(--bg)}
+.art .gt{fill:var(--gold)}
+.art .ln,.art .gl,.art .kl,.art .dash,.art .fc,.art .dsh{fill:none;stroke:var(--text-dim);stroke-width:12;stroke-linecap:round;stroke-linejoin:round}
+.art .gl{stroke:var(--gold)} .art .kl{stroke:var(--bg);stroke-width:18}
+.art .fc{stroke:var(--text);stroke-width:9}
+.art .dash,.art .dsh{stroke:var(--border-strong);stroke-width:6;stroke-dasharray:4 20}
+.row{padding:21px 0} .row b{font-size:42px} .row em{font-size:38px;font-weight:800}
+.row.on b,.row.on em{color:var(--gold)}
+table{width:100%;border-collapse:collapse} th,td{text-align:right;padding:14px 0;border-top:1px solid var(--border);font-size:38px;font-weight:700} td:last-child{font-weight:800}
+th:first-child,td:first-child{text-align:left;font-size:35px;font-weight:500;color:var(--text-muted)} thead th{border-top:0;font-size:34px;font-weight:700;line-height:1.2;vertical-align:bottom} thead th small{display:block;font-size:34px;font-weight:500;color:var(--text-muted)}
+tr.on td{color:var(--gold)} tr.on td:first-child{color:var(--text)}
+/* the ice: plain blocks, drawn from tokens */
+.ice .f{stroke:var(--text-dim);stroke-width:3;stroke-linejoin:round} .ice .a{fill:var(--surface-2)} .ice .b{fill:var(--border)} .ice .c{fill:var(--border-strong)} .ice .sh{fill:none;stroke:var(--text-muted);stroke-width:4;stroke-linecap:round;opacity:.55} .ice .gf{fill:var(--gold);stroke:var(--gold)}
+#g02 .body{margin-top:18px;gap:14px}
+</style>
+</head>
+<body class="gallery">
+<figure><figcaption>01-date-before-hoses</figcaption>
+<section class="ab square" id="g01" data-id="01-date-before-hoses">
+<h2 class="h2">The secret was out before the hoses came on</h2><div class="body" style="gap:0;margin-top:22px"><div class="row"><div><b>The location goes up</b><span>“Release date inside.”</span></div><em>Monday</em></div><div class="row"><div><b>Police are called</b><span>People on top, and a fire</span></div><em>Mon, after 11 p.m.</em></div><div class="row on"><div><b>A streamer finds the date</b><span>May 15</span></div><em>Tuesday afternoon</em></div><div class="row"><div><b>Fire crews start melting it</b><span>Warm water, all night</span></div><em>Tue, 11:30 p.m.</em></div><div class="row"><div><b>Firefighters leave</b><span>A private crew takes over</span></div><em>Wed, 2:20 p.m.</em></div></div><div class="foot"><span>April 20 to 22, 2026. CBC, Global, The Canadian Press</span><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"></div></section></figure>
+<figure><figcaption>02-two-rulers</figcaption>
+<section class="ab square" id="g02" data-id="02-two-rulers">
+<h2 class="h2">Same chart, two different rulers</h2><div class="body"><table><thead><tr><th></th><th>For All the Dogs<small>October 2023</small></th><th>Iceman<small>May 2026</small></th></tr></thead><tbody><tr><td>First-week units</td><td>402,000</td><td>463,000</td></tr><tr><td>First-week streams</td><td>514 million</td><td>462 million</td></tr><tr class=on><td>Paid streams per unit</td><td>1,250</td><td>1,000</td></tr><tr class=on><td>YouTube counted?</td><td>Yes</td><td>No</td></tr><tr><td>Songs</td><td>23</td><td>18</td></tr></tbody></table><p class="note">What changed is in gold. The two weeks can’t be compared directly.</p></div><div class="foot"><span>US figures: Billboard</span><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"></div></section></figure>
+<figure><figcaption>01-ice-block-main</figcaption>
+<section class="ab x" id="m01" data-id="01-ice-block-main"><svg class="art ice" viewBox="0 0 1600 900" aria-hidden="true"><g transform="translate(-150 -112)"><polygon class="f a" points="1138,694 1211,719 1211,777 1138,752"/>
+<polygon class="f b" points="1211,719 1329,693 1329,751 1211,777"/>
+<polygon class="f c" points="1138,694 1211,719 1329,693 1256,668"/>
+<path class="sh" d="M1229 733L1245 753"/>
+<polygon class="f a" points="1020,720 1093,745 1093,803 1020,778"/>
+<polygon class="f b" points="1093,745 1211,719 1211,777 1093,803"/>
+<polygon class="f c" points="1020,720 1093,745 1211,719 1138,694"/>
+<path class="sh" d="M1111 759L1127 779"/>
+<polygon class="f a" points="902,746 975,771 975,829 902,804"/>
+<polygon class="f b" points="975,771 1093,745 1093,803 975,829"/>
+<polygon class="f c" points="902,746 975,771 1093,745 1020,720"/>
+<path class="sh" d="M993 785L1009 805"/>
+<polygon class="f a" points="784,772 857,797 857,855 784,830"/>
+<polygon class="f b" points="857,797 975,771 975,829 857,855"/>
+<polygon class="f c" points="784,772 857,797 975,771 902,746"/>
+<path class="sh" d="M875 811L891 831"/>
+<polygon class="f a" points="666,798 739,823 739,881 666,856"/>
+<polygon class="f b" points="739,823 857,797 857,855 739,881"/>
+<polygon class="f c" points="666,798 739,823 857,797 784,772"/>
+<polygon class="f a" points="548,824 621,849 621,907 548,882"/>
+<polygon class="f b" points="621,849 739,823 739,881 621,907"/>
+<polygon class="f c" points="548,824 621,849 739,823 666,798"/>
+<path class="sh" d="M639 863L655 883"/>
+<polygon class="f a" points="430,850 503,875 503,933 430,908"/>
+<polygon class="f b" points="503,875 621,849 621,907 503,933"/>
+<polygon class="f c" points="430,850 503,875 621,849 548,824"/>
+<path class="sh" d="M521 889L537 909"/>
+<polygon class="f a" points="1211,719 1284,744 1284,802 1211,777"/>
+<polygon class="f b" points="1284,744 1402,718 1402,776 1284,802"/>
+<polygon class="f c" points="1211,719 1284,744 1402,718 1329,693"/>
+<polygon class="f a" points="1093,745 1166,770 1166,828 1093,803"/>
+<polygon class="f b" points="1166,770 1284,744 1284,802 1166,828"/>
+<polygon class="f c" points="1093,745 1166,770 1284,744 1211,719"/>
+<path class="sh" d="M1184 784L1200 804"/>
+<polygon class="f a" points="975,771 1048,796 1048,854 975,829"/>
+<polygon class="f b" points="1048,796 1166,770 1166,828 1048,854"/>
+<polygon class="f c" points="975,771 1048,796 1166,770 1093,745"/>
+<path class="sh" d="M1066 810L1082 830"/>
+<polygon class="f a" points="857,797 930,822 930,880 857,855"/>
+<polygon class="f b" points="930,822 1048,796 1048,854 930,880"/>
+<polygon class="f c" points="857,797 930,822 1048,796 975,771"/>
+<path class="sh" d="M948 836L964 856"/>
+<polygon class="f a" points="739,823 812,848 812,906 739,881"/>
+<polygon class="f b" points="812,848 930,822 930,880 812,906"/>
+<polygon class="f c" points="739,823 812,848 930,822 857,797"/>
+<path class="sh" d="M830 862L846 882"/>
+<polygon class="f a" points="621,849 694,874 694,932 621,907"/>
+<polygon class="f b" points="694,874 812,848 812,906 694,932"/>
+<polygon class="f c" points="621,849 694,874 812,848 739,823"/>
+<path class="sh" d="M712 888L728 908"/>
+<polygon class="f a" points="503,875 576,900 576,958 503,933"/>
+<polygon class="f b" points="576,900 694,874 694,932 576,958"/>
+<polygon class="f c" points="503,875 576,900 694,874 621,849"/>
+<path class="sh" d="M594 914L610 934"/>
+<polygon class="f a" points="1284,744 1357,769 1357,827 1284,802"/>
+<polygon class="f b" points="1357,769 1475,743 1475,801 1357,827"/>
+<polygon class="f c" points="1284,744 1357,769 1475,743 1402,718"/>
+<polygon class="f a" points="1166,770 1239,795 1239,853 1166,828"/>
+<polygon class="f b" points="1239,795 1357,769 1357,827 1239,853"/>
+<polygon class="f c" points="1166,770 1239,795 1357,769 1284,744"/>
+<path class="sh" d="M1257 809L1273 829"/>
+<polygon class="f a" points="1048,796 1121,820 1121,878 1048,854"/>
+<polygon class="f b" points="1121,820 1239,795 1239,853 1121,878"/>
+<polygon class="f c" points="1048,796 1121,820 1239,795 1166,770"/>
+<polygon class="f a" points="930,822 1003,846 1003,904 930,880"/>
+<polygon class="f b" points="1003,846 1121,820 1121,878 1003,904"/>
+<polygon class="f c" points="930,822 1003,846 1121,820 1048,796"/>
+<polygon class="f a" points="812,848 885,872 885,930 812,906"/>
+<polygon class="f b" points="885,872 1003,846 1003,904 885,930"/>
+<polygon class="f c" points="812,848 885,872 1003,846 930,822"/>
+<polygon class="f a" points="694,874 767,898 767,956 694,932"/>
+<polygon class="f b" points="767,898 885,872 885,930 767,956"/>
+<polygon class="f c" points="694,874 767,898 885,872 812,848"/>
+<path class="sh" d="M785 912L801 932"/>
+<polygon class="f a" points="576,900 649,924 649,982 576,958"/>
+<polygon class="f b" points="649,924 767,898 767,956 649,982"/>
+<polygon class="f c" points="576,900 649,924 767,898 694,874"/>
+<path class="sh" d="M667 938L683 958"/>
+<polygon class="f a" points="1357,769 1431,793 1431,851 1357,827"/>
+<polygon class="f b" points="1431,793 1549,767 1549,825 1431,851"/>
+<polygon class="f c" points="1357,769 1431,793 1549,767 1475,743"/>
+<polygon class="f a" points="1239,795 1313,819 1313,877 1239,853"/>
+<polygon class="f b" points="1313,819 1431,793 1431,851 1313,877"/>
+<polygon class="f c" points="1239,795 1313,819 1431,793 1357,769"/>
+<path class="sh" d="M1331 833L1347 853"/>
+<polygon class="f a" points="1121,820 1195,845 1195,903 1121,878"/>
+<polygon class="f b" points="1195,845 1313,819 1313,877 1195,903"/>
+<polygon class="f c" points="1121,820 1195,845 1313,819 1239,795"/>
+<path class="sh" d="M1213 859L1229 879"/>
+<polygon class="f a" points="1003,846 1077,871 1077,929 1003,904"/>
+<polygon class="f b" points="1077,871 1195,845 1195,903 1077,929"/>
+<polygon class="f c" points="1003,846 1077,871 1195,845 1121,820"/>
+<path class="sh" d="M1095 885L1111 905"/>
+<polygon class="f a" points="885,872 959,897 959,955 885,930"/>
+<polygon class="f b" points="959,897 1077,871 1077,929 959,955"/>
+<polygon class="f c" points="885,872 959,897 1077,871 1003,846"/>
+<path class="sh" d="M977 911L993 931"/>
+<polygon class="f a" points="767,898 841,923 841,981 767,956"/>
+<polygon class="f b" points="841,923 959,897 959,955 841,981"/>
+<polygon class="f c" points="767,898 841,923 959,897 885,872"/>
+<polygon class="f a" points="649,924 723,949 723,1007 649,982"/>
+<polygon class="f b" points="723,949 841,923 841,981 723,1007"/>
+<polygon class="f c" points="649,924 723,949 841,923 767,898"/>
+<path class="sh" d="M741 963L757 983"/>
+<polygon class="f a" points="1138,636 1211,661 1211,719 1138,694"/>
+<polygon class="f b" points="1211,661 1329,635 1329,693 1211,719"/>
+<polygon class="f c" points="1138,636 1211,661 1329,635 1256,610"/>
+<path class="sh" d="M1229 675L1245 695"/>
+<polygon class="f a" points="1020,662 1093,687 1093,745 1020,720"/>
+<polygon class="f b" points="1093,687 1211,661 1211,719 1093,745"/>
+<polygon class="f c" points="1020,662 1093,687 1211,661 1138,636"/>
+<path class="sh" d="M1111 701L1127 721"/>
+<polygon class="f a" points="902,688 975,713 975,771 902,746"/>
+<polygon class="f b" points="975,713 1093,687 1093,745 975,771"/>
+<polygon class="f c" points="902,688 975,713 1093,687 1020,662"/>
+<path class="sh" d="M993 727L1009 747"/>
+<polygon class="f a" points="784,714 857,739 857,797 784,772"/>
+<polygon class="f b" points="857,739 975,713 975,771 857,797"/>
+<polygon class="f c" points="784,714 857,739 975,713 902,688"/>
+<path class="sh" d="M875 753L891 773"/>
+<polygon class="f a" points="666,740 739,765 739,823 666,798"/>
+<polygon class="f b" points="739,765 857,739 857,797 739,823"/>
+<polygon class="f c" points="666,740 739,765 857,739 784,714"/>
+<polygon class="f a" points="548,766 621,791 621,849 548,824"/>
+<polygon class="f b" points="621,791 739,765 739,823 621,849"/>
+<polygon class="f c" points="548,766 621,791 739,765 666,740"/>
+<polygon class="f a" points="430,792 503,817 503,875 430,850"/>
+<polygon class="f b" points="503,817 621,791 621,849 503,875"/>
+<polygon class="f c" points="430,792 503,817 621,791 548,766"/>
+<path class="sh" d="M521 831L537 851"/>
+<polygon class="f a" points="1211,661 1284,686 1284,744 1211,719"/>
+<polygon class="f b" points="1284,686 1402,660 1402,718 1284,744"/>
+<polygon class="f c" points="1211,661 1284,686 1402,660 1329,635"/>
+<path class="sh" d="M1302 700L1318 720"/>
+<polygon class="f a" points="1093,687 1166,712 1166,770 1093,745"/>
+<polygon class="f b" points="1166,712 1284,686 1284,744 1166,770"/>
+<polygon class="f c" points="1093,687 1166,712 1284,686 1211,661"/>
+<path class="sh" d="M1184 726L1200 746"/>
+<polygon class="f a" points="975,713 1048,738 1048,796 975,771"/>
+<polygon class="f b" points="1048,738 1166,712 1166,770 1048,796"/>
+<polygon class="f c" points="975,713 1048,738 1166,712 1093,687"/>
+<polygon class="f a" points="857,739 930,764 930,822 857,797"/>
+<polygon class="f b" points="930,764 1048,738 1048,796 930,822"/>
+<polygon class="f c" points="857,739 930,764 1048,738 975,713"/>
+<path class="sh" d="M948 778L964 798"/>
+<polygon class="f a" points="739,765 812,790 812,848 739,823"/>
+<polygon class="f b" points="812,790 930,764 930,822 812,848"/>
+<polygon class="f c" points="739,765 812,790 930,764 857,739"/>
+<path class="sh" d="M830 804L846 824"/>
+<polygon class="f a" points="621,791 694,816 694,874 621,849"/>
+<polygon class="f b" points="694,816 812,790 812,848 694,874"/>
+<polygon class="f c" points="621,791 694,816 812,790 739,765"/>
+<polygon class="f a" points="503,817 576,842 576,900 503,875"/>
+<polygon class="f b" points="576,842 694,816 694,874 576,900"/>
+<polygon class="f c" points="503,817 576,842 694,816 621,791"/>
+<path class="sh" d="M594 856L610 876"/>
+<polygon class="f a" points="1284,686 1357,711 1357,769 1284,744"/>
+<polygon class="f b" points="1357,711 1475,685 1475,743 1357,769"/>
+<polygon class="f c" points="1284,686 1357,711 1475,685 1402,660"/>
+<polygon class="f a" points="1166,712 1239,737 1239,795 1166,770"/>
+<polygon class="f b" points="1239,737 1357,711 1357,769 1239,795"/>
+<polygon class="f c" points="1166,712 1239,737 1357,711 1284,686"/>
+<polygon class="f a" points="1048,738 1121,762 1121,820 1048,796"/>
+<polygon class="f b" points="1121,762 1239,737 1239,795 1121,820"/>
+<polygon class="f c" points="1048,738 1121,762 1239,737 1166,712"/>
+<path class="sh" d="M1139 776L1155 796"/>
+<polygon class="f a" points="930,764 1003,788 1003,846 930,822"/>
+<polygon class="f b" points="1003,788 1121,762 1121,820 1003,846"/>
+<polygon class="f c" points="930,764 1003,788 1121,762 1048,738"/>
+<polygon class="f a" points="812,790 885,814 885,872 812,848"/>
+<polygon class="f b" points="885,814 1003,788 1003,846 885,872"/>
+<polygon class="f c" points="812,790 885,814 1003,788 930,764"/>
+<path class="sh" d="M903 828L919 848"/>
+<polygon class="f a" points="694,816 767,840 767,898 694,874"/>
+<polygon class="f b" points="767,840 885,814 885,872 767,898"/>
+<polygon class="f c" points="694,816 767,840 885,814 812,790"/>
+<polygon class="f a" points="576,842 649,866 649,924 576,900"/>
+<polygon class="f b" points="649,866 767,840 767,898 649,924"/>
+<polygon class="f c" points="576,842 649,866 767,840 694,816"/>
+<polygon class="f a" points="1357,711 1431,735 1431,793 1357,769"/>
+<polygon class="f b" points="1431,735 1549,709 1549,767 1431,793"/>
+<polygon class="f c" points="1357,711 1431,735 1549,709 1475,685"/>
+<path class="sh" d="M1449 749L1465 769"/>
+<polygon class="f a" points="1239,737 1313,761 1313,819 1239,795"/>
+<polygon class="f b" points="1313,761 1431,735 1431,793 1313,819"/>
+<polygon class="f c" points="1239,737 1313,761 1431,735 1357,711"/>
+<path class="sh" d="M1331 775L1347 795"/>
+<polygon class="f a" points="1121,762 1195,787 1195,845 1121,820"/>
+<polygon class="f b" points="1195,787 1313,761 1313,819 1195,845"/>
+<polygon class="f c" points="1121,762 1195,787 1313,761 1239,737"/>
+<polygon class="f a" points="1003,788 1077,813 1077,871 1003,846"/>
+<polygon class="f b" points="1077,813 1195,787 1195,845 1077,871"/>
+<polygon class="f c" points="1003,788 1077,813 1195,787 1121,762"/>
+<path class="sh" d="M1095 827L1111 847"/>
+<polygon class="f a" points="885,814 959,839 959,897 885,872"/>
+<polygon class="f b" points="959,839 1077,813 1077,871 959,897"/>
+<polygon class="f c" points="885,814 959,839 1077,813 1003,788"/>
+<path class="sh" d="M977 853L993 873"/>
+<polygon class="f a" points="767,840 841,865 841,923 767,898"/>
+<polygon class="f b" points="841,865 959,839 959,897 841,923"/>
+<polygon class="f c" points="767,840 841,865 959,839 885,814"/>
+<polygon class="f a" points="649,866 723,891 723,949 649,924"/>
+<polygon class="f b" points="723,891 841,865 841,923 723,949"/>
+<polygon class="f c" points="649,866 723,891 841,865 767,840"/>
+<path class="sh" d="M741 905L757 925"/>
+<polygon class="f a" points="1066,604 1139,629 1139,687 1066,662"/>
+<polygon class="f b" points="1139,629 1257,603 1257,661 1139,687"/>
+<polygon class="f c" points="1066,604 1139,629 1257,603 1184,578"/>
+<path class="sh" d="M1157 643L1173 663"/>
+<polygon class="f a" points="948,630 1021,655 1021,713 948,688"/>
+<polygon class="f b" points="1021,655 1139,629 1139,687 1021,713"/>
+<polygon class="f c" points="948,630 1021,655 1139,629 1066,604"/>
+<polygon class="f a" points="830,656 903,681 903,739 830,714"/>
+<polygon class="f b" points="903,681 1021,655 1021,713 903,739"/>
+<polygon class="f c" points="830,656 903,681 1021,655 948,630"/>
+<polygon class="f a" points="712,682 785,707 785,765 712,740"/>
+<polygon class="f b" points="785,707 903,681 903,739 785,765"/>
+<polygon class="f c" points="712,682 785,707 903,681 830,656"/>
+<polygon class="f a" points="594,708 667,733 667,791 594,766"/>
+<polygon class="f b" points="667,733 785,707 785,765 667,791"/>
+<polygon class="f c" points="594,708 667,733 785,707 712,682"/>
+<polygon class="f a" points="476,734 549,759 549,817 476,792"/>
+<polygon class="f b" points="549,759 667,733 667,791 549,817"/>
+<polygon class="f c" points="476,734 549,759 667,733 594,708"/>
+<path class="sh" d="M567 773L583 793"/>
+<polygon class="f a" points="1139,629 1212,654 1212,712 1139,687"/>
+<polygon class="f b" points="1212,654 1330,628 1330,686 1212,712"/>
+<polygon class="f c" points="1139,629 1212,654 1330,628 1257,603"/>
+<polygon class="f a" points="1021,655 1094,680 1094,738 1021,713"/>
+<polygon class="f b" points="1094,680 1212,654 1212,712 1094,738"/>
+<polygon class="f c" points="1021,655 1094,680 1212,654 1139,629"/>
+<polygon class="f a" points="903,681 976,706 976,764 903,739"/>
+<polygon class="f b" points="976,706 1094,680 1094,738 976,764"/>
+<polygon class="f c" points="903,681 976,706 1094,680 1021,655"/>
+<path class="sh" d="M994 720L1010 740"/>
+<polygon class="f a" points="785,707 858,732 858,790 785,765"/>
+<polygon class="f b" points="858,732 976,706 976,764 858,790"/>
+<polygon class="f c" points="785,707 858,732 976,706 903,681"/>
+<polygon class="f a" points="667,733 740,758 740,816 667,791"/>
+<polygon class="f b" points="740,758 858,732 858,790 740,816"/>
+<polygon class="f c" points="667,733 740,758 858,732 785,707"/>
+<polygon class="f a" points="549,759 622,784 622,842 549,817"/>
+<polygon class="f b" points="622,784 740,758 740,816 622,842"/>
+<polygon class="f c" points="549,759 622,784 740,758 667,733"/>
+<polygon class="f a" points="1212,654 1285,679 1285,737 1212,712"/>
+<polygon class="f b" points="1285,679 1403,653 1403,711 1285,737"/>
+<polygon class="f c" points="1212,654 1285,679 1403,653 1330,628"/>
+<polygon class="f a" points="1094,680 1167,704 1167,762 1094,738"/>
+<polygon class="f b" points="1167,704 1285,679 1285,737 1167,762"/>
+<polygon class="f c" points="1094,680 1167,704 1285,679 1212,654"/>
+<polygon class="f a" points="976,706 1049,730 1049,788 976,764"/>
+<polygon class="f b" points="1049,730 1167,704 1167,762 1049,788"/>
+<polygon class="f c" points="976,706 1049,730 1167,704 1094,680"/>
+<polygon class="f a" points="858,732 931,756 931,814 858,790"/>
+<polygon class="f b" points="931,756 1049,730 1049,788 931,814"/>
+<polygon class="f c" points="858,732 931,756 1049,730 976,706"/>
+<path class="sh" d="M949 770L965 790"/>
+<polygon class="f a" points="740,758 813,782 813,840 740,816"/>
+<polygon class="f b" points="813,782 931,756 931,814 813,840"/>
+<polygon class="f c" points="740,758 813,782 931,756 858,732"/>
+<polygon class="f a" points="622,784 695,808 695,866 622,842"/>
+<polygon class="f b" points="695,808 813,782 813,840 695,866"/>
+<polygon class="f c" points="622,784 695,808 813,782 740,758"/>
+<path class="sh" d="M713 822L729 842"/>
+<polygon class="f a" points="1285,679 1359,703 1359,761 1285,737"/>
+<polygon class="f b" points="1359,703 1477,677 1477,735 1359,761"/>
+<polygon class="f c" points="1285,679 1359,703 1477,677 1403,653"/>
+<path class="sh" d="M1377 717L1393 737"/>
+<polygon class="f a" points="1167,704 1241,729 1241,787 1167,762"/>
+<polygon class="f b" points="1241,729 1359,703 1359,761 1241,787"/>
+<polygon class="f c" points="1167,704 1241,729 1359,703 1285,679"/>
+<path class="sh" d="M1259 743L1275 763"/>
+<polygon class="f a" points="1049,730 1123,755 1123,813 1049,788"/>
+<polygon class="f b" points="1123,755 1241,729 1241,787 1123,813"/>
+<polygon class="f c" points="1049,730 1123,755 1241,729 1167,704"/>
+<polygon class="f a" points="931,756 1005,781 1005,839 931,814"/>
+<polygon class="f b" points="1005,781 1123,755 1123,813 1005,839"/>
+<polygon class="f c" points="931,756 1005,781 1123,755 1049,730"/>
+<path class="sh" d="M1023 795L1039 815"/>
+<polygon class="f a" points="813,782 887,807 887,865 813,840"/>
+<polygon class="f b" points="887,807 1005,781 1005,839 887,865"/>
+<polygon class="f c" points="813,782 887,807 1005,781 931,756"/>
+<path class="sh" d="M905 821L921 841"/>
+<polygon class="f a" points="695,808 769,833 769,891 695,866"/>
+<polygon class="f b" points="769,833 887,807 887,865 769,891"/>
+<polygon class="f c" points="695,808 769,833 887,807 813,782"/>
+<polygon class="f a" points="1066,546 1139,571 1139,629 1066,604"/>
+<polygon class="f b" points="1139,571 1257,545 1257,603 1139,629"/>
+<polygon class="f c" points="1066,546 1139,571 1257,545 1184,520"/>
+<path class="sh" d="M1157 585L1173 605"/>
+<polygon class="f a" points="948,572 1021,597 1021,655 948,630"/>
+<polygon class="f b" points="1021,597 1139,571 1139,629 1021,655"/>
+<polygon class="f c" points="948,572 1021,597 1139,571 1066,546"/>
+<path class="sh" d="M1039 611L1055 631"/>
+<polygon class="f a" points="830,598 903,623 903,681 830,656"/>
+<polygon class="f b" points="903,623 1021,597 1021,655 903,681"/>
+<polygon class="f c" points="830,598 903,623 1021,597 948,572"/>
+<polygon class="f a" points="712,624 785,649 785,707 712,682"/>
+<polygon class="f b" points="785,649 903,623 903,681 785,707"/>
+<polygon class="f c" points="712,624 785,649 903,623 830,598"/>
+<path class="sh" d="M803 663L819 683"/>
+<polygon class="f a" points="594,650 667,675 667,733 594,708"/>
+<polygon class="f b" points="667,675 785,649 785,707 667,733"/>
+<polygon class="f c" points="594,650 667,675 785,649 712,624"/>
+<path class="sh" d="M685 689L701 709"/>
+<polygon class="f a" points="476,676 549,701 549,759 476,734"/>
+<polygon class="f b" points="549,701 667,675 667,733 549,759"/>
+<polygon class="f c" points="476,676 549,701 667,675 594,650"/>
+<path class="sh" d="M567 715L583 735"/>
+<polygon class="f a" points="1139,571 1212,596 1212,654 1139,629"/>
+<polygon class="f b" points="1212,596 1330,570 1330,628 1212,654"/>
+<polygon class="f c" points="1139,571 1212,596 1330,570 1257,545"/>
+<polygon class="f a" points="1021,597 1094,622 1094,680 1021,655"/>
+<polygon class="f b" points="1094,622 1212,596 1212,654 1094,680"/>
+<polygon class="f c" points="1021,597 1094,622 1212,596 1139,571"/>
+<path class="sh" d="M1112 636L1128 656"/>
+<polygon class="f a" points="903,623 976,648 976,706 903,681"/>
+<polygon class="f b" points="976,648 1094,622 1094,680 976,706"/>
+<polygon class="f c" points="903,623 976,648 1094,622 1021,597"/>
+<path class="sh" d="M994 662L1010 682"/>
+<polygon class="f a" points="785,649 858,674 858,732 785,707"/>
+<polygon class="f b" points="858,674 976,648 976,706 858,732"/>
+<polygon class="f c" points="785,649 858,674 976,648 903,623"/>
+<path class="sh" d="M876 688L892 708"/>
+<polygon class="f a" points="667,675 740,700 740,758 667,733"/>
+<polygon class="f b" points="740,700 858,674 858,732 740,758"/>
+<polygon class="f c" points="667,675 740,700 858,674 785,649"/>
+<polygon class="f a" points="549,701 622,726 622,784 549,759"/>
+<polygon class="f b" points="622,726 740,700 740,758 622,784"/>
+<polygon class="f c" points="549,701 622,726 740,700 667,675"/>
+<path class="sh" d="M640 740L656 760"/>
+<polygon class="f a" points="1212,596 1285,621 1285,679 1212,654"/>
+<polygon class="f b" points="1285,621 1403,595 1403,653 1285,679"/>
+<polygon class="f c" points="1212,596 1285,621 1403,595 1330,570"/>
+<polygon class="f a" points="1094,622 1167,646 1167,704 1094,680"/>
+<polygon class="f b" points="1167,646 1285,621 1285,679 1167,704"/>
+<polygon class="f c" points="1094,622 1167,646 1285,621 1212,596"/>
+<path class="sh" d="M1185 660L1201 680"/>
+<polygon class="f a" points="976,648 1049,672 1049,730 976,706"/>
+<polygon class="f b" points="1049,672 1167,646 1167,704 1049,730"/>
+<polygon class="f c" points="976,648 1049,672 1167,646 1094,622"/>
+<path class="sh" d="M1067 686L1083 706"/>
+<polygon class="f a" points="858,674 931,698 931,756 858,732"/>
+<polygon class="f b" points="931,698 1049,672 1049,730 931,756"/>
+<polygon class="f c" points="858,674 931,698 1049,672 976,648"/>
+<path class="sh" d="M949 712L965 732"/>
+<polygon class="f a" points="740,700 813,724 813,782 740,758"/>
+<polygon class="f b" points="813,724 931,698 931,756 813,782"/>
+<polygon class="f c" points="740,700 813,724 931,698 858,674"/>
+<polygon class="f a" points="622,726 695,750 695,808 622,784"/>
+<polygon class="f b" points="695,750 813,724 813,782 695,808"/>
+<polygon class="f c" points="622,726 695,750 813,724 740,700"/>
+<polygon class="f a" points="994,514 1067,539 1067,597 994,572"/>
+<polygon class="f b" points="1067,539 1185,513 1185,571 1067,597"/>
+<polygon class="f c" points="994,514 1067,539 1185,513 1112,488"/>
+<path class="sh" d="M1085 553L1101 573"/>
+<polygon class="f a" points="876,540 949,565 949,623 876,598"/>
+<polygon class="f b" points="949,565 1067,539 1067,597 949,623"/>
+<polygon class="f c" points="876,540 949,565 1067,539 994,514"/>
+<path class="sh" d="M967 579L983 599"/>
+<polygon class="f a" points="758,566 831,591 831,649 758,624"/>
+<polygon class="f b" points="831,591 949,565 949,623 831,649"/>
+<polygon class="f c" points="758,566 831,591 949,565 876,540"/>
+<path class="sh" d="M849 605L865 625"/>
+<polygon class="f a" points="640,592 713,617 713,675 640,650"/>
+<polygon class="f b" points="713,617 831,591 831,649 713,675"/>
+<polygon class="f c" points="640,592 713,617 831,591 758,566"/>
+<path class="sh" d="M731 631L747 651"/>
+<polygon class="f a" points="522,618 595,643 595,701 522,676"/>
+<polygon class="f b" points="595,643 713,617 713,675 595,701"/>
+<polygon class="f c" points="522,618 595,643 713,617 640,592"/>
+<polygon class="f a" points="1067,539 1140,564 1140,622 1067,597"/>
+<polygon class="f b" points="1140,564 1258,538 1258,596 1140,622"/>
+<polygon class="f c" points="1067,539 1140,564 1258,538 1185,513"/>
+<path class="sh" d="M1158 578L1174 598"/>
+<polygon class="f a" points="949,565 1022,590 1022,648 949,623"/>
+<polygon class="f b" points="1022,590 1140,564 1140,622 1022,648"/>
+<polygon class="f c" points="949,565 1022,590 1140,564 1067,539"/>
+<path class="sh" d="M1040 604L1056 624"/>
+<polygon class="f a" points="831,591 904,616 904,674 831,649"/>
+<polygon class="f b" points="904,616 1022,590 1022,648 904,674"/>
+<polygon class="f c" points="831,591 904,616 1022,590 949,565"/>
+<path class="sh" d="M922 630L938 650"/>
+<polygon class="f a" points="713,617 786,642 786,700 713,675"/>
+<polygon class="f b" points="786,642 904,616 904,674 786,700"/>
+<polygon class="f c" points="713,617 786,642 904,616 831,591"/>
+<polygon class="f a" points="595,643 668,668 668,726 595,701"/>
+<polygon class="f b" points="668,668 786,642 786,700 668,726"/>
+<polygon class="f c" points="595,643 668,668 786,642 713,617"/>
+<path class="sh" d="M686 682L702 702"/>
+<polygon class="f a" points="1140,564 1213,588 1213,646 1140,622"/>
+<polygon class="f b" points="1213,588 1331,563 1331,621 1213,646"/>
+<polygon class="f c" points="1140,564 1213,588 1331,563 1258,538"/>
+<polygon class="f a" points="1022,590 1095,614 1095,672 1022,648"/>
+<polygon class="f b" points="1095,614 1213,588 1213,646 1095,672"/>
+<polygon class="f c" points="1022,590 1095,614 1213,588 1140,564"/>
+<polygon class="f gf" points="904,616 977,640 977,698 904,674"/>
+<polygon class="f gf" points="977,640 1095,614 1095,672 977,698"/>
+<polygon class="f gf" points="904,616 977,640 1095,614 1022,590"/>
+<polygon class="f a" points="786,642 859,666 859,724 786,700"/>
+<polygon class="f b" points="859,666 977,640 977,698 859,724"/>
+<polygon class="f c" points="786,642 859,666 977,640 904,616"/>
+<polygon class="f a" points="668,668 741,692 741,750 668,726"/>
+<polygon class="f b" points="741,692 859,666 859,724 741,750"/>
+<polygon class="f c" points="668,668 741,692 859,666 786,642"/>
+<path class="sh" d="M759 706L775 726"/>
+<polygon class="f a" points="994,456 1067,481 1067,539 994,514"/>
+<polygon class="f b" points="1067,481 1185,455 1185,513 1067,539"/>
+<polygon class="f c" points="994,456 1067,481 1185,455 1112,430"/>
+<polygon class="f a" points="876,482 949,507 949,565 876,540"/>
+<polygon class="f b" points="949,507 1067,481 1067,539 949,565"/>
+<polygon class="f c" points="876,482 949,507 1067,481 994,456"/>
+<path class="sh" d="M967 521L983 541"/>
+<polygon class="f a" points="758,508 831,533 831,591 758,566"/>
+<polygon class="f b" points="831,533 949,507 949,565 831,591"/>
+<polygon class="f c" points="758,508 831,533 949,507 876,482"/>
+<polygon class="f a" points="640,534 713,559 713,617 640,592"/>
+<polygon class="f b" points="713,559 831,533 831,591 713,617"/>
+<polygon class="f c" points="640,534 713,559 831,533 758,508"/>
+<polygon class="f a" points="522,560 595,585 595,643 522,618"/>
+<polygon class="f b" points="595,585 713,559 713,617 595,643"/>
+<polygon class="f c" points="522,560 595,585 713,559 640,534"/>
+<path class="sh" d="M613 599L629 619"/>
+<polygon class="f a" points="1067,481 1140,506 1140,564 1067,539"/>
+<polygon class="f b" points="1140,506 1258,480 1258,538 1140,564"/>
+<polygon class="f c" points="1067,481 1140,506 1258,480 1185,455"/>
+<path class="sh" d="M1158 520L1174 540"/>
+<polygon class="f a" points="949,507 1022,532 1022,590 949,565"/>
+<polygon class="f b" points="1022,532 1140,506 1140,564 1022,590"/>
+<polygon class="f c" points="949,507 1022,532 1140,506 1067,481"/>
+<path class="sh" d="M1040 546L1056 566"/>
+<polygon class="f a" points="831,533 904,558 904,616 831,591"/>
+<polygon class="f b" points="904,558 1022,532 1022,590 904,616"/>
+<polygon class="f c" points="831,533 904,558 1022,532 949,507"/>
+<polygon class="f a" points="713,559 786,584 786,642 713,617"/>
+<polygon class="f b" points="786,584 904,558 904,616 786,642"/>
+<polygon class="f c" points="713,559 786,584 904,558 831,533"/>
+<polygon class="f a" points="595,585 668,610 668,668 595,643"/>
+<polygon class="f b" points="668,610 786,584 786,642 668,668"/>
+<polygon class="f c" points="595,585 668,610 786,584 713,559"/>
+<polygon class="f a" points="1140,506 1213,530 1213,588 1140,564"/>
+<polygon class="f b" points="1213,530 1331,505 1331,563 1213,588"/>
+<polygon class="f c" points="1140,506 1213,530 1331,505 1258,480"/>
+<path class="sh" d="M1231 544L1247 564"/>
+<polygon class="f a" points="1022,532 1095,556 1095,614 1022,590"/>
+<polygon class="f b" points="1095,556 1213,531 1213,589 1095,614"/>
+<polygon class="f c" points="1022,532 1095,556 1213,531 1140,506"/>
+<path class="sh" d="M1113 570L1129 590"/>
+<polygon class="f a" points="904,558 977,582 977,640 904,616"/>
+<polygon class="f b" points="977,582 1095,556 1095,614 977,640"/>
+<polygon class="f c" points="904,558 977,582 1095,556 1022,532"/>
+<path class="sh" d="M995 596L1011 616"/>
+<polygon class="f a" points="786,584 859,608 859,666 786,642"/>
+<polygon class="f b" points="859,608 977,582 977,640 859,666"/>
+<polygon class="f c" points="786,584 859,608 977,582 904,558"/>
+<polygon class="f a" points="668,610 741,634 741,692 668,668"/>
+<polygon class="f b" points="741,634 859,608 859,666 741,692"/>
+<polygon class="f c" points="668,610 741,634 859,608 786,584"/>
+<path class="sh" d="M759 648L775 668"/>
+<polygon class="f a" points="922,424 995,449 995,507 922,482"/>
+<polygon class="f b" points="995,449 1113,423 1113,481 995,507"/>
+<polygon class="f c" points="922,424 995,449 1113,423 1040,398"/>
+<path class="sh" d="M1013 463L1029 483"/>
+<polygon class="f a" points="804,450 877,475 877,533 804,508"/>
+<polygon class="f b" points="877,475 995,449 995,507 877,533"/>
+<polygon class="f c" points="804,450 877,475 995,449 922,424"/>
+<path class="sh" d="M895 489L911 509"/>
+<polygon class="f a" points="686,476 759,501 759,559 686,534"/>
+<polygon class="f b" points="759,501 877,475 877,533 759,559"/>
+<polygon class="f c" points="686,476 759,501 877,475 804,450"/>
+<path class="sh" d="M777 515L793 535"/>
+<polygon class="f a" points="568,502 641,527 641,585 568,560"/>
+<polygon class="f b" points="641,527 759,501 759,559 641,585"/>
+<polygon class="f c" points="568,502 641,527 759,501 686,476"/>
+<path class="sh" d="M659 541L675 561"/>
+<polygon class="f a" points="995,449 1068,474 1068,532 995,507"/>
+<polygon class="f b" points="1068,474 1186,448 1186,506 1068,532"/>
+<polygon class="f c" points="995,449 1068,474 1186,448 1113,423"/>
+<path class="sh" d="M1086 488L1102 508"/>
+<polygon class="f a" points="877,475 950,500 950,558 877,533"/>
+<polygon class="f b" points="950,500 1068,474 1068,532 950,558"/>
+<polygon class="f c" points="877,475 950,500 1068,474 995,449"/>
+<path class="sh" d="M968 514L984 534"/>
+<polygon class="f a" points="759,501 832,526 832,584 759,559"/>
+<polygon class="f b" points="832,526 950,500 950,558 832,584"/>
+<polygon class="f c" points="759,501 832,526 950,500 877,475"/>
+<path class="sh" d="M850 540L866 560"/>
+<polygon class="f a" points="641,527 714,552 714,610 641,585"/>
+<polygon class="f b" points="714,552 832,526 832,584 714,610"/>
+<polygon class="f c" points="641,527 714,552 832,526 759,501"/>
+<path class="sh" d="M732 566L748 586"/>
+<polygon class="f a" points="922,366 995,391 995,449 922,424"/>
+<polygon class="f b" points="995,391 1113,365 1113,423 995,449"/>
+<polygon class="f c" points="922,366 995,391 1113,365 1040,340"/>
+<path class="sh" d="M1013 405L1029 425"/>
+<polygon class="f a" points="804,392 877,417 877,475 804,450"/>
+<polygon class="f b" points="877,417 995,391 995,449 877,475"/>
+<polygon class="f c" points="804,392 877,417 995,391 922,366"/>
+<path class="sh" d="M895 431L911 451"/>
+<polygon class="f a" points="686,418 759,443 759,501 686,476"/>
+<polygon class="f b" points="759,443 877,417 877,475 759,501"/>
+<polygon class="f c" points="686,418 759,443 877,417 804,392"/>
+<polygon class="f a" points="568,444 641,469 641,527 568,502"/>
+<polygon class="f b" points="641,469 759,443 759,501 641,527"/>
+<polygon class="f c" points="568,444 641,469 759,443 686,418"/>
+<polygon class="f a" points="995,391 1068,416 1068,474 995,449"/>
+<polygon class="f b" points="1068,416 1186,390 1186,448 1068,474"/>
+<polygon class="f c" points="995,391 1068,416 1186,390 1113,365"/>
+<polygon class="f a" points="877,417 950,442 950,500 877,475"/>
+<polygon class="f b" points="950,442 1068,416 1068,474 950,500"/>
+<polygon class="f c" points="877,417 950,442 1068,416 995,391"/>
+<path class="sh" d="M968 456L984 476"/>
+<polygon class="f a" points="759,443 832,468 832,526 759,501"/>
+<polygon class="f b" points="832,468 950,442 950,500 832,526"/>
+<polygon class="f c" points="759,443 832,468 950,442 877,417"/>
+<path class="sh" d="M850 482L866 502"/>
+<polygon class="f a" points="641,469 714,494 714,552 641,527"/>
+<polygon class="f b" points="714,494 832,468 832,526 714,552"/>
+<polygon class="f c" points="641,469 714,494 832,468 759,443"/>
+<path class="sh" d="M732 508L748 528"/>
+<polygon class="f a" points="850,334 923,359 923,417 850,392"/>
+<polygon class="f b" points="923,359 1041,333 1041,391 923,417"/>
+<polygon class="f c" points="850,334 923,359 1041,333 968,308"/>
+<path class="sh" d="M941 373L957 393"/>
+<polygon class="f a" points="732,360 805,385 805,443 732,418"/>
+<polygon class="f b" points="805,385 923,359 923,417 805,443"/>
+<polygon class="f c" points="732,360 805,385 923,359 850,334"/>
+<path class="sh" d="M823 399L839 419"/>
+<polygon class="f a" points="614,386 687,411 687,469 614,444"/>
+<polygon class="f b" points="687,411 805,385 805,443 687,469"/>
+<polygon class="f c" points="614,386 687,411 805,385 732,360"/>
+<polygon class="f a" points="923,359 996,384 996,442 923,417"/>
+<polygon class="f b" points="996,384 1114,358 1114,416 996,442"/>
+<polygon class="f c" points="923,359 996,384 1114,358 1041,333"/>
+<path class="sh" d="M1014 398L1030 418"/>
+<polygon class="f a" points="805,385 878,410 878,468 805,443"/>
+<polygon class="f b" points="878,410 996,384 996,442 878,468"/>
+<polygon class="f c" points="805,385 878,410 996,384 923,359"/>
+<path class="sh" d="M896 424L912 444"/>
+<polygon class="f a" points="687,411 760,436 760,494 687,469"/>
+<polygon class="f b" points="760,436 878,410 878,468 760,494"/>
+<polygon class="f c" points="687,411 760,436 878,410 805,385"/>
+<path class="sh" d="M778 450L794 470"/></g></svg></section></figure>
+</body>
+</html>
