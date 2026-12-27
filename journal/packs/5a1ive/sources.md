@@ -1,7 +1,7 @@
 # Sources — 5a1ive / 55555stuff feature cluster
 
 All facts on the four pages trace to the creator's own public channels (primary sources),
-captured July 17, 2026. No metrics, quotes, clients, or DGTL-network membership were invented.
+captured July 17, 2026, with prices checked again on December 27, 2026. No metrics, quotes, clients, or DGTL-network membership were invented.
 
 ## Primary sources
 
@@ -11,11 +11,17 @@ captured July 17, 2026. No metrics, quotes, clients, or DGTL-network membership 
   Agent/Kishka, Iceman, Mudman, Concrete Boys; brand aesthetic ("cyberpunk / hardcore rocker / 2077").
 - **G-Shock collection** — https://55555stuff.com/collections/g-5hocks
   Models and USD pricing: GA-2100 CasiOak ($500), Bey Blade G-Shock ($600), GAV01 ($550), GW-6900 ($550).
+  Those were July prices, and the pages no longer use them. **On December 27, 2026** the shop listed custom watches at
+  $600 to $650 CAD in Canada and US$427 to US$463 in the United States.
 - **GA-2100 CasiOak product page** — https://55555stuff.com/products/ga-2100-custom-5a1ive
   "The most requested canvas"; the 6-step commission process; "Every 5a1ive custom is a one-of-one
   original"; base colours (All Black / Grey / White); ships in 2–3 weeks; non-refundable once work begins.
+  This page was gone on December 27, 2026, and no product page gave a lead time or refund terms, so the pages date both
+  to July 2026.
 - **Shades collection** — https://55555stuff.com/collections/shades
-  Eyewear line on Ray-Ban, Oakley, Diesel, Burberry frames; codes CS1–CS4, BW1–BW3; USD prices $525–$615;
+  Eyewear line on Ray-Ban, Oakley, Diesel, Burberry frames; codes CS1–CS4, BW1–BW3; July prices $525–$615;
+  **on December 27, 2026** US$374 to US$438 in the United States and $525 to $855 CAD in Canada (two styles have their own
+  Canadian price, so one range is not a conversion of the other);
   meta description: "Luxury sunglasses enhanced with aluminum wires and crystals. Perfect for the nightlife scene."
 - **Gallery** — https://55555stuff.com/pages/gallery
   The crystal-build catalogue (amethyst, red, iridescent, pink, etc.) and the "Worn by the Toronto Raptors"
@@ -42,14 +48,20 @@ captured July 17, 2026. No metrics, quotes, clients, or DGTL-network membership 
 
 - First name **Dylan**, and that he is a **Toronto** fashion designer / digital creator.
   The Toronto tie is corroborated by the "Worn by the Toronto Raptors" graphic on the brand's gallery.
-- That as part of **Drake's Iceman launch**, custom G-Shocks were **commissioned for Drake and for his
-  son Adonis**, and that **DGTL co-managed the project**. The pages state these commissions "per DGTL"
+- That as part of **Drake's Iceman launch**, custom G-Shocks were **commissioned for Drake**, and that **DGTL co-managed the project**. The pages state these commissions "per DGTL"
   and do not claim independent press verification. The surrounding Iceman campaign (dates, Toronto rollout)
   is independently reported; 5a1ive's public Iceman/Drake G-Shock videos corroborate involvement, but the
-  specific Drake/Adonis pieces rest on DGTL's account as the project's co-manager.
+  specific Drake pieces rest on DGTL's account as the project's co-manager.
+
+## DGTL's tie, disclosed on all four pages
+
+Stated by the DGTL owner, who approved this wording for the public on December 27, 2026: 5a1ive is a friend and has worked on
+projects with DGTL. Oction Agency, which DGTL works with, does business work for him, including work on his shop and pitching
+him to brands. Both would gain if he does well.
 
 ## Deliberately omitted / handled carefully
 
+- **Children.** No child is named or described on these pages.
 - **View counts** — exact per-video view numbers weren't verifiable without logging in, so the pages
   describe the viral reels qualitatively and use only the **verified 16.2K follower** figure (with date).
 - No claim that Drake publicly endorsed, wore on-camera, or paid for the pieces — only that they were
