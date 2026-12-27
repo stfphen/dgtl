@@ -1,0 +1,272 @@
+{
+ "slug": "why-artists-need-a-website-ai-search",
+ "status": "published",
+ "title": "We asked an AI about six Toronto artists. It found three",
+ "titleAccent": "It found three",
+ "dek": "What an artist's own website can fix about that, what it can't, and why the good-looking sites in our test are still invisible to search.",
+ "description": "We asked an AI the same question about six Toronto-area artists. It found three. What an artist's own website can and can't change about that.",
+ "section": "Guides",
+ "tags": [
+  "Independent artists",
+  "Toronto",
+  "AI search",
+  "Websites",
+  "SEO"
+ ],
+ "datePublished": "2026-12-27T05:00:00-05:00",
+ "dateModified": "2026-12-27T05:00:00-05:00",
+ "author": "DGTL Influence",
+ "hero": {
+  "src": "media/main.jpg",
+  "alt": "Drawing of six records in a row under a searchlight. Three are lit in gold and three are only dashed outlines"
+ },
+ "body": [
+  {
+   "type": "p",
+   "text": "On December 27, 2026 we asked an AI the same question six times. Who is this artist, what have they released, and what is their official website? We changed only the name, the job and the place."
+  },
+  {
+   "type": "p",
+   "text": "The six are [Grayski](https://dgtlinfluence.com/articles/grayski-lil-grayski-grayils-mixtape/), [aerys](https://dgtlinfluence.com/articles/aerys-yhn-drexz-until-forever/), [Swavy](https://dgtlinfluence.com/articles/swavy-mississauga-rapper-independent/), [Freem](https://dgtlinfluence.com/articles/freem-live-autotune-rockwood-ontario/), [Paper Skies](https://dgtlinfluence.com/articles/paper-skies-greyscale-78-98-fm/) and [Dom Vallie](https://dgtlinfluence.com/articles/dom-vallie-been-himma-late-curfew/), all musicians from in and around Toronto. We had just written about every one of them, so we knew what a good answer looked like."
+  },
+  {
+   "type": "p",
+   "text": "It found three."
+  },
+  {
+   "type": "h2",
+   "text": "What it got right and wrong"
+  },
+  {
+   "type": "figure",
+   "src": "media/graphic.jpg",
+   "shape": "square",
+   "alt": "Table of what the AI found. Dom Vallie: yes. Swavy: yes, up to 2023. Grayski: only under his old name. aerys: no, it offered someone else. Freem: no. Paper Skies: no, it offered a film company",
+   "caption": "One question each, December 27, 2026. Claude's web search, US results."
+  },
+  {
+   "type": "p",
+   "text": "Dom Vallie got the best answer by a distance. It had his label, two EPs, the song that was up for a JUNO in 2023 and the album that was up for one in 2025. It also had two different answers for where he was born, and left them both in."
+  },
+  {
+   "type": "p",
+   "text": "It knew Swavy too, but the newest project it named was his mixtape from 2023. He put out two more in 2026. Nearly everything he has released since December 2025 is in his own name and not Columbia's. It had none of that."
+  },
+  {
+   "type": "p",
+   "text": "It found Grayski under a name he dropped in the summer. To the AI he is still Lil Grayski, with a few songs, no album and no EP."
+  },
+  {
+   "type": "p",
+   "text": "For aerys it found nothing, and offered a different rapper instead. For Freem it found nothing at all, though his lesson on live Auto-Tune had 87,336 views on YouTube that same day."
+  },
+  {
+   "type": "p",
+   "text": "For Paper Skies it suggested a British film company with a similar name. An earlier try of ours, with the words DJ and Greyscale in it, had found him straight away. That is the fairest warning we can give about this test. The wording matters, and so does the tool. This was one AI, on one day. Another one will give you different answers."
+  },
+  {
+   "type": "p",
+   "text": "In none of the six answers could it name an official website."
+  },
+  {
+   "type": "h2",
+   "text": "What got the three found"
+  },
+  {
+   "type": "p",
+   "text": "It wasn't a website. The good answers were built from other people's pages: the JUNO Awards, CTV News and Wikipedia for Dom Vallie, and AllHipHop, 1202 Magazine and HipHopCanada for Swavy. For Grayski it was one page on a music data site."
+  },
+  {
+   "type": "p",
+   "text": "People who sell websites tend to skip that part, and we are people who sell websites. If nobody has written about you, a site of your own won't make up for it. When we reported on aerys and Freem, we found no independent coverage of either."
+  },
+  {
+   "type": "h2",
+   "text": "What only the artist can fix"
+  },
+  {
+   "type": "p",
+   "text": "Now look at what was wrong with the answers. Most of it is something nobody else is going to correct."
+  },
+  {
+   "type": "list",
+   "items": [
+    "**Your name.** aerys was YHN Drexz for years, and we found no announcement of the change. His site has a whole section for the YHN Drexz years, so it already says both names are him. Nobody else has a reason to write that down.",
+    "**What's new.** An interview from 2023 stays in 2023. Your own page can change the day a song comes out.",
+    "**Where everything is.** Swavy's site lists his official pages on 12 services in one place, including Spotify, YouTube, TikTok and Audiomack. A stranger, or a machine, can tell which accounts are really his.",
+    "**What you've done.** Nominations, support slots and credits are scattered over years of other people's posts. One page can hold all of them, with dates."
+   ]
+  },
+  {
+   "type": "p",
+   "text": "There is an older reason as well. In 2019 [Myspace said](https://www.bbc.com/news/technology-47610936) that a server move had lost the photos, videos and audio people had uploaded more than three years earlier. Andy Baio, who helped build Kickstarter, put it at about 50 million songs by 14 million artists. It had been the place to put your music, until it wasn't."
+  },
+  {
+   "type": "p",
+   "text": "And not everybody who looks you up is a fan. Sebastian Vidal, whose company sells booking pages to artists, [wrote in Hypebot](https://www.hypebot.com/linktree-was-never-meant-to-be-your-artist-resume/) that a page of links does one job and not the other: \"Fans browse. Bookers decide.\" He has something to sell, and so do we. We still think he is right about that."
+  },
+  {
+   "type": "h2",
+   "text": "There is no trick to AI search"
+  },
+  {
+   "type": "p",
+   "text": "You will hear about AEO, answer engine optimization, and GEO, generative engine optimization. Both mean getting into the answers that AI tools write."
+  },
+  {
+   "type": "p",
+   "text": "[Google's own guide](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide), updated on December 2, 2026, says that for Google Search this is still SEO. It says you don't need special files or special code to show up in its AI answers. A page has to be in Google's index and allowed to appear in results. The site also has to be included in the AI features setting in Search Console, Google's free tool for site owners. After that, nothing is guaranteed."
+  },
+  {
+   "type": "p",
+   "text": "The other companies mostly ask you to leave the door open. [OpenAI says](https://developers.openai.com/api/docs/bots) a site that shuts out its search crawler won't be shown in ChatGPT's search answers, though it can still turn up as a plain link. [Perplexity](https://docs.perplexity.ai/docs/resources/perplexity-crawlers) recommends letting its crawler in. [Anthropic](https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler), which makes Claude, says blocking its search crawler may make a site less visible."
+  },
+  {
+   "type": "p",
+   "text": "Google also mentions AI agents, programs that open web pages and do a job for somebody, such as making a booking. It suggests looking into them if that matters to your business and you have time to spare. For an artist, that could one day mean a promoter's assistant checking who you are and how to reach you. That last part is our guess, not Google's."
+  },
+  {
+   "type": "p",
+   "text": "So be careful with anybody who sells AI optimization as a secret. The useful part is ordinary."
+  },
+  {
+   "type": "h2",
+   "text": "The catch with these six sites"
+  },
+  {
+   "type": "p",
+   "text": "Each of the six has a site we would happily show anyone. Grayski's plays previews of the mixtape and lets you change its leopard-print skin. aerys has a game in a church. Paper Skies has a whole pretend computer desktop."
+  },
+  {
+   "type": "p",
+   "text": "None of them can help its artist get found yet. When we checked on December 27, all six were on preview addresses belonging to Oction Agency, and the rules on those servers ask every search crawler to stay out. Four of the six pages carry a second notice asking not to be listed. Swavy's page gives its real address as swavy.cloud, and that address had nothing on it but a placeholder."
+  },
+  {
+   "type": "p",
+   "text": "That is normal while a site is being built. But a finished-looking site and a findable one are two different things, and from the outside you can't tell which you have."
+  },
+  {
+   "type": "figure",
+   "src": "media/words.jpg",
+   "shape": "square",
+   "alt": "Bar chart of the words in each site before its code runs. Swavy 1,308, aerys 304, Dom Vallie 122, Paper Skies 60, Grayski 50, Freem 17",
+   "caption": "Words in each page as it arrives, before any code runs. Counted by us, December 27, 2026."
+  },
+  {
+   "type": "p",
+   "text": "There is a second catch. Some sites arrive nearly empty and draw themselves with code. [A 2024 study](https://vercel.com/blog/the-rise-of-the-ai-crawler) by the hosting company Vercel and the search firm MERJ found that the crawlers from OpenAI, Anthropic and Perplexity didn't run that code. Google's did. Swavy's page arrives with about 1,300 words on it. Freem's arrives with 17."
+  },
+  {
+   "type": "h2",
+   "text": "What we would do"
+  },
+  {
+   "type": "p",
+   "text": "This part is our view."
+  },
+  {
+   "type": "list",
+   "ordered": true,
+   "items": [
+    "**Own the address.** A name you pay for, in your account. Everything else can be moved.",
+    "**Say who you are in the first line, in words.** Your name, any old names, your city, what you make. Not in a picture and not behind a door in a game.",
+    "**Write down what you've done, with dates.** Releases, nominations, shows. Change it the day something happens.",
+    "**Link every real account, and link back from each one.**",
+    "**Check that the door is open.** Ask whoever built it whether search engines are allowed in. It is a one-line answer.",
+    "**Keep getting written about.** A site gives people something to check. It doesn't replace them.",
+    "**Then make it look like nobody else's.** That is the part these six already have."
+   ]
+  },
+  {
+   "type": "callout",
+   "title": "The short version",
+   "items": [
+    "An AI found three of six Toronto-area artists, one of them only under his old name. Other people's pages got them found, not websites.",
+    "What an artist's own site can fix is the name, the dates, the links and the record.",
+    "It only works on an address the artist owns, with search engines let in and the facts written as words."
+   ]
+  },
+  {
+   "type": "h2",
+   "text": "How we reported this"
+  },
+  {
+   "type": "p",
+   "text": "We used the web search tool in Claude, which gives US results, and asked: \"Who is [name], the [rapper, singer or producer] from [place]? What has he released and what is his official website?\" We tried shorter searches first. Five came out the same way, and Paper Skies did not. We checked each site by reading the page, its crawler rules and its tags. This page is now something those tools can read as well, so you may get a better answer than we did."
+  },
+  {
+   "type": "p",
+   "text": "DGTL has a stake in this. ELiXR, Oction Agency and DGTL sell [Artist Sites](https://dgtlmedia.io/discs.html), all six of these sites are shown there, and ELiXR built five of them. Swavy's site says Oction Agency handles his brand partnerships, and Dom Vallie is part of DGTL Season 1. We think artists should have websites, and we make money when they buy one from us."
+  }
+ ],
+ "faq": [
+  {
+   "q": "Does a musician need a website in 2026?",
+   "a": "We think so, for four things no other page will do for you: state your name and any old ones, stay current, list your real accounts, and keep your record in one place. It works best alongside press coverage. In our test, other people's pages got artists found, not websites."
+  },
+  {
+   "q": "What are AEO and GEO?",
+   "a": "Answer engine optimization and generative engine optimization: work meant to get a page used in AI answers. Google's guide, updated December 2, 2026, says that for Google Search it is still SEO, with no special files or code needed."
+  },
+  {
+   "q": "Why can't AI find my music?",
+   "a": "Usually because little has been written about you, because your name has changed or is shared, or because your site keeps crawlers out. Check that your site allows search engines, and that your name, city and releases are on it as plain text."
+  },
+  {
+   "q": "Is a link-in-bio page enough?",
+   "a": "It is fine for sending fans to your music. It rarely says who you are, what you've done or how to book you, and the address belongs to somebody else."
+  }
+ ],
+ "sources": [
+  {
+   "name": "Google Search Central",
+   "title": "Optimizing your website for generative AI features on Google Search, updated December 2, 2026",
+   "url": "https://developers.google.com/search/docs/fundamentals/ai-optimization-guide"
+  },
+  {
+   "name": "OpenAI",
+   "title": "Overview of OpenAI crawlers, read December 27, 2026",
+   "url": "https://developers.openai.com/api/docs/bots"
+  },
+  {
+   "name": "Perplexity",
+   "title": "Perplexity crawlers, read December 27, 2026",
+   "url": "https://docs.perplexity.ai/docs/resources/perplexity-crawlers"
+  },
+  {
+   "name": "Anthropic",
+   "title": "Does Anthropic crawl data from the web, and how can site owners block the crawler?, read December 27, 2026",
+   "url": "https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler"
+  },
+  {
+   "name": "Vercel and MERJ",
+   "title": "The rise of the AI crawler, December 2024",
+   "url": "https://vercel.com/blog/the-rise-of-the-ai-crawler"
+  },
+  {
+   "name": "BBC News",
+   "title": "MySpace admits losing 12 years' worth of music uploads, March 18, 2019",
+   "url": "https://www.bbc.com/news/technology-47610936"
+  },
+  {
+   "name": "Hypebot",
+   "title": "Linktree Was Never Meant to Be Your Artist Resume, by Sebastian Vidal of BookedKit, April 30, 2026",
+   "url": "https://www.hypebot.com/linktree-was-never-meant-to-be-your-artist-resume/"
+  },
+  {
+   "name": "Oction Agency",
+   "title": "Crawler rules on the server that holds five of the six preview sites, read December 27, 2026",
+   "url": "https://pitch.oction.dev/robots.txt"
+  }
+ ],
+ "review": [
+  {
+   "by": "2027-01-31",
+   "what": "whether the six artist sites have moved to their own addresses and let search engines in, and whether swavy.cloud is live"
+  },
+  {
+   "by": "2027-03-31",
+   "what": "Google's AI features guide and the AI companies' crawler rules"
+  }
+ ]
+}
