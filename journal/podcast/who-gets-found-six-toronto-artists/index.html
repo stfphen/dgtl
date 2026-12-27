@@ -123,7 +123,18 @@
         "duration": "PT13M38S",
         "contentSize": "9822444"
       },
-      "datePublished": "2026-12-27T06:12:39-05:00"
+      "datePublished": "2026-12-27T06:12:39-05:00",
+      "video": {
+        "@type": "VideoObject",
+        "name": "Who gets found? Six Toronto artists and one question",
+        "description": "We asked an AI who six Toronto-area artists were. It knew three. Their stories, and what an artist's own website can fix. The hosts are AI-generated voices, not real people. The script is drafted with AI from sourced Journal articles, and a person at DGTL reviews it before it is published. The music and background sound are made with AI too, and are not recordings of the events described.",
+        "thumbnailUrl": "https://dgtlinfluence.com/podcast/who-gets-found-six-toronto-artists/media/video-poster.jpg",
+        "uploadDate": "2026-12-27T06:25:00-05:00",
+        "duration": "PT13M38S",
+        "contentUrl": "https://dgtlinfluence.com/video/who-gets-found-six-toronto-artists-v1.mp4",
+        "encodingFormat": "video/mp4",
+        "contentSize": "100400623"
+      }
     },
     {
       "@type": "BreadcrumbList",
@@ -255,6 +266,16 @@
         <p>The hosts are AI-generated voices, not real people. The script is drafted with AI from sourced Journal articles, and a person at DGTL reviews it before it is published. The music and background sound are made with AI too, and are not recordings of the events described.</p>
         <p><a href="media/who-gets-found-six-toronto-artists.mp3" download>Download the MP3</a></p>
       </div>
+    </section>
+
+    <section class="read section" aria-label="Watch">
+      <span class="eyebrow">Watch</span>
+      <video controls playsinline preload="none" width="1920" height="1080" poster="media/video-poster.jpg" aria-label="Who gets found? Six Toronto artists and one question, the film"
+        style="display:block;width:100%;height:auto;margin-top:14px;border:1px solid var(--border);border-radius:var(--r-card);background:var(--surface-1)">
+        <source src="https://dgtlinfluence.com/video/who-gets-found-six-toronto-artists-v1.mp4" type="video/mp4">
+        <track kind="captions" src="media/transcript.vtt" srclang="en" label="English">
+      </video>
+      <p class="dim" style="margin-top:12px;font-size:14px;line-height:1.55">The same episode with pictures, 13:38. The motion graphics are drawn in code.</p>
     </section>
 
     <div class="read article">
@@ -452,6 +473,9 @@ document.addEventListener('click', function (ev) {
   p.currentTime = +a.dataset.at;
   p.play();
 });
+document.addEventListener('play', function (ev) {
+  document.querySelectorAll('audio, video').forEach(function (m) { if (m !== ev.target) m.pause(); });
+}, true);
 </script>
 
 <footer class="foot">
