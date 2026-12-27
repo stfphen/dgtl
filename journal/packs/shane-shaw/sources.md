@@ -41,11 +41,17 @@ Shane Shaw, A&R / talent scout at DMTV (Toronto) and co-host of A Minute of Musi
 
 ## Media
 
-No image is stored in this pack. The five gallery tiles hot-link DMTV's official YouTube thumbnails
+One photo is stored in this pack: `media/shane-shaw-dmtv.jpg`, the hero, added December 27, 2026 at the
+owner's request. It is DMTV's own team photo, from the archived team page above
+(`C6DAC5D9-33C2-45B9-AFA2-C2844E1E53FA.JPG` on DMTV's Squarespace). We know who it shows from the page
+and nothing else: in the row headed "SHANE SHAW", the text is in the left column and this is the only picture
+in the right one. It is cropped to 16:9 and resized, which leaves out a bystander's face. DMTV has not been
+asked for permission yet. The template's play button is taken off this hero by hand, because there is no video behind it.
+
+The five gallery tiles hot-link DMTV's official YouTube thumbnails
 (`https://i.ytimg.com/vi/<id>/maxresdefault.jpg`) for the episodes above. They show the featured
-artist, not Shane Shaw, and each alt text says so. The hero keeps the template's gradient because no
-photo of Shane Shaw with clear rights was available. Rights to the thumbnails stay with DMTV and the
-artists.
+artist, not Shane Shaw, and each alt text says so. Rights to the photo and the thumbnails stay with DMTV and
+the artists.
 
 ## Left out because it could not be verified
 
