@@ -1,0 +1,52 @@
+{
+  "batch": "batch-21",
+  "status": "approved by the owner on 2026-12-27, on the finished pages",
+  "created": "2026-12-27",
+  "source": "index.html",
+  "render": "python3 social/render.py social/batch-21",
+  "rules": [
+    "Every figure on a graphic is in the article it belongs to, with the source linked there.",
+    "Nothing under 34px on a square, except the source line, which the page repeats in the caption.",
+    "Main images are drawings with no headline and no platform logo.",
+    "No photography in the artboards.",
+    "Brand values come only from the kit."
+  ],
+  "use": "Each rendered PNG is saved as a JPEG (quality 88) at `file`. A changed graphic needs a new file name: the site caches images for a week.",
+  "assets": [
+    {
+      "id": "01-two-counts",
+      "format": "square",
+      "article": "swavy-columbia-independent-song-count",
+      "file": "journal/articles/swavy-columbia-independent-song-count/media/graphic.jpg",
+      "fact": "Apple Music's Canadian listings for Swavy, read December 27, 2026. Each song counted once, by the name on its ownership line. Method in the article."
+    },
+    {
+      "id": "03-two-licences",
+      "format": "square",
+      "article": "grayski-problems-ilkk-same-beat",
+      "file": "journal/articles/grayski-problems-ilkk-same-beat/media/graphic.jpg",
+      "fact": "TuneCore, Beat Licensing 101; RouteNote Create, exclusive and non-exclusive beat licences; YouTube Help 2605065. All linked in the article, read December 27, 2026."
+    },
+    {
+      "id": "01-sheet-main",
+      "format": "x",
+      "article": "freem-music-videos-no-budget",
+      "file": "journal/articles/freem-music-videos-no-budget/media/main.jpg",
+      "fact": "none: a drawing of the set in Freem's Riddle behind-the-scenes film"
+    },
+    {
+      "id": "02-one-pad-main",
+      "format": "x",
+      "article": "grayski-problems-ilkk-same-beat",
+      "file": "journal/articles/grayski-problems-ilkk-same-beat/media/main.jpg",
+      "fact": "none: a drawing with no claim beyond one beat on two records"
+    },
+    {
+      "id": "03-two-stacks-main",
+      "format": "x",
+      "article": "swavy-columbia-independent-song-count",
+      "file": "journal/articles/swavy-columbia-independent-song-count/media/main.jpg",
+      "fact": "The stacks are 26 and 30 records tall, the two counts in the article."
+    }
+  ]
+}

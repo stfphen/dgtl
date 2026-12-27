@@ -47,3 +47,5 @@ Every Journal page needs a card, and the check fails without one. Add an entry:
 - The headline is sized to fit. If the build says a card does not fit, cut words.
 - An article's card is `journal/articles/<slug>/media/og.jpg`. The article builder uses it as the
   share image when it exists, and the hero otherwise.
+- A card for an article that is still `status: draft` can be added ahead of time. It is skipped until the
+  article is published, then `build-journal.py` followed by this build renders it.
