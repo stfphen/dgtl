@@ -1,0 +1,935 @@
+{
+  "slug": "who-gets-found-six-toronto-artists",
+  "status": "draft",
+  "guid": "7de5ee9e-8872-4fd4-8f94-b89ce5dc94dd",
+  "format": {
+    "name": "story",
+    "label": "Creator story"
+  },
+  "basedOn": [
+    "why-artists-need-a-website-ai-search",
+    "swavy-mississauga-rapper-independent",
+    "freem-live-autotune-rockwood-ontario",
+    "grayski-lil-grayski-grayils-mixtape",
+    "aerys-yhn-drexz-until-forever",
+    "paper-skies-greyscale-78-98-fm",
+    "dom-vallie-been-himma-late-curfew"
+  ],
+  "hosts": {
+    "host": {
+      "label": "Host",
+      "voice": "af_heart",
+      "speed": 1.0,
+      "performer": {
+        "engine": "elevenlabs_v4",
+        "voice_id": "b0f766b7-8703-4bd1-b973-f857c36837b6",
+        "name": "Maya"
+      }
+    },
+    "reporter": {
+      "label": "Reporter",
+      "voice": "am_michael",
+      "speed": 1.0,
+      "performer": {
+        "engine": "elevenlabs_v4",
+        "voice_id": "95429266-c0ac-4137-a209-63b8812b0f23",
+        "name": "Julian"
+      }
+    }
+  },
+  "title": "Who gets found? Six Toronto artists and one question",
+  "titleAccent": "Who gets found?",
+  "description": "We asked an AI who six Toronto-area artists were. It knew three. Their stories, and what an artist's own website can fix.",
+  "summary": "On December 27, 2026 we asked an AI the same question about Swavy, Freem, Grayski, aerys, Paper Skies and Dom Vallie. It found three of them, one only under a name he had dropped. Other people's pages got them found, not their own websites: awards, news and music sites, and for Grayski a single page of music data. The episode tells the six stories and works out what an artist's own site can fix: the name, the dates, the links and the record. The catch is that all six artists' sites were still closed to search engines when we checked.",
+  "angle": "It sets six artists' real stories beside what a machine could say about them, and argues out whether a website or a nomination is what gets an artist found.",
+  "tags": [
+    "Independent artists",
+    "Toronto",
+    "AI search",
+    "Websites",
+    "creator story"
+  ],
+  "takeaways": [
+    "Our view: own your address, and put who you are in the first line in plain words, with any name you used to go by.",
+    "Keep your releases, nominations and shows on one page with dates, and change it the day something happens.",
+    "Link every account that is really yours from that page, so a stranger or a machine can check.",
+    "Ask whoever built your site whether search engines are allowed in.",
+    "Keep getting written about, because other people's pages are what got these artists found."
+  ],
+  "chapters": [
+    {
+      "title": "The walkie-talkie",
+      "lines": [
+        {
+          "who": "reporter",
+          "text": "There's a man scrubbing a wall in a community centre. He's got a walkie-talkie on him, and when it goes off, it's often because somebody's been sick.",
+          "say": "[quietly] There's a man scrubbing a wall in a community centre. He's got a walkie-talkie on him, and when it goes off, it's often because somebody's been sick.",
+          "from": [
+            "swavy-mississauga-rapper-independent"
+          ],
+          "cue": {
+            "bed": "quiet",
+            "sound": "gym"
+          }
+        },
+        {
+          "who": "host",
+          "text": "Glamorous.",
+          "say": "[deadpan] Glamorous.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "And right around then, famous people start sharing his music. One of them's Drake.",
+          "from": [
+            "swavy-mississauga-rapper-independent"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "This is the Influence Journal podcast, from DGTL. We're both AI voices, and the music and background sound are made with AI too. Today: six artists from in and around Toronto, and what happened when we asked a machine who they were.",
+          "say": "[warmly] This is the Influence Journal podcast, from DGTL. We're both AI voices, and the music and background sound are made with AI too. Today: six artists from in and around Toronto, and what happened when we asked a machine who they were.",
+          "from": [
+            "why-artists-need-a-website-ai-search"
+          ],
+          "cue": {
+            "break": "theme"
+          }
+        },
+        {
+          "who": "reporter",
+          "text": "The man with the walkie-talkie is Swavy, from Mississauga. We'll come back for him. One of these six has a video with 68 views. One's been up for two JUNOs. One has dates across the States in 2027. And on December 27 we asked an AI the same thing about every one of them. Who is he, what's he put out, and what's his official website.",
+          "from": [
+            "why-artists-need-a-website-ai-search",
+            "swavy-mississauga-rapper-independent",
+            "aerys-yhn-drexz-until-forever",
+            "dom-vallie-been-himma-late-curfew",
+            "paper-skies-greyscale-78-98-fm"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "And you already knew the answers.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "We'd just written about all six. So we could mark it.",
+          "from": [
+            "why-artists-need-a-website-ai-search"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "How'd it do?",
+          "say": "[curious] How'd it do?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Three out of six.",
+          "from": [
+            "why-artists-need-a-website-ai-search"
+          ],
+          "pause": 0.4
+        },
+        {
+          "who": "host",
+          "text": "So three of them just weren't there.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Before we go on. DGTL, which makes this show, sells websites to artists, with ELiXR and Oction Agency. These six sites are ones it shows people. So we've got a stake in how this comes out.",
+          "from": [
+            "why-artists-need-a-website-ai-search"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "And it came out at half. Noted. Who didn't it find?",
+          "from": []
+        }
+      ]
+    },
+    {
+      "title": "A lake on the driveway",
+      "lines": [
+        {
+          "who": "reporter",
+          "text": "Freem. He's a singer from Rockwood, Ontario. He wants to shoot a video where the floor looks like water, and the studios that have one want $300 to $400 an hour.",
+          "from": [
+            "freem-live-autotune-rockwood-ontario"
+          ],
+          "cue": {
+            "break": "turn",
+            "bed": "origin"
+          }
+        },
+        {
+          "who": "host",
+          "text": "For a floor.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "For at least three hours of floor. So he buys a tarp at Canadian Tire for about $16, lays wood around the edge, and fills it with a hose. On his driveway.",
+          "from": [
+            "freem-live-autotune-rockwood-ontario"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So it's a $16 lake.",
+          "say": "[laughs softly] So it's a $16 lake.",
+          "from": [
+            "freem-live-autotune-rockwood-ontario"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "Lit with his dad's lights. His dad does an Elvis act.",
+          "from": [
+            "freem-live-autotune-rockwood-ontario"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Of course he does.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "So that's the singer. But he's got a second job. When a rapper's on stage and the voice comes out already tuned, there's somebody running that off a laptop. Freem does that. And in May 2025 he makes a video, showing everybody else how to do it too. A month later he's in Montréal, running it for Molly Santana and Swapa.",
+          "from": [
+            "freem-live-autotune-rockwood-ontario"
+          ],
+          "cue": {
+            "sound": "garage"
+          }
+        },
+        {
+          "who": "host",
+          "text": "He gave the trick away.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "In under six minutes. When we looked, it had 87,336 views. The next one down, which is a song, had about 1,500.",
+          "from": [
+            "freem-live-autotune-rockwood-ontario"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Well, you can't go looking for a song you don't know exists. You can go looking for how to do a thing.",
+          "say": "[thoughtful] Well, you can't go looking for a song you don't know exists. You can go looking for how to do a thing.",
+          "from": [
+            "freem-live-autotune-rockwood-ontario"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "And that's his corner of the scene. He's the person next to the stage, and he'll show you how it works. Then in March 2026 he plays a night in Kensington Market. Sold out, he says. And he says it's the same room where he first did a verse of his own, for 10 or 15 people.",
+          "from": [
+            "freem-live-autotune-rockwood-ontario"
+          ],
+          "cue": {
+            "bed": "none",
+            "sound": "club"
+          }
+        },
+        {
+          "who": "host",
+          "text": "Okay, so the machine must have had him.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Nothing. Not one line.",
+          "say": "[deadpan] Nothing. Not one line.",
+          "from": [
+            "why-artists-need-a-website-ai-search"
+          ],
+          "pause": 0.4
+        },
+        {
+          "who": "host",
+          "text": "The Auto-Tune guy. With the 87,000 views.",
+          "say": "[surprised] The Auto-Tune guy. With the 87,000 views.",
+          "from": [
+            "freem-live-autotune-rockwood-ontario"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "It couldn't find a singer by that name.",
+          "from": [
+            "why-artists-need-a-website-ai-search"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Broski",
+      "lines": [
+        {
+          "who": "reporter",
+          "text": "Next one's from Scarborough. His last name's Gray, and he wants to be Lil Gray, but somebody already has it. So he's complaining about this to a friend, and the friend texts back and calls him broski.",
+          "from": [
+            "grayski-lil-grayski-grayils-mixtape"
+          ],
+          "cue": {
+            "bed": "origin"
+          }
+        },
+        {
+          "who": "host",
+          "text": "He didn't.",
+          "say": "[amused] He didn't.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "He takes the end off broski and sticks it on the end of Gray.",
+          "from": [
+            "grayski-lil-grayski-grayils-mixtape"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "And that's how you get Lil Grayski.",
+          "from": [
+            "grayski-lil-grayski-grayils-mixtape"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "He told a podcast that he feels stupid every time he has to explain it.",
+          "from": [
+            "grayski-lil-grayski-grayils-mixtape"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "And here we are, explaining it again.",
+          "say": "[laughs softly] And here we are, explaining it again.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Then in 2026 he drops the Lil. In November there's a mixtape as plain Grayski, 11 songs, and nine of them had already come out under the old name.",
+          "from": [
+            "grayski-lil-grayski-grayils-mixtape"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So he's moved house, and he took the furniture he liked.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "That's how we read it. He hasn't said. Now, he also told that podcast that artists in Toronto don't support each other.",
+          "from": [
+            "grayski-lil-grayski-grayils-mixtape"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "And who's on the mixtape?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "His friends. One of the two new songs has a guest called aerys, and they've been turning up on each other's records since 2021. Except back then he wasn't aerys, he was—",
+          "say": "[amused] His friends. One of the two new songs has a guest called aerys, and they've been turning up on each other's records since 2021. Except back then he wasn't aerys, he was—",
+          "from": [
+            "grayski-lil-grayski-grayils-mixtape",
+            "aerys-yhn-drexz-until-forever"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Somebody else. Of course he was.",
+          "say": "[jumping in] Somebody else. Of course he was.",
+          "from": [],
+          "over": 0.3
+        },
+        {
+          "who": "reporter",
+          "text": "YHN Drexz. We looked for the moment he announced it and couldn't find one. What we found was small print. One single in the spring says drexz at the bottom. The next one, seven weeks later, says aerys.",
+          "from": [
+            "aerys-yhn-drexz-until-forever"
+          ],
+          "cue": {
+            "bed": "none",
+            "sound": "desk"
+          }
+        },
+        {
+          "who": "host",
+          "text": "You'd have to be a detective.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Or a machine. So, Grayski, it finds. But only as Lil Grayski. It doesn't know he's moved. And for aerys it finds nothing, and offers a different rapper.",
+          "from": [
+            "why-artists-need-a-website-ai-search"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Just... some other guy.",
+          "say": "[surprised] Just... some other guy.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "And here's what gets me. The answer's on his own website. It's a church, with stained glass, and there's a game in it, and a confession box that promises it never sends what you type. And there's a whole section for the YHN Drexz years.",
+          "say": "And here's what gets me. The answer's on his own website. [quietly] It's a church, with stained glass, and there's a game in it, and a confession box that promises it never sends what you type. And there's a whole section for the YHN Drexz years.",
+          "from": [
+            "aerys-yhn-drexz-until-forever",
+            "why-artists-need-a-website-ai-search"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So the answer exists. Somebody just has to read it.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Hold on to that. There's a catch, and it's ours.",
+          "from": []
+        }
+      ]
+    },
+    {
+      "title": "The host with no notes",
+      "lines": [
+        {
+          "who": "reporter",
+          "text": "A radio host has lost his notes. There's a guest sitting in the studio and he can't say who it is. He says he's done about a hundred of these guys. He'd like a coffee.",
+          "from": [
+            "paper-skies-greyscale-78-98-fm"
+          ],
+          "cue": {
+            "break": "turn",
+            "bed": "night"
+          }
+        },
+        {
+          "who": "host",
+          "text": "He sounds like your machine.",
+          "say": "[deadpan] He sounds like your machine.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "He's made up. It's how an album starts. Greyscale, by Paper Skies, a producer and DJ in Toronto. The entire record plays as one show on a station that doesn't exist, and it's his picture of what he heard on the radio here as a kid. Hip hop, rock, choir, Indigenous music, all running into each other.",
+          "say": "[laughs softly] He's made up. It's how an album starts. Greyscale, by Paper Skies, a producer and DJ in Toronto. The entire record plays as one show on a station that doesn't exist, and it's his picture of what he heard on the radio here as a kid. Hip hop, rock, choir, Indigenous music, all running into each other.",
+          "from": [
+            "paper-skies-greyscale-78-98-fm"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So it's the city, with the dial left alone.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "And in the middle there's an ad, for a company that sells you followers. The happy customer couldn't sell three tickets to a show. Still can't. But now there's 2.3 million followers.",
+          "from": [
+            "paper-skies-greyscale-78-98-fm"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "And then I bet he had to go and sell some real tickets.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "The Mod Club, in October. His first headline show. He says people doubted he could sell 200, and that more than 700 came. That's his count, nobody else's.",
+          "from": [
+            "paper-skies-greyscale-78-98-fm"
+          ],
+          "cue": {
+            "sound": "club"
+          }
+        },
+        {
+          "who": "host",
+          "text": "Had he played there before?",
+          "say": "[curious] Had he played there before?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "About four years earlier. First on, for around 20 people. Somebody hands him a microphone and asks if he wants reverb on it. And he hadn't known he was getting a microphone.",
+          "from": [
+            "paper-skies-greyscale-78-98-fm"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Yes to the reverb, I hope.",
+          "say": "[amused] Yes to the reverb, I hope.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "He's gone a lot further than that since. He's had music out on Monstercat, and on a label that belongs to UKF, and his site has ten dates for early 2027, from Salt Lake City to Virginia Beach.",
+          "from": [
+            "paper-skies-greyscale-78-98-fm"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So he's touring America.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Careful. Follow the ticket links, and several of those are somebody else's tour. He's on the bill.",
+          "from": [
+            "paper-skies-greyscale-78-98-fm"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Still a long way from 20 people.",
+          "from": [
+            "paper-skies-greyscale-78-98-fm"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "So we asked who he was. And it suggested a British film company.",
+          "from": [
+            "why-artists-need-a-website-ai-search"
+          ],
+          "cue": {
+            "bed": "none"
+          },
+          "pause": 0.3
+        },
+        {
+          "who": "host",
+          "text": "There he is. The host with no notes.",
+          "say": "[laughs softly] There he is. The host with no notes.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "In fairness, we'd tried it another way before that, with DJ in it, and the name of the album. It had him straight away.",
+          "from": [
+            "why-artists-need-a-website-ai-search"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "But you'd only ask it like that if you already knew him.",
+          "say": "[thoughtful] But you'd only ask it like that if you already knew him.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Yeah.",
+          "say": "[quietly] Yeah.",
+          "from": []
+        }
+      ]
+    },
+    {
+      "title": "Been himma",
+      "lines": [
+        {
+          "who": "host",
+          "text": "All right. Cheer me up. Who did it find?",
+          "from": [],
+          "cue": {
+            "break": "break"
+          }
+        },
+        {
+          "who": "reporter",
+          "text": "Dom Vallie. And he got there on a joke. He's live on Twitch, messing around with rhymes. In rap, if you're the best, you're him. And what comes out of his mouth is, been himma.",
+          "from": [
+            "dom-vallie-been-himma-late-curfew"
+          ],
+          "cue": {
+            "bed": "drive"
+          }
+        },
+        {
+          "who": "host",
+          "text": "That's not a word.",
+          "say": "[amused] That's not a word.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "It's a JUNO nomination. Rap Single of the Year, 2023.",
+          "from": [
+            "dom-vallie-been-himma-late-curfew"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "I take it back.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "He grew up in Kitchener. The summer before Grade 9 his mother grounds him, so he's stuck in the house, and he spends it getting good. Years later he makes the video for that song, and she's in it. Playing herself.",
+          "from": [
+            "dom-vallie-been-himma-late-curfew"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "She earned that.",
+          "say": "[warmly] She earned that.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "In 2025 he's up for another one, for the album. And since late 2024, the small print on nearly all of his own records has said Dom Vallie Inc.",
+          "from": [
+            "dom-vallie-been-himma-late-curfew"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Small print again.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "It keeps coming up. So here's Swavy. He's told a friend on the phone that he's finished with music. About a week later, a manager gets in touch. Then it's Columbia Records, and PARTYNEXTDOOR singing on one of his songs. And in December 2025 he puts one out with Popcaan, and at the bottom, where it used to say Columbia, it says—",
+          "from": [
+            "swavy-mississauga-rapper-independent"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Swavy.",
+          "say": "[jumping in] Swavy.",
+          "from": [
+            "swavy-mississauga-rapper-independent"
+          ],
+          "over": 0.3
+        },
+        {
+          "who": "reporter",
+          "text": "Swavy. We don't know how that deal ended. Neither side's said, that we could find.",
+          "from": [
+            "swavy-mississauga-rapper-independent"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So what did it have on them?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Dom Vallie got the best answer of the six. The label, two EPs, what he'd been up for at the JUNOs. It also had him born in two different places. On Swavy it's right, up to his mixtape in 2023. He's put out two more since, both in 2026, and it had neither.",
+          "from": [
+            "why-artists-need-a-website-ai-search",
+            "dom-vallie-been-himma-late-curfew",
+            "swavy-mississauga-rapper-independent"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Somebody stopped his clock.",
+          "from": []
+        }
+      ]
+    },
+    {
+      "title": "Other people's pages",
+      "lines": [
+        {
+          "who": "host",
+          "text": "Okay. Then I'm going to say the awkward thing. Dom Vallie didn't get found because of a website. He got found because of the JUNOs.",
+          "from": [
+            "why-artists-need-a-website-ai-search"
+          ],
+          "cue": {
+            "bed": "none"
+          }
+        },
+        {
+          "who": "reporter",
+          "text": "He did. The JUNOs, CTV News, Wikipedia. For Swavy it was magazines and music sites. For Grayski, one page of music data. None of those is the artist's own.",
+          "from": [
+            "why-artists-need-a-website-ai-search"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Then I don't need a website. I need a nomination.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "You could use both. But look at what it got wrong. The old name. The stopped clock. The wrong rapper. Who's going to go and fix those?",
+          "say": "[amused] You could use both. But look at what it got wrong. The old name. The stopped clock. The wrong rapper. Who's going to go and fix those?",
+          "from": [
+            "why-artists-need-a-website-ai-search"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Not the JUNOs.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Nobody. That's the job. One page that's yours, and it says who I am, what I used to be called, what I've been up for, and which accounts are really me. Swavy's does that last part for 12 services.",
+          "from": [
+            "why-artists-need-a-website-ai-search"
+          ],
+          "cue": {
+            "bed": "drive"
+          }
+        },
+        {
+          "who": "host",
+          "text": "So a stranger can check it.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Or a promoter. Or a program, looking on somebody's behalf. And it's ground you own. In 2019 Myspace said it had lost years of what people had uploaded, in a server move. One estimate was about 50 million songs.",
+          "from": [
+            "why-artists-need-a-website-ai-search"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "50 million.",
+          "say": "[quietly] 50 million.",
+          "from": [
+            "why-artists-need-a-website-ai-search"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "So now somebody's going to try and sell you AEO. Or GEO.",
+          "from": []
+        },
+        {
+          "who": "host",
+          "text": "I was waiting for the letters.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Answer engine, generative engine. It means getting into the answers. And Google's own guide, updated on December 2, says that for its search, that's still just SEO. No special files, no special code. It has to be able to list your page, there's a setting to check, and then it promises nothing.",
+          "from": [
+            "why-artists-need-a-website-ai-search"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "That's almost a letdown.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "It's also free. And OpenAI says if you shut its search crawler out, you won't be in ChatGPT's search answers, except maybe as a plain link.",
+          "from": [
+            "why-artists-need-a-website-ai-search"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Fine. So these six are all set. They've got gorgeous sites, they've—",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "No.",
+          "say": "[sighs] No.",
+          "from": [],
+          "over": 0.3
+        },
+        {
+          "who": "host",
+          "text": "No?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "That's the catch. When we checked, all six were on preview addresses. And the rules there ask every search engine to stay out.",
+          "from": [
+            "why-artists-need-a-website-ai-search"
+          ],
+          "pause": 0.4,
+          "cue": {
+            "bed": "none"
+          }
+        },
+        {
+          "who": "host",
+          "text": "All six. The ones DGTL shows people.",
+          "say": "[surprised] All six. The ones DGTL shows people.",
+          "from": [
+            "why-artists-need-a-website-ai-search"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "Those ones. It's normal while a thing's being built. It also means none of them can do that job. Not yet.",
+          "from": [
+            "why-artists-need-a-website-ai-search"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So it's a beautiful shop, and the door's locked.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "And a few arrive nearly empty, and draw themselves with code. In a 2024 study, the crawlers from OpenAI, Anthropic and Perplexity didn't run it. Freem's page arrives with 17 words on it.",
+          "from": [
+            "why-artists-need-a-website-ai-search"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "17. The tarp deserves more than that.",
+          "say": "[deadpan] 17. The tarp deserves more than that.",
+          "from": [
+            "why-artists-need-a-website-ai-search"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Something that answers",
+      "lines": [
+        {
+          "who": "host",
+          "text": "So say it's my name, and it's my problem. What do I do?",
+          "from": [],
+          "cue": {
+            "bed": "origin"
+          }
+        },
+        {
+          "who": "reporter",
+          "text": "This is DGTL's view, and you know what DGTL sells. Buy your own name, and keep it in your own account. Put who you are in the first line, in words, with any old names. Then what you've done, with dates. Then a link to every account that's really yours.",
+          "from": [
+            "why-artists-need-a-website-ai-search"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "And ask whoever built it if the door's open.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Ask that today. It's a one-line answer. And keep getting written about, because a page about yourself doesn't replace somebody else's.",
+          "from": [
+            "why-artists-need-a-website-ai-search"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "And the church? The leopard print? The fake radio?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Keep all of it. That's the part that's only theirs. The plain words get a stranger to the door. The church is why you'd stay ten minutes.",
+          "from": [
+            "aerys-yhn-drexz-until-forever",
+            "why-artists-need-a-website-ai-search"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "What don't we know?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Plenty. That was one tool, on one day, with US results. Ask it yourself and you may do better, partly because our own stories are out there now. We didn't interview any of the six. ELiXR built five of the sites. Swavy's says Oction handles his brand partnerships, and Dom Vallie's part of DGTL Season 1.",
+          "from": [
+            "why-artists-need-a-website-ai-search"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "The sources are all on this episode's page, at dgtlinfluence.com.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "So go back to that community centre. Drake's posted him, and he's got a wall to scrub. He said people who saw it were probably picturing him in a mansion.",
+          "say": "[quietly] So go back to that community centre. Drake's posted him, and he's got a wall to scrub. He said people who saw it were probably picturing him in a mansion.",
+          "from": [
+            "swavy-mississauga-rapper-independent"
+          ],
+          "cue": {
+            "bed": "quiet",
+            "sound": "gym"
+          }
+        },
+        {
+          "who": "host",
+          "text": "And he's standing there with the walkie-talkie.",
+          "say": "[thoughtful] And he's standing there with the walkie-talkie.",
+          "from": [
+            "swavy-mississauga-rapper-independent"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "Somebody says your name into that thing, and something's going to answer.",
+          "from": [],
+          "pause": 0.5
+        },
+        {
+          "who": "host",
+          "text": "Might as well be you.",
+          "say": "[warmly] Might as well be you.",
+          "from": [],
+          "pause": 0.6,
+          "cue": {
+            "out": "theme"
+          }
+        }
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "Which of the six artists could the AI find?",
+      "a": "Dom Vallie, Swavy and Grayski, on December 27, 2026, with one question each. Grayski came up only as Lil Grayski, and the newest Swavy project it named was from 2023. It found nothing on Freem or aerys, and offered a film company for Paper Skies."
+    },
+    {
+      "q": "Did the artists' websites help them get found?",
+      "a": "No. The pages behind the good answers belonged to awards, news and music sites. All six artists' own sites were on preview addresses that asked search engines to stay out when we checked."
+    },
+    {
+      "q": "Who built the websites in this episode?",
+      "a": "ELiXR built five of the six, and all six are shown on Artist Sites, a service that ELiXR, Oction Agency and DGTL sell. DGTL also makes this podcast."
+    }
+  ],
+  "audit": {
+    "on": "2026-12-27T05:31:32-05:00",
+    "hash": "299723c78a0c05596e11c03ac55b997a4444b762398dc9623658378943b1916c",
+    "open": []
+  }
+}
