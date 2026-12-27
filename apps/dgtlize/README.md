@@ -261,7 +261,7 @@ is in [docs/capcut-and-handoff.md](docs/capcut-and-handoff.md).
 | | |
 |---|---|
 | `~/.dgtlize/` | Session, job folders, `server.log`, and `cache/` (proxies, filmstrips, analyses, 9:16 window caches), which is safe to delete and rebuilds. |
-| `~/.dgtlize/edits/`, `~/.dgtlize/motion/` | Your edits and motion projects. Nothing rebuilds these: don't delete them. |
+| `~/.dgtlize/edits/`, `~/.dgtlize/motion/`, `~/.dgtlize/journal/` | Your edits, your motion projects and the podcast voices they play. Nothing rebuilds these: don't delete them. |
 | `~/Movies/DGTLize/` | Exports; transitions in `Transitions/` and motion graphics in `Motion/` (inside the project's folder when there is one). |
 | `DGTLIZE_DATA_DIR`, `DGTLIZE_EXPORT_DIR` | Move either. |
 | `DGTLIZE_PORT` | Default 8793. |
@@ -306,7 +306,7 @@ tests/         synthetic fixtures made on the fly; nothing downloaded
 .venv/bin/python -m unittest discover -s tests -t tests
 ```
 
-175 tests, about five minutes: beat tracking on known drum loops, camera moves on
+176 tests, about five minutes: beat tracking on known drum loops, camera moves on
 synthetic footage, the director's guarantees (cuts on the beat grid, exact length, no lazy
 repeats, distinct variations), a full draft and export with frame-exact checks and timeline
 parsing, the ClipVault library against a fixture index, every Sound control run through
@@ -319,7 +319,7 @@ times, the plain draft, Claude's side with a stand-in, the journal reader, the m
 command line, and frames drawn in a headless Chrome), the server's request guard and Range handling, and the brand rules (tokens pinned to
 dgtl's `platform/app/dgtl-tokens.css`, no hex in the app's CSS).
 
-The two token-drift tests need a dgtl checkout. In a plain clone they skip (173 pass, 2 skip); point
+The two token-drift tests need a dgtl checkout. In a plain clone they skip (174 pass, 2 skip); point
 `DGTL_REPO` at dgtl to run them, which you should whenever `ui/dgtl-tokens.css` or `ui/motion/kits/dgtl/`'s copies change:
 
 ```bash

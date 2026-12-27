@@ -293,7 +293,8 @@ class Journal(unittest.TestCase):
         with mock.patch.dict(os.environ, {**env, "DGTL_REPO": str(repo)}, clear=True):
             self.assertEqual(len(sources.listing()), 2)
             v = Path(sources.read("podcast", "one")["voice"])
-            self.assertTrue(v.is_relative_to(paths.cache_dir()))
+            self.assertTrue(v.is_relative_to(paths.data_dir()))
+            self.assertFalse(v.is_relative_to(paths.cache_dir()))       # emptying the cache must not silence a project
             self.assertGreater(media.probe(v).duration, 7)
 
     def test_lines_of_an_episode_become_a_project(self) -> None:

@@ -81,7 +81,7 @@ in a dgtl PR. Never edit the mirror first: the next sync overwrites it.
 
 Report the exact commands and their output:
 
-- `.venv/bin/python -m unittest discover -s tests -t tests`, with the pass count (175, about 5 minutes;
+- `.venv/bin/python -m unittest discover -s tests -t tests`, with the pass count (176, about 5 minutes;
   the two token-drift tests skip without `DGTL_REPO`, and the five that draw motion frames skip without a Chrome).
   Run `DGTL_REPO=~/dgtl …` when you change `ui/dgtl-tokens.css` or the motion kit's copies.
 - For a UI or `native/` change, also run `bash native/build-app.sh` and open the app.

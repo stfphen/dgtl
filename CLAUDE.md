@@ -10,7 +10,8 @@ This is the DGTL monorepo. It holds **four** surfaces under one brand:
    `apps/dgtl-os/` (the terminal, its Cloudflare Worker API, and the Mac-local server),
    `apps/culture-engine/` (a mirror of the Culture Engine, a local Mac app whose home is now
    `stfphen/culture-engine`), `apps/dgtlize/` (a mirror of
-   DGTLize, a local Mac app that cuts Reels and TikToks to the beat, whose home is now
+   DGTLize, a local Mac app that cuts Reels and TikToks to the beat and makes branded motion
+   graphics, whose home is now
    `stfphen/dgtlize`), `apps/sample-forge/` (a mirror of Sample Forge, a local Mac app that
    generates loopable samples from reference tracks, whose home is now `stfphen/sample-forge`),
    `apps/dgtl-remix/` (a mirror of DGTL Remix, a local Mac app that splits two songs into stems
@@ -230,14 +231,21 @@ DGTLize, the same native-window format around a local Python server (stdlib HTTP
 ffmpeg). It cuts up to 50 clips to a song at one of three paces (Driving, Flowing, Slow burn) and
 writes MP4s plus `.otio`/FCP7 XML timelines. The montage is hard cuts only, chosen from in/out points,
 pacing and camera-move matching. Effects live only in its Transition tab, which exports one designed
-move between two clips (X-ray flash, speed ramp, datamosh) as a clip of its own. Its Sound controls
+move between two clips (X-ray flash, speed ramp, datamosh) as a clip of its own. A finished draft opens
+in an Edit view: trim, move, split, slide the footage under a shot, or replace it from ClipVault. Its
+Motion tab makes branded motion graphics from a podcast moment, a Journal article, a recording or a
+script. An agent (Claude Code, or *Write with Claude* on the owner's own sign-in) writes a storyboard
+as data, `check` holds it to the kit in `ui/motion/kits/dgtl/`, and one page draws preview and export
+alike (three.js, in a headless Chrome). It never writes drawing code. `python -m dgtlize motion` and the
+`dgtlize-motion` skill do the same from a terminal. Its Sound controls
 port Sample Forge's master chain to ffmpeg, Sample Forge's exported loops can be the song, and "Send
 this song to Sample Forge" hands a song over with `open -b io.dgtl.sample-forge`; Sample Forge's folders
 are read-only to it. ClipVault, the owner's local
 footage indexer, is its read-only file library: DGTLize browses and imports from it, and ClipVault's
 tags steer the cut. It uses ClipVault's API while ClipVault is open and opens `index.sqlite` read-only
 when it is closed, and never writes to either. Its data lives in `~/.dgtlize` and its exports in
-`~/Movies/DGTLize` (in a Project subfolder when one is set; transitions in `Transitions/`).
+`~/Movies/DGTLize` (in a Project subfolder when one is set; transitions in `Transitions/`, motion
+graphics in `Motion/`).
 `bash native/build-dmg.sh` makes a self-contained DMG for one chip (Apple Silicon by default; its own
 Python, numpy, OpenCV and static ffmpeg, each pinned by SHA-256; not notarized) to give to another
 Mac, in its gitignored `dist/`.
@@ -295,6 +303,8 @@ Engine's own `CLAUDE.md` restates the rules below for sessions working in its re
   for the MCP token. Account tokens live in `~/.culture-engine/posting.json`, never in a repo. Slate's chat is the same path with its own addition, also logged there:
   thirteen in-process tools (its own `lib/chatTools.js`) that read and write the one open project.
   Neither chat has a file, shell or fetch tool, and neither uses an outside MCP server.
+  DGTLize's *Write with Claude* runs the owner's own `claude` command once per storyboard with no tools,
+  no MCP servers and no API-key variables, and it is off in the self-contained DMG.
 - An app must not import from `platform/`. If they need shared code, that is a conversation, not a
   relative path. The Culture Engine keeps hand-maintained copies in `lib/vendor/` and `ui/`
   (SSRF guard, zip, brand kit, Core CSS, tokens); its tests pin the tokens to the canonical files.
@@ -306,8 +316,9 @@ Engine's own `CLAUDE.md` restates the rules below for sessions working in its re
   editors' projects, and its terms forbid reverse engineering; the unofficial draft writers depend
   on a format that changes between minor versions. The handoff is the MP4 plus `.otio` and FCP7 XML
   (`apps/dgtlize/docs/capcut-and-handoff.md`). DGTLize's `ui/dgtl-tokens.css` is a hand copy of
-  `platform/app/dgtl-tokens.css`; its token-drift test checks it in the mirror, and upstream when
-  `DGTL_REPO` points at a dgtl checkout.
+  `platform/app/dgtl-tokens.css`, and its motion kit holds copies of two `engine/dgtl-brand-kit/assets`
+  files; its two token-drift tests check them in the mirror, and upstream when `DGTL_REPO` points at a
+  dgtl checkout.
 
 **`apps/dgtlize/` is a mirror.** Since 2026-12-13 DGTLize's home is its own private repository,
 `stfphen/dgtlize`, split from here with its history. Never edit the mirror by hand, because the next
@@ -385,7 +396,7 @@ Report the exact commands you ran and their output. Do not claim a check passed 
 |---|---|
 | `platform/` | `cd platform && npm test` (688, 3 of which need `PASSES_PG_TEST_URL`) **and** `npm run build` |
 | `apps/culture-engine/` | A mirror: work and test in the `stfphen/culture-engine` clone first (its CI must be green). After `tools/sync-culture-engine.sh`, run `cd apps/culture-engine && npm ci && npm test` (328, none skipped: the three brand-kit drift tests run here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |
-| `apps/dgtlize/` | A mirror: work and test in the `stfphen/dgtlize` clone first (its CI must be green). After `tools/sync-dgtlize.sh`, run `cd apps/dgtlize && .venv/bin/python -m unittest discover -s tests -t tests` (123, about 3 min, needs ffmpeg; the token-drift test runs here, unlike upstream). For a UI or `native/` change, also run `bash native/build-app.sh` in the clone and open the app |
+| `apps/dgtlize/` | A mirror: work and test in the `stfphen/dgtlize` clone first (its CI must be green). After `tools/sync-dgtlize.sh`, run `cd apps/dgtlize && .venv/bin/python -m unittest discover -s tests -t tests` (176, about 5 min, needs ffmpeg, and Chrome for the five that draw motion frames; the two token-drift tests run here, unlike upstream). For a UI or `native/` change, also run `bash native/build-app.sh` in the clone and open the app |
 | `apps/sample-forge/` | A mirror: work and test in the `stfphen/sample-forge` clone first (its CI must be green). After `tools/sync-sample-forge.sh`, run `cd apps/sample-forge && npm ci && npm test` (48; the token-drift test runs here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |
 | `apps/dgtl-remix/` | A mirror: work and test in the `stfphen/dgtl-remix` clone first (its CI must be green). After `tools/sync-dgtl-remix.sh`, run `cd apps/dgtl-remix && npm ci && npm test` (43, 42 pass and 1 skips, the real Demucs run; needs ffmpeg with rubberband; the token-drift test runs here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |
 | `apps/slate/` | A mirror: work and test in the `stfphen/slate` clone first (its CI must be green). After `tools/sync-slate.sh`, run `cd apps/slate && npm test` (94; the two stylesheet pins run here, unlike upstream). For a UI or `native/` change, `npm run build:app` in the clone and open the app |

@@ -79,7 +79,7 @@ def listing() -> list[dict]:
 
 
 def _file(kind: str, ref: str, rel: str) -> Path:
-    """A file that belongs to a piece. Out of git it is copied to the cache once, under its own hash."""
+    """A file that belongs to a piece. Out of git it is copied once, under its own hash, and kept: projects point at it."""
     sub = KINDS[kind][0]
     if ".." in Path(rel).parts or Path(rel).is_absolute():
         raise MotionError("That file is outside the journal.")
@@ -89,7 +89,7 @@ def _file(kind: str, ref: str, rel: str) -> Path:
         r = _repo()
         name = f"origin/main:journal/{sub}/{ref}/{rel}"
         sha = _git(r, "rev-parse", name).decode().strip()
-        f = paths.cache_dir() / "journal" / sha[:16] / Path(rel).name
+        f = paths.data_dir() / "journal" / sha[:16] / Path(rel).name
         if not f.is_file():
             f.parent.mkdir(parents=True, exist_ok=True)
             tmp = f.with_suffix(f"{f.suffix}.{os.getpid()}")
