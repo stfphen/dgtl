@@ -294,5 +294,9 @@
  "journal/podcast/who-asked-you-toronto-creators/media/og.jpg": {
   "sha": "9e9ef3c5fc82c85b",
   "spec": "778a8f06fded4bae"
+ },
+ "journal/podcast/who-gets-found-six-toronto-artists/media/og.jpg": {
+  "sha": "089880b264b52b32",
+  "spec": "896149d3e460653f"
  }
 }

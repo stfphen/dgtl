@@ -7,7 +7,7 @@
     <description>Reported stories about creators, campaigns and pop culture, and the business behind them. Two hosts talk through what happened, what it took and what other creators can use. Each episode is built from Influence Journal articles, and every figure traces to a source listed on its page. The hosts are AI-generated voices, not real people. The script is drafted with AI from sourced Journal articles, and a person at DGTL reviews it before it is published.</description>
     <language>en-ca</language>
     <copyright>DGTL Influence</copyright>
-    <lastBuildDate>Sun, 27 Dec 2026 06:06:51 -0500</lastBuildDate>
+    <lastBuildDate>Sun, 27 Dec 2026 06:12:39 -0500</lastBuildDate>
     <itunes:author>DGTL Influence</itunes:author>
     <itunes:owner><itunes:name>DGTL Influence</itunes:name><itunes:email>stephen@dgtlgroup.io</itunes:email></itunes:owner>
     <itunes:image href="https://dgtlinfluence.com/podcast/cover.jpg"/>
@@ -16,6 +16,21 @@
     <itunes:type>episodic</itunes:type>
     <podcast:guid>4ffd499e-a1d9-577f-b2e4-4a907ae65bdf</podcast:guid>
     <podcast:locked>no</podcast:locked>
+    <item>
+      <title>Who gets found? Six Toronto artists and one question</title>
+      <link>https://dgtlinfluence.com/podcast/who-gets-found-six-toronto-artists/</link>
+      <guid isPermaLink="false">7de5ee9e-8872-4fd4-8f94-b89ce5dc94dd</guid>
+      <pubDate>Sun, 27 Dec 2026 06:12:39 -0500</pubDate>
+      <description>On December 27, 2026 we asked an AI the same question about Swavy, Freem, Grayski, aerys, Paper Skies and Dom Vallie. It found three of them, one only under a name he had dropped. Other people's pages got them found, not their own websites: awards, news and music sites, and for Grayski a single page of music data. The episode tells the six stories and works out what an artist's own site can fix: the name, the dates, the links and the record. The catch is that all six artists' sites were still closed to search engines when we checked. The hosts are AI-generated voices, not real people. The script is drafted with AI from sourced Journal articles, and a person at DGTL reviews it before it is published. The music and background sound are made with AI too, and are not recordings of the events described.</description>
+      <content:encoded><![CDATA[<p>On December 27, 2026 we asked an AI the same question about Swavy, Freem, Grayski, aerys, Paper Skies and Dom Vallie. It found three of them, one only under a name he had dropped. Other people&#x27;s pages got them found, not their own websites: awards, news and music sites, and for Grayski a single page of music data. The episode tells the six stories and works out what an artist&#x27;s own site can fix: the name, the dates, the links and the record. The catch is that all six artists&#x27; sites were still closed to search engines when we checked.</p><p>The hosts are AI-generated voices, not real people. The script is drafted with AI from sourced Journal articles, and a person at DGTL reviews it before it is published. The music and background sound are made with AI too, and are not recordings of the events described.</p><p>Transcript and sources: <a href="https://dgtlinfluence.com/podcast/who-gets-found-six-toronto-artists/">https://dgtlinfluence.com/podcast/who-gets-found-six-toronto-artists/</a></p><ul><li><a href="https://dgtlinfluence.com/articles/why-artists-need-a-website-ai-search/">We asked an AI about six Toronto artists. It found three</a></li><li><a href="https://dgtlinfluence.com/articles/swavy-mississauga-rapper-independent/">Swavy was scrubbing walls when Drake posted him</a></li><li><a href="https://dgtlinfluence.com/articles/freem-live-autotune-rockwood-ontario/">Freem&#x27;s most-watched video is a lesson, not a song</a></li><li><a href="https://dgtlinfluence.com/articles/grayski-lil-grayski-grayils-mixtape/">Grayski dropped the Lil and kept the songs</a></li><li><a href="https://dgtlinfluence.com/articles/aerys-yhn-drexz-until-forever/">aerys used to be YHN Drexz. Now his album is also a game</a></li><li><a href="https://dgtlinfluence.com/articles/paper-skies-greyscale-78-98-fm/">Paper Skies made an album that sounds like a radio station</a></li><li><a href="https://dgtlinfluence.com/articles/dom-vallie-been-himma-late-curfew/">Dom Vallie got his first JUNO nomination for a joke</a></li></ul>]]></content:encoded>
+      <enclosure url="https://dgtlinfluence.com/podcast/who-gets-found-six-toronto-artists/media/who-gets-found-six-toronto-artists.mp3" length="9822444" type="audio/mpeg"/>
+      <itunes:duration>818</itunes:duration>
+      <itunes:episode>6</itunes:episode>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:explicit>false</itunes:explicit>
+      <podcast:transcript url="https://dgtlinfluence.com/podcast/who-gets-found-six-toronto-artists/media/transcript.vtt" type="text/vtt" language="en"/>
+      <podcast:chapters url="https://dgtlinfluence.com/podcast/who-gets-found-six-toronto-artists/media/chapters.json" type="application/json+chapters"/>
+    </item>
     <item>
       <title>Shane Boyer asked his glasses for a sunset</title>
       <link>https://dgtlinfluence.com/podcast/shane-boyer-asked-his-glasses-for-a-sunset/</link>
