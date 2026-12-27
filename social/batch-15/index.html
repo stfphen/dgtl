@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DGTL social: batch 15 (graphics inside the Journal articles)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!-- Two images per article: a square explainer for the body and a 1600x900 main image.
+     manifest.json names the article, the file each one is saved as, and where its facts come from. -->
+<link rel="stylesheet" href="../../engine/dgtl-brand-kit/assets/dgtl-tokens.css">
+<link rel="stylesheet" href="../../engine/dgtl-brand-kit/assets/dgtl-social.css">
+<link rel="stylesheet" href="../social.css">
+<style>
+/* ---- square: one idea per graphic, nothing under 34px so it reads on a phone. Tokens only. ---- */
+.ab.square .h2{font-size:70px;text-wrap:balance}
+.ab.square .foot{font-size:28px;font-weight:500;padding-top:26px;margin-top:36px}
+.ab.square .mark{height:44px}
+.body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:22px;margin-top:36px}
+.note{font-size:34px;line-height:1.35;color:var(--text-muted);font-weight:500;text-wrap:pretty}
+.row{display:flex;justify-content:space-between;align-items:center;gap:28px;padding:20px 0;border-top:1px solid var(--border)}
+.row b,.def b{display:block;font-size:44px;font-weight:700;line-height:1.15}
+.row span,.def span{display:block;font-size:35px;line-height:1.3;color:var(--text-muted);font-weight:500;margin-top:6px}
+.row em{font-style:normal;font-size:44px;font-weight:800;white-space:nowrap;color:var(--text-muted)}
+.row em.hi{color:var(--gold)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.pair>div{background:var(--surface-2);border:1px solid var(--border);border-top:6px solid var(--success);border-radius:var(--r-card);padding:34px 32px}
+.pair>.no{border-top-color:var(--error)}
+.pair h3{font-size:42px;font-weight:800;margin-bottom:24px}
+.pair ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:22px;font-size:42px;font-weight:600;line-height:1.2}
+.pair .no ul{color:var(--text-muted)}
+/* ---- main images: one drawing, no headline. Generic shapes, no platform's logo. ---- */
+.ab.x{padding:0}
+.art{width:100%;height:100%;display:block;font-family:var(--font);font-weight:800}
+.art .card{fill:var(--surface-2);stroke:var(--text-dim);stroke-width:5}
+.art .fd{fill:var(--border)} .art .fl{fill:var(--text-dim)} .art .g{fill:var(--gold)} .art .k,.art .kt{fill:var(--bg)}
+.art .gt{fill:var(--gold)}
+.art .ln,.art .gl,.art .kl,.art .dash,.art .fc,.art .dsh{fill:none;stroke:var(--text-dim);stroke-width:12;stroke-linecap:round;stroke-linejoin:round}
+.art .gl{stroke:var(--gold)} .art .kl{stroke:var(--bg);stroke-width:18}
+.art .fc{stroke:var(--text);stroke-width:9}
+.art .dash,.art .dsh{stroke:var(--border-strong);stroke-width:6;stroke-dasharray:4 20}
+#g01 .body{gap:0;margin-top:22px}
+#g01 .row{display:grid;grid-template-columns:.62fr 1.5fr;padding:25px 0;align-items:center}
+#g01 .row b{font-size:42px;font-weight:800} #g01 .row i{font-size:35px;font-style:normal;line-height:1.25;color:var(--text-muted)}
+#g01 .row i strong{display:block;color:var(--text);font-weight:700} #g01 .row.own i strong{color:var(--gold)}
+</style>
+</head>
+<body class="gallery">
+<figure><figcaption>01-down-with-webster</figcaption>
+<section class="ab square" id="g01" data-id="01-down-with-webster">
+  <h2 class="h2">Whose name is on the recordings</h2>
+  <div class="body">
+<div class="row"><b>2009</b><i><strong>Universal Motown Records</strong>Time to Win, Vol. I</i></div>
+<div class="row own"><b>2011</b><i><strong>The band's company</strong>Licensed to Universal Music Canada</i></div>
+<div class="row own"><b>2014</b><i><strong>The band's company</strong>Party for Your Life</i></div>
+<div class="row own"><b>2021</b><i><strong>The band's company</strong>V</i></div>
+<div class="row own"><b>2025-26</b><i><strong>The band or its company</strong>Seven singles</i></div>
+  </div>
+  <div class="foot"><span>Down with Webster, Apple Music Canada</span><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"></div>
+</section></figure>
+<figure><figcaption>01-down-with-webster-main</figcaption>
+<section class="ab x" id="m01" data-id="01-down-with-webster-main">
+  <svg class="art" viewBox="0 0 1600 900" aria-hidden="true">
+    <path class="card" d="M170 430L340 310L510 430V700H170Z"/><path class="ln" d="M215 700V480H465V700"/>
+    <rect class="fd" x="280" y="570" width="120" height="130" rx="12"/><circle class="fl" cx="340" cy="645" r="36"/><circle class="k" cx="340" cy="645" r="13"/><path d="M300 594H380" style="stroke:var(--text-dim);stroke-width:8;stroke-linecap:round"/>
+    <path d="M400 640C520 640 480 780 640 770S780 610 880 640S960 700 1010 690" style="fill:none;stroke:var(--gold);stroke-width:14;stroke-linecap:round"/>
+    <path class="card" d="M930 700V300Q930 200 1030 200H1330Q1430 200 1430 300V700Z"/><rect class="fd" x="960" y="640" width="440" height="60" rx="8"/>
+    <path class="fd" d="M1080 270L1010 640H1150Z M1280 270L1210 640H1350Z" style="opacity:.75"/><circle class="g" cx="1080" cy="264" r="24"/><circle class="g" cx="1280" cy="264" r="24"/>
+    <path class="ln" d="M1180 640V500"/><circle class="g" cx="1180" cy="478" r="26"/>
+    <path class="ln" d="M120 700H1480"/>
+    <g class="fl"><circle cx="980" cy="800" r="26"/><circle cx="1060" cy="792" r="26"/><circle cx="1140" cy="802" r="26"/><circle cx="1300" cy="800" r="26"/><circle cx="1380" cy="793" r="26"/></g><circle class="g" cx="1220" cy="788" r="28"/>
+  </svg>
+</section></figure>
+</body>
+</html>

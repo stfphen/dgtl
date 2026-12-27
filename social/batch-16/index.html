@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DGTL social: batch 16 (graphics inside the Journal articles)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!-- Two images per article: a square explainer for the body and a 1600x900 main image.
+     manifest.json names the article, the file each one is saved as, and where its facts come from. -->
+<link rel="stylesheet" href="../../engine/dgtl-brand-kit/assets/dgtl-tokens.css">
+<link rel="stylesheet" href="../../engine/dgtl-brand-kit/assets/dgtl-social.css">
+<link rel="stylesheet" href="../social.css">
+<style>
+/* ---- square: one idea per graphic, nothing under 34px so it reads on a phone. Tokens only. ---- */
+.ab.square .h2{font-size:70px;text-wrap:balance}
+.ab.square .foot{font-size:28px;font-weight:500;padding-top:26px;margin-top:36px}
+.ab.square .mark{height:44px}
+.body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:22px;margin-top:36px}
+.note{font-size:34px;line-height:1.35;color:var(--text-muted);font-weight:500;text-wrap:pretty}
+.row{display:flex;justify-content:space-between;align-items:center;gap:28px;padding:20px 0;border-top:1px solid var(--border)}
+.row b,.def b{display:block;font-size:44px;font-weight:700;line-height:1.15}
+.row span,.def span{display:block;font-size:35px;line-height:1.3;color:var(--text-muted);font-weight:500;margin-top:6px}
+.row em{font-style:normal;font-size:44px;font-weight:800;white-space:nowrap;color:var(--text-muted)}
+.row em.hi{color:var(--gold)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.pair>div{background:var(--surface-2);border:1px solid var(--border);border-top:6px solid var(--success);border-radius:var(--r-card);padding:34px 32px}
+.pair>.no{border-top-color:var(--error)}
+.pair h3{font-size:42px;font-weight:800;margin-bottom:24px}
+.pair ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:22px;font-size:42px;font-weight:600;line-height:1.2}
+.pair .no ul{color:var(--text-muted)}
+/* ---- main images: one drawing, no headline. Generic shapes, no platform's logo. ---- */
+.ab.x{padding:0}
+.art{width:100%;height:100%;display:block;font-family:var(--font);font-weight:800}
+.art .card{fill:var(--surface-2);stroke:var(--text-dim);stroke-width:5}
+.art .fd{fill:var(--border)} .art .fl{fill:var(--text-dim)} .art .g{fill:var(--gold)} .art .k,.art .kt{fill:var(--bg)}
+.art .gt{fill:var(--gold)}
+.art .ln,.art .gl,.art .kl,.art .dash,.art .fc,.art .dsh{fill:none;stroke:var(--text-dim);stroke-width:12;stroke-linecap:round;stroke-linejoin:round}
+.art .gl{stroke:var(--gold)} .art .kl{stroke:var(--bg);stroke-width:18}
+.art .fc{stroke:var(--text);stroke-width:9}
+.art .dash,.art .dsh{stroke:var(--border-strong);stroke-width:6;stroke-dasharray:4 20}
+#g01 .body{gap:0;margin-top:26px}
+#g01 .row{display:grid;grid-template-columns:.72fr 1.4fr;padding:32px 0;align-items:center}
+#g01 .row b{font-size:42px;font-weight:800} #g01 .row i{font-size:35px;font-style:normal;line-height:1.25;color:var(--text-muted)}
+#g01 .row i strong{display:block;color:var(--text);font-size:42px;font-weight:700}
+</style>
+</head>
+<body class="gallery">
+<figure><figcaption>01-toronto-four</figcaption>
+<section class="ab square" id="g01" data-id="01-toronto-four">
+  <h2 class="h2">Four ways to get an artist noticed</h2>
+  <div class="body">
+<div class="row"><b>Shane Shaw</b><i><strong>Finds the artist</strong>Talent scout and co-host</i></div>
+<div class="row"><b>DMTV</b><i><strong>Films one minute</strong>Free to the artist</i></div>
+<div class="row"><b>ELiXR</b><i><strong>Works the room</strong>DJ, painter, set designer</i></div>
+<div class="row"><b>K6 Visuals</b><i><strong>Makes the full video</strong>From $1,000</i></div>
+  </div>
+  <div class="foot"><span>dmtv.ca and k6visuals.com</span><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"></div>
+</section></figure>
+<figure><figcaption>01-toronto-four-main</figcaption>
+<section class="ab x" id="m01" data-id="01-toronto-four-main">
+  <svg class="art" viewBox="0 0 1600 900" aria-hidden="true">
+    <path class="ln" d="M120 740H1480"/>
+    <path class="ln" d="M330 170V210 M330 560L230 740 M330 560L430 740 M330 560V740"/><rect class="card" x="170" y="210" width="320" height="350" rx="10"/><path class="ln" d="M150 572H510"/>
+    <path d="M215 470C265 300 300 520 345 380S420 300 450 330" style="fill:none;stroke:var(--gold);stroke-width:26;stroke-linecap:round"/><circle class="fl" cx="235" cy="290" r="26"/><rect class="fd" x="380" y="440" width="70" height="70" rx="8"/>
+    <rect class="card" x="690" y="230" width="230" height="430" rx="34"/><rect class="fd" x="715" y="275" width="180" height="330" rx="12"/><path class="g" d="M770 380L860 440L770 500Z"/><rect class="fl" x="775" y="622" width="60" height="12" rx="6"/>
+    <path class="ln" d="M1250 500L1150 740 M1250 500L1350 740 M1250 500V740"/><rect class="card" x="1120" y="320" width="260" height="180" rx="18"/><path class="card" d="M1380 370L1470 325V495L1380 450Z"/><circle class="card" cx="1185" cy="255" r="62"/><circle class="card" cx="1320" cy="255" r="62"/><circle class="g" cx="1185" cy="255" r="16"/><circle class="g" cx="1320" cy="255" r="16"/><rect class="fd" x="1150" y="355" width="120" height="70" rx="8"/><circle class="fc" cx="1330" cy="390" r="20"/>
+    <path d="M490 480C580 480 570 800 690 800S760 700 805 660M805 660C850 720 860 810 960 800S1030 450 1120 430" style="fill:none;stroke:var(--gold);stroke-width:14;stroke-linecap:round;stroke-linejoin:round"/>
+  </svg>
+</section></figure>
+</body>
+</html>

@@ -1,0 +1,31 @@
+{
+ "batch": "batch-16",
+ "status": "sample until the owner approves the pull request that adds it",
+ "created": "2026-12-26",
+ "source": "index.html",
+ "render": "python3 social/render.py social/batch-16",
+ "rules": [
+  "Every figure on a graphic is in the article it belongs to, with the source linked there.",
+  "Nothing under 34px on a square, except the source line, which the page repeats in the caption.",
+  "Main images are drawings with no headline and no platform logo.",
+  "No photography in the artboards.",
+  "Brand values come only from the kit."
+ ],
+ "use": "Each rendered PNG is saved as a JPEG (quality 88) at `file`. A changed graphic needs a new file name: the site caches images for a week.",
+ "assets": [
+  {
+   "id": "01-toronto-four",
+   "format": "square",
+   "article": "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video",
+   "file": "journal/articles/dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video/media/graphic.jpg",
+   "fact": "DMTV's team page archived 2025-08-02 (Shane Shaw: A&R, talent scout and co-host; ELiXR: set design, promotional content, DJing the showcases); the shop's paintings; dmtv.ca and the January 2026 Man Dem Show interview (A Minute of Music is free to artists); k6visuals.com/faq (music videos start at $1,000 CAD). Read 2026-12-26"
+  },
+  {
+   "id": "01-toronto-four-main",
+   "format": "x",
+   "article": "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video",
+   "file": "journal/articles/dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video/media/main.jpg",
+   "fact": "none: a drawing with no claim"
+  }
+ ]
+}

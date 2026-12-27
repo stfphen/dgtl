@@ -1,0 +1,33 @@
+{
+ "version": "1.2.0",
+ "chapters": [
+  {
+   "startTime": 0,
+   "title": "Two days, one painting"
+  },
+  {
+   "startTime": 105.25,
+   "title": "Drums are easier"
+  },
+  {
+   "startTime": 198.44,
+   "title": "One night at Revival"
+  },
+  {
+   "startTime": 278.32,
+   "title": "The songs in the drawer"
+  },
+  {
+   "startTime": 395.38,
+   "title": "Who asked you?"
+  },
+  {
+   "startTime": 507.0,
+   "title": "A minute and a half"
+  },
+  {
+   "startTime": 612.37,
+   "title": "Fifty-seven views"
+  }
+ ]
+}
