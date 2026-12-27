@@ -62,9 +62,13 @@ K6 Visuals' own portfolio. The page words every credit as "listed as" for that r
 - **Founding date and history before May 2026.** Not stated anywhere found.
 - **Any description of what the videos look like.** The videos were not reviewed shot by shot, so
   the page describes credits, dates and lengths only.
-- **Any DGTL relationship.** No source says K6 Visuals is a DGTL client or in the DGTL network. The
-  page says only that the Journal is featuring it.
 - **The album name on the "Going Down" work page.** Seen only on K6's site; left out.
+
+## DGTL's tie, disclosed on the page
+
+Stated by the DGTL owner on December 26, 2026, who approved this wording for the public: the person behind K6
+Visuals was a co-op student at DGTL, and DGTL has been helping him build his portfolio and bringing him into its
+network. It is not a claim K6's own site makes.
 
 ## Media
 

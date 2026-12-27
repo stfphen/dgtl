@@ -1,0 +1,31 @@
+{
+ "batch": "batch-15",
+ "status": "sample until the owner approves the pull request that adds it",
+ "created": "2026-12-26",
+ "source": "index.html",
+ "render": "python3 social/render.py social/batch-15",
+ "rules": [
+  "Every figure on a graphic is in the article it belongs to, with the source linked there.",
+  "Nothing under 34px on a square, except the source line, which the page repeats in the caption.",
+  "Main images are drawings with no headline and no platform logo.",
+  "No photography in the artboards.",
+  "Brand values come only from the kit."
+ ],
+ "use": "Each rendered PNG is saved as a JPEG (quality 88) at `file`. A changed graphic needs a new file name: the site caches images for a week.",
+ "assets": [
+  {
+   "id": "01-down-with-webster",
+   "format": "square",
+   "article": "down-with-webster-pat-gillett-second-life",
+   "file": "journal/articles/down-with-webster-pat-gillett-second-life/media/graphic.jpg",
+   "fact": "The ℗ line of each release on the band's Apple Music Canada page, read 2026-12-26: 2009 Universal Motown Records, a division of UMG Recordings; 2011 DWW Entertainment Inc, under exclusive license to Universal Music Canada; 2014, 2021 and five of seven 2025-26 singles DWW Entertainment; the other two Down With Webster"
+  },
+  {
+   "id": "01-down-with-webster-main",
+   "format": "x",
+   "article": "down-with-webster-pat-gillett-second-life",
+   "file": "journal/articles/down-with-webster-pat-gillett-second-life/media/main.jpg",
+   "fact": "none: a drawing with no claim"
+  }
+ ]
+}

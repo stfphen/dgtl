@@ -84,20 +84,33 @@ def article_text(a) -> str:
 
 # ---------------------------------------------------------------- the contract
 
+PLAYED = ("say", "over", "pause", "cue")            # how a line is performed; absent from episode 1
+CUES = ("break", "bed", "sound", "out")
+TAG = re.compile(r"\[[^\[\]]{1,60}\]")
+
+
 def lines_of(ep):
     return [line for ch in ep["chapters"] for line in ch["lines"]]
 
 
+def bare(text):
+    """The words of a line, without its delivery: tags, dashes, commas and capitals."""
+    return re.findall(r"[a-z0-9$%'.]*[a-z0-9$%]", TAG.sub(" ", text).lower().replace("’", "'"))
+
+
 def script_hash(ep) -> str:
-    """What the audio was made from: the words, who says them and in which voice."""
-    voices = {k: [v["voice"], v.get("speed", 1.0)] for k, v in ep["hosts"].items()}
-    spec = [voices, [[c["title"], [[l["who"], l["text"]] for l in c["lines"]]] for c in ep["chapters"]]]
+    """What the audio was made from: the words, who says them, in which voice and how they are played.
+    The later fields are added only when an episode has them, so the hashes of older episodes hold."""
+    voices = {k: [v["voice"], v.get("speed", 1.0)] + ([v["performer"]] if v.get("performer") else []) for k, v in ep["hosts"].items()}
+    played = lambda l: [{k: l[k] for k in PLAYED if l.get(k) is not None}] if any(l.get(k) is not None for k in PLAYED) else []
+    spec = [voices, [[c["title"], [[l["who"], l["text"], *played(l)] for l in c["lines"]]] for c in ep["chapters"]]]
     return hashlib.sha256(json.dumps(spec, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
 
 
 def review_hash(ep) -> str:
     """What a reviewer agreed to: the script and every claim printed beside it."""
     page = [ep.get(k) for k in ("title", "description", "summary", "angle", "takeaways", "faq", "basedOn")]
+    page += [ep["format"]] if ep.get("format") else []
     return hashlib.sha256((script_hash(ep) + json.dumps(page, ensure_ascii=False)).encode()).hexdigest()
 
 
@@ -151,6 +164,17 @@ def problems(ep, folder, articles, against_sources=True):
                 out.append(f"{at}: text is empty")
             if re.search(r"[*_#\[\]<>]|https?://", text):
                 out.append(f"{at}: plain spoken words only, no marks or addresses")
+            if line.get("say") is not None and bare(str(line["say"])) != bare(text):
+                out.append(f"{at}: say must be the same words as text, with only tags and punctuation added")
+            cue = line.get("cue") or {}
+            if not isinstance(cue, dict) or set(cue) - set(CUES) or not all(isinstance(v, str) and v for v in cue.values()):
+                out.append(f"{at}: cue may only hold {', '.join(CUES)}, each the name of a sound")
+            for field, most in (("over", 1.5), ("pause", 3)):
+                v = line.get(field)
+                if v is not None and not (isinstance(v, (int, float)) and 0 < v <= most):
+                    out.append(f"{at}: {field} is seconds, above 0 and at most {most}")
+            if line.get("over") and (li == 1 or cue or line.get("pause")):
+                out.append(f"{at}: over cannot open a chapter or sit with a cue or a pause")
             cited = line.get("from") or []
             cited = [cited] if isinstance(cited, str) else cited
             for slug in cited:
@@ -271,6 +295,11 @@ def reminders(episodes, articles, today):
 
 # ---------------------------------------------------------------- pages
 
+def notice(ep, show) -> str:
+    """What is made with AI in this episode. Music and background sound are named when it has them."""
+    return show["aiNotice"] + (f" {show['soundNotice']}" if any(l.get("cue") for l in lines_of(ep)) else "")
+
+
 def clock(seconds) -> str:
     s = int(seconds)
     return f"{s // 3600}:{s % 3600 // 60:02d}:{s % 60:02d}" if s >= 3600 else f"{s // 60}:{s % 60:02d}"
@@ -314,7 +343,7 @@ def episode_jsonld(ep, show, k):
     audio = ep["audio"]
     episode = {
         "@type": "PodcastEpisode", "@id": f"{url}#episode", "url": url, "name": ep["title"],
-        "description": f"{ep['description']} {show['aiNotice']}", "abstract": ep["summary"],
+        "description": f"{ep['description']} {notice(ep, show)}", "abstract": ep["summary"],
         "episodeNumber": ep.get("number"), "inLanguage": show["language"],
         "duration": iso_duration(audio["seconds"]),
         "partOfSeries": {"@id": f"{k.BASE_URL}/podcast/#series"},
@@ -367,6 +396,7 @@ def render_episode(ep, show, k, root="../../", preview=False) -> str:
     when = ep.get("_published")
     date_row = f'<time datetime="{when.date().isoformat()}">{k.long_date(when)}</time>' if when else "<span>Draft, not published</span>"
     number = f"Episode {ep['number']}" if ep.get("number") else "Episode"
+    kind = f'<span class="dim" style="font-size:13px">{e(ep["format"]["label"])}</span>' if ep.get("format") else ""
     starts = audio["chapters"]
     chapters = "\n".join(
         f'        <li><a href="#c{i}" data-at="{s}"><time>{clock(s)}</time><span>{e(c["title"])}</span></a></li>'
@@ -411,7 +441,7 @@ def render_episode(ep, show, k, root="../../", preview=False) -> str:
   <article>
     <div class="wrap feature">
       <img class="spark-bg" src="{root}_shared/logos/spark.svg" alt="" aria-hidden="true">
-      <div class="kicker-row"><span class="pill pill-dot">{number}</span><span class="dim" style="font-size:13px">{clock(audio["seconds"])} listen</span></div>
+      <div class="kicker-row"><span class="pill pill-dot">{number}</span>{kind}<span class="dim" style="font-size:13px">{clock(audio["seconds"])} listen</span></div>
       <h1>{title}</h1>
       <p class="dek">{e(ep["summary"])}</p>
       <div class="byline"><span><b>{e(show["author"])}</b></span><span class="sep" aria-hidden="true"></span>{date_row}</div>
@@ -420,7 +450,7 @@ def render_episode(ep, show, k, root="../../", preview=False) -> str:
     <section class="read section" aria-label="Listen">
       <div class="pod-player">
         <audio id="player" controls preload="metadata" src="{e(audio["file"])}"></audio>
-        <p>{e(show["aiNotice"])}</p>
+        <p>{e(notice(ep, show))}</p>
         <p><a href="{e(audio["file"])}" download>Download the MP3</a></p>
       </div>
     </section>
@@ -509,14 +539,14 @@ def render_feed(episodes, show, k) -> str:
     for ep in episodes:
         a = ep["audio"]
         links = "".join(f'<li><a href="{e(s["_url"])}">{e(k.plain(s["title"]))}</a></li>' for s in ep["_articles"])
-        notes = (f"<p>{e(ep['summary'])}</p><p>{e(show['aiNotice'])}</p><p>Transcript and sources: "
+        notes = (f"<p>{e(ep['summary'])}</p><p>{e(notice(ep, show))}</p><p>Transcript and sources: "
                  f'<a href="{ep["_url"]}">{ep["_url"]}</a></p><ul>{links}</ul>').replace("]]>", "]]&gt;")
         items.append(f'''    <item>
       <title>{x(ep["title"])}</title>
       <link>{ep["_url"]}</link>
       <guid isPermaLink="false">{x(ep["guid"])}</guid>
       <pubDate>{format_datetime(ep["_published"])}</pubDate>
-      <description>{x(ep["summary"])} {x(show["aiNotice"])}</description>
+      <description>{x(ep["summary"])} {x(notice(ep, show))}</description>
       <content:encoded><![CDATA[{notes}]]></content:encoded>
       <enclosure url="{ep["_url"]}{a["file"]}" length="{a["bytes"]}" type="audio/mpeg"/>
       <itunes:duration>{int(round(a["seconds"]))}</itunes:duration>
@@ -564,7 +594,7 @@ def home_block(episodes, k) -> str:
     return f'''
   <section class="wrap section" id="podcast" aria-label="Podcast">
     {STYLE}
-    <div class="section-head"><div><h2>The Podcast</h2><p>One practical question an episode, with a transcript and sources. <a class="gold" href="podcast/index.html">All episodes →</a></p></div></div>
+    <div class="section-head"><div><h2>The Podcast</h2><p>Creator stories, campaigns and the business behind them, with a transcript and sources. <a class="gold" href="podcast/index.html">All episodes →</a></p></div></div>
 {episode_rows(episodes[:3], "podcast/", k)}
   </section>'''
 

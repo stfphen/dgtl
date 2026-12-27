@@ -390,6 +390,28 @@
    "lede": "Permits, parks and airspace, before you fly."
   },
   {
+   "page": "journal/articles/dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video/index.html",
+   "file": "journal/articles/dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video/media/og.jpg",
+   "kind": "article",
+   "kicker": "Creator stories",
+   "title": [
+    "Who asked for the",
+    "*music video?*"
+   ],
+   "lede": "DMTV, Shane Shaw, ELiXR and K6 Visuals."
+  },
+  {
+   "page": "journal/articles/down-with-webster-pat-gillett-second-life/index.html",
+   "file": "journal/articles/down-with-webster-pat-gillett-second-life/media/og.jpg",
+   "kind": "article",
+   "kicker": "Creator stories",
+   "title": [
+    "Down with Webster's",
+    "*second life.*"
+   ],
+   "lede": "A 2009 song, a shelved album and a call from a prime minister."
+  },
+  {
    "page": "journal/cases/a-day-with-swae-lee.html",
    "file": "journal/cases/media/a-day-with-swae-lee-og.jpg",
    "kind": "case",
@@ -639,7 +661,7 @@
    "title": [
     "The *Podcast*"
    ],
-   "lede": "Short, sourced answers for creators and the brands that work with them."
+   "lede": "Creator stories, and the business behind them."
   },
   {
    "page": "journal/podcast/does-engagement-rate-mean-anything/index.html",
@@ -651,6 +673,28 @@
     "a media kit *mean anything*?"
    ],
    "lede": "How to test the engagement rate in a creator's media kit before you pay for a post: four checks you can do yourself, and two to ask about."
+  },
+  {
+   "page": "journal/podcast/down-with-webster-second-life/index.html",
+   "file": "journal/podcast/down-with-webster-second-life/media/og.jpg",
+   "kind": "article",
+   "kicker": "Podcast",
+   "title": [
+    "Down with Webster and",
+    "*the small print* on a 2009 record"
+   ],
+   "lede": "A Toronto band, a shelved album, a red hoodie on election night, and whose name is on the three recordings that got the big moment."
+  },
+  {
+   "page": "journal/podcast/who-asked-you-toronto-creators/index.html",
+   "file": "journal/podcast/who-asked-you-toronto-creators/media/og.jpg",
+   "kind": "article",
+   "kicker": "Podcast",
+   "title": [
+    "*Who asked you?* Four ways",
+    "to get noticed in Toronto"
+   ],
+   "lede": "A painter, a filmmaker, a scout and a video company in one city, and the question a music video director asks new artists."
   }
  ]
 }

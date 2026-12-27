@@ -8,8 +8,8 @@
   "spec": "c0e0e11ee32d258f"
  },
  "journal/_shared/og/podcast.jpg": {
-  "sha": "1a84c17043cf9e9e",
-  "spec": "ae4040e160b9544a"
+  "sha": "e72d7a9578f81ddb",
+  "spec": "ea0b09046387c243"
  },
  "journal/_shared/og/roster.jpg": {
   "sha": "11c66c55a716117d",
@@ -26,6 +26,14 @@
  "journal/articles/creator-media-kit-what-to-include/media/og.jpg": {
   "sha": "dab16ca1c138f870",
   "spec": "cf23740046f79f20"
+ },
+ "journal/articles/dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video/media/og.jpg": {
+  "sha": "a740da56e69dced0",
+  "spec": "62ba784d66ed496a"
+ },
+ "journal/articles/down-with-webster-pat-gillett-second-life/media/og.jpg": {
+  "sha": "fa1049403aa0935b",
+  "spec": "bedcbf3481ec22e4"
  },
  "journal/articles/drone-filming-toronto-permits-parks-airspace/media/og.jpg": {
   "sha": "05cca832701d6d1e",
@@ -234,5 +242,13 @@
  "journal/podcast/does-engagement-rate-mean-anything/media/og.jpg": {
   "sha": "4f1fe8456b5c070f",
   "spec": "96de613cc685cbe9"
+ },
+ "journal/podcast/down-with-webster-second-life/media/og.jpg": {
+  "sha": "1c9630dbd13ced9d",
+  "spec": "8e2349ecdc1f3274"
+ },
+ "journal/podcast/who-asked-you-toronto-creators/media/og.jpg": {
+  "sha": "9e9ef3c5fc82c85b",
+  "spec": "778a8f06fded4bae"
  }
 }

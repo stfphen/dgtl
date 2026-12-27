@@ -1,0 +1,841 @@
+{
+  "slug": "down-with-webster-second-life",
+  "status": "published",
+  "guid": "0d7bbdff-dee8-454d-a6f9-e4e06c9b4530",
+  "format": {
+    "name": "story",
+    "label": "Creator story"
+  },
+  "basedOn": [
+    "down-with-webster-pat-gillett-second-life",
+    "socan-cmrra-resound-music-royalties-canada"
+  ],
+  "hosts": {
+    "host": {
+      "label": "Host",
+      "voice": "af_heart",
+      "speed": 1.0,
+      "performer": {
+        "engine": "elevenlabs_v4",
+        "voice_id": "b0f766b7-8703-4bd1-b973-f857c36837b6",
+        "name": "Maya"
+      }
+    },
+    "reporter": {
+      "label": "Reporter",
+      "voice": "am_michael",
+      "speed": 1.0,
+      "performer": {
+        "engine": "elevenlabs_v4",
+        "voice_id": "95429266-c0ac-4137-a209-63b8812b0f23",
+        "name": "Julian"
+      }
+    }
+  },
+  "title": "Down with Webster and the small print on a 2009 record",
+  "titleAccent": "the small print",
+  "description": "A Toronto band, a shelved album, a red hoodie on election night, and whose name is on the three recordings that got the big moment.",
+  "summary": "Down with Webster started in a Toronto Grade 8 music class in 1998, turned down Gene Simmons and Timbaland, shelved a finished album and went quiet before Mark Carney asked them to play his election night in 2025. The three songs they played all come from their 2009 record, which carries Universal Motown's name, while the albums from 2014 on carry the band's own company. The episode follows how they got there and what other creators can take from it.",
+  "angle": "It retells the band's career as a story about ownership, from self-released records to a label deal and back, and uses the election night set list to show why the name on a recording matters.",
+  "tags": [
+    "Down with Webster",
+    "music ownership",
+    "independent artists",
+    "music royalties",
+    "creator story"
+  ],
+  "takeaways": [
+    "Finish the work even if you decide to hold it back, because only finished work is ready when a reason to release it turns up.",
+    "Keep one name, so that a person who finds a single clip can find everything else you have made.",
+    "Check whose name goes on the recording each time you sign a deal, and try to move it toward your own.",
+    "Treat the song and the recording as two separate rights, and know who holds each one.",
+    "If you play your own songs live in Canada, send SOCAN the set list within one year of the show."
+  ],
+  "chapters": [
+    {
+      "title": "Red, size medium",
+      "lines": [
+        {
+          "who": "reporter",
+          "text": "A red hoodie, size medium. PM on the front, 24 on the back. The man wearing it has just given a speech, and now he's in the front row, rapping along.",
+          "say": "[quietly] A red hoodie, size medium. PM on the front... 24 on the back. The man wearing it has just given a speech, and now he's in the front row, rapping along.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ],
+          "cue": {
+            "bed": "night",
+            "sound": "arena"
+          }
+        },
+        {
+          "who": "host",
+          "text": "To the band that had it made for him.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "They'd been asked for up to seven songs. There's time for three.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "This is the Influence Journal podcast from DGTL. We're both AI voices, and the music and background sound are made with AI too. Today: a Toronto band, one very big night, and whose name is on the recordings.",
+          "say": "[warmly] This is the Influence Journal podcast, from DGTL. We're both AI voices, and the music and background sound are made with AI too. Today: a Toronto band, one very big night, and whose name is on the recordings.",
+          "from": [],
+          "cue": {
+            "break": "theme"
+          }
+        },
+        {
+          "who": "reporter",
+          "text": "The band is Down with Webster. The man in the hoodie is Mark Carney, at the Liberal Party's election night in Ottawa, April 29, 2025. And the songs are Time to Win, Your Man and Whoa Is Me. The bass player, Tyler Armes, told CTV News those were Carney's favourites.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So it's a request show. For one guy.",
+          "say": "[amused] So it's a request show. For one guy.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Pretty much. And here's what got me. All three of those songs sit on the same—",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Hang on. Start with the band. I don't know these people yet.",
+          "say": "[jumping in] Hang on. Start with the band. I don't know these people yet.",
+          "from": [],
+          "over": 0.3
+        },
+        {
+          "who": "reporter",
+          "text": "Fair. Grade 8, then.",
+          "say": "[laughs softly] Fair. Grade 8, then.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ],
+          "pause": 0.4
+        }
+      ]
+    },
+    {
+      "title": "The clubhouse",
+      "lines": [
+        {
+          "who": "reporter",
+          "text": "It's 1998, in the Beaches, in Toronto. Pat Gillett and Tyler Armes are in the same music class, and they put a group together. What do you think they played?",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ],
+          "cue": {
+            "bed": "origin",
+            "sound": "gym"
+          }
+        },
+        {
+          "who": "host",
+          "text": "Grade 8, 1998... I'm going with loud guitars. Badly tuned.",
+          "say": "[thoughtful] Grade 8, 1998... I'm going with loud guitars. Badly tuned.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "Jazz. No singer, just instruments.",
+          "say": "[deadpan] Jazz. No singer, just instruments.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Jazz. In Grade 8.",
+          "say": "[surprised] Jazz. In Grade 8.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "Named after Webster, the 1980s sitcom. And they entered their school's talent competition and won it.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "That's a name you pick in Grade 8 and then you're stuck with it.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "They kept it. That ends up helping them, actually. But first there's a garage, and it belongs to Armes's father. They add reggae in there, they add funk. Then Martin Seja joins, and Seja raps.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ],
+          "cue": {
+            "sound": "garage"
+          }
+        },
+        {
+          "who": "host",
+          "text": "So nobody sat down and decided on hip hop. Somebody walked in with it.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "Right. Cameron Hunter comes in after that and takes it further. He's said that early version was more clubhouse than band.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Which fits. A clubhouse doesn't have a business plan.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "This one had a product, though. In 2003 they're at their own shows, selling a record with six songs on it. In 2007 there's an album, and they put that out themselves as well.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Okay, so before any label turns up, they already know how to make a record and hand it to a person.",
+          "say": "[thoughtful] Okay, so... before any label turns up, they already know how to make a record and hand it to a person.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "And once there was more touring to do, Hunter walked away from university.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "There goes the clubhouse.",
+          "from": []
+        }
+      ]
+    },
+    {
+      "title": "Two famous offers",
+      "lines": [
+        {
+          "who": "reporter",
+          "text": "For years, the labels say no. Then, June 2008, Rogers Wireless picks them as the best unsigned artist in Canada. There's $25,000 attached, to go toward recording.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ],
+          "cue": {
+            "break": "turn",
+            "bed": "drive"
+          }
+        },
+        {
+          "who": "host",
+          "text": "Best unsigned artist is a funny trophy. It congratulates you on the exact thing you're trying to fix.",
+          "say": "[amused] Best unsigned artist is a funny trophy. It congratulates you on the exact thing you're trying to fix.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Ten years in, too. But now people are calling. Gene Simmons, from KISS, wants them on his label. Timbaland, the producer, wants them on his.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Then it's Timbaland. They've got a rapper, he's a producer, that's the obvious—",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "Neither.",
+          "say": "[jumping in] Neither.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ],
+          "over": 0.3
+        },
+        {
+          "who": "host",
+          "text": "They said no to both?",
+          "say": "[surprised] They said no... to both?",
+          "from": [],
+          "pause": 0.5
+        },
+        {
+          "who": "reporter",
+          "text": "To both. They signed with Universal Motown. As for why, a newspaper profile from 2012 says they wanted to go their own way, and it stops there. A paper in Kelowna asked Armes about it, and that page wouldn't open for us. So I'm not going to guess.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Going your own way, by signing with Universal. I'd want a second paragraph on that.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "So would I. What we do have is the result. October 6, 2009: Time to Win, Volume One. Seven songs, and three of them went platinum or better in Canada. But Time to Win itself wasn't one of the three. It was a promotional single.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Wait. So one of his three favourites wasn't even the hit.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ],
+          "say": "[surprised] Wait. So one of his three favourites... wasn't even the hit."
+        },
+        {
+          "who": "reporter",
+          "text": "Then the Whoa Is Me video wins at the MuchMusic awards in 2011. They pick up six Juno nominations over those years. And in 2014 there's an album, Party for Your Life, that gets to number two in Canada.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "This is where the movie would stop. Band makes it, roll credits.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "And the next record they made, they put away.",
+          "say": "[quietly] And the next record they made... they put away.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ],
+          "pause": 0.8
+        }
+      ]
+    },
+    {
+      "title": "The record on the shelf",
+      "lines": [
+        {
+          "who": "reporter",
+          "text": "2015. They record a whole album. It's finished. And it doesn't come out.",
+          "say": "[quietly] 2015. They record a whole album. It's finished. And it doesn't come out.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ],
+          "cue": {
+            "bed": "none"
+          },
+          "pause": 0.8
+        },
+        {
+          "who": "host",
+          "text": "Finished finished.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Finished. The band's explanation, later on, was that releasing it hadn't felt right at that point. That's about as much as we have.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Huh. If a record isn't done, at least you know what's in the way. This one was just... there.",
+          "say": "[thoughtful] Huh. If a record isn't done, at least you know what's in the way. This one was just... there.",
+          "from": [],
+          "pause": 0.6
+        },
+        {
+          "who": "reporter",
+          "text": "Then June 2017, they tell people they're going on hiatus. Gillett, Armes, Hunter and the drummer, Andrew Martino, start another group. It's called Honors.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ],
+          "cue": {
+            "bed": "quiet"
+          }
+        },
+        {
+          "who": "host",
+          "text": "So they're still playing together, some of them. Just not as this.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "Not as this. And by March 2020, Gillett has stepped away from the industry. He's in Toronto, working with young artists. He wrote about it at the time. He didn't rule out a reunion, but he left it up to the stars.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "That's not a date on a calendar.",
+          "say": "[quietly] That's not a date on a calendar.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "No. So that's where it sits. The band's on hiatus. One of the two people who started it has moved on to other work. And there's an album that still hasn't come out.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "And you and I know there's a hoodie coming. They don't.",
+          "from": [],
+          "pause": 0.6
+        },
+        {
+          "who": "reporter",
+          "text": "Three months later, one song from it appears. Then in February 2021, the whole thing. It's called V, it's on their own label, and it had waited almost six years.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ],
+          "pause": 1.0
+        },
+        {
+          "who": "host",
+          "text": "Their own label. So they held it until it could be theirs.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "Careful. Nobody has said that's the reason. It came out under their name, and that's the part we can show.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Okay. But there's a case that six years is too long. If it's done, put it out. Wait enough and the people who wanted it have gone.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ],
+          "say": "[thoughtful] Okay. But there's a case that six years is too long. If it's done... put it out. Wait enough, and the people who wanted it have gone."
+        },
+        {
+          "who": "reporter",
+          "text": "There's one the other way. You can always release a record you held back. You can't un-release one that went out at the wrong time.",
+          "from": []
+        },
+        {
+          "who": "host",
+          "text": "You can still lose the room, though.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "You can. And for a while it looked that way, because Armes said V would be the last one.",
+          "say": "[sighs] You can. And for a while it looked that way, because Armes said V would be the last one.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Front row",
+      "lines": [
+        {
+          "who": "host",
+          "text": "Except we opened with a hoodie, so it wasn't the last anything.",
+          "say": "[amused] Except we opened with a hoodie, so... it wasn't the last anything.",
+          "from": [],
+          "cue": {
+            "break": "break"
+          }
+        },
+        {
+          "who": "reporter",
+          "text": "It wasn't. On April 1, 2024, they announce—",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "April 1. Of all the days to say you're back.",
+          "say": "[laughs softly] April 1. Of all the days to say you're back.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ],
+          "over": 0.3
+        },
+        {
+          "who": "reporter",
+          "text": "It was real. Summer shows, to mark 15 years of that 2009 record. Then in early 2025, Mark Carney starts using Time to Win at his campaign stops. He tells the interviewer Nardwuar he's been a fan for a long time.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "And the band had some idea about this, I assume.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Pat Gillett told the Picton Gazette in August 2025, quote: “Did you know we were his favourite band? Because I sure had no idea.”",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ],
+          "say": "[amused] Pat Gillett told the Picton Gazette in August 2025, quote: “Did you know we were his favourite band? Because I sure had no idea.”"
+        },
+        {
+          "who": "host",
+          "text": "I assumed wrong.",
+          "say": "[deadpan] I assumed wrong.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "So, by Armes's account, it's roughly a week before the vote when Carney asks if they'll play election night. They bring him a present. PM on the front, and 24 because he's the country's 24th prime minister.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ],
+          "cue": {
+            "bed": "night",
+            "sound": "arena"
+          }
+        },
+        {
+          "who": "host",
+          "text": "The red medium.",
+          "say": "[warmly] The red medium.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "They weren't expecting him to put it on right after his speech. He finishes, and on it goes.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So now I see that front row differently. There's a jazz band from a music class up there, and a garage, and an album that sat for years. And it comes down to three songs.",
+          "say": "[thoughtful] So now I see that front row differently. There's a jazz band from a music class up there, and a garage, and an album that sat for years. And it comes down to... three songs.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "The clip travelled. Two days after the vote, Spotify reported that Time to Win was up 96% in Canadian streams, measured over seven days.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ],
+          "pause": 0.9
+        },
+        {
+          "who": "host",
+          "text": "Up 96% from what?",
+          "say": "[curious] Up 96%... from what?",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "We have the percentage and not the count. But this was a song that was almost sixteen.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Nearly old enough to drive.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "And to be plain about it, a victory party is a political stage, no matter which party is asking. The band put up a post about unity and got back to work. Three months after that night they had a new single out, their first in five years.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "The small print",
+      "lines": [
+        {
+          "who": "reporter",
+          "text": "Now can I finish the sentence you cut off at the start?",
+          "say": "[amused] Now can I finish the sentence you cut off at the start?",
+          "from": [],
+          "cue": {
+            "break": "turn",
+            "bed": "none"
+          }
+        },
+        {
+          "who": "host",
+          "text": "Go on. All three songs sit on the same...",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "The same record. The 2009 one. We looked up the band on Apple Music in Canada, and each release has a line with a P in a circle. It names whoever claims the copyright in that recording. So guess what 2009 says.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "The band. No, wait. They'd just signed. It's Universal Motown.",
+          "say": "[thoughtful] The band. No, wait... they'd just signed. It's Universal Motown.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ],
+          "pause": 0.7
+        },
+        {
+          "who": "reporter",
+          "text": "Universal Motown Records. Then 2011, Volume Two, it's the band's own company, DWW Entertainment, with a licence to Universal Music Canada. Party for Your Life is DWW. V is DWW.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "And everything since the hoodie.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Seven singles since July 2025. Most of them say DWW, and the other two say Down With Webster.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So the night everybody goes looking for them, what they find first is the one with the label's name on it. They gave away the—",
+          "say": "[surprised] So the night everybody goes looking for them, what they find first is the one with the label's name on it. They gave away the—",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "We can't say that. That line doesn't tell you what's in the contract, or where the money goes. All it gives you is a direction, and the direction is toward the band.",
+          "say": "[jumping in] We can't say that. That line doesn't tell you what's in the contract, or where the money goes. All it gives you is a direction, and the direction is toward the band.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ],
+          "over": 0.3
+        },
+        {
+          "who": "host",
+          "text": "Okay, but that's only the recording. Somebody also wrote the thing.",
+          "from": [
+            "socan-cmrra-resound-music-royalties-canada"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "Yes, and that's a separate right. The members are credited as writers on Whoa Is Me. In Canada, SOCAN collects for writers when their song is performed in public, and live shows count. For your own gigs, you have to send in the set list, and you've got one year from the show.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life",
+            "socan-cmrra-resound-music-royalties-canada"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Even if the set list is three songs long.",
+          "say": "[amused] Even if the set list is three songs long.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Whether anybody sent that one in, I don't know.",
+          "from": []
+        }
+      ]
+    },
+    {
+      "title": "What to keep",
+      "lines": [
+        {
+          "who": "host",
+          "text": "So let's say I make things, and no prime minister is going to call. What do I take from this?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "This part is DGTL's view, not reporting. First, finish the work, even if you then sit on it. That album could come out in 2021 because it had been recorded in 2015.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Even the put-it-out-now side has to give you that one. Nobody can release a thing that was never finished.",
+          "from": [],
+          "say": "[laughs softly] Even the put-it-out-now side has to give you that one. Nobody can release a thing that was never finished."
+        },
+        {
+          "who": "reporter",
+          "text": "I'll take that. You do the second one.",
+          "from": [],
+          "pause": 0.3
+        },
+        {
+          "who": "host",
+          "text": "The name. The sitcom name from Grade 8. Keep it, so a person who sees one clip ends up at everything you've ever made.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "Although some of them did go off and be Honors for a—",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Sure, but the Webster records stayed under Webster. It's one artist page.",
+          "say": "[jumping in] Sure, but the Webster records stayed under Webster. It's one artist page.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ],
+          "over": 0.3
+        },
+        {
+          "who": "reporter",
+          "text": "Okay, yes. And third, whenever you sign something, look at whose name goes on the recording, and try to move it closer to yours each time. It may not be yours on the first one. Going by that little line, it wasn't theirs.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Now the gaps. Tell me what we couldn't pin down.",
+          "from": [],
+          "cue": {
+            "bed": "origin"
+          }
+        },
+        {
+          "who": "reporter",
+          "text": "Why they said no to Simmons and Timbaland. What any of the contracts say. And we didn't speak to the band. This is built from published interviews, local reporting, record listings, and Wikipedia for the chart history. One more thing you should know: Gillett was part of the community around DGTL's original Toronto studio, and the Journal has profiled him before.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "The transcript and all the sources are on this episode's page at dgtlinfluence.com.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "And if you go and play Time to Win, scroll down to the line with the P.",
+          "say": "[warmly] And if you go and play Time to Win, scroll down to the line with the P.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "A red hoodie, size medium. The band's gift, his favourite songs, and the label's name on the recordings.",
+          "say": "[quietly] A red hoodie, size medium. The band's gift, his favourite songs... and the label's name on the recordings.",
+          "from": [
+            "down-with-webster-pat-gillett-second-life"
+          ],
+          "cue": {
+            "out": "theme"
+          },
+          "pause": 1.0
+        }
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "Whose name is on the recording of Time to Win?",
+      "a": "Universal Motown Records is named on the 2009 record that includes Time to Win, according to its listing on Apple Music Canada, read December 26, 2026. That line shows who claims the copyright in the recording, not what the contract says or who gets paid."
+    },
+    {
+      "q": "Why did Down with Webster hold back the album they made in 2015?",
+      "a": "The band said later that it had not felt right to release it at the time. It came out as V in February 2021 on their own label."
+    },
+    {
+      "q": "How much did streams of Time to Win grow after election night?",
+      "a": "Spotify said Canadian streams were up 96% over seven days, two days after the April 28, 2025 vote. Our sources give the percentage but not the number of streams."
+    },
+    {
+      "q": "Can a band earn royalties from playing its own songs live in Canada?",
+      "a": "Yes, the songwriters can, through SOCAN, if they are members and send in the set list. The limit is one year from the show, and SOCAN needs proof such as a poster or ticket."
+    }
+  ],
+  "audit": {
+    "on": "2026-12-26T19:25:42-05:00",
+    "hash": "4351de41996531d9ab64331c39cb44d0e3c4e5087237f954788b551efa0c1552",
+    "open": []
+  },
+  "datePublished": "2026-12-27T01:48:57-05:00",
+  "number": 2,
+  "audio": {
+    "file": "media/down-with-webster-second-life.mp3",
+    "bytes": 8910563,
+    "seconds": 742.45,
+    "sha256": "bc195a10ac56c895723fea21c19be95a2c8f10e16aa6fe47c14f22f71ce7d605",
+    "scriptHash": "687fd10f80789cbf35a1797c8e531ada5974603817f64f29be559600fec0672d",
+    "chapters": [
+      0,
+      81.94,
+      172.55,
+      277.4,
+      406.16,
+      522.73,
+      619.29
+    ]
+  },
+  "reviewed": {
+    "by": "Stephen",
+    "on": "2026-12-27T01:48:57-05:00",
+    "hash": "4351de41996531d9ab64331c39cb44d0e3c4e5087237f954788b551efa0c1552"
+  }
+}

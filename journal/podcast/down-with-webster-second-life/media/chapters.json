@@ -1,0 +1,33 @@
+{
+ "version": "1.2.0",
+ "chapters": [
+  {
+   "startTime": 0,
+   "title": "Red, size medium"
+  },
+  {
+   "startTime": 81.94,
+   "title": "The clubhouse"
+  },
+  {
+   "startTime": 172.55,
+   "title": "Two famous offers"
+  },
+  {
+   "startTime": 277.4,
+   "title": "The record on the shelf"
+  },
+  {
+   "startTime": 406.16,
+   "title": "Front row"
+  },
+  {
+   "startTime": 522.73,
+   "title": "The small print"
+  },
+  {
+   "startTime": 619.29,
+   "title": "What to keep"
+  }
+ ]
+}

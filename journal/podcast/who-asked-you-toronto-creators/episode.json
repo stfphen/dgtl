@@ -1,0 +1,951 @@
+{
+  "slug": "who-asked-you-toronto-creators",
+  "status": "published",
+  "guid": "bcc1a0c7-bccf-4390-8350-373667ea6343",
+  "format": {
+    "name": "story",
+    "label": "Creator story"
+  },
+  "basedOn": [
+    "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video",
+    "music-video-grants-canada-who-funds-them-and-who-qualifies"
+  ],
+  "hosts": {
+    "host": {
+      "label": "Host",
+      "voice": "af_heart",
+      "speed": 1.0,
+      "performer": {
+        "engine": "elevenlabs_v4",
+        "voice_id": "b0f766b7-8703-4bd1-b973-f857c36837b6",
+        "name": "Maya"
+      }
+    },
+    "reporter": {
+      "label": "Reporter",
+      "voice": "am_michael",
+      "speed": 1.0,
+      "performer": {
+        "engine": "elevenlabs_v4",
+        "voice_id": "95429266-c0ac-4137-a209-63b8812b0f23",
+        "name": "Julian"
+      }
+    }
+  },
+  "title": "Who asked you? Four ways to get noticed in Toronto",
+  "titleAccent": "Who asked you?",
+  "description": "A painter, a filmmaker, a scout and a video company in one city, and the question a music video director asks new artists.",
+  "summary": "ELiXR gives a singer a painting he made in two days. Max Bayarsky of DMTV films artists for one minute and tells new ones to wait before paying for a music video, though his company sells them. Shane Shaw finds the artists and has never released his own songs. K6 Visuals makes full videos, and five of the eight on its site run under two minutes. The episode follows how their work overlaps and where the two companies are each planning to try the other's idea.",
+  "angle": "It follows the favours and credits that link the painter, the filmmaker and the scout, and argues out both sides of whether a new artist should pay for a music video.",
+  "tags": [
+    "DMTV",
+    "ELiXR",
+    "Shane Shaw",
+    "K6 Visuals",
+    "creator story"
+  ],
+  "takeaways": [
+    "Our view: decide what a video is for before you pay for it. Start with a minute of the song if you want strangers to find it, and make the full video when people are asking or the video is the art.",
+    "Write down who did what on every project, because credits are how the next person finds you.",
+    "Be useful before you ask for anything, because it gives people a reason to remember you.",
+    "Apply for a grant before you shoot, because FACTOR only covers what you spend after you apply."
+  ],
+  "chapters": [
+    {
+      "title": "Two days, one painting",
+      "lines": [
+        {
+          "who": "reporter",
+          "text": "Toronto, June 2026. There's a man at the TIFF Lightbox with a painting he made in two days. Non-stop. The certificate that goes with it? He made that this morning.",
+          "say": "[quietly] Toronto, June 2026. There's a man at the TIFF Lightbox with a painting he made in two days. Non-stop. The certificate that goes with it? He made that this morning.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ],
+          "cue": {
+            "bed": "night",
+            "sound": "studio"
+          }
+        },
+        {
+          "who": "host",
+          "text": "This morning.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "It's for a singer called Fridayy, who's giving a talk here. Somebody with the painter tells the camera they were almost stopped on the way. They got by on sweet talk.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ],
+          "cue": {
+            "sound": "lobby"
+          }
+        },
+        {
+          "who": "host",
+          "text": "This is the Influence Journal podcast, from DGTL. We're both AI voices, and the music and background sound are made with AI too. Today: a painter, a filmmaker, a scout and a video company, all trying to get new artists in one city noticed.",
+          "say": "[warmly] This is the Influence Journal podcast, from DGTL. We're both AI voices, and the music and background sound are made with AI too. Today: a painter, a filmmaker, a scout and a video company, all trying to get new artists in one city noticed.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ],
+          "cue": {
+            "break": "theme"
+          }
+        },
+        {
+          "who": "reporter",
+          "text": "The painter goes by ELiXR. He doesn't use his real name. It's June 10, the talk is Rolling Stone Canada's, and on his own video you see him hand the canvas over and tell Fridayy that his music had been a voice for him.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So he talked his way into a room full of strangers.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "Not quite. The video's notes say one of the other speakers is his mentor.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Ah. So he knew a guy.",
+          "say": "[amused] Ah. So he knew a guy.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Everybody in this story knows a guy. And look at what he gave away. His shop starts at $200 and goes to $11,096, for three panels that run twelve feet across.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "And this one was free.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "A gift. Which gets at the question under this whole thing, and somebody else in the story says it out loud. He says—",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Don't. Save it. Who else is in this?",
+          "say": "[jumping in] Don't. Save it. Who else is in this?",
+          "from": [],
+          "over": 0.3
+        },
+        {
+          "who": "reporter",
+          "text": "A drummer.",
+          "say": "[deadpan] A drummer.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ],
+          "pause": 0.4
+        }
+      ]
+    },
+    {
+      "title": "Drums are easier",
+      "lines": [
+        {
+          "who": "reporter",
+          "text": "One thing before the drummer. DGTL, which makes this show, has worked with the painter, the filmmaker's company and the video company. More on that at the end.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ],
+          "cue": {
+            "bed": "origin"
+          }
+        },
+        {
+          "who": "host",
+          "text": "Noted. The drummer.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Maxim Bayarsky. Max. He comes to Canada from Belarus in 2009, as a boy, and he goes to sign up for saxophone.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "You said drums.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "The person at the desk talks him out of the saxophone. Drums are easier.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Are they?",
+          "say": "[curious] Are they?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "He told a Toronto podcast, The Man Dem Show, that he now thinks that was completely wrong. He played them for five years anyway.",
+          "say": "[laughs softly] He told a Toronto podcast, The Man Dem Show, that he now thinks that was completely wrong. He played them for five years anyway.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Because of whoever was on the desk that day.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "Then he picks up a camera. In college he's shooting music videos, and in March 2020 he founds a company, DMTV. But he says that five years into making videos, he hadn't worked with a single big artist. He felt stuck.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ],
+          "cue": {
+            "bed": "none"
+          }
+        },
+        {
+          "who": "host",
+          "text": "Five years on the drums... and five on the videos.",
+          "say": "[thoughtful] Five years on the drums... and five on the videos.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "Meanwhile, Max had shot and edited a Spider-Man fan film for a content creator. It premiered in February 2024. Guess where.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ],
+          "cue": {
+            "sound": "desk"
+          }
+        },
+        {
+          "who": "host",
+          "text": "If you say the Lightbox...",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "The Lightbox.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Same building as the painting.",
+          "say": "[surprised] Same building as the painting.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "Same building. And the man whose film it was tells Max he has to start making short videos. Max says no. He said the idea hurt. And then he decides he's being left behind. So he takes the camera, and he turns it on its side.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Phone shape.",
+          "say": "[quietly] Phone shape.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "One night at Revival",
+      "lines": [
+        {
+          "who": "reporter",
+          "text": "April 26, 2024. Revival, on College Street. It's DMTV's fourth live showcase, and there are six acts on the list. By the third one, NOW Toronto was writing about it, and a ticket was $30.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ],
+          "cue": {
+            "break": "turn",
+            "bed": "night",
+            "sound": "club"
+          }
+        },
+        {
+          "who": "host",
+          "text": "Four of these. They're getting the hang of it.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "The whole night is online, and the one who opens it is the DJ.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Who is...",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "The painter.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "No.",
+          "say": "[laughs softly] No.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "ELiXR. He opens it and he plays both intermissions. And a YouTuber who was there interviewing the acts says ELiXR helped fix the audio.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So he's the music and the repair desk.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "And the set design. That's on DMTV's old team page.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "I'm starting to think there are only five people in Toronto.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Then try this. There's a rapper, Lil Grayski. In 2023, Max directs a Lil Grayski video. In March 2025, there's Lil Grayski on DMTV's own series. About two weeks later ELiXR puts out a documentary on his own first solo show, and Grayski's interviewed in it. Now, who shot it?",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Max.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "Shot it and edited it.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "They're all in each other's credits.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "And DMTV has one more job to fill. New artists don't find themselves. Somebody has to walk up to—",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "The scout.",
+          "say": "[jumping in] The scout.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ],
+          "over": 0.3
+        }
+      ]
+    },
+    {
+      "title": "The songs in the drawer",
+      "lines": [
+        {
+          "who": "reporter",
+          "text": "Shane Shaw played trumpet in band class. He wrote songs, and he rapped. He told that same podcast he'd wanted to be a musician, and that he never had the confidence for it.",
+          "say": "[quietly] Shane Shaw played trumpet in band class. He wrote songs, and he rapped. He told that same podcast he'd wanted to be a musician, and that he never had the confidence for it.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ],
+          "cue": {
+            "bed": "quiet"
+          }
+        },
+        {
+          "who": "host",
+          "text": "And he said that into a microphone.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "He did. So he's in an office, selling over the phone. And one day some people pick him up from work, to go on a trip and write music. He leaves the job.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "And that's the start of the music career.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "Of everything around it. DMTV says he began by cleaning floors and working behind the bar at Live Nation venues. He promotes club nights. He manages artists. He meets Max when Max is filming a tour promo for one of them. And in early 2024 he joins DMTV, to find people. The series is A Minute of Music. One artist, one minute on camera, and it's free.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Free. In music. Where's the catch?",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "Artists email to ask what a spot costs, and he and Max say they turn the money down, because it would spoil the choosing. They say sponsors help pay for it.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So the choosing is the whole thing.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "And the asking. They go to Miami to film. They'd written to two or three times as many people as for Los Angeles, and nearly everyone goes quiet. Then somebody gets in touch. An artist one of them had completely forgotten.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Let me guess. He knows a guy.",
+          "say": "[amused] Let me guess. He knows a guy.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "He knows one man, and that man knows everyone. They film eight or nine episodes in a day. And by January 2026 they'd made more than a hundred. More than a hundred times, somebody else got the minute.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "And his own songs?",
+          "say": "[thoughtful] And his own songs?",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "He still writes. In private. He says he's never released any of it.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ],
+          "pause": 0.7
+        },
+        {
+          "who": "host",
+          "text": "And then he goes and finds the next person.",
+          "say": "[quietly] And then he goes and finds the next person.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Who asked you?",
+      "lines": [
+        {
+          "who": "host",
+          "text": "All right. You've been holding on to a question since the painting.",
+          "from": [],
+          "cue": {
+            "break": "break"
+          }
+        },
+        {
+          "who": "reporter",
+          "text": "It's January 2026. Max is on that podcast, talking about new artists who pay for a music video. And he says, quote: Who asked you to drop the music video?",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ],
+          "cue": {
+            "bed": "drive"
+          }
+        },
+        {
+          "who": "host",
+          "text": "That's from the guy who makes music videos.",
+          "say": "[surprised] That's from the guy who makes music videos.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "His advice is to wait until a song's doing more than 100,000, or people are already talking about it.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "100,000 what?",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "He didn't say. Until then, do short clips. They're cheaper and they get you more. Though if you simply love music videos, he says, go ahead and make one.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Okay, that's kinder than the question. Is he happy about it, though?",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "Not really. He's found ways to enjoy making clips. But he says he doesn't agree with it. He thinks short video has hurt creativity, to a degree, and that this is just where the industry is. And DMTV's own price list has music videos, from $3,000.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "He sells them.",
+          "say": "[laughs softly] He sells them.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "He does. But he raised it himself. Most of his commissioned work is short clips, he says. He does few music videos, because he doesn't recommend them to artists.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So he means it. Then let me take his side. Say I'm new. One song, no crowd. Why would I spend $3,000 to find out nobody's looking?",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "Because of the painting. ELiXR made the entire thing for one person, and he turned up with it.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Two days of paint, and a mentor in the room. A video needs a crew.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "He had one, though. He DJ'd DMTV's shows, and Max shot his documentary.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "For free, or for money?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "We don't know. So I can't win it on that. And you're right about strangers. A minute's a much easier thing to ask of them.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "And I can't explain the painting.",
+          "from": []
+        }
+      ]
+    },
+    {
+      "title": "A minute and a half",
+      "lines": [
+        {
+          "who": "reporter",
+          "text": "So here's the company built around the full video. K6 Visuals. They direct, shoot and edit for independent rap and hip hop artists in Toronto, and it starts at $1,000.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ],
+          "cue": {
+            "break": "turn",
+            "bed": "none",
+            "sound": "set"
+          }
+        },
+        {
+          "who": "host",
+          "text": "And how long's a full video?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "There are eight on their site, from May to December 2026, and each one says exactly what K6 did, and how long it runs. The longest is 3 minutes 14 seconds, and that's the oldest one. Five of the eight are under two minutes. The shortest is a minute and a half.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ],
+          "cue": {
+            "bed": "quiet"
+          }
+        },
+        {
+          "who": "host",
+          "text": "Hang on. That's a music video? That's nearly A Minute of Music.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "And now K6 is planning a set. There's a drawing of it, from October 22, 2026. It's an office with three walls, ten feet by eight. A desk, a map, a reel-to-reel tape recorder.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "What do you film in three walls of an office?",
+          "say": "[curious] What do you film in three walls of an office?",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "Freestyles. Short ones. It's a series, called K6 Vault.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "The video people are making a clip show.",
+          "say": "[laughs softly] The video people are making a clip show.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "And in January, the clip show people said—",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "They're going back to videos. Of course they are.",
+          "say": "[jumping in] They're going back to videos. Of course they are.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ],
+          "over": 0.3
+        },
+        {
+          "who": "reporter",
+          "text": "Max said full speed. Plus a live session series, plus documentaries. So we went to look for them.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ],
+          "cue": {
+            "bed": "drive"
+          }
+        },
+        {
+          "who": "host",
+          "text": "And?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "On December 26, the newest music video on DMTV's YouTube channel was still marked a year old. We couldn't find the live series. He may have directed things that sit on other channels. The clips didn't stop, though. By August, A Minute of Music was on episode 78 of its second season. And K6 Vault says filming soon.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So each of them is planning to be the other one. And as far as you can tell, neither is there yet.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "And we found no sign they've ever worked together.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Fifty-seven views",
+      "lines": [
+        {
+          "who": "host",
+          "text": "So say the song's mine. What do I do with all this?",
+          "from": [],
+          "cue": {
+            "bed": "origin"
+          }
+        },
+        {
+          "who": "reporter",
+          "text": "This is DGTL's view now, not reporting. Decide what the video is for. If you want strangers to find the song, start with a minute of it. If people are already asking, or the video is the art, then make the video.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "And if I'm making it, please tell me there's a grant.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "If you're an English-language artist in Canada, the main national one we found open is FACTOR's video program, and it probably won't take you yet. We didn't check every province. It pays up to half of an eligible budget, with a cap, but only for artists it rates 2 or 3, and every new profile starts below that. And it only counts what you spend after you apply.",
+          "from": [
+            "music-video-grants-canada-who-funds-them-and-who-qualifies"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So don't shoot first and send in the receipts. What else?",
+          "from": [
+            "music-video-grants-canada-who-funds-them-and-who-qualifies"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "Write down who did what. K6 does it. It's also how we followed Lil Grayski around the city. And be useful before you ask. Somebody's interview audio. A free minute. A painting. It gives a person a reason to remember you.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Is there a number that says any of this works?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "There are two, and they don't get along. DMTV's site shows 172,000 views next to Rashmeet Kaur's minute on Instagram. On YouTube, the day we looked, the same minute had 789.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "789? That's it?",
+          "say": "[surprised] 789? That's it?",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "The big one is DMTV's own figure, and we haven't checked it. We didn't interview any of the four, either. Most of K6's credits rest on K6's word.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "And the ties.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "DGTL built DMTV's website and a sales page for ELiXR's gallery. K6 is the closest tie. The person behind it was a co-op student at DGTL. We've been helping him build his portfolio, and bringing him into our network.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So keep that in mind. Every source is on this episode's page, at dgtlinfluence.com.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "One more number, then. ELiXR's video from the Lightbox. We checked the views.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ],
+          "cue": {
+            "sound": "studio"
+          }
+        },
+        {
+          "who": "host",
+          "text": "Go on.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "57 views.",
+          "say": "[quietly] 57 views.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ],
+          "pause": 0.5
+        },
+        {
+          "who": "host",
+          "text": "Huh. But he only painted it for one.",
+          "say": "[thoughtful] Huh. But he only painted it for one.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ],
+          "pause": 0.6
+        },
+        {
+          "who": "reporter",
+          "text": "And he's seen it.",
+          "say": "[warmly] And he's seen it.",
+          "from": [
+            "dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video"
+          ],
+          "cue": {
+            "out": "theme"
+          },
+          "pause": 0.5
+        }
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "Why won't DMTV take money for a spot on A Minute of Music?",
+      "a": "Maxim Bayarsky and Shane Shaw said on The Man Dem Show in January 2026 that taking payment would spoil the choosing. They said sponsors help pay for the series."
+    },
+    {
+      "q": "How long is a K6 Visuals music video?",
+      "a": "Of the eight on its site on December 26, 2026, five run under two minutes. The longest is 3 minutes 14 seconds and the shortest is a minute and a half."
+    },
+    {
+      "q": "How do DMTV and ELiXR know each other?",
+      "a": "ELiXR played DMTV's live showcases as a DJ, and DMTV's old team page lists him for set design, production help and promotional content. Max Bayarsky shot and edited ELiXR's documentary, released in March 2025."
+    }
+  ],
+  "audit": {
+    "on": "2026-12-26T22:51:27-05:00",
+    "hash": "c60618f802ce36790505f3383b43450ab1b16362d6d948d2581b700eedfd00ba",
+    "open": []
+  },
+  "datePublished": "2026-12-27T01:49:32-05:00",
+  "number": 3,
+  "audio": {
+    "file": "media/who-asked-you-toronto-creators.mp3",
+    "bytes": 9142213,
+    "seconds": 761.75,
+    "sha256": "bb7f735b70e076847669a1563c72d1a01e413fac8a26546e5449f100e37bfdac",
+    "scriptHash": "729ba749ab50177844d76434258255e3546bd7a8a23a23e3319bde0d6f21c668",
+    "chapters": [
+      0,
+      105.25,
+      198.44,
+      278.32,
+      395.38,
+      507.0,
+      612.37
+    ]
+  },
+  "reviewed": {
+    "by": "Stephen",
+    "on": "2026-12-27T01:49:32-05:00",
+    "hash": "c60618f802ce36790505f3383b43450ab1b16362d6d948d2581b700eedfd00ba"
+  }
+}

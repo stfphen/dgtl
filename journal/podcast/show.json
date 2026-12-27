@@ -1,7 +1,7 @@
 {
   "title": "The Influence Journal Podcast",
-  "tagline": "Short, sourced answers for creators and the brands that work with them.",
-  "description": "Short episodes that answer one practical question about working as a creator, or working with one, in Canada. Each episode is built from Influence Journal articles, and every figure traces to a source listed on its page.",
+  "tagline": "Creator stories, and the business behind them.",
+  "description": "Reported stories about creators, campaigns and pop culture, and the business behind them. Two hosts talk through what happened, what it took and what other creators can use. Each episode is built from Influence Journal articles, and every figure traces to a source listed on its page.",
   "aiNotice": "The hosts are AI-generated voices, not real people. The script is drafted with AI from sourced Journal articles, and a person at DGTL reviews it before it is published.",
   "author": "DGTL Influence",
   "language": "en-ca",
@@ -12,12 +12,22 @@
     "host": {
       "label": "Host",
       "voice": "af_heart",
-      "speed": 1.0
+      "speed": 1.0,
+      "performer": {
+        "engine": "elevenlabs_v4",
+        "voice_id": "b0f766b7-8703-4bd1-b973-f857c36837b6",
+        "name": "Maya"
+      }
     },
-    "analyst": {
-      "label": "Analyst",
+    "reporter": {
+      "label": "Reporter",
       "voice": "am_michael",
-      "speed": 1.0
+      "speed": 1.0,
+      "performer": {
+        "engine": "elevenlabs_v4",
+        "voice_id": "95429266-c0ac-4137-a209-63b8812b0f23",
+        "name": "Julian"
+      }
     }
   },
   "sayAs": {
@@ -25,7 +35,14 @@
     "dgtlinfluence.com": "digital influence dot com",
     "SOCAN": "sowcan",
     "GST/HST": "GST or HST",
+    "ELiXR": "Elixir",
+    "DMTV": "D M T V",
+    "K6": "K Six",
+    "Grayski": "Gray-skee",
+    "TIFF": "Tiff",
+    "FACTOR": "Factor",
     "ROI": "R O I",
     "vs.": "versus"
-  }
+  },
+  "soundNotice": "The music and background sound are made with AI too, and are not recordings of the events described."
 }

@@ -1,24 +1,37 @@
 # The Influence Journal podcast
 
-Short episodes at `https://dgtlinfluence.com/podcast/<slug>/`, each answering one practical question from
-published Journal articles. The feed is `https://dgtlinfluence.com/podcast/feed.xml`. Neither exists until the
-first episode is published.
+Reported stories about creators, campaigns and pop culture, and the business behind them, at
+`https://dgtlinfluence.com/podcast/<slug>/`. Two hosts talk each one through, over music and background sound. The
+feed is `https://dgtlinfluence.com/podcast/feed.xml`.
 
 ## Make one
 
-```bash
-python3 tools/podcast.py plan                                   # articles that belong together and have no episode
-python3 tools/podcast.py make <slug> --from <article> <article> # draft, check, audit, voice, preview, then stop
-```
-
-Listen to `dist/podcast/<slug>/media/<slug>.mp3`, open the preview page beside it and read `review.md`, which
-lists every line that states a fact. To change a line, edit `episode.json`, then:
+Ask Claude Code for an episode: the `podcast-episode` skill (`.claude/skills/podcast-episode/`) runs all of it, from
+research to a preview. By hand it is:
 
 ```bash
-python3 tools/podcast.py audit <slug>
-python3 tools/podcast.py voice <slug>       # only changed lines are voiced again
+python3 tools/podcast.py formats                    # the three templates, and the sounds a script can call for
+python3 tools/podcast.py make <slug> --format story --from <article> [<article>]   # draft, check, audit, voice requests
+#   a Claude session with the Higgsfield connector makes the takes listed in dist/podcast/<slug>/takes.json
+python3 tools/podcast.py collect <slug> <key>=<address> ...     # fetch them and check every word
+python3 tools/podcast.py mix <slug>
+python3 tools/podcast.py proof <slug>
 python3 tools/podcast.py preview <slug>
 ```
+
+| template | for |
+|---|---|
+| `story` | a real person's career, project, trip or campaign, told as a reported story |
+| `breakdown` | one campaign, collaboration or pop-culture moment, taken apart |
+| `briefing` | one practical question, answered by two people working it out |
+
+**A story is reported first as an article** (`journal/articles/`, section `Creator stories`), because an episode may only
+say what its articles say. The templates and their scene-by-scene shape are in `tools/podcast_formats.json`.
+
+Listen to `dist/podcast/<slug>/media/<slug>.mp3`, open the preview page beside it and read `review.md`, which
+lists every line that states a fact. To change a line, edit `episode.json`, then run `audit`, `takes`, `collect`, `mix` and
+`preview` again. Only the exchanges that changed are voiced, and paid for, again. `voice` gives a free, plain Kokoro read
+(`scratch.mp3`) for checking a script by ear before any take is made.
 
 When a person is happy with it:
 
@@ -29,16 +42,18 @@ python3 tools/podcast.py publish <slug> --reviewed-by "Their name"
 That writes the page, the feed, the share cards and a link on each source article. Commit them and open a PR.
 Merging it to `main` puts the episode live.
 
-**To correct a published episode,** edit `episode.json` and run `audit`, `voice`, `preview` and `publish` again. It
+**To correct a published episode,** edit `episode.json` and run `audit`, the voice steps, `preview` and `publish` again.
+Episode 1 has the older Kokoro hosts, so its voice step is `voice`. It
 keeps its number, date and `guid`. When a source article changes later, the builder prints a note that the episode no
 longer matches it; the build still passes.
 
 **A draft is not private.** The deploy leaves `episode.json` out of the site, but the GitHub repo is public, so anyone
 can read a draft once it is pushed.
 
-**It needs**, on the Mac that makes episodes: the Kokoro voices (`node universe/tools/get-voices.mjs` in a DGTL
-Camera checkout puts them in `~/.dgtl-studio/kokoro`, once), ffmpeg, Claude Code signed in, and Playwright
-with Pillow for the share cards. No Claude? `brief` prints the request to paste into any chat; save the answer's
+**It needs**, on the Mac that makes episodes: Claude Code signed in with the Higgsfield connector and its credits (about
+60 an episode); the music kit in `~/.dgtl-studio/podcast/sound`; faster-whisper with its `small.en` model (ClipVault's
+`.venv-studio`, or set `DGTL_WHISPER`); Kokoro (`node universe/tools/get-voices.mjs` in a DGTL Camera checkout puts it in
+`~/.dgtl-studio/kokoro`, once), whose Python also runs the mixer; ffmpeg; and Playwright with Pillow for the share cards. No Claude? `brief` prints the request to paste into any chat; save the answer's
 fields into `episode.json`. `PODCAST_MODEL` picks another Claude model.
 
 ## What each step guards
@@ -48,7 +63,10 @@ fields into `episode.json`. `PODCAST_MODEL` picks another Claude model.
 | draft | Claude writes from the articles alone, with no tools and no web. Faults go back to it twice, then it stops. |
 | check | Every figure, date and percentage is in the article its line cites. AI voices are disclosed in the first four lines. 500 to 2,200 words. No more than 25% of it repeats an article. The release gate repeats the parts that do not depend on the articles' current text. |
 | audit | A second reading for what `check` cannot see: a lost "may", a claim wider than its source, an opinion stated as fact. It fixes what it finds once, and lists the rest for a person. |
-| voice | Kokoro, offline. −16 LUFS, 64 kbps mono. Captions and chapters come from the real length of each line. |
+| takes | Writes the voice requests: whole exchanges of up to about 1,900 characters, so the two voices react to each other. Takes already paid for are reused. |
+| collect | Listens to each take offline and compares it word by word with the script. A dropped or changed word is named. |
+| mix | Cuts each take into lines, levels them, trims pauses that drag, overlaps the interruptions, adds the music and background sound and steps them back under speech. −16 LUFS, 96 kbps stereo. Captions use the time each word was heard. |
+| proof | Listens to the finished mix, music and all, and names any word lost to a cut, an overlap or a loud bed. |
 | publish | Refuses a script that changed after its audit or its audio, or that has no named reviewer. |
 
 The checks do not prove an episode is true or worth hearing. That is what the reviewer is for.
@@ -62,17 +80,39 @@ episode adds that its articles do not), `takeaways`, `faq`, `tags`, `basedOn` (a
 { "title": "What is a normal rate?", "lines": [{ "who": "analyst", "text": "Plain spoken words.", "from": ["article-slug"] }] }
 ```
 
-A line that states a fact lists its articles in `from`. Sources on the page are the articles' own. `guid` never
+How a line is played is optional and sits beside `text`: `say` (the same words with delivery in square brackets, `[amused] Wait... what?`),
+`over` (seconds it starts before the last line ends), `pause` (seconds of silence before it) and `cue`:
+
+| `cue` | does |
+|---|---|
+| `break` | plays a piece on its own, then the line: `theme`, `break` (intermission), `turn` (short sting) |
+| `bed` | starts music under the talk until the next `bed` or `break`; `none` stops it |
+| `sound` | a place heard under the line |
+| `out` | the closing music, on the last line |
+
+`check` refuses a `say` whose words differ from `text`. All of it is in the script's hash, so changing a pause means mixing again.
+`format` names the template. A line that states a fact lists its articles in `from`. Sources on the page are the articles' own. `guid` never
 changes once published. `hosts` is copied from `show.json` when the episode is drafted, so changing the show's
 voices leaves old episodes alone. `audit`, `audio`, `reviewed`, `number` and `datePublished` are written by the tool.
 
 ## `show.json`
 
-The show's name, description, category, hosts and voices, the AI notice every page and feed item carries, and `sayAs`, how a
-word is read aloud (the transcript keeps the written form). Kokoro reads most acronyms properly on its own; spelling
+The show's name, description, category, hosts, the AI notice every page and feed item carries, the sentence about AI music
+added to it when an episode has cues, and `sayAs`, how a word is read aloud (the transcript keeps the written form). A host has a
+`performer` (Eleven v4 through Higgsfield: Maya and Julian) and a Kokoro `voice` for the scratch read. Kokoro reads most acronyms properly on its own; spelling
 "AI" as "A I" makes it say "uh eye". Add a word only after hearing it go wrong, then run `voice` again:
 the tool does not notice a `sayAs` change by itself. The cover is `cover.jpg`, made by
 `python3 tools/podcast.py cover` from `social/podcast-cover/`.
+
+## The music and background sound
+
+`tools/podcast_sound.json` lists the show's own kit: a theme, an intermission, a turn, four beds and a few places, each with its
+prompt, job and SHA-256. The audio stays in `~/.dgtl-studio/podcast/sound`, outside this public repo, because the licence does not
+allow handing it out as a library. **Back that folder up**: a piece made again from its prompt will not be the same piece. Never put an artist, song or label in a prompt, use
+a creator's own songs, or present a made-up sound as a recording of a real event.
+
+Higgsfield's terms (section 4.4, read 2026-12-26) claim no rights in what it makes and allow commercial use. ElevenLabs' music terms allow online commercial
+use, but neither company says which ElevenLabs plan applies through Higgsfield, and attribution depends on the plan.
 
 ## Before sending the feed to Apple or Spotify
 
@@ -83,5 +123,5 @@ the tool does not notice a `sayAs` change by itself. The cover is `cover.jpg`, m
 
 ## Limits
 
-Every MP3 stays in git history, at about 0.5 MB a minute. At one episode a week that is roughly 200 MB a year. Before going faster, move
+Every MP3 stays in git history, at about 0.7 MB a minute. At one episode a week that is roughly 450 MB a year. Before going faster, move
 the audio to object storage and let `audio.file` hold a full address.
