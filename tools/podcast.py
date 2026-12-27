@@ -2,16 +2,21 @@
 """Make an Influence Journal podcast episode from published articles.
 
   python3 tools/podcast.py plan                              what to make next, from articles no episode uses yet
-  python3 tools/podcast.py make <slug> --from <article>...   draft, check, audit, voice and preview, then stop
+  python3 tools/podcast.py formats                           the episode templates and the sounds a script can call for
+  python3 tools/podcast.py make <slug> --format story --from <article>...   draft, check, audit, write the voice requests, stop
   python3 tools/podcast.py publish <slug> --reviewed-by "Name"   after a person has listened and read it
 
-Each step of `make` also runs alone:
+A Claude session with the Higgsfield connector runs the whole flow with the podcast-episode skill. Its steps:
 
-  draft <slug> --from <article>... [--angle "..."] [--force]   Claude writes the script (this Mac's own sign-in)
-  brief <slug> --from <article>...                   print the same request, to paste into any chat instead
-  check <slug>                                       figures, dates, disclosure, length, copied text
+  draft <slug> --format <name> --from <article>... [--angle "..."] [--force]   Claude writes the script (this Mac's own sign-in)
+  brief <slug> --format <name> --from <article>...   print the same request, to paste into any chat instead
+  check <slug>                                       figures, dates, disclosure, length, copied text, cues
   audit <slug>                                       Claude reads each line against its article for overstatement
-  voice <slug>                                       Kokoro voices, joined, levelled, with captions and chapters
+  voice <slug>                                       a free, plain read with Kokoro, to hear the script before paying for takes
+  takes <slug>                                       the voice requests still to be made, in dist/podcast/<slug>/takes.json
+  collect <slug> <key>=<address or file>...          fetch the finished takes and check every word that was said
+  mix <slug>                                         cut, tighten, overlap, music, background sound, master, captions, chapters
+  proof <slug>                                       listen to the finished mix for lost words
   preview <slug>                                     the page, in dist/podcast/<slug>/
   cover                                              journal/podcast/cover.jpg, from social/podcast-cover/
 
@@ -19,6 +24,8 @@ Nothing here goes live. `publish` writes the pages, feed and share cards; mergin
 The contract is journal/podcast/README.md.
 """
 import argparse
+import difflib
+import hashlib
 import importlib.util
 import io
 import json
@@ -29,6 +36,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import urllib.parse
 import uuid
 import wave
 from datetime import datetime
@@ -40,6 +48,11 @@ PODCAST = JOURNAL / "podcast"
 WORK = ROOT / "dist" / "podcast"           # gitignored: drafts' audio and previews never reach the site
 CARDS = ROOT / "social" / "share-cards" / "cards.json"
 KOKORO = Path(os.environ.get("DGTL_KOKORO") or Path.home() / ".dgtl-studio" / "kokoro")
+STUDIO = Path(os.environ.get("DGTL_PODCAST") or Path.home() / ".dgtl-studio" / "podcast")   # paid takes and music: kept, never committed
+LISTENER = Path(os.environ.get("DGTL_WHISPER") or Path.home() / "Documents" / "clip-vault" / ".venv-studio" / "bin" / "python")
+FORMATS = json.loads((ROOT / "tools" / "podcast_formats.json").read_text(encoding="utf-8"))
+SOUNDS = json.loads((ROOT / "tools" / "podcast_sound.json").read_text(encoding="utf-8"))["cues"]
+TAKE = 1900                                # characters in one voice request; longer ones drift
 MODEL = os.environ.get("PODCAST_MODEL", "opus")
 GAP = {"same": 0.22, "turn": 0.38, "chapter": 0.95, "end": 0.6}     # seconds of silence after a line
 LOUDNESS, PEAK = -16, -1.5                 # what Apple Podcasts asks for
@@ -135,36 +148,62 @@ def plan(args):
 # ---------------------------------------------------------------- writing
 
 STYLE_RULES = """How it sounds
-- Two people who know the subject, talking plainly to a listener who has a decision to make. Short sentences. Contractions.
-- The host asks what the listener would ask. The analyst answers first and explains second. They may disagree or check each other.
-- One line is one to three sentences. No line is only a reaction ("Great point", "Exactly", "Absolutely").
-- Never invent an experience, client, anecdote, quote or opinion of a named person. The hosts are AI voices and have no past.
+- Two people in a room who both care about this. The reporter has read everything and knows where it goes. The host is hearing parts of it for the first time and thinks out loud.
+- They respond to what was just said. The host guesses, sometimes wrongly. The reporter gets ahead of themself and is pulled back. They finish each other's point, come back later to something said earlier, and once they take the two sides of a real question the story leaves open, arguing from the story and never from a personal opinion.
+- Never a questionnaire. No more than a third of the host's lines end in a question mark, and the reporter asks the host things too.
+- Uneven turns: some are three words, some are five sentences. A short reaction is good when it is specific ("In a garage." "Twelve years.") and never praise ("Great point", "Absolutely", "That's fascinating").
+- Real speech: contractions, a sentence that restarts, a trailing "so...", "wait", "okay, but". A few in the episode, not one in every line.
+- Interruptions: three to six in the episode. The cut-off line ends with a dash, and the next one has "over": 0.3 or so.
+- Tell scenes, not summaries: a place, an object, a decision. Only the ones the articles give you. No invented weather, thoughts, feelings or dialogue for a real person.
+- Never invent an experience, client, anecdote or opinion for a named person or for a host. The hosts are AI voices with no names and no past. They never say "I remember" or "a client of mine".
 - No hype, no "game-changer", "dive in", "unlock", "landscape", "it's not X, it's Y". No fake cliffhangers.
 - Write what is spoken: digits for figures ("3.1%", "10,000"), no symbols like "÷", no markdown, no web addresses except dgtlinfluence.com.
 
+How it is played
+- "text" is the transcript: plain words. "say" is optional: exactly the same words, with delivery added in square brackets and with punctuation, for example "[quietly amused] They wore... matching jackets?" Put one on about a third of the lines. Plain directions only: laughs softly, amused, curious, surprised, thoughtful, warmly, quietly, sighs, jumping in, deadpan.
+- "over": seconds this line starts before the last one ends. "pause": seconds of silence to leave before it. Both rare.
+- "cue": music and background sound. "break" plays a piece on its own before the line, "bed" starts music under the talk from this line until the next bed or break ("none" stops it), "sound" is a place heard under the line, and "out" goes only on the last line.
+- "break": "theme" goes on the welcome line, "break": "break" once near the middle, "break": "turn" on one or two other chapter openings. Give no more than two thirds of the episode a bed: silence is what makes the next one land.
+
 What makes it worth an episode
-- Do not summarise the articles in order. Take one listener problem and use the articles to solve it, joining facts that no single article joins.
+- Do not read the articles out in order. Find the thread they leave lying there and pull it.
 - Say something in your own words every time. Repeating the articles' sentences is refused by a check.
-- Each chapter title is a question somebody would type or ask aloud, and the first answer in that chapter answers it directly in one or two sentences.
 
 What is true
 - Every fact, figure and date must be in the articles below. Add none of your own, and do not work out new figures from theirs.
 - Keep the article's limits: who measured it, when, for whom, "may", "about", "in this survey". Never make a claim stronger or wider than the article does.
 - Name who a figure comes from when you say it. If the source sells something related, say so as the article does.
+- When a source does not say why somebody did something, say that nobody has said why.
 - Say clearly when something is DGTL's view and not a fact.
+- Use at most one quotation, exactly as the article gives it, and say who said it and to whom.
 - A line with any fact lists the slugs of the articles it came from in "from". A line with no fact has an empty list."""
 
 SHAPE = """{
-  "title": "under 65 characters, the listener's question or its answer",
+  "title": "under 65 characters",
   "titleAccent": "a few words copied exactly from the title",
-  "description": "under 160 characters, plain, says what the listener will be able to do",
-  "summary": "two or three sentences that answer the question outright, readable on their own",
+  "description": "under 160 characters, plain, says what the listener will hear",
+  "summary": "two or three sentences that tell the whole thing outright, readable on their own",
   "angle": "one sentence: what this episode adds that the articles do not",
   "tags": ["three to five"],
   "takeaways": ["three to five things to do or remember, each a full sentence"],
-  "chapters": [{"title": "A question?", "lines": [{"who": "host", "text": "...", "from": ["article-slug"]}]}],
+  "chapters": [{"title": "...", "lines": [
+    {"who": "host", "text": "Plain words.", "from": ["article-slug"]},
+    {"who": "reporter", "text": "They wore matching jackets?", "say": "[amused] They wore... matching jackets?", "from": [], "over": 0.3},
+    {"who": "host", "text": "...", "from": [], "cue": {"break": "turn", "bed": "origin", "sound": "gym"}}]}],
   "faq": [{"q": "A question the articles' own FAQs do not already ask", "a": "A direct answer in one to three sentences"}]
 }"""
+
+
+def sounds(kind):
+    return "\n".join(f'  "{k}": {v["mood"]}' for k, v in SOUNDS.items() if v["kind"] == kind)
+
+
+def formats(_args):
+    for name, f in FORMATS.items():
+        print(f"{name}: {f['label']}. {f['for']}\n  {f['words']} words, {f['chapters']} chapters")
+    print("\nSounds a script can call for")
+    for kind in ("break", "bed", "sound"):
+        print(f"{kind}\n{sounds(kind)}")
 
 
 def article_brief(a) -> str:
@@ -172,18 +211,29 @@ def article_brief(a) -> str:
     return "\n".join(body)
 
 
-def request(arts, show, angle="") -> str:
+def request(arts, show, name, angle="") -> str:
     hosts = "\n".join(f'- "{k}" ({v["label"]})' for k, v in show["hosts"].items())
+    f, step = FORMATS[name], "\n".join
     return f"""Write one episode of {show['title']}. {show['description']}
 
 Speakers
 {hosts}
 
-Length: 1,000 to 1,300 spoken words in 5 or 6 chapters. Two to four FAQ entries.
-Opening: the first line names the listener's problem. Within the first three lines one host says in one short sentence that this is an Influence Journal podcast from DGTL and that both voices are AI. Use the words "AI voices".
-Close: one thing to do today, then one line saying the transcript and every source are at dgtlinfluence.com.
+Template: {f['label']}. {f['for']}
+Length: {f['words']} spoken words in {f['chapters']} chapters. Two to four FAQ entries. {f['titles']}
+{step(f"{i}. {s}" for i, s in enumerate(f['shape'], 1))}
+The welcome line is one of the first four lines. It says this is the Influence Journal podcast from DGTL, that both hosts are AI voices (use the words "AI voices"), and that the music and background sound are made with AI too.
 {f"Angle asked for: {angle}" if angle else ""}
 {STYLE_RULES}
+
+Sounds
+break:
+{sounds("break")}
+bed:
+{sounds("bed")}
+sound:
+{sounds("sound")}
+out: "theme"
 
 Answer with one JSON object and nothing else, in this shape:
 {SHAPE}
@@ -227,7 +277,26 @@ def pick(slugs):
 
 
 def brief(args):
-    print(request(pick(args.sources), jp.load_show(str(JOURNAL)), args.angle))
+    print(request(pick(args.sources), jp.load_show(str(JOURNAL)), args.format, args.angle))
+
+
+def format_of(ep):
+    return (ep.get("format") or {}).get("name", "briefing")
+
+
+def faults_in(ep, slug, arts):
+    """The contract's faults, and names of sounds that do not exist."""
+    out = jp.problems(ep, slug, arts)
+    if any("chapters must be" in f for f in out):
+        return out
+    kinds = {"break": "break", "bed": "bed", "sound": "sound", "out": "break"}
+    for ci, ch in enumerate(ep["chapters"], 1):
+        for li, line in enumerate(ch["lines"], 1):
+            for k, v in (line.get("cue") or {}).items():
+                known = SOUNDS.get(v, {})
+                if (k, v) != ("bed", "none") and (known.get("kind") != kinds.get(k) or (k == "out" and "out" not in known)):
+                    out.append(f"chapter {ci} line {li}: there is no {k} called {v!r}: run formats")
+    return out
 
 
 def merge(ep, answer):
@@ -242,7 +311,7 @@ def merge(ep, answer):
 def revise(ep, arts, faults):
     script = json.dumps({k: ep.get(k) for k in WRITTEN}, ensure_ascii=False, indent=1)
     note = "\n".join(f"- {f}" for f in faults)
-    answer = ask(f"{request(arts, jp.load_show(str(JOURNAL)))}\n\nThis is your draft:\n{script}\n\nFix these faults and change nothing else. "
+    answer = ask(f"{request(arts, jp.load_show(str(JOURNAL)), format_of(ep))}\n\nThis is your draft:\n{script}\n\nFix these faults and change nothing else. "
                  f"When a figure is not in an article, remove the claim. Answer with the whole JSON object.\n{note}", WRITER)
     return merge(ep, answer)
 
@@ -255,13 +324,13 @@ def draft(args):
         stop("that episode is published; its script is not rewritten")
     arts, show = pick(args.sources), jp.load_show(str(JOURNAL))
     print(f"writing from {len(arts)} article(s)")
-    ep = {"slug": args.slug, "status": "draft", "guid": str(uuid.uuid4()), "basedOn": args.sources,
+    ep = {"slug": args.slug, "status": "draft", "guid": str(uuid.uuid4()), "format": {"name": args.format, "label": FORMATS[args.format]["label"]}, "basedOn": args.sources,
           "hosts": json.loads(json.dumps(show["hosts"]))}
-    merge(ep, ask(request(arts, show, args.angle), WRITER))
+    merge(ep, ask(request(arts, show, args.format, args.angle), WRITER))
     save(ep)
     by_slug = articles()
     for attempt in range(3):
-        faults = jp.problems(ep, args.slug, by_slug)
+        faults = faults_in(ep, args.slug, by_slug)
         if not faults:
             break
         if attempt == 2:
@@ -274,7 +343,7 @@ def draft(args):
 
 def check(args):
     ep = load(args.slug)
-    faults = jp.problems(ep, args.slug, articles())
+    faults = faults_in(ep, args.slug, articles())
     if faults:
         stop("not ready:\n- " + "\n- ".join(faults))
     words = sum(len(l["text"].split()) for l in jp.lines_of(ep))
@@ -320,10 +389,10 @@ def audit(args):
             print(f"  {f.get('at')}: {f['problem']}")
         before = json.loads(json.dumps(ep))
         revise(ep, arts, [f"{f.get('at')}: {f['problem']} Suggested: {f.get('fix')}" for f in faults])
-        broken = jp.problems(ep, args.slug, by_slug)
+        broken = faults_in(ep, args.slug, by_slug)
         if broken:
             revise(ep, arts, broken)
-            broken = jp.problems(ep, args.slug, by_slug)
+            broken = faults_in(ep, args.slug, by_slug)
         if broken:
             ep = before
             print("the fixes broke a check, so the script was left as it was")
@@ -368,8 +437,9 @@ def vtt_time(s) -> str:
 
 
 def measure(path):
-    r = run("ffmpeg", "-hide_banner", "-nostats", "-i", path, "-af", "loudnorm=print_format=json", "-f", "null", "-")
-    return json.loads(r.stderr[r.stderr.rindex("{"):r.stderr.rindex("}") + 1])
+    """Loudness and true peak. ebur128 reads the same as loudnorm's first pass in a tenth of the time."""
+    said = run("ffmpeg", "-hide_banner", "-nostats", "-i", path, "-af", "ebur128=peak=true", "-f", "null", "-").stderr.rsplit("Summary:", 1)[1]
+    return {"input_i": re.search(r"I:\s+(\S+) LUFS", said)[1], "input_tp": re.search(r"Peak:\s+(\S+) dBFS", said)[1]}
 
 
 def speak(command, jobs):
@@ -415,7 +485,7 @@ def speak(command, jobs):
 
 def voice(args):
     ep, show = load(args.slug), jp.load_show(str(JOURNAL))
-    faults = jp.problems(ep, args.slug, articles())
+    faults = faults_in(ep, args.slug, articles())
     if faults:
         stop("not ready to voice:\n- " + "\n- ".join(faults))
     python = KOKORO / "py" / "bin" / "python"
@@ -460,21 +530,38 @@ def voice(args):
             last = li == len(ch["lines"]) - 1
             turn = not last and ch["lines"][li + 1]["who"] != line["who"]
             quiet((GAP["chapter"] if last else GAP["turn"] if turn else GAP["same"]) - GAP["same"])
-    raw = folder / "raw.wav"
+    plain = not performed(ep)
+    raw = folder / ("raw.wav" if plain else "scratch.wav")
     with wave.open(str(raw), "wb") as w:
         w.setnchannels(1)
         w.setsampwidth(2)
         w.setframerate(rate)
         w.writeframes(sound)
 
-    mp3 = media / f"{args.slug}.mp3"
+    mp3 = media / (f"{args.slug}.mp3" if plain else "scratch.mp3")
+    level = master(raw, mp3, ep, show, 1)
+    if not plain:                      # a scratch read is for ears in the building, so publish never sees it
+        return print(f"scratch read: {mp3} ({jp.clock(length_of(mp3))})")
+    finish(ep, mp3, cues, starts, level)
+
+
+def performed(ep):
+    return any(h.get("performer") for h in ep["hosts"].values())
+
+
+def length_of(path):
+    return float(run("ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path).stdout)
+
+
+def master(raw, mp3, ep, show, channels):
+    """raw to an MP3 at the loudness Apple asks for. raw is removed."""
     gain, ceiling = LOUDNESS - float(measure(raw)["input_i"]), PEAK - 1
     for _ in range(4):                 # the limiter and the encoder each move the result, so measure the MP3 itself
         run("ffmpeg", "-y", "-v", "error", "-i", raw, "-af",
-            f"highpass=f=70,aresample=176400,volume={gain:.2f}dB,alimiter=limit={ceiling:.2f}dB:attack=3:release=60:level=false,aresample=44100",
-            "-ac", "1", "-c:a", "libmp3lame", "-b:a", "64k", "-map_metadata", "-1",
+            f"highpass=f={70 if channels == 1 else 30},aresample=176400,volume={gain:.2f}dB,alimiter=limit={ceiling:.2f}dB:attack=3:release=60:level=false,aresample=44100",
+            "-ac", channels, "-c:a", "libmp3lame", "-b:a", "64k" if channels == 1 else "96k", "-map_metadata", "-1",
             "-metadata", f"title={ep['title']}", "-metadata", f"artist={show['author']}", "-metadata", f"album={show['title']}",
-            "-metadata", "comment=AI-generated voices. Transcript and sources at dgtlinfluence.com", mp3)
+            "-metadata", f"comment={jp.notice(ep, show)} Transcript and sources at dgtlinfluence.com", mp3)
         after = measure(mp3)
         off, over = LOUDNESS - float(after["input_i"]), float(after["input_tp"]) - PEAK
         if abs(off) <= 0.7 and over <= 0.3:      # Apple allows 1 either way
@@ -483,20 +570,272 @@ def voice(args):
         ceiling -= max(0, over)
     else:
         stop(f"the sound did not settle at {LOUDNESS} LUFS under {PEAK} dB: {after['input_i']} LUFS, peak {after['input_tp']} dB")
-    seconds = float(run("ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", mp3).stdout)
     raw.unlink()
+    return after
 
+
+def finish(ep, mp3, cues, starts, level):
+    """Captions, chapters and the facts about the MP3 that publish checks."""
+    media, seconds = mp3.parent, length_of(mp3)
     vtt = ["WEBVTT", "", "NOTE The voices are AI-generated.", ""]
     for begin, end, label, text in cues:
         safe = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-        vtt += [f"{vtt_time(begin)} --> {vtt_time(end)}", f"<v {label}>{safe}", ""]
+        vtt += [f"{vtt_time(begin)} --> {vtt_time(end)}", f"<v {label}>{safe}" if label else safe, ""]
     (media / "transcript.vtt").write_text("\n".join(vtt).rstrip() + "\n", encoding="utf-8")
     (media / "chapters.json").write_text(json.dumps({"version": "1.2.0", "chapters": [
         {"startTime": s, "title": c["title"]} for s, c in zip(starts, ep["chapters"])]}, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     info = {"file": f"media/{mp3.name}", "bytes": mp3.stat().st_size, "seconds": round(seconds, 2), "sha256": jp.file_sha(mp3),
             "scriptHash": jp.script_hash(ep), "chapters": starts}
-    (folder / "audio.json").write_text(json.dumps(info, indent=1) + "\n", encoding="utf-8")
-    print(f"voiced: {jp.clock(seconds)}, {info['bytes'] / 1e6:.1f} MB, {after['input_i']} LUFS, true peak {after['input_tp']} dB")
+    (media.parent / "audio.json").write_text(json.dumps(info, indent=1) + "\n", encoding="utf-8")
+    print(f"voiced: {jp.clock(seconds)}, {info['bytes'] / 1e6:.1f} MB, {level['input_i']} LUFS, true peak {level['input_tp']} dB")
+
+
+# ---------------------------------------------------------------- performed voices, music and the mix
+
+def performance(line, say_as) -> str:
+    """A line as it is sent to the voice: its delivery, with the words the voice gets wrong spelled as they sound."""
+    text = line.get("say") or line["text"]
+    for a, b in sorted(say_as.items(), key=lambda kv: -len(kv[0])):
+        text = re.sub(rf"(?<![\w.]){re.escape(a)}(?!\w)", b, text)
+    return text
+
+
+def take_list(ep, show):
+    """The script as voice requests: whole exchanges, one chapter at a time, split at a speaker change when a chapter is long."""
+    takes = []
+    for ci, ch in enumerate(ep["chapters"]):
+        lines = [(ci, li, l, performance(l, show["sayAs"])) for li, l in enumerate(ch["lines"])]
+        size = sum(len(t) for *_, t in lines)
+        parts, room = [[]], size / max(1, -(-size // TAKE)) * 1.02
+        for row in lines:
+            held = sum(len(t) for *_, t in parts[-1])
+            if parts[-1] and held + len(row[3]) / 2 > room and not row[2].get("over"):
+                parts.append([])
+            parts[-1].append(row)
+        for part in parts:
+            talk = [{"text": t, "voice_type": "preset", "voice_id": ep["hosts"][l["who"]]["performer"]["voice_id"]} for *_, l, t in part]
+            engine = ep["hosts"][part[0][2]["who"]]["performer"]["engine"]
+            key = hashlib.sha256(json.dumps([engine, talk, VOICE_SETTINGS], ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:12]
+            takes.append({"key": key, "lines": part, "params": {"model": engine, "prompt": f"{ep['slug']} {ci + 1}", "dialogue": talk, **VOICE_SETTINGS}})
+    return takes
+
+
+VOICE_SETTINGS = {"stability": 0.5, "similarity_boost": 0.75}
+take_file = lambda key: STUDIO / "takes" / f"{key}.mp3"
+
+
+def ready(args):
+    ep, show = load(args.slug), jp.load_show(str(JOURNAL))
+    faults = faults_in(ep, args.slug, articles())
+    if faults:
+        stop("not ready to voice:\n- " + "\n- ".join(faults))
+    if not performed(ep):
+        stop("this episode's hosts have no performer: use voice")
+    return ep, show, take_list(ep, show)
+
+
+def takes(args):
+    ep, _, wanted = ready(args)
+    missing = [t for t in wanted if not take_file(t["key"]).exists()]
+    folder = WORK / args.slug
+    folder.mkdir(parents=True, exist_ok=True)
+    out = {"requests": [{"index": i, "key": t["key"], "params": t["params"]} for i, t in enumerate(missing)]}
+    (folder / "takes.json").write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    size = sum(len(d["text"]) for t in missing for d in t["params"]["dialogue"])
+    print(f"{len(wanted)} takes, {len(missing)} still to make: {size:,} characters, about {size * 5.8 / 1000:.0f} Higgsfield credits\n{folder / 'takes.json'}")
+
+
+ONES = {w: str(n) for w, n in [*jp.ONES.items(), *jp.TENS.items()]}
+
+
+def heard_as(text):
+    """Words in one form for both the script and the listener, which writes some numbers its own way."""
+    text = jp.TAG.sub(" ", text).lower().replace("’", "'").replace("%", " percent ")
+    text = re.sub(r"\$([\d,.]*\d)", r"\1 dollars", text)
+    text = re.sub(r"(?<=\d),(?=\d{3})", "", text)
+    return [ONES.get(w, w).replace("'", "") for w in re.findall(r"\d+|[a-z][a-z']*", text)]
+
+
+def line_up(part, words):
+    """Where each line of a take starts and ends, from the words that were heard, and what was heard differently."""
+    whole = []
+    for w in words:                          # the listener cuts "$11,096" into "$11" and ",096"
+        if whole and re.match(r",\d{3}(?!\d)", w[0]):
+            whole[-1] = [whole[-1][0] + w[0], whole[-1][1], w[2]]
+        else:
+            whole.append(w)
+    words = whole
+    want, owner = [], []
+    for i, (*_, said) in enumerate(part):
+        for w in heard_as(said):
+            want.append(w)
+            owner.append(i)
+    got, at = [], []
+    for j, (w, *_t) in enumerate(words):
+        for piece in heard_as(w):
+            got.append(piece)
+            at.append(j)
+    match = {}
+    odd = []
+    for kind, a, b, c, d in difflib.SequenceMatcher(None, want, got, autojunk=False).get_opcodes():
+        if kind == "equal":
+            match.update({a + n: at[c + n] for n in range(b - a)})
+        elif "".join(want[a:b]) == "".join(got[c:d]):          # "D M T V" and "DMTV"
+            match.update({a + n: at[min(c + n, d - 1)] for n in range(b - a)})
+        else:
+            odd.append((" ".join(want[a:b]), " ".join(got[c:d]), b - a))
+    spans = []
+    for i in range(len(part)):
+        mine = [n for n, o in enumerate(owner) if o == i]
+        found = [n for n in mine if n in match]
+        if len(found) * 2 < len(mine):       # one common word can match by chance, half a line cannot
+            return None, odd, part[i][3], None
+        spans.append((words[match[found[0]]][1], words[match[found[-1]]][2]))
+    timed = {n: words[j][1:] for n, j in match.items()}
+    starts = [owner.index(i) for i in range(len(part))]
+    return spans, odd, None, (timed, starts)
+
+
+def collect(args):
+    """Fetch finished takes, then listen to each one: a take that dropped or changed words is not used."""
+    _, _, wanted = ready(args)
+    by_key = {t["key"]: t for t in wanted}
+    (STUDIO / "takes").mkdir(parents=True, exist_ok=True)
+    fetched = []
+    for item in args.files:
+        key, _, where = item.partition("=")
+        if key not in by_key:
+            stop(f"{key!r} is not a take of this script")
+        part = take_file(key).with_suffix(".part")
+        if urllib.parse.urlsplit(where).scheme == "https":
+            run("curl", "-sSfL", "--proto", "=https", "--max-filesize", "40000000", "-o", part, where)
+        else:
+            shutil.copy2(where, part)
+        length_of(part)
+        part.replace(take_file(key))
+        take_file(key).with_suffix(".json").unlink(missing_ok=True)
+        fetched.append(key)
+    listen([t["key"] for t in wanted if take_file(t["key"]).exists() and not take_file(t["key"]).with_suffix(".json").exists()])
+    bad = 0
+    for t in wanted:
+        words = heard(t["key"])
+        if words is None:
+            print(f"  {t['key']}  not made yet")
+            continue
+        _, odd, lost, _ = line_up(t["lines"], words)
+        count = sum(len(heard_as(s)) for *_, s in t["lines"])
+        missed = sum(n for *_, n in odd)
+        fine = not lost and missed <= max(3, count * 0.05)
+        bad += not fine
+        print(f"  {t['key']}  {'ok ' if fine else 'BAD'} {count - missed} of {count} words" + (f", line not heard: {lost[:60]!r}" if lost else "")
+              + "".join(f"\n      script {a!r}, heard {b!r}" for a, b, _ in odd))
+    if bad:
+        print(f"{bad} take(s) to make again: delete the file in {STUDIO / 'takes'} and run takes, or change the line")
+
+
+def heard(key):
+    path = take_file(key).with_suffix(".json")
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() and take_file(key).exists() else None
+
+
+def proof(args):
+    """Listen to the finished mix, music and all: a word lost to a cut, an overlap or a loud bed shows up here."""
+    ep, show = load(args.slug), jp.load_show(str(JOURNAL))
+    folder, info = WORK / args.slug, voiced(ep)
+    lines = list(zip(jp.lines_of(ep), json.loads((folder / "report.json").read_text(encoding="utf-8"))["lines"]))
+    share = -(-len(lines) // 4)
+    with tempfile.TemporaryDirectory() as tmp:
+        def clip(part, name):
+            path, begin, end = Path(tmp) / f"{name}.wav", max(0, part[0][1]["start"] - 0.05), part[-1][1]["end"] + 0.1
+            run("ffmpeg", "-y", "-v", "error", "-ss", begin, "-i", folder / info["file"], "-t", end - begin, "-ac", "1", "-ar", "16000", path)
+            return part, path
+
+        def compare(part, path):
+            rows = [(0, 0, l, performance(l, show["sayAs"])) for l, _ in part]
+            return (rows, *line_up(rows, json.loads(path.with_suffix(".json").read_text(encoding="utf-8")))[1:3])
+
+        parts = [clip(lines[n:n + share], f"{n:03d}") for n in range(0, len(lines), share)]
+        hear([p for _, p in parts])
+        # The listener sometimes gives up near the end of a long file, so a stretch with a lost line is heard again line by line.
+        again = {p: [clip([row], f"{p.stem}-{i:03d}") for i, row in enumerate(part)] for part, p in parts if compare(part, p)[2]}
+        hear([p for clips in again.values() for _, p in clips])
+        total = missed = 0
+        for part, path in [c for one in parts for c in again.get(one[1], [one])]:
+            rows, odd, lost = compare(part, path)
+            total += sum(len(heard_as(r[3])) for r in rows)
+            missed += sum(n for *_, n in odd)
+            print("".join(f"  script {a!r}, heard {b!r}\n" for a, b, _ in odd) + (f"  LINE NOT HEARD: {lost}\n" if lost else ""), end="")
+    print(f"{total - missed} of {total} words heard in the finished mix")
+
+
+def listen(keys):
+    hear([take_file(k) for k in keys])
+
+
+def hear(paths):
+    """Write the words heard in each file beside it, as .json."""
+    if not paths:
+        return
+    if not LISTENER.exists():
+        stop(f"no Python with faster-whisper at {LISTENER}: set DGTL_WHISPER")
+    env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "HF_HUB_OFFLINE": "1", "KMP_BLOCKTIME": "0"}      # idle threads sleep, so a busy Mac stays usable
+    count = min(4, len(paths), max(1, (os.cpu_count() or 4) // 4))       # four threads each
+    procs = [subprocess.Popen([str(LISTENER), str(ROOT / "tools" / "podcast_listen.py"), "small.en", *map(str, paths[i::count])],
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env) for i in range(count)]
+    for p in procs:
+        out, err = p.communicate()
+        if p.returncode:
+            stop(f"the listener failed: {err.strip()[-300:]}")
+        for row in map(json.loads, out.splitlines()):
+            Path(row["file"]).with_suffix(".json").write_text(json.dumps(row["words"], ensure_ascii=False), encoding="utf-8")
+
+
+def mix(args):
+    ep, show, wanted = ready(args)
+    folder = WORK / args.slug
+    (folder / "media").mkdir(parents=True, exist_ok=True)
+    kit = {}
+    for name in {v for l in jp.lines_of(ep) for v in (l.get("cue") or {}).values() if v != "none"}:
+        path = STUDIO / "sound" / SOUNDS[name]["file"]
+        if not path.is_file() or jp.file_sha(path) != SOUNDS[name]["sha256"]:
+            stop(f"{path} is missing or is not the file tools/podcast_sound.json describes")
+        kit[name] = {**SOUNDS[name], "path": str(path)}
+    pans = dict(zip(ep["hosts"], (-0.14, 0.14)))
+    plan_, rows, talk = {"kit": kit, "takes": {}, "to": str(folder / "raw.wav")}, [], []
+    for t in wanted:
+        words = heard(t["key"])
+        spans, _, lost, clock_ = line_up(t["lines"], words) if words else (None, None, "not made yet", None)
+        if not spans:
+            stop(f"take {t['key']} is not usable ({lost[:80]}): run takes and collect")
+        plan_["takes"][t["key"]] = {"path": str(take_file(t["key"])), "windows": [(a[1], b[0]) for a, b in zip(spans, spans[1:])]}
+        for i, (ci, li, line, said) in enumerate(t["lines"]):
+            rows.append({"take": t["key"], "index": i, "pan": pans[line["who"]], "opens": li == 0,
+                         **{k: line[k] for k in ("over", "pause", "cue") if line.get(k)}})
+            talk.append((ci, li, line, said, i, clock_))
+    plan_["lines"] = rows
+    (folder / "plan.json").write_text(json.dumps(plan_, indent=1, ensure_ascii=False), encoding="utf-8")
+    python = KOKORO / "py" / "bin" / "python"
+    if not python.exists():
+        stop(f"no Python with numpy at {python}")
+    run(python, "-I", ROOT / "tools" / "podcast_mix.py", folder / "plan.json", folder / "report.json")
+    report = json.loads((folder / "report.json").read_text(encoding="utf-8"))
+    level = master(folder / "raw.wav", folder / "media" / f"{args.slug}.mp3", ep, show, 2)
+
+    cues, starts = [], []
+    for (ci, li, line, said, i, (timed, firsts)), row in zip(talk, report["lines"]):
+        if li == 0:
+            starts.append(0 if ci == 0 else round(max(0, row["start"] - 0.4), 2))
+        # A caption changes at the time its first word was heard, moved to where the mixer put the line.
+        shift, begin, used, parts = row["start"] - row["from"], row["start"], 0, pieces(line["text"], 110)
+        for n, part in enumerate(parts):
+            used += len(heard_as(performance({"text": part}, show["sayAs"])))
+            after = next((timed[k][0] for k in range(firsts[i] + used, firsts[i] + used + 4) if k in timed), None) if n < len(parts) - 1 else None
+            end = min(row["end"], max(begin + 0.3, after + shift)) if after is not None else row["end"]
+            cues.append((begin, end, ep["hosts"][line["who"]]["label"], part))
+            begin = end
+    cues += [(at, until or at + 6, "", "[Theme music]" if name == "theme" else "[Music]") for what, name, at, until in report["music"] if what in ("break", "out")]
+    finish(ep, folder / "media" / f"{args.slug}.mp3", sorted(cues, key=lambda c: c[0]), starts, level)
+    print(f"somebody is speaking for {report['speaking']:.0%} of it")
 
 
 def voiced(ep):
@@ -534,9 +873,9 @@ def preview(args):
 def make(args):
     draft(args)
     audit(args)
-    voice(args)
-    preview(args)
-    print(f"\nStopped for a person. Listen, read the review sheet, then:\n  python3 tools/podcast.py publish {args.slug} --reviewed-by \"Your name\"")
+    takes(args)
+    print(f"\nNext, in a Claude session with the Higgsfield connector: make the takes, then collect, mix and preview {args.slug}.\n"
+          f"To hear a plain read first: python3 tools/podcast.py voice {args.slug}")
 
 
 # ---------------------------------------------------------------- publish
@@ -565,7 +904,7 @@ def add_cards(ep):
 def publish(args):
     ep = load(args.slug)
     again = "datePublished" in ep          # a correction keeps the episode's number, date and guid
-    faults = jp.problems(ep, args.slug, articles())
+    faults = faults_in(ep, args.slug, articles())
     if faults:
         stop("not ready:\n- " + "\n- ".join(faults))
     info = voiced(ep)
@@ -620,14 +959,19 @@ def main():
         p = sub.add_parser(name)
         p.add_argument("slug")
         p.add_argument("--from", dest="sources", nargs="+", required=True, metavar="article")
+        p.add_argument("--format", choices=sorted(FORMATS), default="story")
         p.add_argument("--angle", default="")
         p.add_argument("--force", action="store_true")
-    for name in ("check", "audit", "voice", "preview"):
+    for name in ("check", "audit", "voice", "takes", "mix", "proof", "preview"):
         sub.add_parser(name).add_argument("slug")
     p = sub.add_parser("publish")
     p.add_argument("slug")
     p.add_argument("--reviewed-by", required=True, help="the person who listened to it and checked the script")
+    p = sub.add_parser("collect")
+    p.add_argument("slug")
+    p.add_argument("files", nargs="*", metavar="key=address", help="a finished take: its key from takes.json, and where the audio is")
     sub.add_parser("cover")
+    sub.add_parser("formats")
     args = ap.parse_args()
     try:
         globals()[args.cmd](args)

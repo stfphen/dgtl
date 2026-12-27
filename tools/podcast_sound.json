@@ -1,0 +1,172 @@
+{
+ "about": "The show's music and background sound, made with AI through Higgsfield from 2026-12-26 on. The files live in ~/.dgtl-studio/podcast/sound and never in this repo: the licence does not allow handing them out as a music library. Prompts name no artist, song or label.",
+ "cues": {
+  "theme": {
+   "kind": "break",
+   "file": "theme.mp3",
+   "mood": "the show theme: electric piano hook, then dusty drums and bass",
+   "start": 5.1,
+   "lead": 2.4,
+   "voiceAt": 15.3,
+   "tail": 7,
+   "out": [
+    38,
+    58
+   ],
+   "prompt": "Instrumental podcast theme, 94 BPM. Confident, warm, modern documentary feel with a laid-back hip hop backbone, opening on a four note muted electric piano hook",
+   "model": "elevenlabs_music_v2_5",
+   "job": "1549f5a3-27a2-4326-8b59-b0c3f75f08c6",
+   "sha256": "8884015103edb65aa2ff91cfe1baed1b25c61e4bc81a0efbc69b01c73144c232"
+  },
+  "break": {
+   "kind": "break",
+   "file": "break.mp3",
+   "mood": "a full intermission: laid-back hip hop groove",
+   "start": 0,
+   "lead": 0.4,
+   "voiceAt": 10.4,
+   "tail": 6,
+   "prompt": "Instrumental intermission, 94 BPM. Laid-back hip hop groove from the first beat: dusty drums, round bass, muted electric piano hook, soft low brass, clear final hit",
+   "model": "elevenlabs_music_v2_5",
+   "job": "d381fe4f-b82d-4105-af8a-629c22c3c29a",
+   "sha256": "7020f88dc63f527bcff54d79c4da11892ad108fca6201bb138a5aa36e498ba9a"
+  },
+  "turn": {
+   "kind": "break",
+   "file": "turn.mp3",
+   "mood": "a short turn between scenes: a swell, three notes and a deep hit",
+   "start": 1.2,
+   "lead": 2.6,
+   "voiceAt": 5.4,
+   "tail": 1.4,
+   "prompt": "Short transition sting: reversed swell, three muted electric piano notes, one deep bass hit",
+   "model": "elevenlabs_music_v2_5",
+   "job": "448bfb75-82ef-49a3-8573-d4355f74ed19",
+   "sha256": "f671b56e2a83085d6695fd45915c781c902b6c64092d53013789229595e45441"
+  },
+  "origin": {
+   "kind": "bed",
+   "file": "origin.mp3",
+   "mood": "warm, nostalgic, playful: beginnings and friendship",
+   "loop": [
+    0,
+    74
+   ],
+   "prompt": "Underscore, 86 BPM. Clean picked guitar, soft mallets, brushed snare, warm tape. Nostalgic, playful, even dynamics",
+   "model": "elevenlabs_music_v2_5",
+   "job": "669ed106-2ce1-44aa-92b3-236cd89ad576",
+   "sha256": "6f05c46be60cc85ef728559de9e9fb732efa4cc14eed87f48424283959993102"
+  },
+  "drive": {
+   "kind": "bed",
+   "file": "drive.mp3",
+   "mood": "restrained momentum: decisions, deals, things speeding up",
+   "loop": [
+    0,
+    56
+   ],
+   "prompt": "Underscore, 100 BPM. Muted bass ostinato, ticking hi-hat, low synth pulse. Driving but restrained, even dynamics",
+   "model": "elevenlabs_music_v2_5",
+   "job": "9e1c3210-e489-4376-9593-e2bcb6df6e70",
+   "sha256": "1b334c37a2a5474c79cc549702e894c29be79677ec0c0755656976f80b490e1a"
+  },
+  "quiet": {
+   "kind": "bed",
+   "file": "quiet.mp3",
+   "mood": "sparse piano: a pause, doubt, looking back",
+   "loop": [
+    1,
+    51
+   ],
+   "prompt": "Underscore, free time. Sparse felt piano, warm low pads, faint tape hiss. Reflective, no drums",
+   "model": "elevenlabs_music_v2_5",
+   "job": "e3f527f0-0ef8-4c2b-98b2-6230ab530506",
+   "sha256": "bda111492e8e54c1ae8b09c4e8787f848cd72c31c7210fe8d3d928d11ab53bfc"
+  },
+  "night": {
+   "kind": "bed",
+   "file": "night.mp3",
+   "mood": "anticipation: backstage, the big night",
+   "loop": [
+    6,
+    72
+   ],
+   "prompt": "Underscore, 94 BPM. Deep slow synth pulse, airy swells, soft heartbeat kick. Anticipation",
+   "model": "elevenlabs_music_v2_5",
+   "job": "c050ea32-e3e1-44de-b401-e2111353199f",
+   "sha256": "ce9ca4e3ff96f89b46299750b96a35eb8799b8b49a67ab2f868aa5a8f8339095"
+  },
+  "gym": {
+   "kind": "sound",
+   "file": "gym.wav",
+   "mood": "a school gym with kids murmuring and scattered applause",
+   "prompt": "School gymnasium, small crowd of kids murmuring on wooden bleachers, scattered applause",
+   "model": "mirelo_text_to_sfx_2",
+   "job": "faeff375-cc05-4455-beb2-2130ccc4f48f",
+   "sha256": "4b542a8750e1f1f05907e876de81cf041412890bf2d0d418d64c004e4af0d66a"
+  },
+  "garage": {
+   "kind": "sound",
+   "file": "garage.wav",
+   "mood": "a guitar lead plugged into an amp in a garage, then hum",
+   "prompt": "Garage: guitar cable plugged into a small amplifier, a pop, then low amp hum",
+   "model": "mirelo_text_to_sfx_2",
+   "job": "ce6686f1-244b-4ca9-84ca-0d59fb847dc1",
+   "sha256": "b5685e4f286feeb699c1d5071774b82c547ab82e66eb58d4b6c5289e7fe113cf"
+  },
+  "arena": {
+   "kind": "sound",
+   "file": "arena.wav",
+   "mood": "an arena crowd heard from backstage, swelling into cheers",
+   "prompt": "Indoor arena crowd heard from backstage, a murmur that swells into cheering",
+   "model": "mirelo_text_to_sfx_2",
+   "job": "dca3eda2-4d27-488b-ab1a-e16d8617c7ba",
+   "sha256": "8f9ffe9ad546a2d87a638dc3104a88a8979d2001aa9cc0406e6afbba24a3289d"
+  },
+  "club": {
+   "kind": "sound",
+   "file": "club.wav",
+   "mood": "a small music club before the first act: close murmur, glasses, a short warm cheer",
+   "prompt": "Small music club before the first act: people murmuring close by, glasses clinking at a bar, a short warm cheer",
+   "model": "mirelo_text_to_sfx_2",
+   "job": "df4f7960-8205-4428-a03f-4457fe609c22",
+   "sha256": "ee10a55517fe4d04ee4020ccfb00befab52e8bacbd2b8b8e4b5f766dcb9b5645"
+  },
+  "set": {
+   "kind": "sound",
+   "file": "set.wav",
+   "mood": "a small film set: footsteps and three hard clicks of equipment",
+   "prompt": "Small indoor film set: footsteps on a studio floor, a tripod leg, a large light switching on, one clapperboard snap",
+   "model": "mirelo_text_to_sfx_2",
+   "job": "fbada403-cca1-4e00-abca-9b761c3bbcbb",
+   "sha256": "b64184f0429c669759788ed5c372687203960b0ff4cf93bbd3f41c57f150a4fd"
+  },
+  "desk": {
+   "kind": "sound",
+   "file": "desk.wav",
+   "mood": "a quiet edit desk at night: a few keys and clicks over a computer fan",
+   "prompt": "Late night edit desk: soft keyboard taps, mouse clicks, a phone buzzing on a wooden desk twice, quiet computer fan",
+   "model": "mirelo_text_to_sfx_2",
+   "job": "e7a22289-e6b4-4ca0-9ea0-e9ec1063b76f",
+   "sha256": "1b535efef10f6c5adc5cb26c4256217d190834b17bae4e208280950f90a14636"
+  },
+  "studio": {
+   "kind": "sound",
+   "file": "studio.wav",
+   "mood": "a painter at work: slow brush strokes on canvas",
+   "prompt": "Close up foley: slow separate paintbrush strokes swishing on canvas, then a brush tapped on the rim of a glass jar",
+   "model": "mirelo_text_to_sfx_2",
+   "job": "e4679b99-fceb-459a-9dab-6204825ee379",
+   "sha256": "010c857e041797f84fa9689675c97702d391c42429ca8e43ab155c38e99f3a1c"
+  },
+  "lobby": {
+   "kind": "sound",
+   "file": "lobby.wav",
+   "mood": "a cinema lobby before an event: footsteps, low chatter, a door",
+   "prompt": "Lobby of a modern cinema building before an evening talk: footsteps on a hard floor, low chatter, a glass door, brown paper being unwrapped",
+   "model": "mirelo_text_to_sfx_2",
+   "job": "c118d877-0336-4247-a246-c13b6a9bfb83",
+   "sha256": "5117437feefd1152ebeb34711cfc30a50270421f7862af8e9f5b1c10a7fe9d08"
+  }
+ }
+}

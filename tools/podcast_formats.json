@@ -1,0 +1,48 @@
+{
+ "story": {
+  "label": "Creator story",
+  "for": "A real person's career, project, trip or campaign, told as a reported story and then read for what it teaches.",
+  "words": "1,400 to 1,750",
+  "chapters": "6 or 7",
+  "titles": "Chapter titles are short scene names (\"The garage years\"), never questions.",
+  "shape": [
+   "Cold open: two or three lines inside one concrete moment from the story, at its highest point, with the one detail nobody would guess. Do not explain who anyone is yet.",
+   "Then the theme plays. The next line is the welcome and the AI disclosure, and it says in a phrase what the story is about.",
+   "Go back to the start. Tell it in order, one scene a chapter: where they were, what they had, what they decided.",
+   "Give the low point its own chapter and do not rush it.",
+   "Come back to the moment from the cold open, now that the listener knows what it cost.",
+   "The part a creator can use: two or three things, said plainly to be DGTL's view.",
+   "Close: what could not be confirmed, one line on where the transcript and sources are, one last line that echoes the opening."
+  ]
+ },
+ "breakdown": {
+  "label": "Campaign breakdown",
+  "for": "One campaign, collaboration or pop-culture moment, taken apart: who did what, why it travelled, what it was worth.",
+  "words": "1,200 to 1,600",
+  "chapters": "5 or 6",
+  "titles": "Chapter titles are plain and specific (\"Why they picked a hoodie\").",
+  "shape": [
+   "Cold open: the thing everybody saw, described so a listener can picture it, then the question it leaves.",
+   "Then the theme plays. The next line is the welcome and the AI disclosure.",
+   "What actually happened, in order, with who paid and who was asked where the articles say so.",
+   "Why it worked: each reason tied to something in the articles, and one reason people give that the evidence does not support.",
+   "What it did, in numbers, with who measured them and what they leave out.",
+   "What a smaller creator or brand could copy with no budget, said plainly to be DGTL's view.",
+   "Close: the open question, where the transcript and sources are, one last line that echoes the opening."
+  ]
+ },
+ "briefing": {
+  "label": "Briefing",
+  "for": "One practical question about money, rights, pricing or strategy, answered by two people working it out.",
+  "words": "1,000 to 1,400",
+  "chapters": "5 or 6",
+  "titles": "Each chapter title is a question somebody would type or ask aloud, and the first answer in it answers directly.",
+  "shape": [
+   "Cold open: the listener's problem as a small real situation, in two lines.",
+   "Then the theme plays. The next line is the welcome and the AI disclosure.",
+   "The short answer early, then the reasons, then the case where the short answer is wrong.",
+   "Work one example through out loud with the articles' own figures.",
+   "Close: one thing to do today, where the transcript and sources are, one last line."
+  ]
+ }
+}
