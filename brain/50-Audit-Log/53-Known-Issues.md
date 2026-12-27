@@ -257,13 +257,21 @@ mirror of it (see the Decision Log). File new Culture Engine issues there.
 - **OPEN — no delete path for leads/batches/accounts (INFO):** only `deleteCall` exists (cascades correctly). Stale `batchId`/`campaignId`/`metadata.accountId` refs are never cleaned; bad records can only be removed by hand-editing the store.
 
 ## 🐛 Creator intake (`apps/creator-intake/`) — opened 08-04
-- **OPEN — the live deployment is `dgtl.press`, but the code and docs still say `join.dgtlinfluence.com` (HIGH).**
-  `deploy.sh`'s default domain, the README provisioning steps, and the `canonical`/`og:url` tags in
-  `site/index.html`, `apply.html`, `thanks.html`, `terms.html` all name the old subdomain. Cosmetic in the
-  tags; **not cosmetic in `.env`** — `require_json_post()` 403s any browser call whose Origin host differs
-  from `APP_URL`'s host (`bad_origin`), so a stale `APP_URL` silently blocks every draft save and every
-  submit before a row is written. `/admin/status.php` now checks exactly this. Decide the canonical domain,
-  then fix `.env`, the four HTML files, `deploy.sh` and the README in one pass.
+- **OPEN — nobody can apply at `dgtl.press`: the live server refuses its own pages (HIGH, confirmed 2026-12-27).**
+  `APP_URL` in the server's `.env` still names the temporary address
+  `mediumaquamarine-jellyfish-271195.hostingersite.com`, so `require_json_post()` answers `403 bad_origin` to
+  every draft save and submit sent from `https://dgtl.press`. Resume links in emails are built from the same
+  setting. Confirmed from outside with a broken request body, which is refused before anything is read or
+  saved: the temporary address gets `bad_json`, `dgtl.press` gets `bad_origin`. Fix: set
+  `APP_URL=https://dgtl.press` in `~/domains/dgtl.press/.env` (above the webroot), then repeat the check in
+  `apps/creator-intake/README.md`.
+- **OPEN — merges do not reach `dgtl.press` (MED).** The site has no Git auto-deployment in Hostinger, unlike
+  `dgtlai.io`. `deploy/creator-intake` is current, but the live files are older: the home page still links the
+  unpublished Casper profile (changed 2026-12-21) and `/admin/status.php` answers 404. Connect the branch in
+  hPanel, or upload `site/`.
+- **RESOLVED in the repo 2026-12-27 — the old address `join.dgtlinfluence.com`.** The owner confirmed
+  `https://dgtl.press` is permanent. The canonical and OG tags, JSON-LD, `deploy.sh`, `.env.example`, the README and
+  the Journal roster's join links all name it. Live once the item above is done.
 - **UNVERIFIED — nobody has confirmed which database production is writing to, or that mail leaves the box.**
   Reported symptoms (submissions possibly not landing, no admin emails) are consistent with any of:
   `APP_ENV` ≠ `production` (falls back to the SQLite dev file *and* to `dev-mail/*.eml`), the `APP_URL`
@@ -688,9 +696,10 @@ Decision Log). File new DGTLize issues there.
 - **Never run on Apple Silicon.** Everything so far ran on the owner's Intel Mac (macOS 15.7,
   Python 3.12). `build-app.sh` runs the repo's code in place and only works on the Mac that built it.
   Since stfphen/dgtlize#5 (2026-12-17), `native/build-dmg.sh` makes a self-contained DMG for another
-  Mac. The Apple Silicon DMG sent to ELiXR for testing has only been checked structurally: every
-  binary is arm64, signed, linked only to macOS, and needs macOS 13. Its Intel twin, from the same
-  script, passed all 123 tests on its bundled Python and ffmpeg and rendered a draft and an export.
+  Mac. The Apple Silicon DMGs (0.1.0, sent to ELiXR for testing, and 0.2.0) have only been checked
+  structurally: every binary is arm64, signed, linked only to macOS, and needs macOS 13. Their Intel
+  twins, from the same script, ran: 0.1.0 passed all 123 tests on its bundled Python and ffmpeg, and
+  0.2.0 made drafts and exported an edit, a montage and a motion graphic.
   ELiXR's report, or `~/.dgtlize/server.log`, is the first real run on that chip.
 - **The DMG is signed ad hoc, not notarized.** Its notes make
   `xattr -dr com.apple.quarantine /Applications/DGTLize.app` the install step: otherwise macOS can stop
@@ -702,7 +711,9 @@ Decision Log). File new DGTLize issues there.
   build with VideoToolbox's H.264 encoder.
 - **Motion graphics need a Chrome or a Playwright browser on the Mac** (stfphen/dgtlize#7, 2026-12-26).
   WebKit draws the live preview, but the export runs in a headless Chrome. Without one the Render button
-  says so. A DMG given to someone else carries no browser, no word timing and no Claude.
+  says so. A DMG given to someone else carries no browser, no word timing and no Claude, and shows no
+  podcasts or articles: it starts from a script, or from a recording with its words pasted in, spaced
+  evenly. Checked on 2026-12-27 by running the 0.2.0 DMG with an empty home folder.
 - **Word timing needs a speech recogniser that is already on the Mac.** DGTLize finds one and downloads
   nothing. Without one, a recording's storyboard is written by hand against the timeline.
 - **A motion project points at its voice and music by path**, like a montage does its clips. Moving or

@@ -3,3 +3,5 @@ Disallow: /apply.html
 Disallow: /thanks.html
 Disallow: /admin/
 Disallow: /api/
+
+Sitemap: https://dgtl.press/sitemap.xml

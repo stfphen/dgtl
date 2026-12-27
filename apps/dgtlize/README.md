@@ -55,8 +55,8 @@ DGTLIZE_DMG_ARCH=x86_64 bash native/build-dmg.sh   # Intel
 `build-app.sh` makes an app that only works on this Mac. `build-dmg.sh` makes a self-contained
 one for one chip, in `dist/DGTLize-<version>-<apple-silicon|intel>.dmg` (gitignored), with an
 Applications shortcut and `Open me first.txt`. The app carries the code committed at `HEAD`, a
-relocatable Python 3.12 with numpy and OpenCV, and static ffmpeg and ffprobe, and uses nothing
-else on the other Mac. The build downloads those once into `build/downloads/` from
+relocatable Python 3.12 with numpy and OpenCV, and static ffmpeg and ffprobe. The one thing it uses
+from the other Mac is Google Chrome, to render motion graphics. The build downloads those once into `build/downloads/` from
 python-build-standalone, PyPI and ffmpeg.martin-riedl.de, each pinned by version and SHA-256 at
 the top of the script; the app itself still makes no network calls. Code for the other chip
 can't run here, so the build checks every binary it ships: its architecture, that it links

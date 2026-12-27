@@ -335,8 +335,10 @@ cat > "$VOLUME/Open me first.txt" <<TXT
 DGTLize $VERSION, by DGTL, for $CHIP Macs
 
 Add up to 50 clips and a song, pick a pace, and DGTLize cuts them to the beat
-into a few Reels and TikToks to choose from. The Transition tab makes one
-designed move between two clips.
+into a few Reels and TikToks to choose from. Edit opens any of them on a
+timeline, to trim, move, split or replace shots. The Transition tab makes one
+designed move between two clips. The Motion tab turns a script, or a recording
+and its words, into a motion graphic in DGTL's look.
 
 
 INSTALL
@@ -372,8 +374,11 @@ If macOS then says python3.12, ffmpeg, ffprobe or a file ending in .so or
 WHAT IT NEEDS
 
 A Mac with $CHIP and macOS $MIN_MACOS or later. This copy does not run on
-$OTHER_CHIP Macs. Nothing else to install: Python, numpy, OpenCV and ffmpeg
-are inside the app.
+$OTHER_CHIP Macs. Montages, edits and transitions need nothing else: Python,
+numpy, OpenCV and ffmpeg are inside the app.
+
+Exporting from the Motion tab also needs Google Chrome, which draws the
+frames. Without it you can still build and play a motion graphic.
 
 The first time you add clips from Desktop, Documents, Downloads or an
 external drive, macOS asks whether DGTLize may read that folder. Allow it.
@@ -381,10 +386,14 @@ external drive, macOS asks whether DGTLize may read that folder. Allow it.
 
 WHERE THINGS GO
 
-Working files:  ~/.dgtlize
+Working files:  ~/.dgtlize (your edits and motion projects live here too,
+                so don't delete it)
 Exports:        ~/Movies/DGTLize (MP4s, plus .otio and FCP7 XML timelines)
 
 It works offline. Nothing you load or make leaves your Mac.
+
+A recording in the Motion tab needs its words pasted in. This copy spaces them
+evenly, so drag a scene's edge to fit the voice.
 
 "Send this song to Sample Forge" needs DGTL's Sample Forge app. Without it
 the button says Sample Forge isn't installed. The ClipVault library likewise

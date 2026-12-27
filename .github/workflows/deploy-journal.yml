@@ -49,8 +49,18 @@ jobs:
         if: ${{ vars.JOURNAL_DEPLOY_TARGET != '' }}
         run: |
           set -euo pipefail
+          # The container has just been replaced, and the proxy answers 503 until it finds the new
+          # one. Keep asking for a minute; a site that is really down still fails the job.
+          deadline=$((SECONDS + 60))
           for path in / /sitemap.xml /robots.txt; do
-            code="$(curl -s -o /dev/null -m 20 -w '%{http_code}' "https://dgtlinfluence.com$path")"
-            echo "$path -> $code"
-            [ "$code" = "200" ]
+            while true; do
+              code="$(curl -s -o /dev/null -m 10 -w '%{http_code}' "https://dgtlinfluence.com$path" || true)"
+              echo "$path -> $code"
+              if [ "$code" = "200" ]; then break; fi
+              if [ "$SECONDS" -ge "$deadline" ]; then
+                echo "::error::https://dgtlinfluence.com$path still answers $code a minute after the deploy."
+                exit 1
+              fi
+              sleep 5
+            done
           done
