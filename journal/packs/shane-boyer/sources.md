@@ -4,8 +4,10 @@ Companion to `creators/shane-boyer.html`. Keep for the record; hand the creator 
 
 ## Sources
 
-- **TikTok — @shaneboyerr** — identity, 2.5M+ followers, 73M+ likes, since 2019, NYC/skate content: https://www.tiktok.com/@shaneboyerr
+- **TikTok — @shaneboyerr** — identity, 2.4M followers and 73.6M likes (read December 27, 2026), since 2019, NYC/skate content: https://www.tiktok.com/@shaneboyerr
+- **Instagram — @shaneboyer_** — 228K followers (read December 27, 2026): https://www.instagram.com/shaneboyer_/
 - **X — @shaneboyer_** — verified secondary profile: https://x.com/shaneboyer_
+- **Props — Shane Boyer** — based in New York; conceives, directs and edits his own work: https://www.props.co/creators/shane-boyer
 - **Famous Birthdays — Shane Boyer** — bio (American TikTok creator, skate content): https://www.famousbirthdays.com/people/shane-boyer.html
 - **Exolyt — @shaneboyerr analytics** — follower/engagement tracker: https://exolyt.com/en/user/shaneboyerr/full
 - **Uploaded media (DGTL, from Shane)** — brand films and posts with on-screen view counts:
@@ -18,8 +20,12 @@ Companion to `creators/shane-boyer.html`. Keep for the record; hand the creator 
 
 ## Verified vs. client-asserted (fact discipline)
 
-- **Verified** (search + on-screen media): 2.5M+ TikTok followers, 73M+ likes, @shaneboyerr / @shaneboyer_ handles; Polaroid (11.7M), YSL FW23, Canada Goose (`#partner`); the 4M and 1.9M view counts.
-- **Client-asserted** (from DGTL's brief — used in the brand list, no fabricated specifics): DJI, Meta Ray-Bans, and the 200K+ Instagram figure. If you can, drop his real IG URL in and I'll add it to the `sameAs` schema.
+Rechecked December 27, 2026 against his own posts. `sources-partnerships.md` has the links and the detail.
+
+- **Verified**: the follower and like counts above; the @shaneboyerr / @shaneboyer_ handles; Polaroid (11.7M, labelled), Canada Goose, Ray-Ban Meta, Samsung and Marriott Bonvoy / American Express (all labelled or tagged `#ad` / `#partner`); the YSL FW23 film (his Instagram, no paid label seen).
+- **From July 2026 screenshots only**: the 4M, 2.8M, 1.7M and 1.9M view counts.
+- **Client-asserted**: DJI as a brand partner. Three TikTok posts name DJI's cameras, with no paid label seen.
+- **Where the pictures are**: `photo-slowmo.jpg` is downtown Los Angeles, `frame-dream.jpg` and `ss-bangers-2.png` are Dubai, and `frame-goose.jpg` is Los Angeles. Only `frame-goose.jpg`, `frame-polaroid-pnw.jpg`, `frame-ysl.jpg` and the two `ss-polaroid-*` pictures come from brand films. Don't caption the others as campaign stills.
 
 ## Backlink kit — hand this to Shane
 
