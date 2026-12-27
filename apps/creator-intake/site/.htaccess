@@ -1,4 +1,12 @@
-# join.dgtlinfluence.com — Apache config (Hostinger shared hosting)
+# dgtl.press — Apache config (Hostinger shared hosting)
+
+# One address. APP_URL names https://dgtl.press, and the API refuses a form sent from any other
+# host (403 bad_origin), so a visitor on www could not save or submit.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTP_HOST} ^www\.dgtl\.press$ [NC]
+  RewriteRule ^ https://dgtl.press%{REQUEST_URI} [R=301,L]
+</IfModule>
 
 # Never serve env files or the PHP library directory.
 <FilesMatch "^\.env">

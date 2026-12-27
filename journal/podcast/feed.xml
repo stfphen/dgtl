@@ -7,7 +7,7 @@
     <description>Reported stories about creators, campaigns and pop culture, and the business behind them. Two hosts talk through what happened, what it took and what other creators can use. Each episode is built from Influence Journal articles, and every figure traces to a source listed on its page. The hosts are AI-generated voices, not real people. The script is drafted with AI from sourced Journal articles, and a person at DGTL reviews it before it is published.</description>
     <language>en-ca</language>
     <copyright>DGTL Influence</copyright>
-    <lastBuildDate>Sun, 27 Dec 2026 01:49:32 -0500</lastBuildDate>
+    <lastBuildDate>Sun, 27 Dec 2026 05:27:40 -0500</lastBuildDate>
     <itunes:author>DGTL Influence</itunes:author>
     <itunes:owner><itunes:name>DGTL Influence</itunes:name><itunes:email>stephen@dgtlgroup.io</itunes:email></itunes:owner>
     <itunes:image href="https://dgtlinfluence.com/podcast/cover.jpg"/>
@@ -16,6 +16,21 @@
     <itunes:type>episodic</itunes:type>
     <podcast:guid>4ffd499e-a1d9-577f-b2e4-4a907ae65bdf</podcast:guid>
     <podcast:locked>no</podcast:locked>
+    <item>
+      <title>He already had one: 5alive, the G-Shock and the stars</title>
+      <link>https://dgtlinfluence.com/podcast/he-already-had-one-5alive-g-shock/</link>
+      <guid isPermaLink="false">954f225e-724e-4093-9e53-57d97b03e5e0</guid>
+      <pubDate>Sun, 27 Dec 2026 05:27:40 -0500</pubDate>
+      <description>5alive covers G-Shocks in crystals by hand in Toronto. This episode follows the handovers: a tin in a car park, a comment from a Raptors player that became a watch, a birthday in Paris, and the ones that went less smoothly. Then it asks whether he has changed anything for G-Shock, sets out what can and cannot be shown, and counts which of his videos people liked most. The hosts are AI-generated voices, not real people. The script is drafted with AI from sourced Journal articles, and a person at DGTL reviews it before it is published. The music and background sound are made with AI too, and are not recordings of the events described.</description>
+      <content:encoded><![CDATA[<p>5alive covers G-Shocks in crystals by hand in Toronto. This episode follows the handovers: a tin in a car park, a comment from a Raptors player that became a watch, a birthday in Paris, and the ones that went less smoothly. Then it asks whether he has changed anything for G-Shock, sets out what can and cannot be shown, and counts which of his videos people liked most.</p><p>The hosts are AI-generated voices, not real people. The script is drafted with AI from sourced Journal articles, and a person at DGTL reviews it before it is published. The music and background sound are made with AI too, and are not recordings of the events described.</p><p>Transcript and sources: <a href="https://dgtlinfluence.com/podcast/he-already-had-one-5alive-g-shock/">https://dgtlinfluence.com/podcast/he-already-had-one-5alive-g-shock/</a></p><ul><li><a href="https://dgtlinfluence.com/articles/5alive-custom-g-shocks-celebrity-watches-case-study/">5alive&#x27;s custom G-Shocks: who got one, and what they did for the watch</a></li></ul>]]></content:encoded>
+      <enclosure url="https://dgtlinfluence.com/podcast/he-already-had-one-5alive-g-shock/media/he-already-had-one-5alive-g-shock.mp3" length="9273560" type="audio/mpeg"/>
+      <itunes:duration>773</itunes:duration>
+      <itunes:episode>4</itunes:episode>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:explicit>false</itunes:explicit>
+      <podcast:transcript url="https://dgtlinfluence.com/podcast/he-already-had-one-5alive-g-shock/media/transcript.vtt" type="text/vtt" language="en"/>
+      <podcast:chapters url="https://dgtlinfluence.com/podcast/he-already-had-one-5alive-g-shock/media/chapters.json" type="application/json+chapters"/>
+    </item>
     <item>
       <title>Who asked you? Four ways to get noticed in Toronto</title>
       <link>https://dgtlinfluence.com/podcast/who-asked-you-toronto-creators/</link>

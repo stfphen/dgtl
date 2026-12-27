@@ -1,0 +1,31 @@
+{
+ "batch": "batch-17",
+ "status": "sample until the owner approves the pull request that adds it",
+ "created": "2026-12-27",
+ "source": "index.html",
+ "render": "python3 social/render.py social/batch-17",
+ "rules": [
+  "Every figure on a graphic is in the article it belongs to, with the source linked there.",
+  "Nothing under 34px on a square, except the source line, which the page repeats in the caption.",
+  "Main images are drawings with no headline and no platform logo.",
+  "No photography in the artboards.",
+  "Brand values come only from the kit."
+ ],
+ "use": "Each rendered PNG is saved as a JPEG (quality 88) at `file`. A changed graphic needs a new file name: the site caches images for a week.",
+ "assets": [
+  {
+   "id": "01-most-liked-reels",
+   "format": "square",
+   "article": "5alive-custom-g-shocks-celebrity-watches-case-study",
+   "file": "journal/articles/5alive-custom-g-shocks-celebrity-watches-case-study/media/graphic.jpg",
+   "fact": "Like counts on @5a1ive's reels, read on Instagram 2026-12-27: DXatnXxEfQN 279,549; DYlsLBARaMS 58,294; DaLfru3xoiX 52,228; DfRCMUARLCv 30,076; DfTncfDRpe3 18,301; DcrVIEhxDxk (Young Thug) 16,291. Sorted over all 68 reels found"
+  },
+  {
+   "id": "01-most-liked-reels-main",
+   "format": "x",
+   "article": "5alive-custom-g-shocks-celebrity-watches-case-study",
+   "file": "journal/articles/5alive-custom-g-shocks-celebrity-watches-case-study/media/main.jpg",
+   "fact": "none: a drawing with no claim. A generic square digital watch, with no maker's name or logo"
+  }
+ ]
+}

@@ -12,6 +12,7 @@ sites/dgtl-suite/
   index.html              the suite: the store (hero), the eight apps, how they connect
   download/index.html     every app's installer and release facts, from the manifest
   apps/<slug>/index.html  one marketing page per app
+  sitemap.xml robots.txt  what search engines read; add a row to the sitemap for every new page
   releases/suite.json     the single source of release truth
   tools/refresh-releases.py   rewrites suite.json from the app checkouts
   assets/

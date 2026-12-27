@@ -24,7 +24,7 @@ REPO = os.path.normpath(os.path.join(os.path.dirname(__file__), ".."))
 PACKS_DIR = os.path.join(REPO, "journal", "packs")
 OUT = os.path.join(REPO, "journal", "roster.html")
 BASE_URL = "https://dgtlinfluence.com"
-JOIN_URL = "https://join.dgtlinfluence.com/"
+JOIN_URL = "https://dgtl.press/"
 
 CATEGORY_LABELS = {
     "music": "Music", "fashion": "Fashion", "sport": "Sport", "food": "Food",

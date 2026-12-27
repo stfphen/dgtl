@@ -1,0 +1,960 @@
+{
+  "slug": "he-already-had-one-5alive-g-shock",
+  "status": "published",
+  "guid": "954f225e-724e-4093-9e53-57d97b03e5e0",
+  "format": {
+    "name": "story",
+    "label": "Creator story"
+  },
+  "basedOn": [
+    "5alive-custom-g-shocks-celebrity-watches-case-study"
+  ],
+  "hosts": {
+    "host": {
+      "label": "Host",
+      "voice": "af_heart",
+      "speed": 1.0,
+      "performer": {
+        "engine": "elevenlabs_v4",
+        "voice_id": "b0f766b7-8703-4bd1-b973-f857c36837b6",
+        "name": "Maya"
+      }
+    },
+    "reporter": {
+      "label": "Reporter",
+      "voice": "am_michael",
+      "speed": 1.0,
+      "performer": {
+        "engine": "elevenlabs_v4",
+        "voice_id": "95429266-c0ac-4137-a209-63b8812b0f23",
+        "name": "Julian"
+      }
+    }
+  },
+  "title": "He already had one: 5alive, the G-Shock and the stars",
+  "titleAccent": "He already had one",
+  "description": "A Toronto designer hands crystal G-Shocks to Young Thug, Trippie Redd and a Raptors player. His biggest video is about a fan.",
+  "summary": "5alive covers G-Shocks in crystals by hand in Toronto. This episode follows the handovers: a tin in a car park, a comment from a Raptors player that became a watch, a birthday in Paris, and the ones that went less smoothly. Then it asks whether he has changed anything for G-Shock, sets out what can and cannot be shown, and counts which of his videos people liked most.",
+  "angle": "It tests the obvious answer, that celebrities made him, against the likes on his own reels, and argues out both sides of whether he has changed G-Shock.",
+  "tags": [
+    "5a1ive",
+    "G-Shock",
+    "custom watches",
+    "Toronto",
+    "creator story"
+  ],
+  "takeaways": [
+    "Our view: film the handover, not just the object. The best clips are about a person's face, a joke or a birthday.",
+    "Read your comments like orders. A Raptors player's comment in April became a watch in November.",
+    "When a guess misses, offer the fix on the spot and own it in public.",
+    "If a brand is friendly to you, say exactly what happened and do not call it a partnership."
+  ],
+  "chapters": [
+    {
+      "title": "Name every album",
+      "lines": [
+        {
+          "who": "reporter",
+          "text": "Toronto, at night, April 2026. There's a man in a crowd with a watch covered in crystals, and he's got a test. Name every Drake album, first to last, and it's yours.",
+          "say": "[quietly] Toronto, at night, April 2026. There's a man in a crowd with a watch covered in crystals, and he's got a test. Name every Drake album, first to last, and it's yours.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ],
+          "cue": {
+            "bed": "night",
+            "sound": "street"
+          }
+        },
+        {
+          "who": "host",
+          "text": "In order? That's cruel.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "One fan takes it on. And he says, do you want the mixtapes too?",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "This is the Influence Journal podcast, from DGTL. We're both AI voices, and the music and background sound are made with AI too. Today: a designer who covers G-Shocks in crystals, the famous people he hands them to, and whether any of it has changed the watch.",
+          "say": "[warmly] This is the Influence Journal podcast, from DGTL. We're both AI voices, and the music and background sound are made with AI too. Today: a designer who covers G-Shocks in crystals, the famous people he hands them to, and whether any of it has changed the watch.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ],
+          "cue": {
+            "break": "theme"
+          }
+        },
+        {
+          "who": "reporter",
+          "text": "So the fan's going through them, album after album. And he finishes on one that isn't even out yet. Iceman, May 15.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "How does he know the date?",
+          "say": "[curious] How does he know the date?",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "Because the whole city had just found out. It was hidden in a giant block of ice downtown, and fans had gone at it with hammers and blowtorches. So he's right, and the watch is his. And the camera goes down to his wrist, and there's already a watch on it.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "What kind?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "A G-Shock.",
+          "say": "[deadpan] A G-Shock.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ],
+          "pause": 0.4
+        },
+        {
+          "who": "host",
+          "text": "He already had one!",
+          "say": "[laughs] He already had one!",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "He already had one. So hold on to that wrist. It might be the best evidence in the whole story.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Ninety-nine likes",
+      "lines": [
+        {
+          "who": "reporter",
+          "text": "His name is 5alive. His shop just says Five, so we will too. He's a designer in Toronto. And you should know this early. He's a friend of DGTL, which makes this show, and there's a business tie, too. I'll come back to that.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ],
+          "cue": {
+            "bed": "origin"
+          }
+        },
+        {
+          "who": "host",
+          "text": "So what does he actually do to the watch?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "He takes a G-Shock, the tough one from Casio, and he covers it in crystals, by hand. You get a call, you say what you're after, and the final design is his.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ],
+          "cue": {
+            "sound": "bench"
+          }
+        },
+        {
+          "who": "host",
+          "text": "So you get a conversation. You don't get a vote.",
+          "say": "[amused] So you get a conversation. You don't get a vote.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "And there's only one of each. Now go back to January 2021. He posts a G-Shock from the BAPE collaboration, buried in crystals. He calls it the first capsule he's made. Guess how many likes.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "I'll be kind. A thousand?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "It has 99 likes.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Oh. And he's never taken it down?",
+          "say": "[softly] Oh. And he's never taken it down?",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "Still up. But then, January 2026, he posts a look back at what he calls his first year designing.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Hang on. First year? You just told me 2021.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "They're both on his own page. Maybe he means the first year it was the main job. We didn't ask him.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Either way, it didn't happen overnight.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "And then it goes quickly. March 2025, a car park. The rapper Yung Fazo opens a tin, and inside there's a black G-Shock covered in crystals.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ],
+          "cue": {
+            "bed": "drive"
+          }
+        },
+        {
+          "who": "host",
+          "text": "A tin. Like biscuits.",
+          "say": "[amused] A tin. Like biscuits.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "And he's over the moon. It gets 14,369 likes. Ten days later it's OsamaSon, another rapper, and his is cheetah print. He has so much to say about it, and it's really hard to make out a word. Five's own caption asks if somebody can translate.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "That is one way to ask for a review.",
+          "say": "[laughs softly] That is one way to ask for a review.",
+          "from": []
+        }
+      ]
+    },
+    {
+      "title": "Three words",
+      "lines": [
+        {
+          "who": "reporter",
+          "text": "March 2026, and an artist called Slayr puts out a video. About 32 seconds in, a fist comes up with a pale watch on it, covered in stones. And then copies of the watch start floating around in the air.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ],
+          "cue": {
+            "break": "turn",
+            "bed": "drive"
+          }
+        },
+        {
+          "who": "host",
+          "text": "The watch gets its own special effect.",
+          "say": "[amused] The watch gets its own special effect.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "It does! Five says it's one of his. And this isn't on Five's page, it's on Slayr's, with 901,000 views. Ten days after Five posts about it, he's got a client with three G-Shocks who wants one to look like Slayr's.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So somebody sees it on a wrist, and somebody else wants it.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "Keep that. Now it's April, two days after the test in the crowd, and Five's at a Raptors game. He's showing a white and blue watch, for Iceman, to two streamers. One of them, Kishka, found the date in the ice.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ],
+          "cue": {
+            "sound": "arena"
+          }
+        },
+        {
+          "who": "host",
+          "text": "And who gets the watch?",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "Nobody. It's show and tell. But go into the comments, and there's one from the account of Alijah Martin. He plays for the Raptors. Three words. I need one.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "That's not a comment. That's an order.",
+          "say": "[laughs softly] That's not a comment. That's an order.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "So, November 6. The Raptors are in Milwaukee, and three of their best-known players are out hurt. Martin's played 30 other games in his career, and he's never got past nine points.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ],
+          "cue": {
+            "bed": "night"
+          }
+        },
+        {
+          "who": "host",
+          "text": "And that night?",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "He gets 27. And they win.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "From nine!",
+          "say": "[surprised] From nine!",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "Four days later there's a new video. A park bench, a dog, and Five's got a red pouch. He says congratulations on the career game. And the watch is made to look like the jersey.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ],
+          "cue": {
+            "sound": "park"
+          }
+        },
+        {
+          "who": "host",
+          "text": "He read his comments.",
+          "say": "[warmly] He read his comments.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "He did. And under that one there's another Raptor. Scottie Barnes. Surprise him next.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Of course. Did it work?",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "Less than a week later he posts a design with an owl on it, for Barnes. We haven't seen a video of him getting it.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Come to the party",
+      "lines": [
+        {
+          "who": "reporter",
+          "text": "Paris, in June. Broad daylight, and Five's on the street with Bloody Osiris. He's a stylist and model from Harlem who's dressed Travis Scott.",
+          "say": "[quietly] Paris, in June. Broad daylight, and Five's on the street with Bloody Osiris. He's a stylist and model from Harlem who's dressed Travis Scott.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ],
+          "cue": {
+            "break": "turn",
+            "bed": "origin"
+          }
+        },
+        {
+          "who": "host",
+          "text": "So, no pressure picking him an accessory.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "None. He's got a birthday coming, and he's going to wear black and white. And Five says he hadn't even realised, but he's got a black and white one on him.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Just... on him.",
+          "say": "[skeptical] Just... on him.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "That's how he tells it. So out it comes. And the captions start joking about giving up the AP for the G.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "AP?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "We think that's an Audemars Piguet. It's a Swiss luxury watch.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "And it's losing to a Casio.",
+          "say": "[surprised] And it's losing to a Casio.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "The G-Shock goes on. Somebody asks if the pouch comes with it. He's kidding. And then: come to the party.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "No! He turned up with a watch and he left with an invitation.",
+          "say": "[laughs] No! He turned up with a watch and he left with an invitation.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "And the video ends at the birthday dinner, and there it is on his wrist. His comment's pinned to the top. It says: Thank you bro.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Three words again. Is anybody paying for these, by the way?",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "The videos don't say. DGTL says it's a mix. Some were given, and some were ordered. And there's one more comment under that video, but I'm going to sit on it. It's from a shop.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "You can't just say a shop.",
+          "say": "[curious] You can't just say a shop.",
+          "from": []
+        }
+      ]
+    },
+    {
+      "title": "The harder rooms",
+      "lines": [
+        {
+          "who": "reporter",
+          "text": "They don't all go like Paris. In September there's a video of him giving a lime green one to Young Thug. It goes up a week after the album, Slime Language 3.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ],
+          "cue": {
+            "bed": "quiet"
+          }
+        },
+        {
+          "who": "host",
+          "text": "And how does that go?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "The captions call it hard. That's good. But in the comments, people are arguing about his face.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Does he look impressed?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "That's exactly the argument. And it's the most liked celebrity handover he's posted. 16,291 likes.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So argue away.",
+          "say": "[laughs softly] So argue away.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Then there's Trippie Redd. His album's called NDA, and Five says he wanted the watch to look like it. And somebody says it should have been all black.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Ooh. To his face?",
+          "say": "[sympathetic] Ooh. To his face?",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "On camera. The captions don't say who. And Five doesn't argue. He offers him an all-black one, right there.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "And what comes back?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "It's fire though.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Okay, that's kind.",
+          "say": "[warmly] Okay, that's kind.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "And afterwards Five writes under his own post that he should have made it all black.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "He could have cut that bit out. He left the miss in.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "And there's a worse one. In October he posts the watches he's made for the Concrete Boys, that's Lil Yachty's group. And the last caption says even the security got one. Well, the man in the shot writes back. He's not security. He'd just jumped off the stage.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Oh, no. No, no.",
+          "say": "[laughs] Oh, no. No, no.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "Five puts it right in the comments. He's one of the original members.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "And what about Drake? You started with his albums. Has he got one?",
+          "say": "[thoughtful] And what about Drake? You started with his albums. Has he got one?",
+          "from": [],
+          "cue": {
+            "bed": "none"
+          }
+        },
+        {
+          "who": "reporter",
+          "text": "Here's what we have. DGTL says Five made custom pieces for the Iceman launch, and that it helped manage that. It's DGTL's own account. We found no public photo of Drake wearing one.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Then that's where we leave it.",
+          "from": []
+        }
+      ]
+    },
+    {
+      "title": "Not mad about it",
+      "lines": [
+        {
+          "who": "host",
+          "text": "Right, the case study. Has he changed G-Shock? And I'm going to be difficult. He didn't invent this.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ],
+          "cue": {
+            "break": "break",
+            "bed": "drive"
+          }
+        },
+        {
+          "who": "reporter",
+          "text": "No. Jacob and Co. made one for Pharrell, white gold and diamonds. Complex says he was showing one off back in the 2000s. In 2021 Kid Cudi gets pink diamonds all over his, and Soulja Boy says he was first.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Naturally.",
+          "say": "[amused] Naturally.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Although Pharrell's was a BAPE G-Shock. And so was Five's. The one with 99 likes.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Okay, that's lovely. It isn't evidence. What about sales?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "We can't show that he moved them. In January 2026 Casio tells investors that young people are back, and it credits its own work on the classic models. That summary doesn't mention people who customize them.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "And most of his big moments came after January.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "They did. That's two to you.",
+          "say": "[laughs softly] They did. That's two to you.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Three. He's not official.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "He isn't, and his site says so. No link to Casio, no endorsement. But now I get my shop. That comment in Paris is from the official account of G-Shock's own store in SoHo, New York. It calls it an iced out G-Shock. And under the Young Thug build, the same store leaves three flames.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So the store's been watching him.",
+          "say": "[surprised] So the store's been watching him.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "Twice that we found. And in March he made a reel out of another comment. It's got G-Shock's logo on it, and it says, quote, we're not mad about this.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "That is a very careful sentence.",
+          "say": "[laughs softly] That is a very careful sentence.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Isn't it? And we've only got that one from his video. We couldn't find the original. But listen to this. Under his Ben 10 watch, somebody who says they work for G-Shock asks people, please, don't come into the store asking for this.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Because they would!",
+          "say": "[laughs] Because they would!",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "We can't check where that person works. But it's got 238 likes.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Okay, you can have that one. Then here's my theory. It's the famous people. Take them away, and there's no story.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "We counted.",
+          "say": "[deadpan] We counted.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ],
+          "pause": 0.4
+        }
+      ]
+    },
+    {
+      "title": "The wrist",
+      "lines": [
+        {
+          "who": "reporter",
+          "text": "We put all 68 of his reels in order of likes. In the top five, there isn't one celebrity getting a watch.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ],
+          "cue": {
+            "bed": "origin"
+          }
+        },
+        {
+          "who": "host",
+          "text": "Not one?",
+          "say": "[surprised] Not one?",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "Young Thug's sixth. Second and third have a Beyblade in them, the spinning top. Then Ben 10, then one that looks like a fashion house. All his own customs, nothing official.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So who's first?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "The fan. With every Drake album in his head. 279,549 likes.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "The one person in this whole story nobody's heard of.",
+          "say": "[quietly] The one person in this whole story nobody's heard of.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "So this is DGTL's view now, not reporting. The famous names make the watch look important. The strangers make it travel. You're probably not Young Thug. But you might know every album.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "All right. That beats my theory. So if I make things, what do I do with it?",
+          "say": "[thoughtful] All right. That beats my theory. So if I make things, what do I do with it?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Film the handover, not just the object. Read your comments, because one of them might be an order. When you miss, offer to fix it there and then. And if a big brand's nice to you, don't call it a partnership.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "And has he changed G-Shock? Last go.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Not in anything Casio's published that we read. What we can show is smaller than that. A player saw one and asked. A client wanted the one from the video. And the brand's own store stopped to say hello.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "And what should people hold against us?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "We didn't interview Five, or Casio, or anyone who got a watch. Most of this is his own page, so it's what he chose to show. We found no independent reporting about him. And DGTL isn't neutral. He's a friend, he's worked on projects with it, and an agency DGTL works with does business work for him. That's work on his shop, and pitching him to brands. So they'd gain if he does well.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So listen with that in mind. Every source is on this episode's page, at dgtlinfluence.com.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "And then there's the wrist.",
+          "from": [],
+          "cue": {
+            "sound": "street"
+          }
+        },
+        {
+          "who": "host",
+          "text": "He already had the G-Shock.",
+          "say": "[thoughtful] He already had the G-Shock.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ],
+          "pause": 0.4
+        },
+        {
+          "who": "reporter",
+          "text": "Nobody had to sell him the watch.",
+          "say": "[quietly] Nobody had to sell him the watch.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "No. He just wanted that one.",
+          "say": "[warmly] No. He just wanted that one.",
+          "from": [
+            "5alive-custom-g-shocks-celebrity-watches-case-study"
+          ],
+          "cue": {
+            "out": "theme"
+          },
+          "pause": 0.5
+        }
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "Who is 5alive?",
+      "a": "5alive, who posts as @5a1ive, is a Toronto designer who covers Casio G-Shock watches in crystals by hand and sells them through 55555stuff. He is independent, and is not affiliated with Casio or endorsed by it."
+    },
+    {
+      "q": "Which celebrities got a 5alive G-Shock?",
+      "a": "His Instagram shows him giving watches to Yung Fazo, OsamaSon, Bloody Osiris, Young Thug, Trippie Redd and Alijah Martin of the Toronto Raptors. He says he made one for Scottie Barnes, but we have not seen it being given."
+    },
+    {
+      "q": "What is 5alive's most liked video?",
+      "a": "A test for Drake fans, posted on April 21, 2026. A fan names every Drake album and wins a watch. It had 279,549 likes on December 27, 2026, and the fan was already wearing a G-Shock."
+    }
+  ],
+  "audit": {
+    "on": "2026-12-27T05:03:55-05:00",
+    "hash": "b744ed10f0ec5ad6f9518d7f5a9ee2b4680fd7b86cc0bcc55252056b34d06d16",
+    "open": []
+  },
+  "datePublished": "2026-12-27T05:27:40-05:00",
+  "number": 4,
+  "audio": {
+    "file": "media/he-already-had-one-5alive-g-shock.mp3",
+    "bytes": 9273560,
+    "seconds": 772.69,
+    "sha256": "2cafbddd07ca09c99d9cab5192edc89691fe327a4e8fa0cee16f7f2eb8ec5e2d",
+    "scriptHash": "f4caa90a4865d2e559b2c04afecaeb7764ee0d93d293e29d0d90dedbd211bbd8",
+    "chapters": [
+      0,
+      88.0,
+      200.45,
+      315.38,
+      390.83,
+      505.55,
+      628.62
+    ]
+  },
+  "reviewed": {
+    "by": "Stephen",
+    "on": "2026-12-27T05:27:40-05:00",
+    "hash": "b744ed10f0ec5ad6f9518d7f5a9ee2b4680fd7b86cc0bcc55252056b34d06d16"
+  }
+}

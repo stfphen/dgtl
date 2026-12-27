@@ -167,6 +167,204 @@
    "model": "mirelo_text_to_sfx_2",
    "job": "c118d877-0336-4247-a246-c13b6a9bfb83",
    "sha256": "5117437feefd1152ebeb34711cfc30a50270421f7862af8e9f5b1c10a7fe9d08"
+  },
+  "swell": {
+   "kind": "break",
+   "file": "swell.mp3",
+   "mood": "a cinematic turn: strings and low brass rise to one deep soft hit, then a long tail",
+   "start": 2.0,
+   "lead": 1.6,
+   "voiceAt": 5.3,
+   "tail": 3.5,
+   "prompt": "Cinematic transition sting. A slow reversed string and low brass swell that rises for five seconds, one deep soft sub impact, then three quiet muted electric piano notes ringing into a long airy tail",
+   "model": "elevenlabs_music_v2_5",
+   "job": "6903c4a6-a12e-4246-983b-d252e47fdb19",
+   "sha256": "a722a7cf26ad2ff61bb8591955c9b9729fa5412073436bebe4091a5eeefc23aa"
+  },
+  "horizon": {
+   "kind": "bed",
+   "file": "horizon.mp3",
+   "mood": "wide slow strings and a distant piano: awe, open sky, arriving",
+   "loop": [
+    1,
+    54
+   ],
+   "prompt": "Cinematic documentary underscore, 72 BPM. Wide slow string swells, warm low brass, a distant felt piano motif of four notes, deep soft sub pulse, airy high shimmer. Awe and open sky, patient, hopeful, even dynamics, no drums, no big climax",
+   "model": "elevenlabs_music_v2_5",
+   "job": "74d5adb9-50f6-4515-afca-6c16f5e1d3b4",
+   "sha256": "3c07cb3a27d4f824623e2ddab46307d361ad2dddbbcfd4102844fae4fdc22c97"
+  },
+  "rain": {
+   "kind": "sound",
+   "file": "rain.wav",
+   "mood": "heavy summer rain on city brick, heard alone for five seconds first",
+   "lead": 5,
+   "alone": -22,
+   "under": -33,
+   "wide": 0.7,
+   "in": 1.2,
+   "prompt": "Heavy summer rain falling on brick pavement beside a raised steel roadway in a city, close drips from a steel beam, distant wet traffic, wide and deep",
+   "model": "mirelo_text_to_sfx_2",
+   "job": "d157ceb9-0786-422d-881c-d8dd35b263ab",
+   "sha256": "82b645c2346eabe75d3fbe19d074ebcb126782b9bb299cd01418f68530e2f103"
+  },
+  "wheels": {
+   "kind": "sound",
+   "file": "wheels.wav",
+   "mood": "a skateboard on brick going past from left to right, with one pop and a landing",
+   "lead": 3.6,
+   "alone": -23,
+   "under": -36,
+   "pan": [
+    -0.8,
+    0.8
+   ],
+   "in": 0.3,
+   "prompt": "Skateboard wheels rolling fast over rough brick, passing close from left to right, one clean pop and a hard landing, rolling away",
+   "model": "mirelo_text_to_sfx_2",
+   "job": "63384b52-658f-47e5-a001-3b9795e1f6a0",
+   "sha256": "c3fc32ab4f8d8c2999c31d9d6a3cc1d85e189bd413e508001e117af5f9e4e5d4"
+  },
+  "trestle": {
+   "kind": "sound",
+   "file": "trestle.wav",
+   "mood": "wind over a railway bridge in the fog, a waterfall far off",
+   "lead": 4,
+   "alone": -26,
+   "under": -37,
+   "wide": 0.8,
+   "in": 1.5,
+   "prompt": "Standing on an old wooden railway trestle in fog in a mountain forest: low wind through timber, one long wood creak, a raven calling far away, a distant waterfall",
+   "model": "mirelo_text_to_sfx_2",
+   "job": "59670e7c-0f76-4b5d-ab89-46ca9a8f49c3",
+   "sha256": "1b92c4372ffa9afcfcc8ea7d1718324895798d5a5ac98bba0cb400a51c6a8cc8"
+  },
+  "camera": {
+   "kind": "sound",
+   "file": "camera.wav",
+   "mood": "an instant camera: clicks, then a small motor pushing the print out. The line waits for it",
+   "lead": 4.8,
+   "alone": -18,
+   "under": -36,
+   "edit": "highpass at 170 Hz, the motor after 1.2 s raised 17 dB, cut at 5.4 s",
+   "in": 0.02,
+   "prompt": "Instant film camera close up: three quick self timer beeps, a loud plastic shutter clunk, then a small motor whirring as the print slides out",
+   "model": "mirelo_text_to_sfx_2",
+   "job": "09ac3d84-1a8e-49ca-9fd7-e26decc75797",
+   "sha256": "13707f8f64cfb79d5fdf7b389d37041081db00110c5c25ddff5b65a89f1741bb"
+  },
+  "plane": {
+   "kind": "sound",
+   "file": "plane.wav",
+   "mood": "a jet coming in to land right overhead, loudest just before the line",
+   "lead": 3.6,
+   "alone": -20,
+   "under": -33,
+   "pan": [
+    -0.5,
+    0.7
+   ],
+   "edit": "first 1.2 s cut",
+   "in": 0.4,
+   "prompt": "Passenger jet coming in to land very low overhead, approaching, roaring past above, then fading into the distance",
+   "model": "mirelo_text_to_sfx_2",
+   "job": "569aaefe-aedb-43f8-8248-65499dfac24d",
+   "sha256": "eb7adaf910cb6292419277b051331757652c129f2cb1a7fbfef9b985a85e134b"
+  },
+  "house": {
+   "kind": "sound",
+   "file": "house.wav",
+   "mood": "slow footsteps in an empty old house, a creak, a loose window",
+   "lead": 4,
+   "alone": -25,
+   "under": -36,
+   "in": 0.3,
+   "prompt": "Inside an empty old house: slow footsteps crunching on dry flakes of paint on a wooden floor, one floorboard creak, a loose window frame rattling softly, large hollow room",
+   "model": "mirelo_text_to_sfx_2",
+   "job": "a5b5e0fe-6249-4b24-9f3d-021200de884e",
+   "sha256": "8b6e3a771906028325058306122dde5f514ff5026f9245fecd4dd28c3162583a"
+  },
+  "falls": {
+   "kind": "sound",
+   "file": "falls.wav",
+   "mood": "standing at the edge of an enormous waterfall",
+   "lead": 4,
+   "alone": -21,
+   "under": -34,
+   "wide": 0.8,
+   "in": 2,
+   "prompt": "Standing at the edge of an enormous waterfall, deep thundering roar, fine spray, wide open space",
+   "model": "mirelo_text_to_sfx_2",
+   "job": "38252534-832d-4215-961b-8c08a8a6fd6f",
+   "sha256": "14fdce0a341f3f835aef0637c669a3b70838d989458314cc319a51d5930f77b0"
+  },
+  "roof": {
+   "kind": "sound",
+   "file": "roof.wav",
+   "mood": "steady wind on a high rooftop over a city",
+   "lead": 3.5,
+   "alone": -27,
+   "under": -37,
+   "wide": 0.7,
+   "in": 1.5,
+   "prompt": "High rooftop above a big city before a storm: steady wind, faint traffic and one car horn far below, a long low roll of distant thunder",
+   "model": "mirelo_text_to_sfx_2",
+   "job": "6a16b1ea-aef8-4e18-987f-b63bc0961af5",
+   "sha256": "ab7728e833bc50c4a1ba6e0dc5322aa6c8e2a13dcdaeb586491c847cbf58f172"
+  },
+  "thunder": {
+   "kind": "sound",
+   "file": "thunder.wav",
+   "mood": "one long roll of thunder a long way off",
+   "lead": 2.8,
+   "alone": -21,
+   "under": -32,
+   "wide": 0.5,
+   "in": 0.5,
+   "prompt": "One long low roll of distant thunder over a city, building slowly, rumbling and fading away, no rain",
+   "model": "mirelo_text_to_sfx_2",
+   "job": "feee54f2-28dd-4eaa-9c05-ca32b922ebf8",
+   "sha256": "d4de80fa15d74a75e260672920c3a79079982db9177c0c072239567abaca7fd8"
+  },
+  "bowl": {
+   "kind": "sound",
+   "file": "bowl.wav",
+   "mood": "dusk in a concrete skate bowl above a city: a board, friends laughing far off",
+   "lead": 3.5,
+   "alone": -25,
+   "under": -35,
+   "in": 1,
+   "prompt": "Dusk in an empty concrete skate bowl on a hill above a city: one skateboard carving slowly around the bowl, a few friends laughing far off, crickets, soft city hum below",
+   "model": "mirelo_text_to_sfx_2",
+   "job": "cb4ca67b-7ce0-48e9-b62d-92b9b2fae69d",
+   "sha256": "113f4a589782f2f20aa2ae0a88dbc727872100cf37c59b92749dda61ee0bbcd1"
+  },
+  "street": {
+   "kind": "sound",
+   "file": "street.wav",
+   "mood": "a crowd in a city street at night: people close by, a few shouts, distant traffic",
+   "prompt": "City street at night with an excited crowd outdoors: many people talking close by, a few shouts and laughs, shuffling feet, distant traffic",
+   "model": "mirelo_text_to_sfx_2",
+   "job": "1a92f878-b7f0-41f0-a759-5ae1a3692e53",
+   "sha256": "770dbb1fb7245fd0038a8a5d52011b453406c4e196427b7f33521a7029006d72"
+  },
+  "bench": {
+   "kind": "sound",
+   "file": "bench.wav",
+   "mood": "a jeweller's bench: tiny stones in a dish, tweezers, taps",
+   "prompt": "Close up foley of a jeweller's bench: tiny glass stones poured into a metal dish, tweezers clicking, single stones tapped into place one by one",
+   "model": "mirelo_text_to_sfx_2",
+   "job": "fb6ef948-6616-4d73-a47f-1720c492e619",
+   "sha256": "f9f7299619a4a5d10a5e8e38d4502b28f92853b5b895dace4ff752591ffe2b6e"
+  },
+  "park": {
+   "kind": "sound",
+   "file": "park.wav",
+   "mood": "a quiet city park: a dog's collar, dry leaves, a zipper",
+   "prompt": "Quiet city park in autumn: a dog panting and its collar jingling, dry leaves, a few birds, a zipper opening on a small pouch",
+   "model": "mirelo_text_to_sfx_2",
+   "job": "c0f5592b-943f-4e30-a338-f86fd3e2bfcf",
+   "sha256": "9cdc306873bef5899efb146f543929e81b01467b851b4e69ba01e75287d2818d"
   }
  }
 }

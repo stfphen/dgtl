@@ -261,13 +261,21 @@ mirror of it (see the Decision Log). File new Culture Engine issues there.
 - **OPEN — no delete path for leads/batches/accounts (INFO):** only `deleteCall` exists (cascades correctly). Stale `batchId`/`campaignId`/`metadata.accountId` refs are never cleaned; bad records can only be removed by hand-editing the store.
 
 ## 🐛 Creator intake (`apps/creator-intake/`) — opened 08-04
-- **OPEN — the live deployment is `dgtl.press`, but the code and docs still say `join.dgtlinfluence.com` (HIGH).**
-  `deploy.sh`'s default domain, the README provisioning steps, and the `canonical`/`og:url` tags in
-  `site/index.html`, `apply.html`, `thanks.html`, `terms.html` all name the old subdomain. Cosmetic in the
-  tags; **not cosmetic in `.env`** — `require_json_post()` 403s any browser call whose Origin host differs
-  from `APP_URL`'s host (`bad_origin`), so a stale `APP_URL` silently blocks every draft save and every
-  submit before a row is written. `/admin/status.php` now checks exactly this. Decide the canonical domain,
-  then fix `.env`, the four HTML files, `deploy.sh` and the README in one pass.
+- **OPEN — nobody can apply at `dgtl.press`: the live server refuses its own pages (HIGH, confirmed 2026-12-27).**
+  `APP_URL` in the server's `.env` still names the temporary address
+  `mediumaquamarine-jellyfish-271195.hostingersite.com`, so `require_json_post()` answers `403 bad_origin` to
+  every draft save and submit sent from `https://dgtl.press`. Resume links in emails are built from the same
+  setting. Confirmed from outside with a broken request body, which is refused before anything is read or
+  saved: the temporary address gets `bad_json`, `dgtl.press` gets `bad_origin`. Fix: set
+  `APP_URL=https://dgtl.press` in `~/domains/dgtl.press/.env` (above the webroot), then repeat the check in
+  `apps/creator-intake/README.md`.
+- **OPEN — merges do not reach `dgtl.press` (MED).** The site has no Git auto-deployment in Hostinger, unlike
+  `dgtlai.io`. `deploy/creator-intake` is current, but the live files are older: the home page still links the
+  unpublished Casper profile (changed 2026-12-21) and `/admin/status.php` answers 404. Connect the branch in
+  hPanel, or upload `site/`.
+- **RESOLVED in the repo 2026-12-27 — the old address `join.dgtlinfluence.com`.** The owner confirmed
+  `https://dgtl.press` is permanent. The canonical and OG tags, JSON-LD, `deploy.sh`, `.env.example`, the README and
+  the Journal roster's join links all name it. Live once the item above is done.
 - **UNVERIFIED — nobody has confirmed which database production is writing to, or that mail leaves the box.**
   Reported symptoms (submissions possibly not landing, no admin emails) are consistent with any of:
   `APP_ENV` ≠ `production` (falls back to the SQLite dev file *and* to `dev-mail/*.eml`), the `APP_URL`
@@ -446,6 +454,8 @@ link checker intentionally does not scan templates under `engine/`.
 - **RESOLVED 2026-12-21 — six journal pages had no share image.** They, the articles archive, the roster and Shane Shaw now carry a words-only branded share graphic from `social/batch-03` (no photograph; a real photo can replace any of them later). As found: `index.html`, `cases/a-day-with-swae-lee.html`, and Sorisa's hub and three case pages named `og:image` files that were never in the repo (`og/journal.jpg`, `og/swae-lee.jpg`, `media/sorisa/hero.jpg`). The dead references were removed and the Twitter card set to `summary`. Add real, cleared images, then restore `og:image`, `twitter:image`, the JSON-LD `image` (and the Swae Lee `VideoObject` `thumbnailUrl`), and `OG_IMAGE` in `packs/sorisa/media/sorisa.fields.json` (now empty).
 - **RESOLVED 2026-12-21 — the creator-feature template in `engine/` seeded the old host.** `engine/dgtl-creator-features/assets/creator-feature-template.html` now names `https://dgtlinfluence.com/` in its JSON-LD.
 - 🟡 **OPEN — four new journal packs are published in the repo but not owner-reviewed (2026-12-21).** `elixr`, `dmtv`, `shane-shaw`, `k6-visuals`. Before a deploy: (1) ELiXR — confirm the DGTL/ELiXR Gallery relationship may be stated, that shop prices may be quoted, and that the seven painting images (JPEG copies from `~/Code/paint-up-promo/game/gallery/`, collages containing third-party imagery) may run; (2) DMTV — audience figures are DMTV's own, and the page discloses that DGTL developed dmtv.ca; (3) Shane Shaw — every personal fact comes from one DMTV team page that now 404s (archived copy cited); no portrait, no handle; (4) K6 Visuals — five of eight credits rest on K6's own portfolio, and nobody at K6 has been contacted. The owner said on 2026-12-26 that the person behind K6 was a DGTL co-op student and is being brought into the network; the pack page has disclosed it since 2026-12-27. DMTV, K6 and Shane Shaw hot-link YouTube thumbnails.
+- ✅ **RESOLVED 2026-12-27 — Shane Boyer's live pages disagreed with what his posts show.** Corrected in `journal/packs/shane-boyer/` (six pages, their `fields.json`, sources, backlink kit), `journal/index.html`, the roster and three share cards. The live site changes when the PR carrying this note merges. What was wrong: the Canada Goose film was called a New York winter (it is Los Angeles, a stream and the coast); followers were 2.5M+ and 200K+/235K+ (2.4M and 228K on 2026-12-27); 11.7M views on a labelled partnership was called organic and said to beat bigger-budget campaigns; two Ray-Ban Meta films were counted instead of six; pictures of Los Angeles and Dubai were captioned New York, and pictures from his other work were captioned as Ray-Ban Meta stills; DJI was given as a confirmed partner. **This entry was itself wrong about YSL**: his Instagram has the FW23 film (October 6, 2023, `@ysl fw23`) and a 2022 set captioned `on film for @ysl`, so the page stays and now links both. No paid label seen on either. Lesson: check every account a creator posts on before calling a claim unsupported.
+- 🟡 **OPEN — `pitches/the-climb/index.html` still gives Shane Boyer 2.5M+ TikTok and 235K+ Instagram followers (found 2026-12-27).** They read 2.4M and 228K that day. Left alone because it is a pitch, not a Journal page, and may already have been sent.
 - 🟡 **OPEN — unpublished journal pages still load by direct URL (2026-12-21).** `packs/casper/`, `packs/burns-twins/` and `_templates/examples/peter-mckinnon.html` are unlinked and `noindex` but still in `journal/`, which the deploy copies whole. Exclude drafts from the image, or delete the folders, to make them 404.
 - 🟡 **`platform/lib/tenants/dmtvStudio.js` links the wrong YouTube channel (found 2026-12-21).** It names `youtube.com/@DMTVyt`, an unrelated fan channel; DMTV's is `@dmtvpresents`. Its stats and prices (3M+/10K/110K, $300) are also behind dmtv.ca (5M+/30K/500K, free submissions). Not changed here.
 
