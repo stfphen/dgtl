@@ -1,6 +1,6 @@
 {
   "slug": "shane-boyer-asked-his-glasses-for-a-sunset",
-  "status": "draft",
+  "status": "published",
   "guid": "db5dd5ec-a3a0-4547-a782-d0c240025356",
   "format": {
     "name": "story",
@@ -882,5 +882,28 @@
     "on": "2026-12-27T04:57:08-05:00",
     "hash": "8fd13920585a804a9be0650745598a9cc74de1ff0fbc5393e6044a875754a40f",
     "open": []
+  },
+  "datePublished": "2026-12-27T06:06:51-05:00",
+  "number": 5,
+  "audio": {
+    "file": "media/shane-boyer-asked-his-glasses-for-a-sunset.mp3",
+    "bytes": 8179854,
+    "seconds": 681.55,
+    "sha256": "586ca9307ca9acc2b140af1c4f6267d8a751dab9919928bb75997f94c1adaf12",
+    "scriptHash": "b422a8450a1ffd9f76c53f5dd8f8fa78cfb537f4b1ea97949f56935e3ce1e4bc",
+    "chapters": [
+      0,
+      100.15,
+      177.24,
+      276.93,
+      346.75,
+      413.52,
+      530.13
+    ]
+  },
+  "reviewed": {
+    "by": "Stephen",
+    "on": "2026-12-27T06:06:51-05:00",
+    "hash": "8fd13920585a804a9be0650745598a9cc74de1ff0fbc5393e6044a875754a40f"
   }
 }

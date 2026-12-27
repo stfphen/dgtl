@@ -196,6 +196,21 @@ class Publishing(unittest.TestCase):
         blob = page.split('<script type="application/ld+json">')[1].split("</script>")[0]
         self.assertIn("PodcastEpisode", {n["@type"] for n in json.loads(blob)["@graph"]})
 
+    def test_a_film_is_shown_when_there_is_one(self):
+        self.assertNotIn("<video", self.render()[0]["podcast/a-test/index.html"])
+        (self.folder / "media" / "poster.jpg").write_bytes(b"x")
+        self.ep["video"] = {"file": "a-test-v1.mp4", "bytes": 9, "seconds": 192.4, "poster": "media/poster.jpg", "uploaded": "2026-12-27T09:00:00-05:00"}
+        page = self.render()[0]["podcast/a-test/index.html"]
+        self.assertIn('src="https://dgtlinfluence.com/video/a-test-v1.mp4"', page)
+        blob = json.loads(page.split('<script type="application/ld+json">')[1].split("</script>")[0])
+        film = next(n for n in blob["@graph"] if n["@type"] == "PodcastEpisode")["video"]
+        self.assertEqual((film["duration"], film["thumbnailUrl"]), ("PT3M12S", "https://dgtlinfluence.com/podcast/a-test/media/poster.jpg"))
+        for field, value, fault in (("file", "../a.mp4", "video.file"), ("seconds", 60, "not as long"), ("poster", "media/no.jpg", "poster is missing")):
+            real, self.ep["video"][field] = self.ep["video"][field], value
+            with self.assertRaisesRegex(jp.EpisodeError, fault):
+                self.load()
+            self.ep["video"][field] = real
+
 
 class Hashes(unittest.TestCase):
     def test_new_fields_leave_old_episodes_alone(self):

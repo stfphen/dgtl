@@ -1,6 +1,6 @@
 {
   "slug": "who-gets-found-six-toronto-artists",
-  "status": "draft",
+  "status": "published",
   "guid": "7de5ee9e-8872-4fd4-8f94-b89ce5dc94dd",
   "format": {
     "name": "story",
@@ -931,5 +931,35 @@
     "on": "2026-12-27T05:31:32-05:00",
     "hash": "299723c78a0c05596e11c03ac55b997a4444b762398dc9623658378943b1916c",
     "open": []
+  },
+  "datePublished": "2026-12-27T06:12:39-05:00",
+  "number": 6,
+  "audio": {
+    "file": "media/who-gets-found-six-toronto-artists.mp3",
+    "bytes": 9822444,
+    "seconds": 818.44,
+    "sha256": "fff5b51da2e3c851cd7422a0f9f3417a6ced15958bfc46bfb85d37dc353ca0ef",
+    "scriptHash": "4bcfb011787f071da2eb34d3e4b93af1f0e8711b573789b707f686ebcf20ef0b",
+    "chapters": [
+      0,
+      96.7,
+      200.46,
+      321.51,
+      454.31,
+      552.68,
+      706.21
+    ]
+  },
+  "reviewed": {
+    "by": "Stephen",
+    "on": "2026-12-27T06:12:39-05:00",
+    "hash": "299723c78a0c05596e11c03ac55b997a4444b762398dc9623658378943b1916c"
+  },
+  "video": {
+    "file": "who-gets-found-six-toronto-artists-v1.mp4",
+    "bytes": 100400623,
+    "seconds": 818.43,
+    "poster": "media/video-poster.jpg",
+    "uploaded": "2026-12-27T06:25:00-05:00"
   }
 }
