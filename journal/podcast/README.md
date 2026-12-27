@@ -114,6 +114,11 @@ a creator's own songs, or present a made-up sound as a recording of a real event
 Higgsfield's terms (section 4.4, read 2026-12-26) claim no rights in what it makes and allow commercial use. ElevenLabs' music terms allow online commercial
 use, but neither company says which ElevenLabs plan applies through Higgsfield, and attribution depends on the plan.
 
+## The long-form video
+
+`tools/podcast_video/` turns a mixed episode into a 1920×1080 film with captions beside it, for YouTube. It is optional, it stays in
+`dist/podcast/<slug>/video/`, and nothing publishes it. Its README has the steps and the rules for what may be shown.
+
 ## Before sending the feed to Apple or Spotify
 
 - Publish at least one episode, and check the feed in [Apple's validator](https://podcasters.apple.com/support/829-validate-your-podcast).

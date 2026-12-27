@@ -1,0 +1,38 @@
+{
+ "batch": "batch-19",
+ "status": "sample until the owner approves the pull request that adds it",
+ "created": "2026-12-27",
+ "source": "index.html",
+ "render": "python3 social/render.py social/batch-19",
+ "rules": [
+  "Every figure on a graphic is in the article it belongs to, with the source linked there.",
+  "Nothing under 34px on a square, except the source line, which the page repeats in the caption.",
+  "Main images are drawings with no headline and no platform logo.",
+  "No photography in the artboards.",
+  "Brand values come only from the kit."
+ ],
+ "use": "Each rendered PNG is saved as a JPEG (quality 88) at `file`. A changed graphic needs a new file name: the site caches images for a week.",
+ "assets": [
+  {
+   "id": "01-who-gets-found",
+   "format": "square",
+   "article": "why-artists-need-a-website-ai-search",
+   "file": "journal/articles/why-artists-need-a-website-ai-search/media/graphic.jpg",
+   "fact": "Six identical questions to Claude's web search (US results), December 27, 2026, one per artist. The answers are summarised in the article."
+  },
+  {
+   "id": "02-words-before-code",
+   "format": "square",
+   "article": "why-artists-need-a-website-ai-search",
+   "file": "journal/articles/why-artists-need-a-website-ai-search/media/words.jpg",
+   "fact": "Visible words in the HTML of each artist's site as served, with scripts and styles removed, counted December 27, 2026: Swavy 1,308, aerys 304, Dom Vallie 122, Paper Skies 60, Grayski 50, Freem 17. Vercel and MERJ (December 2024): the OpenAI, Anthropic and Perplexity crawlers did not run JavaScript."
+  },
+  {
+   "id": "01-who-gets-found-main",
+   "format": "x",
+   "article": "why-artists-need-a-website-ai-search",
+   "file": "journal/articles/why-artists-need-a-website-ai-search/media/main.jpg",
+   "fact": "none: a drawing with no claim beyond three of six"
+  }
+ ]
+}

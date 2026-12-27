@@ -1,0 +1,303 @@
+[
+ {
+  "name": "grayski_skins",
+  "url": "https://kit.oction.dev/grayski/",
+  "seconds": 9,
+  "warm": 2,
+  "during": [
+   [
+    2,
+    [
+     "click",
+     "Blue leopard"
+    ]
+   ],
+   [
+    4.2,
+    [
+     "click",
+     "Regular leopard"
+    ]
+   ],
+   [
+    6.4,
+    [
+     "click",
+     "Pink leopard"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "grayski_info",
+  "url": "https://kit.oction.dev/grayski/",
+  "seconds": 7,
+  "warm": 2,
+  "during": [
+   [
+    1.2,
+    [
+     "click",
+     "ARCHIVE"
+    ]
+   ],
+   [
+    4,
+    [
+     "click",
+     "INFO"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "aerys_home",
+  "url": "https://pitch.oction.dev/aerys/",
+  "seconds": 9,
+  "warm": 4,
+  "during": [
+   [
+    4.5,
+    [
+     "glide",
+     1000,
+     3.5
+    ]
+   ]
+  ],
+  "stir": true
+ },
+ {
+  "name": "aerys_about",
+  "url": "https://pitch.oction.dev/aerys/",
+  "seconds": 7,
+  "warm": 4,
+  "before": [
+   [
+    "js",
+    "() => { const e=[...document.querySelectorAll('h1,h2,h3,p,a,button,dt,li')].find(x=>x.getClientRects().length&&x.innerText.toLowerCase().includes(\"formerly known as\")); if(e) scrollTo({top:e.getBoundingClientRect().top+scrollY-420,behavior:'instant'}); }"
+   ],
+   [
+    "wait",
+    1.5
+   ]
+  ],
+  "during": [
+   [
+    1.5,
+    [
+     "js",
+     "()=>{}"
+    ]
+   ]
+  ],
+  "stir": true
+ },
+ {
+  "name": "aerys_archive",
+  "url": "https://pitch.oction.dev/aerys/",
+  "seconds": 7,
+  "warm": 4,
+  "before": [
+   [
+    "js",
+    "() => { const e=[...document.querySelectorAll('h1,h2,h3,p,a,button,dt,li')].find(x=>x.getClientRects().length&&x.innerText.toLowerCase().includes(\"yhn drexz archive\")); if(e) scrollTo({top:e.getBoundingClientRect().top+scrollY-160,behavior:'instant'}); }"
+   ],
+   [
+    "wait",
+    1
+   ]
+  ],
+  "during": [
+   [
+    2,
+    [
+     "click",
+     "YHN DREXZ ARCHIVE"
+    ]
+   ]
+  ],
+  "stir": true
+ },
+ {
+  "name": "swavy_home",
+  "url": "https://pitch.oction.dev/swavy-cloud-public-1/",
+  "seconds": 9,
+  "warm": 5,
+  "during": []
+ },
+ {
+  "name": "swavy_links",
+  "url": "https://pitch.oction.dev/swavy-cloud-public-1/",
+  "seconds": 7,
+  "warm": 4,
+  "before": [
+   [
+    "js",
+    "() => { const e=document.querySelector('#links')||[...document.querySelectorAll('a')].find(a=>/audiomack/i.test(a.innerText)); if(e) scrollTo({top:e.getBoundingClientRect().top+scrollY-120,behavior:'instant'}); }"
+   ],
+   [
+    "wait",
+    1.5
+   ]
+  ]
+ },
+ {
+  "name": "freem_home",
+  "url": "https://pitch.oction.dev/freem/",
+  "seconds": 9,
+  "warm": 5,
+  "during": [
+   [
+    4,
+    [
+     "click",
+     "#word"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "freem_about",
+  "url": "https://pitch.oction.dev/freem/",
+  "seconds": 6,
+  "warm": 5,
+  "during": [
+   [
+    1,
+    [
+     "click",
+     "About"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "paper_boot",
+  "url": "https://pitch.oction.dev/paper-skies/",
+  "seconds": 7,
+  "warm": 1
+ },
+ {
+  "name": "paper_home",
+  "url": "https://pitch.oction.dev/paper-skies/",
+  "seconds": 7,
+  "warm": 3,
+  "before": [
+   [
+    "click",
+    "#skip"
+   ],
+   [
+    "wait",
+    4
+   ]
+  ]
+ },
+ {
+  "name": "paper_tour",
+  "url": "https://pitch.oction.dev/paper-skies/",
+  "seconds": 7,
+  "warm": 3,
+  "before": [
+   [
+    "click",
+    "#skip"
+   ],
+   [
+    "wait",
+    4
+   ]
+  ],
+  "during": [
+   [
+    0.8,
+    [
+     "click",
+     "Tour Dates"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "paper_radio",
+  "url": "https://pitch.oction.dev/paper-skies/",
+  "seconds": 9,
+  "warm": 3,
+  "before": [
+   [
+    "click",
+    "#skip"
+   ],
+   [
+    "wait",
+    4
+   ]
+  ],
+  "during": [
+   [
+    0.8,
+    [
+     "click",
+     "78.98FM"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "dom_home",
+  "url": "https://pitch.oction.dev/dom-vallie/",
+  "seconds": 9,
+  "warm": 3,
+  "during": [
+   [
+    5,
+    [
+     "glide",
+     820,
+     3
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "discs",
+  "url": "https://dgtlmedia.io/discs.html",
+  "seconds": 9,
+  "warm": 3,
+  "during": [
+   [
+    1.4,
+    [
+     "tap",
+     407,
+     830
+    ]
+   ],
+   [
+    3.2,
+    [
+     "tap",
+     533,
+     830
+    ]
+   ],
+   [
+    5,
+    [
+     "tap",
+     630,
+     830
+    ]
+   ],
+   [
+    6.8,
+    [
+     "tap",
+     1077,
+     830
+    ]
+   ]
+  ]
+ }
+]

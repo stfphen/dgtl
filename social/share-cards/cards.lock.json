@@ -19,6 +19,10 @@
   "sha": "987597462d686e53",
   "spec": "e7df9220ed2ca24f"
  },
+ "journal/articles/aerys-yhn-drexz-until-forever/media/og.jpg": {
+  "sha": "8d00fc1ad351c000",
+  "spec": "97ae120abd187335"
+ },
  "journal/articles/canada-creative-credit-tax-relief-artists-creators/media/og.jpg": {
   "sha": "5fcb588690b32819",
   "spec": "7463a3a0db1f3754"
@@ -30,6 +34,10 @@
  "journal/articles/dmtv-shane-shaw-elixr-k6-visuals-toronto-music-video/media/og.jpg": {
   "sha": "a740da56e69dced0",
   "spec": "62ba784d66ed496a"
+ },
+ "journal/articles/dom-vallie-been-himma-late-curfew/media/og.jpg": {
+  "sha": "67f8395902691fe4",
+  "spec": "a6610ea32b1c1e4d"
  },
  "journal/articles/down-with-webster-pat-gillett-second-life/media/og.jpg": {
   "sha": "fa1049403aa0935b",
@@ -55,9 +63,17 @@
   "sha": "817a7410c3962ea4",
   "spec": "7db19ac9cb98a38d"
  },
+ "journal/articles/freem-live-autotune-rockwood-ontario/media/og.jpg": {
+  "sha": "f9fbc6cfb82f118f",
+  "spec": "1de3351b5654366a"
+ },
  "journal/articles/giveaway-rules-canada-how-to-run-a-contest/media/og.jpg": {
   "sha": "02a1d1136d15c8b1",
   "spec": "eb12aa21651e995b"
+ },
+ "journal/articles/grayski-lil-grayski-grayils-mixtape/media/og.jpg": {
+  "sha": "1f97fec040f0d95a",
+  "spec": "a00dd47fcbe896bf"
  },
  "journal/articles/how-much-does-an-influencer-campaign-cost/media/og.jpg": {
   "sha": "59009e8f90144c5d",
@@ -115,9 +131,17 @@
   "sha": "ff3e21d3dcbbff53",
   "spec": "950eb53a8c374fa6"
  },
+ "journal/articles/paper-skies-greyscale-78-98-fm/media/og.jpg": {
+  "sha": "022379b983413a04",
+  "spec": "e7863179891c2cae"
+ },
  "journal/articles/socan-cmrra-resound-music-royalties-canada/media/og.jpg": {
   "sha": "bffcfdd28e8add2b",
   "spec": "4f3745a21d7d365a"
+ },
+ "journal/articles/swavy-mississauga-rapper-independent/media/og.jpg": {
+  "sha": "764fa2c389727834",
+  "spec": "212fb98cf25b0171"
  },
  "journal/articles/tiktok-likeness-detection-how-creators-find-ai-deepfakes/media/og.jpg": {
   "sha": "631ff3d3da60a720",
@@ -134,6 +158,10 @@
  "journal/articles/ugc-creator-canada-how-to-start-and-what-it-pays/media/og.jpg": {
   "sha": "7b34633278fe086e",
   "spec": "83bc837df4bef6ae"
+ },
+ "journal/articles/why-artists-need-a-website-ai-search/media/og.jpg": {
+  "sha": "0cc9ebd1fc1ca4d3",
+  "spec": "ba36b61abf37d226"
  },
  "journal/articles/youtube-collabs-will-show-up-on-every-collaborators-channel-in-2027/media/og.jpg": {
   "sha": "3f5cb0fe25f043bc",

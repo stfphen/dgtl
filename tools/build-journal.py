@@ -7,7 +7,8 @@ tool renders everything else from the manifests:
 
   journal/articles/<slug>/index.html   the article page
   journal/articles/index.html          the archive
-  journal/index.html                   the "Latest" block between the ARTICLES markers
+  journal/articles/feed.xml            the articles as RSS, with each one's pictures as Media RSS
+  journal/index.html                   the hero carousel, "Latest" and podcast between the ARTICLES markers
   journal/sitemap.xml                  every page whose canonical is its own live URL
   journal/robots.txt
   journal/podcast/**                   the podcast's pages and feed (tools/journal_podcast.py)
@@ -32,6 +33,7 @@ import os
 import re
 import sys
 from datetime import date, datetime
+from email.utils import format_datetime
 from types import SimpleNamespace
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -51,6 +53,10 @@ SHARE_CARD_SIZE = (1200, 627)
 SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 BLOCKS = ("p", "h2", "h3", "quote", "list", "callout", "stat", "figure", "embed")
 MEDIA_EXT = (".jpg", ".jpeg", ".png", ".webp")
+IMAGE_TYPES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
+FEED_ITEMS = 40                      # newest articles in articles/feed.xml
+FEED_TITLE = "DGTL Influence Journal"
+HERO_SLIDES = 7                      # newest articles rotating in the home page's hero
 
 # A post or video shown through its platform's own embed. The manifest holds the address and
 # nothing else: Meta's terms do not allow storing what an embed returns, and no markup is taken
@@ -250,8 +256,11 @@ def page_title(headline) -> str:
 
 
 def head(root, title, description, canonical, og_type, image, jsonld, robots="index, follow, max-image-preview:large",
-         share_card=False, image_alt=None):
-    """share_card: the image is a share card, so its size is the known link-preview size."""
+         share_card=False, image_alt=None, feed=False):
+    """share_card: the image is a share card, so its size is the known link-preview size.
+    feed: the page announces the articles' RSS feed."""
+    alternate = (f'\n<link rel="alternate" type="application/rss+xml" title="{e(FEED_TITLE)}" href="{BASE_URL}/articles/feed.xml">'
+                 if feed else "")
     og_image = ""
     if image:
         og_image = f'\n<meta property="og:image" content="{e(image)}">'
@@ -271,7 +280,7 @@ def head(root, title, description, canonical, og_type, image, jsonld, robots="in
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(title)}</title>
 <meta name="description" content="{e(description)}">
-<link rel="canonical" href="{canonical}">
+<link rel="canonical" href="{canonical}">{alternate}
 <meta name="robots" content="{robots}">
 <meta property="og:type" content="{og_type}">
 <meta property="og:site_name" content="DGTL Influence Journal">
@@ -388,7 +397,8 @@ def render_block(block, first_paragraph) -> str:
     if kind == "stat":
         return (f'\n      <div class="stat-callout ph-2 reveal"><div class="big">{e(str(block["figure"]))}</div>'
                 f'<div class="cap">{inline(block["text"])}</div></div>\n')
-    caption = f"<figcaption>{inline(block['caption'])}</figcaption>" if block.get("caption") else ""
+    caption = " ".join(x for x in (block.get("caption"), block.get("credit")) if x)
+    caption = f"<figcaption>{inline(caption)}</figcaption>" if caption else ""
     if kind == "embed":
         return render_embed(block, caption)
     ratio = FIGURE_SHAPES[block.get("shape", "wide")]
@@ -552,7 +562,7 @@ def render_article(a, others, episodes=()) -> str:
 
     return head(root, page_title(plain(a['title'])), a["description"], url, "article",
                 a["_share"], article_jsonld(a), share_card=a["_card"],
-                image_alt=f"{plain(a['title'])}. DGTL Influence Journal.") + nav(root, "../index.html") + f'''
+                image_alt=f"{plain(a['title'])}. DGTL Influence Journal.", feed=True) + nav(root, "../index.html") + f'''
 <main>
   <div class="wrap">
     <nav class="crumbs" aria-label="Breadcrumb">
@@ -639,13 +649,13 @@ def render_archive(articles) -> str:
     return head(root, "Articles | DGTL Influence Journal",
                 "Reporting and analysis on the creator economy and influencer marketing, from the DGTL Influence Journal.",
                 url, "website", f"{BASE_URL}/_shared/og/articles.jpg", jsonld, robots, share_card=True,
-                image_alt="The Articles. Reporting and analysis on the creator economy. DGTL Influence Journal.") + nav(root, "index.html") + f'''
+                image_alt="The Articles. Reporting and analysis on the creator economy. DGTL Influence Journal.", feed=True) + nav(root, "index.html") + f'''
 <main>
   <section class="masthead wrap">
     <img class="spark-bg" src="{root}_shared/logos/spark.svg" alt="" aria-hidden="true">
     <span class="eyebrow">The Influence Journal</span>
     <h1>The <span class="gold">Articles</span></h1>
-    <p class="sub">What moved in the creator economy, and what it means for the brands and creators working in it. Every piece names its sources.</p>
+    <p class="sub">What moved in the creator economy, and what it means for the brands and creators working in it. Every piece names its sources. <a class="gold" href="feed.xml">RSS feed</a></p>
   </section>
 
   <section class="wrap section" id="articles" aria-label="Articles">
@@ -655,12 +665,150 @@ def render_archive(articles) -> str:
 ''' + footer(root, "index.html", year)
 
 
+# The home page's hero. Its styles and script travel with the page: browsers keep _shared/*.css and *.js
+# for a week, and a returning reader would get the new markup with the old files.
+HERO_STYLE = """<style>
+.jhero-track{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.jhero-track::-webkit-scrollbar{display:none}
+.jhero-slide{flex:0 0 100%;min-width:0;display:grid;scroll-snap-align:start}
+.jhero .featured{background:var(--bg);margin-top:0;box-shadow:none;transition:border-color .2s}
+.jhero .featured .media{background:var(--surface-2)}
+.jhero .featured .media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.jhero .featured .chip{background:var(--glass-bg)}
+.jhero .featured .meta{flex-wrap:wrap;gap:6px 16px}
+.jhero .featured .meta span{white-space:nowrap}
+.jhero.is-on .jhero-track{display:grid;overflow:visible;touch-action:pan-y}
+.jhero.is-on .jhero-slide{grid-area:1/1;opacity:0;visibility:hidden}
+.jhero.is-on .jhero-slide.is-last{opacity:1;visibility:visible;z-index:1}
+.jhero.is-on .jhero-slide.is-current{opacity:1;visibility:visible;z-index:2;animation:jhero-in .5s ease}
+@keyframes jhero-in{from{opacity:0}}
+.jhero-bar{display:none;align-items:center;gap:10px;margin-top:16px}
+.jhero.is-on .jhero-bar{display:flex}
+.jhero-dots{display:flex;flex:1;min-width:0}
+.jhero-dot{flex:0 1 52px;min-width:24px;padding:20px 4px;background:none;border:0;cursor:pointer}
+.jhero-dot span{display:block;height:4px;border-radius:var(--r-pill);background:var(--border);overflow:hidden;transition:background .2s}
+.jhero-dot:hover span{background:var(--text-dim)}
+.jhero-dot i{display:block;height:100%;width:0;background:var(--gold)}
+.jhero-dot[aria-current] i{width:100%}
+.jhero.is-playing .jhero-dot[aria-current] i{animation:jhero-fill 7s linear both}
+.jhero.is-playing.is-held .jhero-dot[aria-current] i{animation-play-state:paused}
+@keyframes jhero-fill{from{width:0}to{width:100%}}
+.jhero-btn{flex:none;width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--border);border-radius:50%;background:none;color:var(--text-muted);cursor:pointer;transition:.15s}
+.jhero-btn:hover{border-color:var(--border-strong);color:var(--text)}
+.jhero-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.jhero-btn[hidden],.jhero:not(.is-playing) .jhero-pause,.jhero.is-playing .jhero-play{display:none}
+@media(max-width:860px){.jhero .featured{grid-template-rows:auto 1fr}.jhero .featured .media{min-height:0;aspect-ratio:16/9}.jhero .featured .body{padding:26px 22px 28px;justify-content:flex-start}}
+</style>"""
+
+HERO_SCRIPT = """<script>
+(function () {
+  var root = document.querySelector('.jhero'), track = root.querySelector('.jhero-track');
+  var slides = [].slice.call(root.querySelectorAll('.jhero-slide')), dots = [].slice.call(root.querySelectorAll('.jhero-dot'));
+  var toggle = root.querySelector('.jhero-toggle'), at = 0, holds = {}, timer;
+  if (slides.length < 2) return;
+  function show(n) {
+    n = (n + slides.length) % slides.length;
+    if (n === at) return;
+    clearTimeout(timer);
+    slides.forEach(function (s, i) { s.classList.toggle('is-last', i === at); s.classList.toggle('is-current', i === n); });
+    dots.forEach(function (d, i) { if (i === n) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current'); });
+    at = n;
+    timer = setTimeout(function () { slides.forEach(function (s) { s.classList.remove('is-last'); }); }, 600);
+  }
+  function play(on) {
+    root.classList.toggle('is-playing', on);
+    track.setAttribute('aria-live', on ? 'off' : 'polite');
+    toggle.setAttribute('aria-label', on ? 'Pause the rotation' : 'Start the rotation');
+  }
+  function hold(why, on) {
+    holds[why] = on;
+    root.classList.toggle('is-held', Object.keys(holds).some(function (k) { return holds[k]; }));
+  }
+  // The bar filling under the current story is the clock: pausing it pauses the rotation.
+  root.addEventListener('animationend', function (e) { if (e.animationName === 'jhero-fill') show(at + 1); });
+  dots.forEach(function (d, i) { d.addEventListener('click', function () { show(i); }); });
+  root.querySelector('.jhero-prev').addEventListener('click', function () { show(at - 1); });
+  root.querySelector('.jhero-next').addEventListener('click', function () { show(at + 1); });
+  toggle.addEventListener('click', function () { play(!root.classList.contains('is-playing')); });
+  // Hold while someone is reading or using it, or cannot see it.
+  root.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') hold('hover', true); });
+  root.addEventListener('pointerleave', function () { hold('hover', false); });
+  root.addEventListener('focusin', function (e) { hold('focus', e.target.matches(':focus-visible')); });
+  root.addEventListener('focusout', function () { hold('focus', false); });
+  document.addEventListener('visibilitychange', function () { hold('tab', document.hidden); });
+  if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { hold('away', !es[es.length - 1].isIntersecting); }, { threshold: 0.25 }).observe(root);
+  var x = null, y = null;
+  track.addEventListener('touchstart', function (e) { x = e.touches[0].clientX; y = e.touches[0].clientY; }, { passive: true });
+  track.addEventListener('touchend', function (e) {
+    if (x === null) return;
+    var dx = e.changedTouches[0].clientX - x, dy = e.changedTouches[0].clientY - y;
+    x = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) show(at + (dx < 0 ? 1 : -1));
+  }, { passive: true });
+  track.scrollLeft = 0;
+  slides[0].classList.add('is-current');
+  root.classList.add('is-on');
+  // Nothing moves on its own for a reader who asked for less motion. The arrows still work.
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { toggle.hidden = true; track.setAttribute('aria-live', 'polite'); }
+  else play(true);
+})();
+</script>"""
+
+
+def hero_articles(articles):
+    """The newest articles that have a main picture."""
+    return [a for a in articles if a.get("hero")][:HERO_SLIDES]
+
+
+def hero_block(articles) -> str:
+    """The home page's hero: the newest articles, rotating. Without its script it is a row to scroll."""
+    chosen = hero_articles(articles)
+    if not chosen:
+        return ""
+    slides, dots = [], []
+    for i, a in enumerate(chosen):
+        title, section = e(plain(a["title"])), e(a.get("section") or DEFAULT_SECTION)
+        load = 'fetchpriority="high"' if i == 0 else 'loading="lazy"'
+        slides.append(f'''        <div class="jhero-slide" role="group" aria-roledescription="slide" aria-label="{i + 1} of {len(chosen)}">
+          <a class="featured" href="articles/{a["slug"]}/index.html">
+            <div class="media"><img src="articles/{a["slug"]}/{a["hero"]["src"]}" alt="{e(a["hero"]["alt"])}" {load}><span class="chip pill pill-dot">Featured</span></div>
+            <div class="body">
+              <span class="eyebrow">{section}</span>
+              <h2>{e(plain(a["title"]))}</h2>
+              <p>{e(plain(a["dek"]))}</p>
+              <div class="meta"><span class="gold">Read the story →</span><span>{long_date(a["_published"])}</span><span>{e(a["_readTime"])}</span></div>
+            </div>
+          </a>
+        </div>''')
+        current = ' aria-current="true"' if i == 0 else ""
+        dots.append(f'<button class="jhero-dot" type="button" aria-label="Story {i + 1}: {title}"{current}><span><i></i></span></button>')
+    return f'''
+  <section class="wrap section" id="featured" aria-roledescription="carousel" aria-label="Featured articles">
+    {HERO_STYLE}
+    <div class="jhero">
+      <div class="jhero-track">
+{chr(10).join(slides)}
+      </div>
+      <div class="jhero-bar">
+        <div class="jhero-dots">{"".join(dots)}</div>
+        <button class="jhero-btn jhero-toggle" type="button" aria-label="Pause the rotation"><svg class="jhero-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg><svg class="jhero-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z"/></svg></button>
+        <button class="jhero-btn jhero-prev" type="button" aria-label="Previous story"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button class="jhero-btn jhero-next" type="button" aria-label="Next story"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+    </div>
+    {HERO_SCRIPT}
+  </section>'''
+
+
 def index_block(articles, episodes=()) -> str:
-    """The home page's Latest section. Empty until the first article is published."""
+    """The home page's hero, Latest section and podcast. Empty until the first article is published.
+    Latest carries on where the hero stops, so a story is not shown twice in a row."""
     if not articles:
         return f"{MARK_START}\n  {MARK_END}"
-    cards = "\n".join(card(a, f"articles/{a['slug']}/index.html", f"articles/{a['slug']}/") for a in articles[:3])
-    return f'''{MARK_START}
+    featured = hero_articles(articles)
+    latest = [a for a in articles if a not in featured][:3] or articles[:3]
+    cards = "\n".join(card(a, f"articles/{a['slug']}/index.html", f"articles/{a['slug']}/") for a in latest)
+    return f'''{MARK_START}{hero_block(articles)}
   <section class="wrap section" id="articles" aria-label="Latest articles">
     <div class="section-head"><div><span class="eyebrow">Latest</span><h2>From the Journal</h2><p>What moved in the creator economy, and what it means. <a class="gold" href="articles/index.html">All articles →</a></p></div></div>
     <div class="grid-3">
@@ -675,6 +823,66 @@ def with_index_block(page, articles, episodes=()) -> str:
     if start < 0 or end < start:
         raise ArticleError("journal/index.html has lost its ARTICLES:START / ARTICLES:END markers")
     return page[:start] + index_block(articles, episodes) + page[end + len(MARK_END):]
+
+
+def feed_images(a):
+    """The article's pictures as (path, alt, credit), the main one first and each file once. The share
+    card is left out: it is words on a background, made for link previews."""
+    images = [(a["hero"]["src"], a["hero"]["alt"], a["hero"].get("credit"))] if a.get("hero") else []
+    images += [(b["src"], b["alt"], b.get("credit")) for b in a["body"] if b["type"] == "figure"]
+    if not images:
+        images = [(s["file"], plain(a["title"]), None) for s in (a.get("social") or [])[:1]]
+    seen = set()
+    return [i for i in images if not (i[0] in seen or seen.add(i[0]))]
+
+
+def render_feed(articles) -> str:
+    """The newest articles as RSS 2.0. Each item carries its pictures twice, for the two ways readers
+    look: the main one as the enclosure, and all of them as media:content with alt text and credit.
+    The dates come from the articles, never the clock, so --check stays stable."""
+    url = f"{BASE_URL}/articles/"
+    items = []
+    for a in articles[:FEED_ITEMS]:
+        media, notes, enclosure = [], [f"<p>{inline(a['dek'])}</p>"], ""
+        for i, (src, alt, credit) in enumerate(feed_images(a)):
+            full, kind = f"{a['_url']}{src}", IMAGE_TYPES[os.path.splitext(src)[1].lower()]
+            size = os.path.getsize(os.path.join(ARTICLES, a["slug"], src))
+            if i == 0:
+                enclosure = f'\n      <enclosure url="{e(full)}" length="{size}" type="{kind}"/>'
+            by = f'\n        <media:credit>{e(plain(credit))}</media:credit>' if credit else ""
+            media.append(f'''
+      <media:content url="{e(full)}" medium="image" type="{kind}" fileSize="{size}"{' isDefault="true"' if i == 0 else ""}>
+        <media:description type="plain">{e(alt)}</media:description>{by}
+      </media:content>''')
+            line = f"<figcaption>{inline(credit)}</figcaption>" if credit else ""
+            notes.append(f'<figure><img src="{e(full)}" alt="{e(alt)}">{line}</figure>')
+        notes.append(f'<p><a href="{a["_url"]}">Read the article</a></p>')
+        body = "".join(notes).replace("]]>", "]]&gt;")
+        topics = dict.fromkeys([a.get("section") or DEFAULT_SECTION, *(a.get("tags") or [])])
+        tags = "".join(f"\n      <category>{e(t)}</category>" for t in topics)
+        items.append(f'''    <item>
+      <title>{e(plain(a["title"]))}</title>
+      <link>{a["_url"]}</link>
+      <guid isPermaLink="true">{a["_url"]}</guid>
+      <pubDate>{format_datetime(a["_published"])}</pubDate>
+      <dc:creator>{e(a.get("author") or DEFAULT_AUTHOR)}</dc:creator>
+      <description>{e(plain(a["dek"]))}</description>{tags}
+      <content:encoded><![CDATA[{body}]]></content:encoded>{enclosure}{"".join(media)}
+    </item>''')
+    built = max(a["_modified"] for a in articles)
+    return f'''<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:media="http://search.yahoo.com/mrss/">
+  <channel>
+    <title>{e(FEED_TITLE)}</title>
+    <link>{url}</link>
+    <atom:link href="{url}feed.xml" rel="self" type="application/rss+xml"/>
+    <description>Reporting and creator stories from the DGTL Influence Journal. Every piece names its sources.</description>
+    <language>en-ca</language>
+    <lastBuildDate>{format_datetime(built)}</lastBuildDate>
+{chr(10).join(items)}
+  </channel>
+</rss>
+'''
 
 
 def page_url(rel) -> str:
@@ -752,6 +960,8 @@ def build():
     for a in articles:
         out[f"articles/{a['slug']}/index.html"] = render_article(a, [o for o in articles if o is not a], episodes)
     out["articles/index.html"] = render_archive(articles)
+    if articles:
+        out["articles/feed.xml"] = render_feed(articles)
     out["index.html"] = with_index_block(open(os.path.join(JOURNAL, "index.html"), encoding="utf-8").read(), articles, episodes)
 
     # index.html is generated only in part: it stays a page the sitemap reads from disk.

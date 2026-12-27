@@ -18,7 +18,7 @@ article, so two written at once never conflict.
 ## Publish one
 
 ```bash
-python3 tools/build-journal.py       # writes the page, the archive, the home page's Latest block, sitemap.xml, robots.txt
+python3 tools/build-journal.py       # writes the page, the archive, the RSS feed, the home page's hero and Latest blocks, sitemap.xml, robots.txt
 python3 tools/check-links.py         # must report missing=0
 ```
 
@@ -49,7 +49,7 @@ Commit the folder and the regenerated files together. The release gate runs
     { "type": "list", "items": ["One", "Two"], "ordered": false },
     { "type": "callout", "title": "Key takeaways", "items": ["One", "Two"] },
     { "type": "stat", "figure": "42%", "text": "The sentence that explains the figure." },
-    { "type": "figure", "src": "media/chart.png", "alt": "What it shows", "caption": "Optional.", "shape": "square" },
+    { "type": "figure", "src": "media/chart.png", "alt": "What it shows", "caption": "Optional.", "credit": "Photo: name, licence", "shape": "square" },
     { "type": "embed", "url": "https://www.youtube.com/watch?v=…", "title": "What it shows", "caption": "Optional." }
   ],
   "faq": [{ "q": "A question people search for?", "a": "A direct answer." }],
@@ -73,6 +73,8 @@ Commit the folder and the regenerated files together. The release gate runs
   `social/share-cards/cards.json`.
 - **A figure is cropped to 16:9** unless it has `"shape": "square"` (1:1), the shape for an explainer
   that has to be read on a phone. The house explainers and main images come from `social/batch-04/` and later batches.
+- **`credit`** names who a picture belongs to. It is shown after the caption, on the hero and on any
+  figure, and goes out with the picture in the RSS feed. Give one to every picture DGTL did not make.
 - **`embed`** shows a post or video in its platform's own player. Give the plain address and nothing
   else: a YouTube video or Short, or a public TikTok video, Instagram post or reel, or Threads post.
   The builder refuses any other address, and never takes markup. Do not copy an embedded post's
@@ -86,6 +88,22 @@ Commit the folder and the regenerated files together. The release gate runs
   `https://dgtlinfluence.com/articles/<slug>/media/…`, which is the public address a platform's
   posting API needs for an image. The Culture Engine writes them as JPEGs, the one format
   Instagram's API takes. `origin` records what wrote the article; the builder ignores it.
+
+## The home page's hero
+
+The top of `dgtlinfluence.com` rotates through the newest seven articles that have a `hero`, and Latest carries on with the
+three after them. The builder writes both, so publishing an article is all it takes to get on the front page. Each
+slide stays seven seconds (`HERO_SLIDES`, `HERO_STYLE` and `HERO_SCRIPT` in `tools/build-journal.py`). It pauses on hover, on
+keyboard focus and with its own button, stays still for anyone who has asked for less motion, and without JavaScript is
+a row to swipe.
+
+## The RSS feed
+
+`https://dgtlinfluence.com/articles/feed.xml` lists the newest 40 published articles. The builder
+writes it, so never edit it by hand. Each item has the headline, the dek, the section and tags, and
+the article's pictures: the hero as the `<enclosure>`, and the hero and every figure as
+`<media:content>` (Media RSS) with their alt text and `credit`. The share card is left out. The full
+text is not in the feed; it links to the article. The podcast has a feed of its own.
 
 Read time, the article schema (`Article`, `BreadcrumbList`, `FAQPage`), canonical and Open Graph
 tags, the "Updated" date, the related cards (closest by shared tags, then section) and the sitemap entry are all derived. Nothing in the manifest repeats them.
