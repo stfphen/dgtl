@@ -12,7 +12,8 @@ captured July 17, 2026, with prices checked again on December 27, 2026. No metri
 - **G-Shock collection** — https://55555stuff.com/collections/g-5hocks
   Models and USD pricing: GA-2100 CasiOak ($500), Bey Blade G-Shock ($600), GAV01 ($550), GW-6900 ($550).
   Those were July prices, and the pages no longer use them. **On December 27, 2026** the shop listed custom watches at
-  $600 to $650 CAD in Canada and US$427 to US$463 in the United States.
+  $600 to $650 CAD in Canada and US$427 to US$463 in the United States. That leaves out two listings that are not a finished
+  watch: "Ship g shock" ($450 CAD, US$321), whose page says custom work starts at "300$" and goes up, and a consultation ($50 CAD, US$36).
 - **GA-2100 CasiOak product page** — https://55555stuff.com/products/ga-2100-custom-5a1ive
   "The most requested canvas"; the 6-step commission process; "Every 5a1ive custom is a one-of-one
   original"; base colours (All Black / Grey / White); ships in 2–3 weeks; non-refundable once work begins.
@@ -46,7 +47,7 @@ captured July 17, 2026, with prices checked again on December 27, 2026. No metri
 
 ## Provided by the user / DGTL (attributed on the pages, not independently press-verified)
 
-- First name **Dylan**, and that he is a **Toronto** fashion designer / digital creator.
+- That he is a **Toronto** fashion designer / digital creator. His first name is not published.
   The Toronto tie is corroborated by the "Worn by the Toronto Raptors" graphic on the brand's gallery.
 - That as part of **Drake's Iceman launch**, custom G-Shocks were **commissioned for Drake**, and that **DGTL co-managed the project**. The pages state these commissions "per DGTL"
   and do not claim independent press verification. The surrounding Iceman campaign (dates, Toronto rollout)
