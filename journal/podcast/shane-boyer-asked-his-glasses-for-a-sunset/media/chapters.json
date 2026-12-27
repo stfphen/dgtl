@@ -1,0 +1,33 @@
+{
+ "version": "1.2.0",
+ "chapters": [
+  {
+   "startTime": 0,
+   "title": "Fifteen more minutes"
+  },
+  {
+   "startTime": 100.15,
+   "title": "The board"
+  },
+  {
+   "startTime": 177.24,
+   "title": "Self timer"
+  },
+  {
+   "startTime": 276.93,
+   "title": "Thirteen seconds"
+  },
+  {
+   "startTime": 346.75,
+   "title": "Shedding its skin"
+  },
+  {
+   "startTime": 413.52,
+   "title": "Nineteen seconds"
+  },
+  {
+   "startTime": 530.13,
+   "title": "Back on the roof"
+  }
+ ]
+}
