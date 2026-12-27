@@ -257,13 +257,21 @@ mirror of it (see the Decision Log). File new Culture Engine issues there.
 - **OPEN — no delete path for leads/batches/accounts (INFO):** only `deleteCall` exists (cascades correctly). Stale `batchId`/`campaignId`/`metadata.accountId` refs are never cleaned; bad records can only be removed by hand-editing the store.
 
 ## 🐛 Creator intake (`apps/creator-intake/`) — opened 08-04
-- **OPEN — the live deployment is `dgtl.press`, but the code and docs still say `join.dgtlinfluence.com` (HIGH).**
-  `deploy.sh`'s default domain, the README provisioning steps, and the `canonical`/`og:url` tags in
-  `site/index.html`, `apply.html`, `thanks.html`, `terms.html` all name the old subdomain. Cosmetic in the
-  tags; **not cosmetic in `.env`** — `require_json_post()` 403s any browser call whose Origin host differs
-  from `APP_URL`'s host (`bad_origin`), so a stale `APP_URL` silently blocks every draft save and every
-  submit before a row is written. `/admin/status.php` now checks exactly this. Decide the canonical domain,
-  then fix `.env`, the four HTML files, `deploy.sh` and the README in one pass.
+- **OPEN — nobody can apply at `dgtl.press`: the live server refuses its own pages (HIGH, confirmed 2026-12-27).**
+  `APP_URL` in the server's `.env` still names the temporary address
+  `mediumaquamarine-jellyfish-271195.hostingersite.com`, so `require_json_post()` answers `403 bad_origin` to
+  every draft save and submit sent from `https://dgtl.press`. Resume links in emails are built from the same
+  setting. Confirmed from outside with a broken request body, which is refused before anything is read or
+  saved: the temporary address gets `bad_json`, `dgtl.press` gets `bad_origin`. Fix: set
+  `APP_URL=https://dgtl.press` in `~/domains/dgtl.press/.env` (above the webroot), then repeat the check in
+  `apps/creator-intake/README.md`.
+- **OPEN — merges do not reach `dgtl.press` (MED).** The site has no Git auto-deployment in Hostinger, unlike
+  `dgtlai.io`. `deploy/creator-intake` is current, but the live files are older: the home page still links the
+  unpublished Casper profile (changed 2026-12-21) and `/admin/status.php` answers 404. Connect the branch in
+  hPanel, or upload `site/`.
+- **RESOLVED in the repo 2026-12-27 — the old address `join.dgtlinfluence.com`.** The owner confirmed
+  `https://dgtl.press` is permanent. The canonical and OG tags, JSON-LD, `deploy.sh`, `.env.example`, the README and
+  the Journal roster's join links all name it. Live once the item above is done.
 - **UNVERIFIED — nobody has confirmed which database production is writing to, or that mail leaves the box.**
   Reported symptoms (submissions possibly not landing, no admin emails) are consistent with any of:
   `APP_ENV` ≠ `production` (falls back to the SQLite dev file *and* to `dev-mail/*.eml`), the `APP_URL`

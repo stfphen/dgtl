@@ -1,7 +1,7 @@
 <?php
 /**
  * Daily maintenance — run from Hostinger hPanel cron (CLI only):
- *   php /home/<user>/domains/join.dgtlinfluence.com/public_html/../cron/maintenance.php
+ *   php /home/<user>/domains/dgtl.press/public_html/../cron/maintenance.php
  * (deploy.sh uploads this file to ~/domains/<host>/cron/maintenance.php,
  * beside public_html, so it is never web-reachable.)
  *

@@ -1,6 +1,6 @@
 # DGTL Creator & Brand Intake
 
-The application funnel behind **join.dgtlinfluence.com**: a five-step, resumable
+The application funnel behind **dgtl.press**: a five-step, resumable
 application (creators and brands through the same schema), an admin review
 queue, and an export pipeline that turns approved applicants into Influence
 Journal packs, media kits and portfolio pages.
@@ -72,7 +72,7 @@ php tests/run.php          # must pass before any deploy
 SQLite is the default driver; the schema auto-applies on first connect.
 R2 presign/upload steps need real R2 creds in `.env` (`SMOKE_R2=1 ./tests/smoke.sh`
 exercises a real 1KB PUT against the bucket). Set the bucket's CORS policy
-early — allow `PUT` from `https://join.dgtlinfluence.com` and your localhost
+early — allow `PUT` from `https://dgtl.press` and your localhost
 origin — untested CORS is the classic works-locally-fails-in-prod trap.
 
 Regenerating `assets/logos.js` after a brand-kit change:
@@ -84,12 +84,10 @@ python3 engine/dgtl-brand-kit/scripts/logo-data-urls.py   # then rebuild the JSO
 
 ## Provisioning (one-time)
 
-1. **Hostinger**: hPanel → add website `join.dgtlinfluence.com`; PHP 8.2+;
+1. **Hostinger**: hPanel → add website `dgtl.press`; PHP 8.2+;
    enable SSH. Note the server IP and SSH port (usually 65002).
-2. **DNS** — *do not touch the root records* (dgtlinfluence.com A-records point
-   at the Journal VPS). Add exactly one record: `A join → <Hostinger IP>`.
-   Verify `dig join.dgtlinfluence.com` ≠ `dig dgtlinfluence.com`. Issue SSL
-   from hPanel once DNS resolves.
+2. **DNS**: `dgtl.press` is in the same Hostinger account, so connecting the
+   domain sets its records. Issue SSL from hPanel once DNS resolves.
 3. **MySQL**: hPanel → create DB + user (ALL PRIVILEGES on that DB only);
    import `schema.sql` via phpMyAdmin.
 4. **Mailbox**: create `join@dgtlinfluence.com` in Hostinger Email (add the
@@ -98,15 +96,15 @@ python3 engine/dgtl-brand-kit/scripts/logo-data-urls.py   # then rebuild the JSO
    landing in spam kill the resume flow.
 5. **R2**: Cloudflare → R2 → create private bucket `dgtl-creator-intake`;
    API token scoped *Object Read & Write, this bucket only*; set the CORS
-   policy (PUT + GET from `https://join.dgtlinfluence.com`).
+   policy (PUT + GET from `https://dgtl.press`).
 6. **.env**: fill from `.env.example` (`APP_ENV=production`, `DB_DRIVER=mysql`,
    SMTP + R2 + admin hash + a fresh `TOKEN_PEPPER`), then
-   `scp -P 65002 .env user@host:~/domains/join.dgtlinfluence.com/.env`
+   `scp -P 65002 .env user@host:~/domains/dgtl.press/.env`
    — one level **above** public_html, outside the webroot.
 7. **Deploy**: `./deploy.sh user@host:65002`
 8. **Cron**: hPanel → Cron Jobs → daily →
-   `php ~/domains/join.dgtlinfluence.com/cron/maintenance.php`
-9. **Launch gate**: `./tests/smoke.sh https://join.dgtlinfluence.com`
+   `php ~/domains/dgtl.press/cron/maintenance.php`
+9. **Launch gate**: `./tests/smoke.sh https://dgtl.press`
    (all green), then delete the smoke record from the admin queue.
    Do not launch until the SPF/DKIM check (step 4) and the legal sign-off on
    `terms.html` are done.
@@ -149,10 +147,12 @@ all three:
 - **`APP_URL`'s host ≠ the host being served.** `require_json_post()` compares the
   browser's Origin against `APP_URL` and returns `403 bad_origin`, so drafts and
   submits die before they reach the database. This bites whenever the app is moved
-  to a new domain and `.env` isn't followed. **The live deployment is
-  `dgtl.press`**, not the `join.dgtlinfluence.com` this README was written against —
-  `APP_URL`, the canonical/OG tags in `site/*.html`, and the `deploy.sh` domain
-  default all need to agree with whatever is actually being served.
+  to a new domain and `.env` isn't followed. The permanent address is
+  **`https://dgtl.press`**: `APP_URL` in the server's `.env` must say exactly
+  that, as the canonical/OG tags in `site/*.html` and the `deploy.sh` default
+  already do. To check from outside without creating a record, send a broken body:
+  `curl -X POST -H 'Content-Type: application/json' -H 'Origin: https://dgtl.press' --data x https://dgtl.press/api/resume.php`
+  answers `bad_json` when the setting is right and `bad_origin` when it is not.
 - **SMTP silently skipped.** With `SMTP_PASS` empty, `smtp_submit()` logs and
   returns false so the submission still succeeds; and `ADMIN_NOTIFY_EMAIL` being
   unset means *you* are never told about a new application even when applicant
