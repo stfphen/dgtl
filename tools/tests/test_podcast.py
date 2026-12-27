@@ -123,10 +123,10 @@ class Publishing(unittest.TestCase):
         (self.folder / "episode.json").write_text(json.dumps(self.ep))
         return jp.load_episodes(str(self.tmp), self.list)
 
-    def render(self):
+    def render(self, **show):
         k = cli.journal.kit()
         eps = [jp.prepare(ep, self.list, k, str(self.tmp)) for ep in self.load()[0]]
-        return jp.render(str(self.tmp), eps, SHOW, k)
+        return jp.render(str(self.tmp), eps, {**SHOW, **show}, k)
 
     def test_draft_generates_nothing(self):
         self.ep["status"] = "draft"
@@ -183,7 +183,10 @@ class Publishing(unittest.TestCase):
         self.assertEqual(item.find("enclosure").attrib, {"url": "https://dgtlinfluence.com/podcast/a-test/media/a-test.mp3", "length": "5", "type": "audio/mpeg"})
         self.assertEqual(item.find("guid").text, "g-1")
         self.assertEqual(item.find(it + "duration").text, "192")
-        self.assertIsNone(channel.find(it + "owner"))
+        for email in ("owner@example.com", ""):
+            named = ET.fromstring(self.render(ownerEmail=email)[0]["podcast/feed.xml"].encode()).find("channel")
+            self.assertEqual(named.findtext(f"{it}owner/{it}email", ""), email)
+            self.assertEqual(named.find(it + "owner") is None, not email)
         page = out["podcast/a-test/index.html"]
         for text in (channel.find("description").text, item.find("description").text, page):
             self.assertIn("AI-generated voices", text)
