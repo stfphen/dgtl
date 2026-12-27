@@ -726,6 +726,15 @@ Decision Log). File new DGTLize issues there.
   says so. A DMG given to someone else carries no browser, no word timing and no Claude, and shows no
   podcasts or articles: it starts from a script, or from a recording with its words pasted in, spaced
   evenly. Checked on 2026-12-27 by running the 0.2.0 DMG with an empty home folder.
+- 🟡 **DGTLize's cast are real people, and nothing stops a video of them being made without their yes**
+  (stfphen/dgtlize#11, 2026-12-27). The check names who is in it, but only as a note. Get each person's yes
+  before posting one, and write it down.
+- **The first time a motion project goes somewhere, the wait is long.** Ten scenes across the town, the
+  tower and DGTL Rent took about 30 seconds to get ready on the owner's Intel Mac, with one freeze of about
+  7 seconds. After that an edit takes under a second.
+- **The whole-Toronto map isn't in DGTLize yet.** On 2026-12-27 it was not in DGTL Camera's `main`. Once it
+  is, bring the universe in again.
+- **DGTLize's window buttons overlap its logo.** Seen on 2026-12-27, not fixed.
 - **Word timing needs a speech recogniser that is already on the Mac.** DGTLize finds one and downloads
   nothing. Without one, a recording's storyboard is written by hand against the timeline.
 - **A motion project points at its voice and music by path**, like a montage does its clips. Moving or
