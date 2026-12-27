@@ -26,7 +26,11 @@ captured July 17, 2026, with prices checked again on December 27, 2026. No metri
   meta description: "Luxury sunglasses enhanced with aluminum wires and crystals. Perfect for the nightlife scene."
 - **Gallery** — https://55555stuff.com/pages/gallery
   The crystal-build catalogue (amethyst, red, iridescent, pink, etc.) and the "Worn by the Toronto Raptors"
-  graphic beside a red-crystal DW-6900; the @rio.btw feature image.
+  graphic beside a red-crystal DW-6900; the @rio.btw feature image. That graphic is the shop's own claim and we found no
+  post or clip that supports it, so since December 27, 2026 the pages neither repeat it nor show it (`media/scene-raptors.jpg` is unused).
+- **Alijah Martin's watch** — https://www.instagram.com/p/DfktTMqRtRK/
+  5a1ive's own video, posted November 10, 2026: he hands Martin, a Toronto Raptors player, a custom watch. This is the only
+  Raptors claim the pages make. No photo on them shows Martin's watch.
 - **Instagram @5a1ive** — https://www.instagram.com/5a1ive/  (creator identity — used in `sameAs`)
   **Verified** account; **16.2K followers, 161 posts, 1,952 following** as of July 17, 2026 (read off the
   public profile). Pinned/visible reels used as content evidence: "Bey blade X G-Shock" (+ "Pt 2 L-Drago
@@ -48,7 +52,6 @@ captured July 17, 2026, with prices checked again on December 27, 2026. No metri
 ## Provided by the user / DGTL (attributed on the pages, not independently press-verified)
 
 - That he is a **Toronto** fashion designer / digital creator. His first name is not published.
-  The Toronto tie is corroborated by the "Worn by the Toronto Raptors" graphic on the brand's gallery.
 - That as part of **Drake's Iceman launch**, custom G-Shocks were **commissioned for Drake**, and that **DGTL co-managed the project**. The pages state these commissions "per DGTL"
   and do not claim independent press verification. The surrounding Iceman campaign (dates, Toronto rollout)
   is independently reported; 5a1ive's public Iceman/Drake G-Shock videos corroborate involvement, but the
