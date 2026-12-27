@@ -34,7 +34,7 @@ Expiry/renewal as read 2026-08-02 — **verify after fixing auto-renewals.**
 | dgtlgroup.io | 1 · Brand hub | — | — | Live HELI-built marketing site | ⚠ Do NOT point at VPS — tenant-config collision (map finding). |
 | dgtlinfluence.com | 3 · Publishing | 2027-01-17 | OFF | Journal (VPS); `join` sub → Hostinger intake | Turn auto-renew on. Root stays on VPS. |
 | join.dgtlinfluence.com | — · Retired | (sub) | — | Dead: its DNS still points at Hostinger, but no site answers (2026-12-27) | Replaced by `dgtl.press`. Nothing in the repo links it any more except old briefs. |
-| **dgtl.press** | 3 · Intake funnel | 2027-08-03 | — | Live on Hostinger: `apps/creator-intake/site`, uploaded by hand | The permanent address (owner, 2026-12-27). Connect `deploy/creator-intake` so merges deploy; fix `APP_URL` first, see [[53-Known-Issues]]. |
+| **dgtl.press** | 3 · Intake funnel | 2027-08-03 | — | Live on Hostinger: `apps/creator-intake/site`, auto-deployed from `deploy/creator-intake` since 2026-12-27 | The permanent address (owner, 2026-12-27). The form refuses applications until `APP_URL` is fixed on the server, see [[53-Known-Issues]]. |
 | on-homedecor.com | 5 · Client | 2028-01-22 | OFF | Paying client tenant host | Turn auto-renew on. |
 | polishstone.ca / .com | 5 · Client | — | — | Client site in `sites/polishstone/` | Candidate for Hostinger fleet. |
 | dgtlneon.com | — | 2026-10-02 | OFF | Unrouted | Decide keep/lapse before Oct. |
@@ -89,11 +89,12 @@ property.**
 | dgtlmedia.io | One indexable page; every other page is noindex. Source: `stfphen/artist-sites` |
 | dgtl.pics | None. The home page was already indexed; `/camera/` was requested in URL Inspection |
 | dgtl.wiki | None. Its one page was already indexed |
+| dgtl.press | `apps/creator-intake/site/sitemap.xml` (the home page only: the application pages are noindex and `terms.html` is an unreviewed draft) |
 | dgtl.mov | `https://dgtl.mov/sitemap.xml` (7 pages). A URL-prefix property for `https://dgtl.mov/`, verified by the file `googlef9668f91b98ac7f1.html` and not by DNS: keep that file. Source: the branch `claude/clipvault-web-funnel-4e8225` in `stfphen/dgtl-mov`, published by hand. Never deploy that repo's `main` there: it is behind and has no `/early-access/` |
 
-Not in this account: **dgtlgroup.io** (its `/sitemap.xml` answers 500, and it already carries another
-`google-site-verification` record) and **dgtl.press** (corrected in the repo on 2026-12-27; add it once
-the new files are live, see [[53-Known-Issues]]).
+Not in this account: **dgtlgroup.io**. On 2026-12-27 its `/sitemap.xml`, `/book-a-call` and `/admin` all
+answered 500; the pages that load are cached copies. It is on a Hostinger account the connector cannot
+reach, and it already carries another `google-site-verification` record.
 
 ## Day-of-unlock batch runbook (per domain, ~4 min)
 
