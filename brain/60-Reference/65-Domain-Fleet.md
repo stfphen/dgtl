@@ -77,7 +77,7 @@ Hostinger's per-site Git deployment pulls it via webhook. Full hookup runbook:
 
 ## Google Search Console (2026-12-27)
 
-These domains are verified as Domain properties under the owner's Google account.
+Except where a row says otherwise, these are Domain properties under the owner's Google account.
 Each has one `google-site-verification` TXT record at `@`. **Leave it there: removing it drops the
 property.**
 
@@ -89,10 +89,11 @@ property.**
 | dgtlmedia.io | One indexable page; every other page is noindex. Source: `stfphen/artist-sites` |
 | dgtl.pics | None. The home page was already indexed; `/camera/` was requested in URL Inspection |
 | dgtl.wiki | None. Its one page was already indexed |
+| dgtl.mov | `https://dgtl.mov/sitemap.xml` (7 pages). A URL-prefix property for `https://dgtl.mov/`, verified by the file `googlef9668f91b98ac7f1.html` and not by DNS: keep that file. Source: the branch `claude/clipvault-web-funnel-4e8225` in `stfphen/dgtl-mov`, published by hand. Never deploy that repo's `main` there: it is behind and has no `/early-access/` |
 
 Not in this account: **dgtlgroup.io** (its `/sitemap.xml` answers 500, and it already carries another
-`google-site-verification` record), **dgtl.press** (corrected in the repo on 2026-12-27; add it once
-the new files are live, see [[53-Known-Issues]]) and **dgtl.mov** (no sitemap; its DNS is outside the reachable Hostinger account).
+`google-site-verification` record) and **dgtl.press** (corrected in the repo on 2026-12-27; add it once
+the new files are live, see [[53-Known-Issues]]).
 
 ## Day-of-unlock batch runbook (per domain, ~4 min)
 
