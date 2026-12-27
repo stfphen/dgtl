@@ -512,6 +512,17 @@
    "lede": "Young Thug, Trippie Redd, a Raptors player and a fan with every Drake album in his head."
   },
   {
+   "page": "journal/articles/drake-iceman-ice-block-toronto-campaign-breakdown/index.html",
+   "file": "journal/articles/drake-iceman-ice-block-toronto-campaign-breakdown/media/og.jpg",
+   "kind": "article",
+   "kicker": "Creator stories",
+   "title": [
+    "Drake's ice block, taken apart:",
+    "*who paid*, and what it proved"
+   ],
+   "lede": "Who built it, who paid to melt it, how the date was found, and why the chart numbers can't show that it worked."
+  },
+  {
    "page": "journal/cases/a-day-with-swae-lee.html",
    "file": "journal/cases/media/a-day-with-swae-lee-og.jpg",
    "kind": "case",
@@ -828,6 +839,17 @@
     "artists and one question"
    ],
    "lede": "We asked an AI who six Toronto-area artists were. It knew three. Their stories, and what an artist's own website can fix."
+  },
+  {
+   "page": "journal/podcast/release-date-inside-drake-iceman-ice-block/index.html",
+   "file": "journal/podcast/release-date-inside-drake-iceman-ice-block/media/og.jpg",
+   "kind": "article",
+   "kicker": "Podcast",
+   "title": [
+    "*Release date inside*: Drake's",
+    "ice block, taken apart"
+   ],
+   "lede": "Who built Drake's Iceman ice block in Toronto, who paid to melt it, and why its first-week number can't show the stunt worked."
   }
  ]
 }

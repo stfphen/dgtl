@@ -47,6 +47,10 @@
   "sha": "fa1049403aa0935b",
   "spec": "bedcbf3481ec22e4"
  },
+ "journal/articles/drake-iceman-ice-block-toronto-campaign-breakdown/media/og.jpg": {
+  "sha": "f1bf9daee1dcec08",
+  "spec": "f6cba9599308ed0f"
+ },
  "journal/articles/drone-filming-toronto-permits-parks-airspace/media/og.jpg": {
   "sha": "05cca832701d6d1e",
   "spec": "dfae2ee1e6c42b81"
@@ -286,6 +290,10 @@
  "journal/podcast/he-already-had-one-5alive-g-shock/media/og.jpg": {
   "sha": "bef8ffc045501514",
   "spec": "11b2d94dc915ae9b"
+ },
+ "journal/podcast/release-date-inside-drake-iceman-ice-block/media/og.jpg": {
+  "sha": "d2e87559eb5ad7f5",
+  "spec": "2455f25f2727d4b8"
  },
  "journal/podcast/shane-boyer-asked-his-glasses-for-a-sunset/media/og.jpg": {
   "sha": "2087fb78ec990266",
