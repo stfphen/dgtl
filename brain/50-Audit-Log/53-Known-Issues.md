@@ -688,9 +688,10 @@ Decision Log). File new DGTLize issues there.
 - **Never run on Apple Silicon.** Everything so far ran on the owner's Intel Mac (macOS 15.7,
   Python 3.12). `build-app.sh` runs the repo's code in place and only works on the Mac that built it.
   Since stfphen/dgtlize#5 (2026-12-17), `native/build-dmg.sh` makes a self-contained DMG for another
-  Mac. The Apple Silicon DMG sent to ELiXR for testing has only been checked structurally: every
-  binary is arm64, signed, linked only to macOS, and needs macOS 13. Its Intel twin, from the same
-  script, passed all 123 tests on its bundled Python and ffmpeg and rendered a draft and an export.
+  Mac. The Apple Silicon DMGs (0.1.0, sent to ELiXR for testing, and 0.2.0) have only been checked
+  structurally: every binary is arm64, signed, linked only to macOS, and needs macOS 13. Their Intel
+  twins, from the same script, ran: 0.1.0 passed all 123 tests on its bundled Python and ffmpeg, and
+  0.2.0 made drafts and exported an edit, a montage and a motion graphic.
   ELiXR's report, or `~/.dgtlize/server.log`, is the first real run on that chip.
 - **The DMG is signed ad hoc, not notarized.** Its notes make
   `xattr -dr com.apple.quarantine /Applications/DGTLize.app` the install step: otherwise macOS can stop
@@ -702,7 +703,9 @@ Decision Log). File new DGTLize issues there.
   build with VideoToolbox's H.264 encoder.
 - **Motion graphics need a Chrome or a Playwright browser on the Mac** (stfphen/dgtlize#7, 2026-12-26).
   WebKit draws the live preview, but the export runs in a headless Chrome. Without one the Render button
-  says so. A DMG given to someone else carries no browser, no word timing and no Claude.
+  says so. A DMG given to someone else carries no browser, no word timing and no Claude, and shows no
+  podcasts or articles: it starts from a script, or from a recording with its words pasted in, spaced
+  evenly. Checked on 2026-12-27 by running the 0.2.0 DMG with an empty home folder.
 - **Word timing needs a speech recogniser that is already on the Mac.** DGTLize finds one and downloads
   nothing. Without one, a recording's storyboard is written by hand against the timeline.
 - **A motion project points at its voice and music by path**, like a montage does its clips. Moving or
