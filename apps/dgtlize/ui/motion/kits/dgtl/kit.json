@@ -31,5 +31,9 @@
     "bone": { "color": "--text", "roughness": 0.5, "metalness": 0, "clearcoat": 0.2, "clearcoatRoughness": 0.4 },
     "gold": { "color": "--gold", "roughness": 0.34, "metalness": 0.22, "clearcoat": 0.6, "clearcoatRoughness": 0.18 }
   },
+  "daylight": {
+    "face": "#fff4e4", "faceWarm": "#ffd2a0", "faceDark": "#9fb4ee", "faceRoom": "#ffe3c4", "back": "#ffffff", "backNight": "#6f9bff",
+    "golden": "#ffd3a0", "torch": "#fff2cf", "rain": "#cfe0f0", "snow": "#ffffff", "stool": "#2b2b28"
+  },
   "sound": { "loudness": -14, "peak": -1, "music": -17, "duck": -9, "fx": -13 }
 }

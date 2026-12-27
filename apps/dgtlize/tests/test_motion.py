@@ -468,7 +468,7 @@ class Drawing(unittest.TestCase):
         P.save(p)
         self.addCleanup(lambda: api.delete("test"))
         events: list[dict] = []
-        with mock.patch.object(jobs.render, "video", side_effect=lambda p, a, o, s, cb: ORIGINAL(p, a, o, 0.15, cb)):
+        with mock.patch.object(jobs.render, "video", side_effect=lambda p, a, o, s, *rest: ORIGINAL(p, a, o, 0.15, *rest)):
             got = jobs.run_job({"task": "video", "project": "test"}, events.append)
         v = media.probe(got["video"])
         self.assertEqual((v.width, v.height, round(v.duration, 1), v.has_audio), (162, 288, 6.0, True))

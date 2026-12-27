@@ -56,6 +56,14 @@ in a dgtl PR. Never edit the mirror first: the next sync overwrites it.
 - **A motion frame depends only on its number.** `stage.js` draws the preview and the export: no
   randomness, clocks or state carried between frames, and no canvas `filter` or `letterSpacing`, which
   the app's WebKit lacks. Every figure on screen has to be in the script or the facts, with a source line.
+- **The DGTL Universe is brought in, never committed** (`dgtlize/motion/universe.py`, `ui/motion/world.js`). Its cast are drawn from
+  real people and its town from licensed map data, and this repository is mirrored in public, so the pack lives only in
+  `~/.dgtlize/universe/` and never in git, a fixture or a DMG. The importer reads one commit of a DGTL Camera checkout with
+  `git archive` and writes nothing there. No voices, lip sync or speaking poses for the cast, and no words of theirs. Idk Social
+  Bar and the Paint Up museums are left out on purpose. The town's map credit stays on screen.
+- **The universe's code keeps its own clock and chance.** `world.js` runs it inside `held(seed, t, …)`, which stands in for
+  `Math.random`, `Date` and `performance.now` and puts them back. Anything there that walks on from frame to frame
+  (people in the street, weather) is worked out from the time instead.
 - **The journal is read-only to DGTLize.** `motion/sources.py` reads published articles and episodes from
   the dgtl repository's `origin/main` as git has it, without fetching, checking out or writing.
 - **Never import from a dgtl checkout.** `ui/dgtl-tokens.css` is a pinned copy of dgtl's
@@ -81,8 +89,8 @@ in a dgtl PR. Never edit the mirror first: the next sync overwrites it.
 
 Report the exact commands and their output:
 
-- `.venv/bin/python -m unittest discover -s tests -t tests`, with the pass count (176, about 5 minutes;
-  the two token-drift tests skip without `DGTL_REPO`, and the five that draw motion frames skip without a Chrome).
+- `.venv/bin/python -m unittest discover -s tests -t tests`, with the pass count (195, about 5 minutes;
+  the two token-drift tests skip without `DGTL_REPO`, the five that draw motion frames skip without a Chrome, and the three that draw the universe also without a DGTL Camera checkout).
   Run `DGTL_REPO=~/dgtl …` when you change `ui/dgtl-tokens.css` or the motion kit's copies.
 - For a UI or `native/` change, also run `bash native/build-app.sh` and open the app.
 - For a change to `native/build-dmg.sh`, or to how the self-contained launcher finds things, build

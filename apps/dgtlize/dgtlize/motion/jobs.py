@@ -1,6 +1,7 @@
 """What the job worker does for a motion project: words, write, board, or the finished video.
 
-Words and write change the project's file; the window reads it again when the job ends.
+Words and write change the project's file; the window reads it again when the job ends. "universe"
+brings the cast and the places in, and is started from a project like the rest.
 """
 
 from __future__ import annotations
@@ -12,9 +13,9 @@ from pathlib import Path
 from typing import Callable
 
 from .. import media, paths
-from . import project as P, render, sound, words, writer
+from . import project as P, render, sound, universe, words, writer
 
-TASKS = ("words", "write", "board", "video")
+TASKS = ("words", "write", "board", "video", "universe")
 
 
 def _clock(t: float) -> str:
@@ -35,6 +36,28 @@ def captions(p: dict, out: Path) -> Path | None:
             cur = []
     out.write_text("".join(f"{i}\n{_clock(a)} --> {_clock(b)}\n{t}\n\n" for i, (a, b, t) in enumerate(rows, 1)), encoding="utf-8")
     return out
+
+
+def credits(p: dict, out: Path) -> Path | None:
+    """What has to go in the caption when it is posted. The map's licence asks for it; the people are owed it."""
+    c = P.credits(p)
+    if not c["map"] and not c["people"]:
+        return None
+    rows = ["For the caption, wherever this video is posted:", *c["map"]] if c["map"] else []
+    if c["people"]:
+        rows += [*([""] if rows else []), f"Shown in this video: {', '.join(c['people'])}. They are real people, so get each one's yes before it is posted."]
+    out.write_text("\n".join(rows) + "\n", encoding="utf-8")
+    return out
+
+
+def bring(checkout: str, ref: str | None, say: Callable[[str, str, int, int], None]) -> dict:
+    """The cast and the places from a DGTL Camera checkout, with a small picture of each."""
+    say("draw", "Copying the cast and the places", 0, 1)
+    pack = universe.bring(checkout, ref)
+    if render.find_browser():
+        say("draw", "Drawing their pictures", 0, 1)
+        render.pictures(pack, lambda n, of: say("draw", "Drawing their pictures", n, of))
+    return pack
 
 
 def out_name(p: dict, sub: str | None = None) -> Path:
@@ -68,12 +91,14 @@ def video(p: dict, out: Path, say: Callable[[str, str, int, int], None], scale: 
             last[0] = time.monotonic()
             say("draw", "Drawing the video", round(x * total), total)
 
-    got = render.video(p, wav, out, scale, progress)
+    notes: list = []
+    got = render.video(p, wav, out, scale, progress, notes)
     say("finish", "Finishing", 0, 1)
     captions(p, out.with_suffix(".srt"))
+    credits(p, out.with_name(f"{out.stem} credits.txt"))
     at = min(p["length"] - 0.1, max(0.5, P.end_of(p, 0) - 0.2))
     media.run([paths.ffmpeg(), "-y", "-v", "error", "-ss", f"{at:.3f}", "-i", str(out), "-frames:v", "1", "-q:v", "2", str(out.with_suffix(".jpg"))], timeout=60)
-    return {**got, "folder": str(out.parent), "cover": str(out.with_suffix(".jpg"))}
+    return {**got, "folder": str(out.parent), "cover": str(out.with_suffix(".jpg")), **({"notes": notes} if notes else {})}
 
 
 def run_job(job: dict, emit: Callable[[dict], None]) -> dict:
@@ -94,6 +119,11 @@ def run_job(job: dict, emit: Callable[[dict], None]) -> dict:
         now = P.load(pid)
         P.save({**now, "scenes": got["scenes"], "length": got["length"]})
         out["problems"] = len(wrong)
+    elif task == "universe":
+        src = universe.guess()
+        if not src:
+            raise P.MotionError("DGTL Camera isn't on this Mac.")
+        out["commit"] = bring(src, None, say)["commit"]
     elif task == "board":
         say("draw", "Drawing the board")
         out["board"] = str(render.board(p, P.folder(pid) / "board.png"))

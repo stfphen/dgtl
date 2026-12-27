@@ -4,13 +4,17 @@
    A frame is built in layers on one 2D canvas: the ground, type that sits behind the object, the 3D
    layer (three.js on a canvas of its own), type and figures in front, then the furniture (lockup,
    scene count, source line). All 2D work is in the format's own pixels (1080 wide); `scale` only
-   changes how many real pixels that is. */
+   changes how many real pixels that is.
+
+   A scene with a `place` has that place where its ground would be, and a scene with a `cast` has them
+   where its object would be. world.js draws both, on a canvas of its own; `ready` waits for it. */
 import * as THREE from "./vendor/three.module.min.js";
 import { clamp, loadKit, mix, smooth } from "./kit.js";
 import { loadGlyphs } from "./glyphs.js";
 import { build, letters, materials } from "./assets.js";
 import { draw, font, layout, measure, run, words } from "./type.js";
 import { cueItems, cueWords, said, sceneEnd } from "./timing.js";
+import { loadPack, makeWorld, turn } from "./world.js";
 
 const TAU = Math.PI * 2;
 const UNIT = 1000;                          // canvas pixels to one 3D unit
@@ -18,12 +22,27 @@ const FOV = 24;
 const canvasOf = (w, h) => { const c = document.createElement("canvas"); c.width = Math.round(w); c.height = Math.round(h); return c; };
 const inOut = (p) => { p = clamp(p); return p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2; };
 
+/** The DGTL Universe, built once a page the first time a scene asks for it, and shared by every stage on it. Null when it isn't on this Mac. */
+let opening = null;
+export function openUniverse(base) {
+  opening ||= loadPack(base).then((pack) => pack && makeWorld(base, pack));
+  const mine = opening;
+  mine.then((w) => { if (!w && opening === mine) opening = null; }, () => { if (opening === mine) opening = null; });
+  return mine;
+}
+
+/** Let the one that is open go, so the next scene that needs it finds the newer one. */
+export function closeUniverse() {
+  if (opening) opening.then((w) => { if (w) w.dispose(); }, () => {});
+  opening = null;
+}
+
 export function figure(v, item = {}) {
   const d = item.decimals ?? (Number.isInteger(item.value) ? 0 : Math.min(2, (String(item.value).split(".")[1] || "").length));
   return `${item.prefix || ""}${Number(v).toLocaleString("en-CA", { minimumFractionDigits: d, maximumFractionDigits: d })}${item.suffix || ""}`;
 }
 
-export async function makeStage(canvas, { kit: kitId = "dgtl", base = "motion/", scale = 1 } = {}) {
+export async function makeStage(canvas, { kit: kitId = "dgtl", base = "motion/", universe = "universe/", scale = 1 } = {}) {
   const kit = await loadKit(kitId, base);
   const glyphs = await loadGlyphs(new URL(`${base}../fonts/Manrope_800ExtraBold.ttf`, document.baseURI).href);
   const k = { kit, glyphs, materials: materials(kit) };
@@ -41,6 +60,7 @@ export async function makeStage(canvas, { kit: kitId = "dgtl", base = "motion/",
   world.add(key, rim);
   const eye = new THREE.PerspectiveCamera(FOV, 1, 0.1, 20);
 
+  let U = null;                                            // the universe, once a scene has needed it
   let P = null, F = null, S = [], bufA = null, bufB = null, tmp = null, frames = 0, grain = null, drawnScale = 0;
 
   // -- loading a project ----------------------------------------------------------------------------
@@ -51,12 +71,17 @@ export async function makeStage(canvas, { kit: kitId = "dgtl", base = "motion/",
   }
 
   function load(project) {
+    const were = new Map(S.map((s) => [s.sc.key, s.shot]));
     drop();
     P = project;
     F = kit.formats[P.format || "reel"];
     frames = Math.max(1, Math.round(P.length * P.fps));
     resize(scale);
     S = P.scenes.map((sc, i) => prepare(sc, i));
+    for (const s of S) {                                        // a scene being changed keeps its last picture until the new one is ready
+      const was = s.want && !s.shot && s.sc.key && were.get(s.sc.key);
+      if (was && was.sh.frame.w === F.w && was.sh.frame.h === F.h) { s.shot = was; s.old = true; }
+    }
   }
 
   function resize(to) {
@@ -93,16 +118,58 @@ export async function makeStage(canvas, { kit: kitId = "dgtl", base = "motion/",
     const s = { sc, i, dur, heard, first: i === 0, g3: new THREE.Group(), draw: [], move: [], asset: null };
     s.g3.visible = false;
     world.add(s.g3);
-    s.credit = sc.source ? credit(sc.source) : [];
-    const foot = (sc.source || (P.voice && P.voice.ai)) ? 58 + Math.max(0, s.credit.length - 1) * META + (sc.type === "keyword" ? 22 : 0) : 0;
+    s.people = !!(sc.cast && sc.cast.length);
+    s.credit = [...(sc.source ? credit(sc.source) : []), ...(sc.place && U ? credit(U.credit(sc.place.id)) : [])];
+    const foot = (s.credit.length || (P.voice && P.voice.ai)) ? 58 + Math.max(0, s.credit.length - 1) * META + (sc.type === "keyword" ? 22 : 0) : 0;
     s.box = { x: F.x0, w: F.x1 - F.x0, top: sc.type === "end" ? F.y0 : F.y0 + 118, bot: F.y1 - foot };
     s.gold = sc.gold || "none";
-    if (sc.asset && sc.asset.id) {
+    if (sc.asset && sc.asset.id && !s.people) {
       s.asset = build(sc.asset.id, k, s.gold === "asset" ? "gold" : "bone");
       s.g3.add(s.asset.group);
     }
     (SCENES[sc.type] || SCENES.statement)(s);
+    if (sc.place || (s.people && s.room)) {
+      const p = sc.place || {}, r = s.room || { x: 0, y: 0, w: F.w, h: F.h };
+      s.want = { place: p.id || null, time: p.time || "day", weather: p.weather || "clear", light: p.light || "bright", cast: s.room ? sc.cast : [], shot: s.people ? sc.shot || "full" : sc.shot === "aerial" ? "aerial" : "establishing",
+        move: sc.camera, seconds: Math.round(dur * 100) / 100, seed: 616, frame: { w: F.w, h: F.h }, box: { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h) }, white: kit.token("--text"), floor: kit.token("--border"), hue: kit.daylight };
+      s.shot = U && U.have(s.want);                          // nothing to wait for where it hasn't changed
+    }
     return s;
+  }
+
+  /** For a picture of one scene that is changed by hand after it is loaded: `ready` loads it again if it has to open the universe. */
+  const opened = async () => { U = U || await openUniverse(universe); };
+
+  /**
+   * Build the places and the cast the scenes ask for. Until then those scenes draw without them, so the window
+   * can show the rest at once; an export is strict and waits, or says what is wrong. Resolves to what there is to
+   * say about the shots, as [{ scene, text }].
+   */
+  async function ready(strict = false, tell = () => {}) {
+    const mine = S, list = S.filter((s) => s.want), notes = [];
+    if (!list.length) return notes;
+    const known = U;
+    U = await openUniverse(universe);
+    if (!U && S !== mine) return notes;
+    if (U && U !== known) { load(P); return ready(strict, tell); }           // the places have credits, and those take room
+    if (!U) { if (strict) throw new Error("This video uses the DGTL Universe, which hasn't been brought in on this Mac."); return notes; }
+    for (const s of list) {
+      try {
+        const done = s.shot && !s.old;
+        if (!done && !strict) await turn();                  // the window gets a turn between scenes
+        const shot = done ? s.shot : await U.shoot(s.want);
+        if (!done && !strict && S === mine) await U.warm(shot, canvas.width, canvas.height);
+        if (S !== mine) return notes;                    // the project was loaded again meanwhile
+        s.shot = shot; s.old = false;
+        for (const text of shot.notes) notes.push({ scene: s.i + 1, text });
+      } catch (e) {
+        if (strict) throw new Error(`Scene ${s.i + 1}: ${(e && e.message) || e}`);
+        s.shot = null; s.old = false;
+        notes.push({ scene: s.i + 1, text: String((e && e.message) || e) });
+      }
+      tell(s.i);
+    }
+    return notes;
   }
 
   // -- pieces the scene types share --------------------------------------------------------------------
@@ -158,10 +225,37 @@ export async function makeStage(canvas, { kit: kitId = "dgtl", base = "motion/",
     return c;
   }
 
-  /** Share the space between the words and the object. */
+  /** Where the cast stand: the box they fill, and the floor under them. */
+  function seat(s, x, y, w, h) {
+    s.room = { x, y, w, h };
+    s.look = { x: x + w / 2, y: y + h * 0.42, r: Math.min(w, h) / 2 };
+    s.floor = y + h * 0.99;
+  }
+
+  /** Share the space between the words and the object, or the cast. */
   function arrange(s, block) {
+    const y = share(s, block);
+    s.words = { top: y, bot: y + block.h };
+    return y;
+  }
+
+  function share(s, block) {
     const b = s.box, cx = b.x + b.w / 2, gap = 48;
     const how = s.sc.layout || "stack";
+    if (s.people) {
+      const h = b.bot - b.top - block.h - gap;
+      if (how === "behind") {      // they stand in front of the foot of the word
+        const lap = (block.h / (block.lines || 1)) * 0.36, y = b.top + 10;
+        seat(s, b.x, y + block.h - lap, b.w, b.bot - (y + block.h - lap));
+        s.behind = true;
+        return y;
+      }
+      if (how === "under") { seat(s, b.x, b.top + block.h + gap, b.w, h); return b.top; }
+      if (how === "side") seat(s, F.w * 0.4, b.top, F.w * 0.56, h); else seat(s, b.x, b.top, b.w, h);
+      s.under = b.bot - block.h;
+      return b.bot - block.h;
+    }
+    if (!s.asset && s.sc.place) return how === "under" ? b.top : b.bot - block.h;
     if (!s.asset) {
       const y = s.sc.type === "keyword" || how === "stack" ? b.top + (b.bot - b.top - block.h) * 0.46 : b.top;
       return y;
@@ -222,6 +316,16 @@ export async function makeStage(canvas, { kit: kitId = "dgtl", base = "motion/",
   // -- the scene types --------------------------------------------------------------------------------------
 
   const SCENES = {
+    /** A place filling the frame. The picture does the talking; the line at the foot is optional. */
+    world(s) {
+      const b = s.box, t0 = s.sc.text ? spoken(s, s.sc.text, "headline", { type: { lines: 3 } }) : null, lift = s.sc.label ? 28 * 1.2 + 24 : 0, h = (t0 ? t0.h : 0) + lift, y = b.bot - h;
+      if (s.people) seat(s, b.x, b.top, b.w, b.bot - b.top - (h ? h + 48 : 0));
+      if (!h) return;
+      s.words = { top: y, bot: b.bot };
+      eyebrow(s, b.x, y);
+      if (t0) s.draw.push((c, t) => t0.paint(c, b.x, y + lift, t));
+    },
+
     statement(s) {
       const n = words(s.sc.text).length, t0 = spoken(s, s.sc.text, n <= 7 ? "display" : "headline"), lift = s.sc.label ? 28 * 1.2 + 24 : 0;
       const y = arrange(s, { h: t0.h + lift });
@@ -242,8 +346,10 @@ export async function makeStage(canvas, { kit: kitId = "dgtl", base = "motion/",
       const t0 = spoken(s, s.sc.text, "title"), lift = s.sc.label ? 58 : 0;
       const figH = Math.min(420, (b.bot - b.top) * (s.asset ? 0.3 : 0.4)), total = figH + 44 + t0.h + lift;
       let y;
-      if (s.asset) { const room = b.bot - b.top - total - 40, size = Math.min(b.w * 0.8, room); place(s, b.x + b.w / 2, b.top + room / 2, size); y = s.under = b.bot - total; }
-      else y = b.top + (b.bot - b.top - total) * 0.46;
+      if (s.people) { seat(s, b.x, b.top, b.w, b.bot - b.top - total - 40); y = s.under = b.bot - total; }
+      else if (s.asset) { const room = b.bot - b.top - total - 40, size = Math.min(b.w * 0.8, room); place(s, b.x + b.w / 2, b.top + room / 2, size); y = s.under = b.bot - total; }
+      else y = s.sc.place ? b.bot - total : b.top + (b.bot - b.top - total) * 0.46;
+      s.words = { top: y, bot: y + total };
       eyebrow(s, b.x, y);
       const f = solidFigure(s, s.sc, b.x, y + lift, b.w, figH, late, s.gold === "value" ? "gold" : "bone");
       s.look = s.look || { x: b.x + b.w / 2, y: y + f.h / 2, r: f.h };
@@ -353,7 +459,8 @@ export async function makeStage(canvas, { kit: kitId = "dgtl", base = "motion/",
       const rows = items.map((it, i) => plain(s, it.label, "title", cues[i], "--text", b.w - 96)), gap = 40, listH = rows.reduce((n, r) => n + r.h + gap * 2, 0), total = listH + (head ? head.h + 56 : 0);
       let y = b.bot - total;
       if (s.asset) { const room = b.bot - b.top - total - 40; if (room > 200) place(s, b.x + b.w / 2, b.top + room / 2, Math.min(b.w * 0.8, room)); else s.asset.group.visible = false; s.under = y; }
-      else y = b.top + (b.bot - b.top - total) * 0.46;
+      else y = s.sc.place ? b.bot - total : b.top + (b.bot - b.top - total) * 0.46;
+      s.words = { top: y, bot: y + total };
       if (head) { const hy = y; s.draw.push((c, t) => head.paint(c, b.x, hy, t)); y += head.h + 56; }
       rows.forEach((r, i) => {
         const ry = y; y += r.h + gap * 2;
@@ -445,10 +552,60 @@ export async function makeStage(canvas, { kit: kitId = "dgtl", base = "motion/",
     const page = kit.pages[P.page] || kit.pages[kit.defaultPage], meta = kit.type.meta;
     lockup(c, F.x0, F.y0, 1, page.descriptor);
     c.font = font(kit, meta, meta.size); c.fillStyle = kit.token("--text-dim"); c.textBaseline = "alphabetic";
+    if (s.sc.place) c.fillStyle = kit.token("--text-muted");           // the darkest grey is lost on a picture
     c.textAlign = "right"; c.fillText(`${s.i + 1}/${S.length}`, F.x1, F.y0 + 40 + meta.size * 0.36);
     if (P.voice && P.voice.ai) c.fillText("AI voices", F.x1, F.y1 - 4);
     c.textAlign = "left";
     s.credit.forEach((l, i) => c.fillText(l, F.x0, F.y1 - 4 - (s.credit.length - 1 - i) * META));
+  }
+
+  // -- places and people ----------------------------------------------------------------------------------------
+
+  /** The dark that lets type be read over a picture: under the lockup, behind the words, and at the foot. A chart gets the whole frame dimmed. */
+  function scrim(c, s) {
+    const w = s.words, chart = !w && s.sc.type !== "world", low = w && w.top > F.h * 0.4, parts = [[-1, F.h + 1, chart ? 0.74 : 0.08, chart ? 0.74 : 0.08]];      // [from, to, dark at the one, dark at the other]
+    if (!chart) {
+      parts.push([0, F.y0 + 80, 0.7, 0.58], [F.y0 + 80, F.y0 + 250, 0.58, 0]);          // enough for the lockup on a white wall
+      if (w && !low && !s.behind) parts.push([F.y0 - 60, F.y0 + 60, 0, 0.6], [F.y0 + 60, w.bot + 60, 0.6, 0.6], [w.bot + 60, w.bot + 260, 0.6, 0]);
+      if (low) parts.push([w.top - (s.people ? 130 : 260), w.top + 30, 0, 0.74], [w.top + 30, F.h, 0.74, 0.9]);
+      else parts.push([F.y1 - 260, F.h, 0, 0.86]);
+    }
+    const dark = (y) => 1 - parts.reduce((left, [y0, y1, a0, a1]) => (y < y0 || y >= y1 ? left : left * (1 - (a0 + (a1 - a0) * (y - y0) / (y1 - y0)))), 1);
+    const q = c.createLinearGradient(0, 0, 0, F.h), n = 64;
+    for (let i = 0; i <= n; i++) q.addColorStop(i / n, kit.ink("--bg", dark(Math.min(F.h - 0.01, (i / n) * F.h))));
+    c.fillStyle = q;
+    c.fillRect(-2, -2, F.w + 4, F.h + 4);
+  }
+
+  const paste = (c, pic, dy = 0) => { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(pic, 0, dy); c.setTransform(scale, 0, 0, scale, 0, 0); };
+
+  /** What stands on the studio floor, again, upside down and fading. */
+  function reflect(c, s, pic) {
+    const w = canvas.width, h = canvas.height, q = tmp.getContext("2d"), y = s.floor * scale;
+    q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = "source-over"; q.clearRect(0, 0, w, h);
+    q.setTransform(1, 0, 0, -1, 0, 2 * y); q.drawImage(pic, 0, 0);
+    q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = "destination-in";
+    const far = s.under ? clamp(s.under - s.floor - 8, 40, 330) : 330;     // never through the words
+    const f = q.createLinearGradient(0, y, 0, y + far * scale); f.addColorStop(0, kit.ink("--bg", 0.34)); f.addColorStop(1, kit.ink("--bg", 0)); q.fillStyle = f; q.fillRect(0, 0, w, h);
+    c.setTransform(1, 0, 0, 1, 0, 0); c.save(); c.beginPath(); c.rect(0, y, w, h - y); c.clip(); c.globalAlpha = s.fade ?? 1; c.drawImage(tmp, 0, 0); c.restore();
+    c.setTransform(scale, 0, 0, scale, 0, 0);
+  }
+
+  /** The cast on the kit's own ground. Cut off below the frame of a closer shot, they fade out instead of ending. */
+  function people(c, s, t) {
+    let pic = U.draw(s.shot, t, canvas.width, canvas.height);
+    const e = s.first ? 1 : kit.ease(t / 0.45), r = s.room;
+    s.fade = e;
+    if (["medium", "close"].includes(s.want.shot)) {
+      const q = tmp.getContext("2d"), y = (r.y + r.h) * scale, f = q.createLinearGradient(0, y - 230 * scale, 0, y + 16 * scale);
+      q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = "source-over"; q.clearRect(0, 0, tmp.width, tmp.height); q.drawImage(pic, 0, 0);
+      f.addColorStop(0, kit.ink("--bg", 1)); f.addColorStop(1, kit.ink("--bg", 0));
+      q.globalCompositeOperation = "destination-in"; q.fillStyle = f; q.fillRect(0, 0, tmp.width, tmp.height);
+      pic = tmp;
+    } else if (s.sc.ground === "stage") reflect(c, s, pic);
+    c.globalAlpha = e;
+    paste(c, pic, (1 - e) * 60 * scale);
+    c.globalAlpha = 1;
   }
 
   // -- a frame ------------------------------------------------------------------------------------------------------
@@ -465,23 +622,20 @@ export async function makeStage(canvas, { kit: kitId = "dgtl", base = "motion/",
     const c = ctx;
     c.setTransform(scale, 0, 0, scale, 0, 0);
     c.globalAlpha = 1;
-    ground(c, s, t);
-    if (s.back) s.back(c, t);
+    if (s.shot && s.sc.place) {
+      paste(c, U.draw(s.shot, t, canvas.width, canvas.height));
+      scrim(c, s);
+      if (s.back) { s.back(c, t); if (s.people) paste(c, U.over(s.shot)); }
+    } else {
+      ground(c, s, t);
+      if (s.back) s.back(c, t);
+      if (s.shot) people(c, s, t);
+    }
+    c.globalAlpha = 1;
     if (layer3(s, t)) {
-      const w = canvas.width, h = canvas.height;
-      if (s.sc.ground === "stage" && s.floor) {
-        const q = tmp.getContext("2d"), y = s.floor * scale;
-        q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = "source-over"; q.clearRect(0, 0, w, h);
-        q.setTransform(1, 0, 0, -1, 0, 2 * y); q.drawImage(gl.domElement, 0, 0);
-        q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = "destination-in";
-        const far = s.under ? clamp(s.under - s.floor - 8, 40, 330) : 330;     // never through the words
-        const f = q.createLinearGradient(0, y, 0, y + far * scale); f.addColorStop(0, kit.ink("--bg", 0.34)); f.addColorStop(1, kit.ink("--bg", 0)); q.fillStyle = f; q.fillRect(0, 0, w, h);
-        c.setTransform(1, 0, 0, 1, 0, 0); c.save(); c.beginPath(); c.rect(0, y, w, h - y); c.clip(); c.globalAlpha = s.fade ?? 1; c.drawImage(tmp, 0, 0); c.restore();
-      }
-      c.setTransform(1, 0, 0, 1, 0, 0);
+      if (s.sc.ground === "stage" && s.floor && !s.sc.place) reflect(c, s, gl.domElement);
       c.globalAlpha = 1;
-      c.drawImage(gl.domElement, 0, 0);
-      c.setTransform(scale, 0, 0, scale, 0, 0);
+      paste(c, gl.domElement);
     }
     for (const d of s.draw) { c.globalAlpha = 1; d(c, t); }
     c.globalAlpha = 1;
@@ -516,8 +670,10 @@ export async function makeStage(canvas, { kit: kitId = "dgtl", base = "motion/",
   }
 
   return {
-    kit, canvas, load, seek, resize,
+    kit, canvas, load, ready, seek, resize,
     get frames() { return frames; },
+    /** Whether every place and person this project shows is ready to draw. */
+    get settled() { return S.every((s) => !s.want || (s.shot && !s.old)); },
     get format() { return F; },
     /** A frame that shows what a scene is about: late, once everything has landed. */
     keyFrame(i) { const s = S[i]; return Math.min(frames - 1, Math.round((s.sc.at + Math.max(0, s.dur - 0.2)) * P.fps)); },
@@ -527,6 +683,23 @@ export async function makeStage(canvas, { kit: kitId = "dgtl", base = "motion/",
       load({ fps: 30, length: 4, format: "square", page: kit.defaultPage, scenes: [sc, { at: 3.9, type: "end", cta: "" }] });
       const s = S[0]; s.bare = true; s.move = []; place(s, F.w / 2, F.h / 2, F.w * 0.72);
       scene(g, s, 2.2);
+    },
+    /** One of the cast on their own, for the picker. */
+    async face(who) {
+      await opened();
+      const sc = { at: 0, type: "world", ground: "spot", camera: "still", shot: "close", gold: "none", cast: [{ who, do: "stand", mood: "calm", face: "camera" }] };
+      load({ fps: 30, length: 4, format: "square", page: kit.defaultPage, scenes: [sc, { at: 3.9, type: "end", cta: "" }] });
+      const s = S[0]; s.bare = true; s.want.box = { x: 60, y: 70, w: F.w - 120, h: F.h - 150 }; s.room = { x: 0, y: 0, w: F.w, h: F.h + 240 };
+      await ready(true);
+      scene(g, s, 2.2);
+    },
+    /** One place, empty, for the picker. */
+    async view(id, time) {
+      await opened();
+      load({ fps: 30, length: 4, format: "square", page: kit.defaultPage, scenes: [{ at: 0, type: "world", camera: "still", gold: "none", place: { id, time } }, { at: 3.9, type: "end", cta: "" }] });
+      const s = S[0];
+      await ready(true);
+      paste(g, U.draw(s.shot, 2, canvas.width, canvas.height));
     },
     dispose() { drop(); gl.dispose(); },
   };
