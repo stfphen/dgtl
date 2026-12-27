@@ -1,0 +1,38 @@
+{
+  "batch": "batch-20",
+  "status": "sample until the owner approves the pull request that adds it",
+  "created": "2026-12-27",
+  "source": "index.html",
+  "render": "python3 social/render.py social/batch-20",
+  "rules": [
+    "Every figure on a graphic is in the article it belongs to, with the source linked there.",
+    "Nothing under 34px on a square, except the source line, which the page repeats in the caption.",
+    "Main images are drawings with no headline and no platform logo.",
+    "No photography in the artboards.",
+    "Brand values come only from the kit."
+  ],
+  "use": "Each rendered PNG is saved as a JPEG (quality 88) at `file`. A changed graphic needs a new file name: the site caches images for a week.",
+  "assets": [
+    {
+      "id": "01-date-before-hoses",
+      "format": "square",
+      "article": "drake-iceman-ice-block-toronto-campaign-breakdown",
+      "file": "journal/articles/drake-iceman-ice-block-toronto-campaign-breakdown/media/graphic.jpg",
+      "fact": "Times given by Toronto police and Toronto Fire Services to CBC News, Global News and The Canadian Press, April 21 and 22, 2026. Links in the article."
+    },
+    {
+      "id": "02-two-rulers",
+      "format": "square",
+      "article": "drake-iceman-ice-block-toronto-campaign-breakdown",
+      "file": "journal/articles/drake-iceman-ice-block-toronto-campaign-breakdown/media/rulers.jpg",
+      "fact": "Billboard's chart reports of October 15, 2023 and May 25, 2026 (units, streams, songs, streams per unit). YouTube's exit after January 16, 2026: Rolling Stone and TechCrunch. Links in the article."
+    },
+    {
+      "id": "01-ice-block-main",
+      "format": "x",
+      "article": "drake-iceman-ice-block-toronto-campaign-breakdown",
+      "file": "journal/articles/drake-iceman-ice-block-toronto-campaign-breakdown/media/main.jpg",
+      "fact": "none: a drawing with no claim"
+    }
+  ]
+}

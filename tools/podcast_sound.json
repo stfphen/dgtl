@@ -365,6 +365,48 @@
    "model": "mirelo_text_to_sfx_2",
    "job": "c0f5592b-943f-4e30-a338-f86fd3e2bfcf",
    "sha256": "9cdc306873bef5899efb146f543929e81b01467b851b4e69ba01e75287d2818d"
+  },
+  "ice": {
+   "kind": "sound",
+   "file": "ice.wav",
+   "mood": "steel picks on a big block of ice: hard cracks, shards, one heavy piece landing",
+   "lead": 3.2,
+   "alone": -22,
+   "under": -34,
+   "wide": 0.4,
+   "in": 0.2,
+   "prompt": "Close up of steel picks and hammers chipping at a large block of solid ice outdoors, sharp cracks, small shards sliding and tinkling down, one heavy chunk breaking off and thudding on pavement",
+   "model": "mirelo_text_to_sfx_2",
+   "job": "23213327-ff59-4c81-97e9-ca5b538ba43f",
+   "sha256": "b2acd8c89c6d84a462804e6b3b9f7bc7b4b2ff7b5121718f62c47ac8afd97801"
+  },
+  "hose": {
+   "kind": "sound",
+   "file": "hose.wav",
+   "mood": "a fire hose on ice at night: a steady heavy spray, water running to a drain",
+   "lead": 4,
+   "alone": -24,
+   "under": -37,
+   "wide": 0.7,
+   "in": 1.2,
+   "prompt": "Fire hose spraying a steady heavy stream of water from high up onto a wall of ice at night, water pouring down and running along the pavement into a drain, a large truck engine idling in the distance",
+   "model": "mirelo_text_to_sfx_2",
+   "job": "087a1768-a5cb-4424-b2ec-f82002782a75",
+   "sha256": "9ce653f8e4a849fcaa834203531e2490a3788ed2529dd8efe58ab08a15d79554"
+  },
+  "truck": {
+   "kind": "sound",
+   "file": "truck.wav",
+   "mood": "a refrigerated truck idling at a loading dock on a wet night, a door, a pallet jack",
+   "lead": 3.2,
+   "alone": -24,
+   "under": -35,
+   "wide": 0.4,
+   "in": 1,
+   "prompt": "Refrigerated truck idling at a loading dock on a rainy night, low diesel engine and cooling fan, metal trailer door rolling up, a pallet jack rattling across a steel plate",
+   "model": "mirelo_text_to_sfx_2",
+   "job": "a5cb52d2-e9a4-4811-bd3d-62d5fdaf83b6",
+   "sha256": "7bcb7dece35b941caf26bf0e88cab3bceb48c50fbc6790fc0041a1dd2ca54ea6"
   }
  }
 }
