@@ -9,7 +9,7 @@ Four surfaces, one identity:
   modules.
 - **`journal/`, `pitches/`, `social/`, `deploy/`, `engine/`** — the publishing operation: Influence
   Journal creator packs, pitch and offer pages, DGTL's own social graphics, deploy runbooks, and the
-  tooling that generates them.
+  tooling that generates them. `recuts/` cuts podcast scenes to a creator's own films.
 - **`apps/`** — standalone products. `apps/dgtl-os/` is the DGTL OS terminal with its Worker API
   and Mac-local server; `apps/culture-engine/` mirrors the Culture Engine, a local Mac app whose home is
   `stfphen/culture-engine` (refresh it with `tools/sync-culture-engine.sh`);
@@ -57,6 +57,9 @@ dgtl/
 ├── social/                     # DGTL's own social graphics, rendered to PNG
 │   ├── social.css  render.py   # shared artboard layer + Playwright renderer
 │   └── batch-NN/               # index.html artboards, manifest.json (captions + fact sources), dist/ (gitignored)
+│
+├── recuts/                     # a podcast scene cut to a creator's own films, as data (tools/recut.py)
+│   └── <slug>/recut.json       # sound, shots, end card; films and renders stay out of the repo
 │
 ├── apps/                       # standalone products (not platform, not publishing)
 │   ├── dgtl-os/                # terminal.html + api/ (CF Worker) + local/ (Mac server)

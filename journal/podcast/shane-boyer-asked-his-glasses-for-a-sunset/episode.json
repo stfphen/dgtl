@@ -1,0 +1,886 @@
+{
+  "slug": "shane-boyer-asked-his-glasses-for-a-sunset",
+  "status": "draft",
+  "guid": "db5dd5ec-a3a0-4547-a782-d0c240025356",
+  "format": {
+    "name": "story",
+    "label": "Creator story"
+  },
+  "basedOn": [
+    "shane-boyer-brand-films-odds-of-a-sunset"
+  ],
+  "hosts": {
+    "host": {
+      "label": "Host",
+      "voice": "af_heart",
+      "speed": 1.0,
+      "performer": {
+        "engine": "elevenlabs_v4",
+        "voice_id": "b0f766b7-8703-4bd1-b973-f857c36837b6",
+        "name": "Maya"
+      }
+    },
+    "reporter": {
+      "label": "Reporter",
+      "voice": "am_michael",
+      "speed": 1.0,
+      "performer": {
+        "engine": "elevenlabs_v4",
+        "voice_id": "95429266-c0ac-4137-a209-63b8812b0f23",
+        "name": "Julian"
+      }
+    }
+  },
+  "title": "Shane Boyer asked his glasses for a sunset",
+  "titleAccent": "asked his glasses",
+  "description": "Shane Boyer films for Polaroid, Canada Goose and Ray-Ban Meta. The rain and a bad forecast stay in. Of 13 we watched, the best liked is not the most viewed.",
+  "summary": "Shane Boyer started on TikTok with skateboard clips and now makes films that brands pay for. In one of them, an ad for Ray-Ban Meta, he asks his glasses about the sunset and hears that thunderstorms are due. The episode follows the weather through his work, from fog in the Pacific Northwest to the mist at Niagara Falls. It also shows that, of the 13 brand and camera films we watched, the most viewed is not the most liked, and explains why view counts need care.",
+  "angle": "It treats the weather as the second character across 13 films, ten of them labelled partnerships, and ends on the sunset he was told not to expect.",
+  "tags": [
+    "Creator stories",
+    "Shane Boyer",
+    "Brand deals",
+    "TikTok"
+  ],
+  "takeaways": [
+    "Leave the problem in the film. In DGTL's view the rain is the reason to watch Boyer's August 2025 ad for Ray-Ban Meta.",
+    "Scout a place, go away and come back. Boyer had found the old house weeks before he filmed there.",
+    "Give the product something to do in the story, so nobody has to describe it.",
+    "Put likes beside views, and ask whether a post ran as an ad, before you quote a count to a client."
+  ],
+  "faq": [
+    {
+      "q": "Which Shane Boyer film has the most likes?",
+      "a": "Of the 13 brand and camera films we could open on his TikTok account on December 27, 2026, it was a 19-second film of Niagara Falls from July 2026, with 21,500 likes. We saw no paid partnership label on it."
+    },
+    {
+      "q": "Did Shane Boyer take part in this episode?",
+      "a": "No. We did not interview him or the brands. He is on DGTL Influence's roster, not exclusively, and DGTL makes this podcast."
+    }
+  ],
+  "chapters": [
+    {
+      "title": "Fifteen more minutes",
+      "lines": [
+        {
+          "who": "reporter",
+          "text": "New York, August 2025. There's a man on a skateboard, on red brick, and it's raining on him. He's wearing glasses with a camera and an assistant in them. So he asks the glasses how long this is going to last.",
+          "say": "[quietly] New York, August 2025. There's a man on a skateboard, on red brick... and it's raining on him. He's wearing glasses with a camera and an assistant in them. So he asks the glasses how long this is going to last.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ],
+          "cue": {
+            "sound": "rain"
+          }
+        },
+        {
+          "who": "host",
+          "text": "He asks his glasses.",
+          "say": "[amused] He asks his glasses.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Another 15 minutes, he's told. And then he's up on a roof with a piece of fruit in his hand, and it's grey the whole way across downtown. And he asks them for one more thing.",
+          "say": "Another 15 minutes, he's told. [quietly] And then he's up on a roof, with a piece of fruit in his hand... and it's grey the whole way across downtown. And he asks them for one more thing.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ],
+          "cue": {
+            "bed": "night"
+          }
+        },
+        {
+          "who": "host",
+          "text": "This is the Influence Journal podcast, from DGTL. We're both AI voices, and the music and background sound are made with AI too. Today: Shane Boyer. Polaroid, Canada Goose and American Express have all paid for his films. And the weather keeps walking into them.",
+          "say": "[warmly] This is the Influence Journal podcast, from DGTL. We're both AI voices, and the music and background sound are made with AI too. Today: Shane Boyer. Polaroid, Canada Goose and American Express have all paid for his films. And the weather... keeps walking into them.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ],
+          "cue": {
+            "break": "theme",
+            "bed": "night"
+          }
+        },
+        {
+          "who": "reporter",
+          "text": "Keep hold of that roof. We're coming back to it.",
+          "from": []
+        },
+        {
+          "who": "host",
+          "text": "You can't leave him up there.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "The film does. It's an ad, for Ray-Ban Meta, and it's labelled as one. And it ends in the grey.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So somebody paid for a film about not getting the shot.",
+          "say": "[curious] So somebody paid... for a film about not getting the shot.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Somebody did. How much of it was planned, we can't tell you. But on December 27, 2026, we sat with the 13 brand and camera films we could open on his account, and it's not the only one with weather in it.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Weather as the problem.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Weather as the other actor.",
+          "say": "[quietly amused] Weather as the other actor.",
+          "from": []
+        }
+      ]
+    },
+    {
+      "title": "The board",
+      "lines": [
+        {
+          "who": "reporter",
+          "text": "September 2019. That's when Famous Birthdays has him starting on TikTok. And it's skateboarding. Him, a board, his friends.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ],
+          "cue": {
+            "break": "turn",
+            "bed": "origin",
+            "sound": "wheels"
+          }
+        },
+        {
+          "who": "host",
+          "text": "Skate clips.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Skate clips, and a skit. The same site says one of his most viewed is a comedy bit about getting caught spray-painting a wall.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So that's the portfolio. A board and a wall.",
+          "say": "[laughs softly] So that's the portfolio. A board and a wall.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "And today it's 2.4 million followers. 73.6 million likes.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Okay. It's a good wall.",
+          "say": "[surprised] Okay. It's a good wall.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "But look at what never leaves. The board's in the Canada Goose film. It's in several of the Ray-Ban ones. This December it turns up in an ad for a Marriott credit card.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "He took his skateboard to American Express.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "And there it is, in the film. What does change is the job. There's a company called Props that runs creator campaigns for brands. It says he comes up with the idea, directs it and edits it. With a team, or with nobody.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "They sell creators, though. They'd say that.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "They would. It's a sales page. But the films back it up. Most of the time he's the one in the picture and the one who made the picture.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Then who's holding the camera?",
+          "say": "[curious] Then who's holding the camera?",
+          "from": []
+        }
+      ]
+    },
+    {
+      "title": "Self timer",
+      "lines": [
+        {
+          "who": "reporter",
+          "text": "Fog. A railway trestle, an old one, somewhere in the Pacific Northwest. He's standing out on it. And there are two words on the screen. Self timer.",
+          "say": "[quietly] Fog. A railway trestle, an old one, somewhere in the Pacific Northwest. He's standing out on it. And there are two words on the screen. ... Self timer.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ],
+          "cue": {
+            "bed": "none",
+            "sound": "trestle"
+          }
+        },
+        {
+          "who": "host",
+          "text": "So that's who's holding it.",
+          "say": "[quietly] So that's who's holding it.",
+          "from": [],
+          "cue": {
+            "sound": "camera"
+          }
+        },
+        {
+          "who": "reporter",
+          "text": "November 2024, and the camera's a Polaroid. The whole film is 35 seconds. You get a waterfall, an old truck on the grass, a forest with moss hanging off it. And over and over, the print comes up and covers the place it came from.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ],
+          "cue": {
+            "bed": "quiet"
+          }
+        },
+        {
+          "who": "host",
+          "text": "Like it's checking its own work.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Now go back to that summer. Polaroid had asked a handful of creators to catch real life, with a Polaroid and a phone. Wide open. And Banknotes, which belongs to the creator platform Hashtag Paid, wrote about what they made. One was about the nerves of stopping a stranger for a portrait. One was about showing your art to the public.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "And his?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "His was about the weather. How it gets between you and the perfect shot.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Everybody else has a fear. He has a forecast.",
+          "say": "[laughs softly] Everybody else has a fear. He has a forecast.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "So when he's back with a Polaroid in November, you'd think he'd go somewhere—",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Dry. Say dry.",
+          "say": "[jumping in] Dry. Say dry.",
+          "from": [],
+          "over": 0.3
+        },
+        {
+          "who": "reporter",
+          "text": "One of the prints is a road sign. It's welcoming you to the city of Forks. Forks, Washington. Which calls itself the rainiest city in the lower 48.",
+          "say": "[deadpan] One of the prints is a road sign. It's welcoming you to the city of Forks. Forks, Washington. Which calls itself... the rainiest city in the lower 48.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "It calls itself that? On purpose?",
+          "say": "[surprised] It calls itself that? On purpose?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "The Spokesman-Review put it at 117 inches a year.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So he found out where the rain lives, and he took its picture.",
+          "say": "[amused] So he found out where the rain lives... and he took its picture.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "He did. And we haven't seen anybody say why.",
+          "from": []
+        }
+      ]
+    },
+    {
+      "title": "Thirteen seconds",
+      "lines": [
+        {
+          "who": "reporter",
+          "text": "March 2025, and the brand is Canada Goose. The caption's three words long: Defy the elements. And he's got 13 seconds.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ],
+          "cue": {
+            "break": "turn",
+            "bed": "drive"
+          }
+        },
+        {
+          "who": "host",
+          "text": "Go.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Downhill on the board, with the Los Angeles skyline out in front of him.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "One.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "A plane coming in to land, right over his head.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ],
+          "cue": {
+            "sound": "plane"
+          }
+        },
+        {
+          "who": "host",
+          "text": "Two.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "A stream, under a waterfall. He crouches, and he puts his hands in it.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Three.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "A footbridge, with the surf going under it. And then a rooftop, at dusk.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "And what does he say about the jacket?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Nothing.",
+          "say": "[deadpan] Nothing.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ],
+          "pause": 0.7
+        },
+        {
+          "who": "host",
+          "text": "Not one word.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "He's wearing it, and his hands are in a stream. That's all the explaining it gets.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So it's got something to do. Nobody has to stand there and describe it.",
+          "say": "[thoughtful] So it's got something to do. Nobody has to stand there and describe it.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "And he does it again for Samsung, May 2026. It's a phone with three lenses, so he makes a silent movie. Title cards and all, up on a roof by the Manhattan Bridge. Every lens gets one shot.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "There's always a roof.",
+          "say": "[amused] There's always a roof.",
+          "from": []
+        }
+      ]
+    },
+    {
+      "title": "Shedding its skin",
+      "lines": [
+        {
+          "who": "reporter",
+          "text": "An old house. The paint's coming away from the walls. He says it looks like the place is shedding its skin.",
+          "say": "[quietly] An old house. The paint's coming away from the walls. He says it looks like the place... is shedding its skin.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ],
+          "cue": {
+            "bed": "none",
+            "sound": "house"
+          }
+        },
+        {
+          "who": "host",
+          "text": "And he just walks in and starts filming.",
+          "say": "[quietly] And he just walks in and starts filming.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "No. This is the best look we get at how he works. It's June 2026, another one for Ray-Ban Meta. He'd found the house weeks before. He takes some pictures, for reference. And he goes away again.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Why would you leave?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "To find the clothes. He wants an outfit that goes with the rooms.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ],
+          "cue": {
+            "bed": "origin"
+          }
+        },
+        {
+          "who": "host",
+          "text": "He got dressed to match the paint.",
+          "say": "[laughs softly] He got dressed to match the paint.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "And then he comes back, with a tripod. And somewhere in the middle of all this he stops and asks the glasses when lead paint was banned.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Okay, in that house, that's a very good question.",
+          "say": "[amused] Okay, in that house? That's a very good question.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "1978, they tell him.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "And he's still in there.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "He's still in there. And then some light comes through a window, and he wants a picture of that, too.",
+          "say": "He's still in there. [warmly] And then some light comes through a window... and he wants a picture of that, too.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Finally. Weather he can use.",
+          "say": "[warmly] Finally. Weather he can use.",
+          "from": []
+        }
+      ]
+    },
+    {
+      "title": "Nineteen seconds",
+      "lines": [
+        {
+          "who": "host",
+          "text": "All right. So far I've got rain, fog and lead paint. Is anybody watching these?",
+          "from": [],
+          "cue": {
+            "break": "break"
+          }
+        },
+        {
+          "who": "reporter",
+          "text": "That depends which number you like. The Polaroid one, on the trestle? 11.7 million views.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ],
+          "cue": {
+            "bed": "drive"
+          }
+        },
+        {
+          "who": "host",
+          "text": "Million.",
+          "say": "[surprised] Million?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "And 16,700 likes.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Hang on. From 11.7 million?",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "So put another film next to it. July 2026. It's 19 seconds long, and it's got 187,800 views.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "That's tiny, beside the other—",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "It has more likes. 21,500. That's the most of any of the 13.",
+          "say": "[jumping in] It has more likes. 21,500. That's the most of any of the 13.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ],
+          "over": 0.3
+        },
+        {
+          "who": "host",
+          "text": "What's in it?",
+          "say": "[curious] What's in it?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Niagara Falls.",
+          "say": "[quietly] Niagara Falls.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ],
+          "cue": {
+            "bed": "horizon",
+            "sound": "falls"
+          }
+        },
+        {
+          "who": "reporter",
+          "text": "And mist. The kind that ruins a photograph. It's all over this one, and he leaves it there. And then, right at the end, there's a rainbow. The full arch, over the water.",
+          "say": "And mist. The kind that ruins a photograph. It's all over this one, and he leaves it there. [quietly] And then, right at the end... there's a rainbow. The full arch, over the water.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ],
+          "pause": 0.9
+        },
+        {
+          "who": "host",
+          "text": "Well. There it is.",
+          "say": "[quietly] Well... There it is.",
+          "from": [],
+          "pause": 0.6
+        },
+        {
+          "who": "reporter",
+          "text": "Now, careful. When a brand runs somebody's post as an ad, TikTok adds the views and the likes from the ad to the post. And the page won't tell you it happened.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ],
+          "cue": {
+            "bed": "none"
+          }
+        },
+        {
+          "who": "host",
+          "text": "So the 11.7 million could be—",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "We don't know. Not for that one, not for any of them.",
+          "say": "We don't know. Not for that one, not for any of them.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ],
+          "over": 0.25
+        },
+        {
+          "who": "host",
+          "text": "Then give me a number you'd trust.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Six.",
+          "from": []
+        },
+        {
+          "who": "host",
+          "text": "Six what?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Ten of the 13 are labelled as paid partnerships. Polaroid's got one. Canada Goose, Samsung and that Marriott card have one each. And the other six are all Ray-Ban Meta, across 15 months.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "They kept coming back.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "There kept being another one. How that was contracted, we don't know. And the waterfall isn't in the ten. It's one of three that name a DJI camera, and we saw no paid label on it.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So the one people liked the most is one without a label.",
+          "say": "[thoughtful] So the one people liked the most... is one without a label.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Back on the roof",
+      "lines": [
+        {
+          "who": "reporter",
+          "text": "So. The roof. August 2025. He's got the fruit, there's grey over every tower downtown, and he says to the glasses, quote: What are the chances of a sunset?",
+          "say": "[quietly] So. The roof. August 2025. He's got the fruit... there's grey over every tower downtown... and he says to the glasses, quote: What are the chances of a sunset?",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ],
+          "cue": {
+            "break": "swell",
+            "bed": "none",
+            "sound": "roof"
+          }
+        },
+        {
+          "who": "host",
+          "text": "And?",
+          "say": "[quietly] And?",
+          "from": [],
+          "pause": 0.6
+        },
+        {
+          "who": "reporter",
+          "text": "Not good. There are thunderstorms due, at about that hour.",
+          "say": "[quietly] Not good. There are thunderstorms due, at about that hour.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ],
+          "cue": {
+            "sound": "thunder"
+          }
+        },
+        {
+          "who": "host",
+          "text": "So he gets turned down by a pair of glasses. In the ad for the glasses.",
+          "say": "[amused] So he gets turned down... by a pair of glasses. In the ad for the glasses.",
+          "from": [],
+          "pause": 0.6
+        },
+        {
+          "who": "reporter",
+          "text": "And he keeps it. That's where it stops.",
+          "say": "[laughs softly] And he keeps it. That's where it stops.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "You could cut that and wait for a nicer evening.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "And this is DGTL's view now, not reporting: that's the part you stay for. So leave the problem in.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ],
+          "cue": {
+            "bed": "origin"
+          }
+        },
+        {
+          "who": "host",
+          "text": "That's one. What else can somebody take home?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Go and look first, then come back. He had that house weeks ahead. Give the product a job, like a self timer, or a question it has to answer. And before you show a client a view count, put the likes beside it, and ask if the post ran as an ad.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "And what didn't we get?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Him. We didn't interview him, or any of the brands. This comes from the films, and from what's public. Two older Polaroid posts aren't public any more, so they're not in it.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "And there's a tie.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "There is. He's on DGTL Influence's roster. So DGTL, which makes this show, puts him forward to brands. Not exclusively. And the Journal has profiled him before.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So weigh it with that in mind. The transcript and every source are on this episode's page, at dgtlinfluence.com.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "There's one more film. December 30, 2025. It's for the same glasses, and the caption says he's coming home.",
+          "say": "[quietly] There's one more film. December 30, 2025. It's for the same glasses... and the caption says he's coming home.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ],
+          "cue": {
+            "break": "swell",
+            "bed": "horizon",
+            "sound": "bowl"
+          }
+        },
+        {
+          "who": "host",
+          "text": "Where are we?",
+          "say": "[quietly] Where are we?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "In a concrete bowl, covered in graffiti, high up over a city. There are a few friends and a skateboard. In the last shot there are four people down there, and they're tiny. The lights are coming on below. And behind all of it, the sky's gone orange.",
+          "say": "[quietly] In a concrete bowl, covered in graffiti, high up over a city. There are a few friends, and a skateboard. In the last shot there are four people down there, and they're tiny. The lights are coming on below. ... And behind all of it... the sky's gone orange.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "That's the sunset.",
+          "say": "[softly] That's the sunset.",
+          "from": [],
+          "pause": 0.8
+        },
+        {
+          "who": "reporter",
+          "text": "That's the sunset.",
+          "say": "[warmly] That's the sunset.",
+          "from": [],
+          "pause": 0.3
+        },
+        {
+          "who": "host",
+          "text": "So what did the glasses say this time?",
+          "say": "[quietly amused] So what did the glasses say this time?",
+          "from": [],
+          "pause": 0.5
+        },
+        {
+          "who": "reporter",
+          "text": "Nobody asked them.",
+          "say": "[warmly] Nobody asked them.",
+          "from": [
+            "shane-boyer-brand-films-odds-of-a-sunset"
+          ],
+          "pause": 0.9,
+          "cue": {
+            "out": "theme"
+          }
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "on": "2026-12-27T04:57:08-05:00",
+    "hash": "8fd13920585a804a9be0650745598a9cc74de1ff0fbc5393e6044a875754a40f",
+    "open": []
+  }
+}

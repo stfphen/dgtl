@@ -10,10 +10,10 @@ URLs — drop these in a bio, story, or site press section.
 
 | Feature | URL | Suggested caption |
 |---|---|---|
-| Polaroid | `dgtlinfluence.com/packs/shane-boyer/features/polaroid.html` | "How my Polaroid Go film hit 11.7M — featured in the DGTL Influence Journal." |
+| Polaroid | `dgtlinfluence.com/packs/shane-boyer/features/polaroid.html` | "The trip behind my Polaroid Go film — featured in the DGTL Influence Journal." |
 | Ray-Ban Meta | `dgtlinfluence.com/packs/shane-boyer/features/ray-ban-meta.html` | "Filming NYC hands-free with Ray-Ban Meta — the DGTL Influence Journal broke down why it works." |
 | Canada Goose | `dgtlinfluence.com/packs/shane-boyer/features/canada-goose.html` | "Defy the Elements, my way. Featured in the DGTL Influence Journal." |
-| YSL | `dgtlinfluence.com/packs/shane-boyer/features/ysl.html` | "Saint Laurent, shot in my POV style — featured in the DGTL Influence Journal." |
+| YSL | `dgtlinfluence.com/packs/shane-boyer/features/ysl.html` | "Sixteen seconds of YSL FW23 — featured in the DGTL Influence Journal." |
 | DJI | `dgtlinfluence.com/packs/shane-boyer/features/dji.html` | "The gear and craft behind the POV — a DGTL Influence Journal breakdown." |
 
 *Extracted from the inlined `shane-boyer-hub.html` during the repo migration (2026-07-24).*

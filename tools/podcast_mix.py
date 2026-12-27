@@ -3,7 +3,12 @@
 
 The voices come as takes: one recording holds several lines. Each take is cut between lines at its quietest point, every
 line is brought to the same level, the pauses the voices left are kept unless they drag, and an interruption really does
-start before the other voice has finished. Music and background sound sit under that and step back while somebody talks."""
+start before the other voice has finished. Music and background sound sit under that and step back while somebody talks.
+
+A sound in tools/podcast_sound.json may set how it is staged: "lead" (seconds it is heard before the voice), "alone" and
+"under" (LUFS in a gap and beneath a voice), "in" (seconds to fade up), and where it sits: "wide" (0 to 1) spreads a steady
+sound such as rain across both ears, "pan" ([-0.8, 0.8], left to right) moves one past. Without them it is a quiet place
+under the line."""
 import json
 import subprocess
 import sys
@@ -80,6 +85,17 @@ def bed(x, loop, length):
     return out
 
 
+def staged(x, c):
+    """A sound placed in the stereo field. Both ears added together give back the original, so a phone speaker loses nothing."""
+    if c.get("pan"):
+        angle = (np.linspace(*c["pan"], len(x)) + 1) * np.pi / 4
+        return (x.mean(1)[:, None] * np.stack([np.cos(angle), np.sin(angle)], 1) * 2 ** 0.5).astype(np.float32)
+    if c.get("wide"):
+        side = x[::-1].mean(1)[:, None] * c["wide"] * np.array([1, -1], np.float32)       # the same rain, backwards: alike, never in step
+        return ((x + side) / (1 + c["wide"] ** 2) ** 0.5).astype(np.float32)
+    return x.copy()
+
+
 def main(plan_path, report_path):
     plan = json.load(open(plan_path, encoding="utf-8"))
     kit, lines = plan["kit"], plan["lines"]
@@ -129,8 +145,9 @@ def main(plan_path, report_path):
         else:
             start = now + float(np.clip(natural, 0.04, 0.55))
         if cue.get("sound"):
-            start = max(start, now + 1.3) if i else 2.6
-            music.append(("sound", cue["sound"], max(0, start - 1.2) if i else 0, None))
+            lead = kit[cue["sound"]].get("lead", 1.2)
+            start = max(start, now + lead + 0.1) if i else max(2.6, lead)
+            music.append(("sound", cue["sound"], max(0, start - lead) if i else 0, None))
         if cue.get("bed"):
             end_bed(start - 0.2)
             if cue["bed"] != "none":
@@ -199,11 +216,12 @@ def main(plan_path, report_path):
             y[-n:] *= fade(n)[::-1][:, None]
             add(y, at, db(BREAK - own))
         else:
-            y = x.copy()
-            up, down = int(0.8 * RATE), min(int(4 * RATE), len(y) // 2)
+            y = staged(x, c)
+            alone, under = c.get("alone", ROOM + 5), c.get("under", ROOM)
+            up, down = max(1, int(c.get("in", 0.8) * RATE)), min(int(4 * RATE), len(y) // 2)
             y[:up] *= fade(up)[:, None]
             y[-down:] *= fade(down)[::-1][:, None]
-            add(y, at, db(ROOM - own + 5 - 5 * duck))
+            add(y, at, db(alone - own - (alone - under) * duck))
     peak = float(np.abs(bus).max())
     if peak > 0.98:
         bus *= 0.98 / peak

@@ -1,0 +1,16 @@
+{
+ "about": "The shapes a recut can take. One for now, on purpose: prove it before adding another.",
+ "formats": {
+  "story-cut": {
+   "for": "One scene of a creator story, told by the episode's own voices over the creator's own films.",
+   "seconds": [25, 75],
+   "shape": [
+    "The hook is on screen for the first three seconds, over the most striking picture in the scene.",
+    "The picture shows what the voice is saying while it says it. A shot starts on the line it belongs to.",
+    "Leave the pauses in. A held picture with only the background sound under it is the point of the format.",
+    "The last line lands before the end card, never on it.",
+    "The end card names the episode, says where to hear it, and states DGTL's tie to the creator."
+   ]
+  }
+ }
+}
