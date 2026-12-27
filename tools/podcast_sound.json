@@ -167,6 +167,33 @@
    "model": "mirelo_text_to_sfx_2",
    "job": "c118d877-0336-4247-a246-c13b6a9bfb83",
    "sha256": "5117437feefd1152ebeb34711cfc30a50270421f7862af8e9f5b1c10a7fe9d08"
+  },
+  "street": {
+   "kind": "sound",
+   "file": "street.wav",
+   "mood": "a crowd in a city street at night: people close by, a few shouts, distant traffic",
+   "prompt": "City street at night with an excited crowd outdoors: many people talking close by, a few shouts and laughs, shuffling feet, distant traffic",
+   "model": "mirelo_text_to_sfx_2",
+   "job": "1a92f878-b7f0-41f0-a759-5ae1a3692e53",
+   "sha256": "770dbb1fb7245fd0038a8a5d52011b453406c4e196427b7f33521a7029006d72"
+  },
+  "bench": {
+   "kind": "sound",
+   "file": "bench.wav",
+   "mood": "a jeweller's bench: tiny stones in a dish, tweezers, taps",
+   "prompt": "Close up foley of a jeweller's bench: tiny glass stones poured into a metal dish, tweezers clicking, single stones tapped into place one by one",
+   "model": "mirelo_text_to_sfx_2",
+   "job": "fb6ef948-6616-4d73-a47f-1720c492e619",
+   "sha256": "f9f7299619a4a5d10a5e8e38d4502b28f92853b5b895dace4ff752591ffe2b6e"
+  },
+  "park": {
+   "kind": "sound",
+   "file": "park.wav",
+   "mood": "a quiet city park: a dog's collar, dry leaves, a zipper",
+   "prompt": "Quiet city park in autumn: a dog panting and its collar jingling, dry leaves, a few birds, a zipper opening on a small pouch",
+   "model": "mirelo_text_to_sfx_2",
+   "job": "c0f5592b-943f-4e30-a338-f86fd3e2bfcf",
+   "sha256": "9cdc306873bef5899efb146f543929e81b01467b851b4e69ba01e75287d2818d"
   }
  }
 }
