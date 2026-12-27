@@ -655,7 +655,7 @@ Slate issues there.
 - **Only run on the Intel Mac** (macOS 15, Node 22.23). `build-app.sh` looks in `/opt/homebrew` too,
   but Apple Silicon hasn't been run. The app is ad-hoc signed and runs its folder's code in place.
 
-## DGTLize — open items (2026-12-13, updated 2026-12-17)
+## DGTLize — open items (2026-12-13, updated 2026-12-27)
 
 Since 2026-12-13 DGTLize lives in `stfphen/dgtlize`, and `apps/dgtlize/` is a mirror of it (see the
 Decision Log). File new DGTLize issues there.
@@ -674,8 +674,8 @@ Decision Log). File new DGTLize issues there.
   the Song panel would fix it.
 - 🟡 **No CI checks the vendored tokens against dgtl's canonical file.** dgtl's
   `core-release-gate.yml` doesn't run DGTLize's tests (they need ffmpeg and OpenCV on the runner and
-  take about three minutes). `stfphen/dgtlize`'s own CI runs all 123 on Ubuntu, but its token-drift test
-  skips there because there is no dgtl checkout. Until one gate runs it, run the mirror's tests after
+  take about five minutes). `stfphen/dgtlize`'s own CI runs the suite on Ubuntu, but its two token-drift
+  tests skip there because there is no dgtl checkout. Until one gate runs it, run the mirror's tests after
   every sync (nothing skipped) and `DGTL_REPO=~/dgtl …` upstream when `ui/dgtl-tokens.css` changes.
 - **Timelines carry the cut, but not the reframe or the visualiser.** Since stfphen/dgtlize#1
   (2026-12-14) every cut is a hard cut and every shot has one constant speed. The `.otio`/FCP7 XML
@@ -700,5 +700,13 @@ Decision Log). File new DGTLize issues there.
   uses for every MP4. That is fine for a tester; the notes credit it and point to its source. Before
   DGTLize is sold or handed out widely, either meet the GPL's source obligations or move to an LGPL
   build with VideoToolbox's H.264 encoder.
+- **Motion graphics need a Chrome or a Playwright browser on the Mac** (stfphen/dgtlize#7, 2026-12-26).
+  WebKit draws the live preview, but the export runs in a headless Chrome. Without one the Render button
+  says so. A DMG given to someone else carries no browser, no word timing and no Claude.
+- **Word timing needs a speech recogniser that is already on the Mac.** DGTLize finds one and downloads
+  nothing. Without one, a recording's storyboard is written by hand against the timeline.
+- **A motion project points at its voice and music by path**, like a montage does its clips. Moving or
+  deleting a music file breaks the projects that use it. Journal voices are copied to
+  `~/.dgtlize/journal/`, which is not part of the cache.
 - **Face detection is OpenCV's frontal Haar cascade**, so profiles and small faces are missed; the
   crop then follows saliency.

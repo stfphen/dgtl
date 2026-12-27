@@ -1,0 +1,5 @@
+/* The kit's typeface, for a page that doesn't load the app's stylesheet. */
+@font-face { font-family: "Manrope"; font-weight: 500; src: url("../fonts/Manrope_500Medium.ttf") format("truetype"); }
+@font-face { font-family: "Manrope"; font-weight: 700; src: url("../fonts/Manrope_700Bold.ttf") format("truetype"); }
+@font-face { font-family: "Manrope"; font-weight: 800; src: url("../fonts/Manrope_800ExtraBold.ttf") format("truetype"); }
+html, body { margin: 0; background: black; }

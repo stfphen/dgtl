@@ -1,0 +1,178 @@
+"""python -m dgtlize motion …: the same projects as the window, for an agent or a script.
+
+    list                                 the projects there are
+    sources [podcast|article]            what can be made into one, from the journal
+    show SOURCE                          a piece's lines with times, facts and sources (podcast:<ref>, article:<ref>)
+    new NAME [--from SOURCE] [--lines A-B] [--voice FILE --start S --end S] [--script FILE] [--music FILE]
+             [--format reel|story|feed|square] [--page PAGE] [--brief TEXT]
+    words ID                             find when each word is said
+    draft ID                             a first storyboard, without AI
+    brief ID [--note TEXT]               print everything needed to write the storyboard
+    write ID [--note TEXT]               have Claude on this Mac write it
+    set ID SCENES.json                   put a storyboard on it: {"length": …, "scenes": […]}, "-" for stdin
+    check ID                             what is wrong; exits 1 if a render would be refused
+    board ID [--out FILE.png]            one frame of every scene on one picture
+    render ID [--out FILE.mp4] [--scale 1]
+    assets [--out FILE.png] [--tone gold|plain]
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from .. import media, paths
+from . import jobs, project as P, render, sources, storyboard, words, writer
+
+
+def start(name: str, source: str = "", lines: str = "", **kw) -> dict:
+    """A new project, from a piece of the journal or from files. The window uses this too."""
+    p: dict = P.new(name)
+    kw = {k: v for k, v in kw.items() if v not in (None, "")}
+    voice = {"path": kw.pop("voice"), "start": kw.pop("start", 0) or 0, "end": kw.pop("end", None), "ai": bool(kw.pop("ai", False))} if kw.get("voice") else None
+    if kw.get("music"):
+        p["music"] = {"path": kw.pop("music"), "start": 0}
+    if source:
+        kind, _, ref = source.partition(":")
+        s = sources.read(kind, ref)
+        p["from"] = {k: s[k] for k in ("kind", "ref", "title", "url")}
+        p["facts"], p["page"] = s["facts"], "journal"
+        if s["sources"]:
+            p["facts"] = p["facts"] + [f"Source: {x}" for x in s["sources"]]
+        if kind == "article" and not kw.get("script"):
+            p["script"] = f"{s['title'].rstrip('.')}. {s['about']}".strip()
+        if kind == "podcast":
+            rows = s["lines"]
+            a, b = (int(x) for x in lines.split("-")) if lines else (1, min(len(rows), 6))
+            if not 1 <= a <= b <= len(rows):
+                raise P.MotionError(f"Pick lines between 1 and {len(rows)}.")
+            pick = rows[a - 1:b]
+            t0 = max(0.0, pick[0]["start"] - 0.05, rows[a - 2]["end"] if a > 1 else 0.0)
+            t1 = min(pick[-1]["end"] + 0.15, rows[b]["start"] if b < len(rows) else pick[-1]["end"] + 0.6)
+            voice = {"path": s["voice"], "start": round(t0, 3), "end": round(t1, 3), "ai": s["ai"], "credit": s["title"]}
+            p["script"] = " ".join(r["text"] for r in pick)
+            p["words"] = words.from_cues(pick, t0, t1)
+    if voice:
+        p["voice"] = voice
+        p["length"] = round((voice["end"] or media.probe(voice["path"]).duration) - voice["start"] + 2.2, 2)
+    p.update(kw)
+    for t in ("voice", "music"):
+        if p.get(t):
+            f = Path(p[t]["path"]).expanduser().resolve()
+            if not f.is_file():
+                raise P.MotionError(f"There is no file at {f}.")
+            p[t]["path"] = str(f)
+    return P.save(p)
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser(prog="dgtlize motion", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("list")
+    s = sub.add_parser("sources")
+    s.add_argument("kind", nargs="?", choices=list(sources.KINDS))
+    s = sub.add_parser("show")
+    s.add_argument("source")
+    s = sub.add_parser("new")
+    s.add_argument("name")
+    s.add_argument("--from", dest="source", default="")
+    s.add_argument("--lines", default="")
+    s.add_argument("--voice")
+    s.add_argument("--ai-voice", action="store_true", help="the voice is synthetic, and the video says so")
+    s.add_argument("--start", type=float)
+    s.add_argument("--end", type=float)
+    s.add_argument("--script", help="a text file")
+    s.add_argument("--music")
+    s.add_argument("--format", default="reel", choices=P.FORMATS)
+    s.add_argument("--page")
+    s.add_argument("--brief")
+    for n in ("words", "draft", "brief", "write", "set", "check", "board", "render"):
+        s = sub.add_parser(n)
+        s.add_argument("id")
+        if n in ("brief", "write"):
+            s.add_argument("--note", default="")
+        if n == "set":
+            s.add_argument("file")
+        if n in ("board", "render"):
+            s.add_argument("--out")
+            s.add_argument("--scale", type=float)
+    s = sub.add_parser("assets")
+    s.add_argument("--out", default="assets.png")
+    s.add_argument("--tone", default="gold", choices=["gold", "plain"])
+    a = ap.parse_args(argv)
+    try:
+        return _run(a)
+    except (P.MotionError, render.NoBrowser) as e:
+        print(str(e), file=sys.stderr)
+        return 1
+    except FileNotFoundError as e:
+        print(f"There is no file at {e.filename}.", file=sys.stderr)
+        return 1
+
+
+def _run(a) -> int:
+    if a.cmd == "list":
+        for p in P.load_all():
+            print(f"{p['id']}\t{p['scenes']} scenes\t{p['length']:.1f} s\t{p['name']}")
+    elif a.cmd == "sources":
+        for r in sources.listing():
+            if not a.kind or r["kind"] == a.kind:
+                print(f"{r['kind']}:{r['ref']}\t{r['date']}\t{r['title']}")
+    elif a.cmd == "show":
+        kind, _, ref = a.source.partition(":")
+        d = sources.read(kind, ref)
+        print(d["title"])
+        for i, x in enumerate(d.get("lines", []), 1):
+            print(f"{i:3d}  {x['start']:7.2f}  {x['who']}: {x['text']}")
+        for x in d.get("paragraphs", []):
+            print(f"  {x}")
+        print("\nFacts\n" + "\n".join(f"- {x}" for x in d["facts"]) + "\n\nSources\n" + "\n".join(f"- {x}" for x in d["sources"]))
+    elif a.cmd == "new":
+        p = start(a.name, a.source, a.lines, voice=a.voice, start=a.start, end=a.end, ai=a.ai_voice, music=a.music, format=a.format, page=a.page, brief=a.brief,
+                  script=Path(a.script).read_text(encoding="utf-8") if a.script else None)
+        print(p["id"])
+    elif a.cmd == "assets":
+        print(render.library(list(P.catalogue()["assets"]), Path(a.out).resolve(), "gold" if a.tone == "gold" else "bone"))
+    else:
+        return _on(a, P.load(a.id))
+    return 0
+
+
+def _on(a, p: dict) -> int:
+    if a.cmd == "words":
+        got = words.time_project(p, paths.cache_dir())
+        how = got.pop("timed")
+        P.save(got)
+        print(f"{len(got['words'])} words, {how}")
+    elif a.cmd == "draft":
+        p = P.save(storyboard.draft(p))
+        print(P.report(p))
+    elif a.cmd == "brief":
+        print(storyboard.brief(p, a.note))
+    elif a.cmd == "write":
+        got, _ = writer.write(p, a.note, lambda t: print(t, file=sys.stderr))
+        print(P.report(P.save(got)))
+    elif a.cmd == "set":
+        raw = sys.stdin.read() if a.file == "-" else Path(a.file).read_text(encoding="utf-8")
+        p = P.save(writer.apply(p, writer.parse(raw)))
+        print(P.report(p))
+        return 1 if P.errors(p) else 0
+    elif a.cmd == "check":
+        print(P.report(p))
+        return 1 if P.errors(p) else 0
+    elif a.cmd == "board":
+        print(render.board(p, Path(a.out).resolve() if a.out else P.folder(p["id"]) / "board.png", a.scale or 0.3))
+    elif a.cmd == "render":
+        out = Path(a.out).resolve() if a.out else jobs.out_name(p)
+        shown = [""]
+
+        def say(stage, label, done, total):
+            line = f"{label} {round(100 * done / total)}%" if total > 1 else label
+            if line != shown[0] and (total <= 1 or done * 10 // total != getattr(say, "tenth", -1)):
+                say.tenth = done * 10 // total
+                shown[0] = line
+                print(line, file=sys.stderr)
+        print(json.dumps(jobs.video(p, out, say, a.scale or 1.0), indent=2))
+    return 0

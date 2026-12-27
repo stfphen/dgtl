@@ -18,6 +18,10 @@ The Transition tab (/api/transition) takes two of the session's clips, an out po
 the first and an in point on the second, and renders one designed move between them
 (transition.py) as a preview in the job folder or an export under Transitions/.
 
+The Motion mode (/api/motion) edits motion graphics projects, which are files under
+~/.dgtlize/motion (motion/api.py). Its jobs are in motion/jobs.py: listening for words,
+writing with Claude, and drawing the video.
+
 DGTLIZE_EXIT_ON_STDIN_CLOSE=1 makes the server quit when its stdin closes, which is how
 the native app takes it down with it.
 """
@@ -42,14 +46,17 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-from . import __version__, clipvault, pace as pace_mod, paths, pipeline, sampleforge, transition
-from . import sound as sound_mod
+from . import __version__, clipvault, media, pace as pace_mod, paths, pipeline, sampleforge, transition
+from . import edit as edit_mod, sound as sound_mod
+from .motion import api as motion, sources as motion_sources
+from .motion.project import MotionError
 
 DEFAULT_PORT = 8793
 VIDEO_EXT = {".mov", ".mp4", ".m4v", ".avi", ".mkv", ".webm", ".mts", ".m2ts", ".3gp", ".mxf"}
 AUDIO_EXT = {".mp3", ".wav", ".m4a", ".aac", ".aif", ".aiff", ".flac", ".ogg", ".opus", ".caf"}
 MAX_UPLOAD = 8 * 1024 ** 3
 KEEP_JOBS = 6
+FRAMES = threading.BoundedSemaphore(3)   # a timeline asks for dozens of thumbnails at once
 LENGTHS = [int(x) for x in pace_mod.LENGTHS]
 TX_DEFAULTS = {"a": None, "b": None, "a_out": None, "b_in": None, "style": transition.DEFAULT,
                "lead": 1.5, "tail": 1.5, "format": "9:16", "audio": True}
@@ -97,6 +104,10 @@ class Session:
         self.tx = dict(TX_DEFAULTS)
         self.tx_preview: dict | None = None
         self.tx_exports: list[dict] = []
+        self.edits: dict[str, dict] = {}
+        self.edit_error: dict | None = None              # the last clip that couldn't be put in
+        self.edit_id: str | None = None                  # the edit open in the window
+        self.edit_pending: dict[str, dict[str, str]] = {}  # edit id -> shot key -> clip being prepared
         self.job: Job | None = None
         self.prep = ThreadPoolExecutor(max_workers=3, thread_name_prefix="prep")
         self.warmer = ThreadPoolExecutor(max_workers=1, thread_name_prefix="warm")
@@ -148,11 +159,15 @@ class Session:
         if pv and (paths.jobs_dir() / pv.get("job", "-") / "preview-0.mp4").is_file():
             self.tx_preview = pv
         self.tx_exports = [e for e in tx.get("exports") or [] if Path(e.get("file", "")).is_file()][:10]
+        self.edits = edit_mod.load_all()
+        if data.get("edit") in self.edits:
+            self.edit_id = data["edit"]
 
     def save(self) -> None:
         with self.lock:
             data = {"settings": self.settings, "draft": self.draft, "exports": self.exports,
                     "transition": {"settings": self.tx, "preview": self.tx_preview, "exports": self.tx_exports},
+                    "edit": self.edit_id,
                     "clips": [{k: c.get(k) for k in ("id", "path", "name", "start", "suggested_start",
                                                        "duration", "width", "height", "fps", "interest", "read",
                                                        "vault")}
@@ -190,6 +205,8 @@ class Session:
                 "exports": self.exports[:5],
                 "exportDir": str(paths.export_dir()),
                 "transition": self._tx_view(),
+                "edits": self._edits_view(), "edit": self._edit_view(),
+                "editError": self.edit_error,
             }
 
     def _clip_view(self, c: dict) -> dict:
@@ -237,6 +254,23 @@ class Session:
                 "handles": list(transition.HANDLES), "settings": dict(t),
                 "need": {"a": need_a, "b": need_b}, "preview": pv, "exports": self.tx_exports[:3],
                 "blocker": self._tx_blocker()}
+
+    def _edits_view(self) -> list[dict]:
+        rows = sorted(self.edits.values(), key=lambda e: -e.get("updated", 0))
+        return [{"id": e["id"], "name": e["name"], "length": e["length"], "shots": len(e["segments"]),
+                 "from": e.get("from"), "updated": e.get("updated")} for e in rows]
+
+    def _edit_view(self) -> dict | None:
+        e = self.edits.get(self.edit_id or "")
+        if not e:
+            return None
+        v = {k: x for k, x in e.items() if k not in ("undo", "redo", "sound", "clips")}
+        shown = edit_mod.used(e)
+        v["clips"] = {cid: {**c, "proxy": f"/api/clips/{cid}/proxy", "strip": f"/api/clips/{cid}/strip",
+                            "rates": edit_mod.rates_for(c)} for cid, c in e["clips"].items() if cid in shown}
+        v.update(undo=len(e["undo"]), redo=len(e["redo"]), song=f"/api/edits/{e['id']}/song",
+                 pending=dict(self.edit_pending.get(e["id"], {})), minFrames=edit_mod.MIN_FRAMES)
+        return v
 
     def find(self, cid: str) -> dict:
         for c in self.clips:
@@ -638,6 +672,206 @@ class Session:
         self.bump()
         return self.job.view()
 
+    # edits ---------------------------------------------------------------------
+
+    def edit(self, eid: str) -> dict:
+        e = self.edits.get(eid)
+        if not e:
+            raise ApiError(404, "No such edit.")
+        return e
+
+    def knows_clip(self, cid: str) -> bool:
+        """On the board, or in an edit: an edit keeps its clips when the board is cleared."""
+        return any(c["id"] == cid for c in self.clips) or any(cid in e["clips"] for e in self.edits.values())
+
+    def open_edit(self, body: dict) -> dict:
+        """Open a saved edit, or start one from a draft variation. Opening the same
+        variation twice returns to the edit already made from it unless `fresh` is set."""
+        with self.lock:
+            if body.get("id"):
+                e = self.edit(str(body["id"]))
+            else:
+                d = self.draft
+                v = int(body.get("variation") or 0)
+                if not d or v not in {x["variation"] for x in d["result"]["variations"]}:
+                    raise ApiError(409, "Make a draft first.")
+                same = [x for x in self.edits.values()
+                        if (x.get("from") or {}).get("job") == d["job"] and x["from"].get("variation") == v]
+                if same and not body.get("fresh"):
+                    e = max(same, key=lambda x: x.get("updated", 0))
+                else:
+                    try:
+                        e = edit_mod.from_draft(d, v, self.settings.get("project"))
+                    except (OSError, KeyError, edit_mod.EditError) as err:
+                        raise ApiError(409, f"That draft can't be opened: {_message(err)}")
+                    self._name_apart(e)
+                    self.edits[e["id"]] = e
+                    edit_mod.save(e)
+            self.edit_id = e["id"]
+            view = self._edit_view()
+        self.bump(persist=True)
+        return view
+
+    def _name_apart(self, e: dict) -> None:
+        names = {x["name"] for x in self.edits.values() if x is not e}
+        base, n = e["name"], 2
+        while e["name"] in names:
+            e["name"] = f"{base} ({n})"
+            n += 1
+
+    def change_edit(self, eid: str, op: dict) -> dict:
+        with self.lock:
+            e = self.edit(eid)
+            if op.get("op") == "replace":
+                return self._replace_shot(e, op)
+            try:
+                edit_mod.apply(e, op)
+            except edit_mod.EditError as err:
+                raise ApiError(400, str(err))
+            edit_mod.save(e)
+            view = self._edit_view()
+        self.bump()
+        return view
+
+    def _replace_shot(self, e: dict, op: dict) -> dict:
+        """Put another clip in a shot's slot: one on the board, one from ClipVault, or a
+        file. One that DGTLize hasn't seen is prepared first; the shot changes when it's ready."""
+        key = str(op.get("key"))
+        if key not in {s["key"] for s in e["segments"]}:
+            raise ApiError(404, "That shot isn't in this edit any more.")
+        vault = None
+        if op.get("clip"):
+            cid = str(op["clip"])
+            c = next((x for x in self.clips if x["id"] == cid), None)
+            if c and c.get("status") != "ready":
+                raise ApiError(409, "That clip is still being prepared.")
+            known = c or e["clips"].get(cid)
+            if not known:
+                raise ApiError(404, "That clip isn't in DGTLize any more.")
+            path, start, vault = known["path"], known.get("start"), known.get("vault")
+        elif op.get("asset"):
+            try:
+                items = clipvault.assets([str(op["asset"])])
+            except clipvault.Unavailable as err:
+                raise ApiError(409, str(err))
+            if not items:
+                raise ApiError(404, "ClipVault doesn't have that clip any more.")
+            if not items[0]["online"]:
+                raise ApiError(409, "That clip can't be read now: its drive isn't connected, or the file moved.")
+            path, start, vault = items[0]["path"], None, clipvault.cut_meta(items[0])
+        elif isinstance(op.get("path"), str) and _kind_of(op["path"]) == "video" and Path(op["path"]).is_file():
+            path, start = op["path"], None
+        else:
+            raise ApiError(400, "Pick a video.")
+        self.edit_pending.setdefault(e["id"], {})[key] = Path(path).name
+        self.prep.submit(self._finish_replace, e["id"], key, path, start, vault)
+        view = self._edit_view()
+        self.bump()
+        return view
+
+    def _finish_replace(self, eid: str, key: str, path: str, start: float | None, vault: dict | None) -> None:
+        error = None
+        try:
+            meta = pipeline.prep_clip(path)
+            start = meta["suggested_start"] if start is None else start
+            a = pipeline.analysis_for(meta, start)
+            op = {"op": "replace", "key": key, "info": edit_mod.clip_info(meta, vault), "src": start,
+                  "crop_x": a.crop_x, "crop_y": a.crop_y, "camera": a.camera, "scale": a.scale}
+        except Exception as err:
+            op, error = None, _message(err)
+        with self.lock:
+            waiting = self.edit_pending.get(eid, {})
+            waiting.pop(key, None)
+            e = self.edits.get(eid)
+            if e and op:
+                try:
+                    edit_mod.apply(e, op)
+                    edit_mod.save(e)
+                except edit_mod.EditError as err:
+                    error = str(err)
+            self.edit_error = {"id": uuid.uuid4().hex[:8], "text": f"{Path(path).name}: {error}"} if error else None
+        self.bump()
+
+    def rename_edit(self, eid: str, body: dict) -> dict:
+        with self.lock:
+            e = self.edit(eid)
+            if "name" in body:
+                name = _project_name(body["name"])
+                if not name:
+                    raise ApiError(400, "Give the edit a name.")
+                e["name"] = name
+                self._name_apart(e)
+            if "project" in body:
+                e["project"] = _project_name(body["project"])
+            edit_mod.save(e)
+            view = self._edit_view()
+        self.bump()
+        return view
+
+    def delete_edit(self, eid: str) -> None:
+        with self.lock:
+            self.edit(eid)
+            if self.job and self.job.state == "running" and self.job.kind == "edit" and self.job.spec["edit"]["id"] == eid:
+                raise ApiError(409, "This edit is being exported.")
+            del self.edits[eid]
+            edit_mod.delete(eid)
+            if self.edit_id == eid:
+                self.edit_id = None
+        self.bump(persist=True)
+
+    def edit_wave(self, eid: str, bins: int = 900) -> dict:
+        """The song's loudness over the edit's own stretch, for the timeline."""
+        e = self.edit(eid)
+        if not Path(e["audio"]).is_file():
+            return {"peaks": []}
+        x = abs(media.decode_audio(e["audio"], 8000, e["start"], e["length"]))
+        per = max(1, x.size // bins)
+        peaks = x[:x.size // per * per].reshape(-1, per).max(axis=1)
+        top = float(peaks.max()) if peaks.size else 0.0
+        return {"peaks": [round(float(v) / (top or 1.0), 3) for v in peaks]}
+
+    def start_edit_export(self, eid: str) -> dict:
+        with self.lock:
+            self._no_job_running()
+            e = self.edit(eid)
+            if self.edit_pending.get(eid):
+                raise ApiError(409, "A clip is still being prepared for this edit.")
+            gone = edit_mod.missing(e)
+            if gone:
+                raise ApiError(409, f"{gone[0]} has moved or been deleted. Replace that shot first.")
+            if not Path(e["audio"]).is_file():
+                raise ApiError(409, "The song has moved or been deleted.")
+            spec = {k: v for k, v in e.items() if k not in ("undo", "redo")}
+            self.job = Job(self, {"kind": "edit", "edit": json.loads(json.dumps(spec))})
+        self.job.start()
+        self.bump()
+        return self.job.view()
+
+    def motion_busy(self, pid: str) -> None:
+        """Words and writing change the project's file when they finish, so nothing else may meanwhile."""
+        j = self.job
+        if j and j.state == "running" and j.kind == "motion" and j.spec["project"] == pid and j.spec["task"] in ("words", "write"):
+            raise ApiError(409, "This project is being worked on. Wait for it to finish, or cancel it.")
+
+    def start_motion(self, body: dict) -> dict:
+        with self.lock:
+            self._no_job_running()
+            pid, task = str(body.get("project") or ""), body.get("task") or "video"
+            v = motion.view(pid)
+            if task not in ("words", "write", "video"):
+                raise ApiError(400, "DGTLize doesn't know that job.")
+            if v["missing"]:
+                raise ApiError(409, f"{v['missing'][0]} has moved or been deleted.")
+            wrong = [x for x in v["problems"] if x["level"] == "error"]
+            if task == "video" and wrong:
+                raise ApiError(409, f"Scene {wrong[0]['scene']}: {wrong[0]['text']}" if wrong[0]["scene"] else wrong[0]["text"])
+            self.job = Job(self, {"kind": "motion", "task": task, "project": pid, "name": v["project"]["name"],
+                                  "note": str(body.get("note") or "")[:4000], "folder": self.settings.get("project")})
+        self._prune_jobs()
+        self.job.start()
+        self.bump()
+        return self.job.view()
+
     def _mark_stale(self) -> None:
         if self.draft:
             self.draft["stale"] = True
@@ -698,7 +932,9 @@ class Session:
     def job_finished(self, job: "Job") -> None:
         with self.lock:
             if job.state == "done" and job.result:
-                if job.result["kind"] == "transition":
+                if job.result["kind"] == "motion":
+                    pass                             # it is in the project's own folder
+                elif job.result["kind"] == "transition":
                     if job.result.get("preview"):
                         self.tx_preview = {"job": job.id, "key": job.spec.get("key"), "result": job.result}
                     else:
@@ -744,6 +980,8 @@ class Session:
 
 
 def _message(e: Exception) -> str:
+    if "Operation not permitted" in str(e):
+        return "macOS is blocking this folder or drive. Allow DGTLize in System Settings, Privacy & Security, Files and Folders."
     return str(e) or e.__class__.__name__
 
 
@@ -773,10 +1011,12 @@ def _variation_view(jid: str, v: dict) -> dict:
 
 # -- jobs ----------------------------------------------------------------------------
 
-STAGE_SPAN = {"draft": {"analyze": (0.0, 0.12), "plan": (0.12, 0.15), "cut": (0.15, 0.35),
+STAGE_SPAN = {"edit": {"export": (0.0, 1.0)},
+              "draft": {"analyze": (0.0, 0.12), "plan": (0.12, 0.15), "cut": (0.15, 0.35),
                         "render": (0.35, 1.0)},
               "export": {"export": (0.0, 1.0)},
-              "transition": {"render": (0.0, 1.0)}}
+              "transition": {"render": (0.0, 1.0)},
+              "motion": {"sound": (0.0, 0.03), "draw": (0.03, 0.98), "finish": (0.98, 1.0)}}
 
 
 class Job:
@@ -811,6 +1051,14 @@ class Job:
             v["expected"] = len(self.spec.get("variations") or [])
         if self.kind == "export" and self.result:
             v["folder"] = self.result["folder"]
+        if self.kind == "edit":
+            v["edit"], v["name"] = self.spec["edit"]["id"], self.spec["edit"]["name"]
+            if self.result:
+                v["folder"] = self.result["folder"]
+        if self.kind == "motion":
+            v.update(task=self.spec["task"], project=self.spec["project"], name=self.spec["name"])
+            if self.result and self.result.get("video"):
+                v["file"], v["folder"] = self.result["video"], self.result["folder"]
         if self.kind == "transition":
             v["preview"] = bool(self.spec.get("preview"))
             if self.result and not v["preview"]:
@@ -943,6 +1191,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._static(url.path)
         except ApiError as e:
             self._json({"error": str(e)}, e.status)
+        except MotionError as e:
+            self._json({"error": str(e)}, 409 if isinstance(e, motion.Stale) else 400)
         except (BrokenPipeError, ConnectionResetError):
             pass
         except Exception as e:   # keep serving; report it
@@ -1069,9 +1319,13 @@ class Handler(BaseHTTPRequestHandler):
         self.session.remove_clip(cid)
         self._json({"ok": True})
 
+    def _known(self, cid: str) -> None:
+        if not self.session.knows_clip(cid):
+            raise ApiError(404, "No clip with that id.")
+
     @route("GET", r"/api/clips/([0-9a-f]{16})/(proxy|strip)")
     def clip_media(self, cid: str, which: str) -> None:
-        self.session.find(cid)
+        self._known(cid)
         f = pipeline.clip_dir(cid) / ("proxy.mp4" if which == "proxy" else "strip.jpg")
         if not f.is_file():
             raise ApiError(404, "Not ready.")
@@ -1080,7 +1334,7 @@ class Handler(BaseHTTPRequestHandler):
     @route("GET", r"/api/clips/([0-9a-f]{16})/frame")
     def clip_frame(self, cid: str) -> None:
         """One small JPEG from the proxy at ?t=, for the row's thumbnail."""
-        self.session.find(cid)
+        self._known(cid)
         f = pipeline.clip_dir(cid) / "proxy.mp4"
         if not f.is_file():
             raise ApiError(404, "Not ready.")
@@ -1088,10 +1342,11 @@ class Handler(BaseHTTPRequestHandler):
             t = max(0.0, float((self.query.get("t") or ["0"])[0]))
         except ValueError:
             raise ApiError(400, "t is seconds.")
-        out = subprocess.run([paths.ffmpeg(), "-v", "error", "-ss", f"{t:.3f}", "-i", str(f),
-                              "-frames:v", "1", "-vf", "scale=-2:240", "-q:v", "4",
-                              "-f", "image2", "-c:v", "mjpeg", "pipe:1"],
-                             capture_output=True, timeout=20).stdout
+        with FRAMES:
+            out = subprocess.run([paths.ffmpeg(), "-v", "error", "-threads", "1", "-ss", f"{t:.3f}", "-i", str(f),
+                                  "-frames:v", "1", "-vf", "scale=-2:240", "-q:v", "4",
+                                  "-f", "image2", "-c:v", "mjpeg", "pipe:1"],
+                                 capture_output=True, timeout=20).stdout
         if not out:
             raise ApiError(404, "No frame there.")
         self._send(200, out, "image/jpeg", {"Cache-Control": "private, max-age=86400"})
@@ -1237,8 +1492,107 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(vs, list):
                 raise ApiError(400, "Send {variations: [1, 2]}.")
             self._json(self.session.start_export(vs))
-        else:
+        elif body.get("kind") == "edit":
+            self._json(self.session.start_edit_export(str(body.get("edit") or "")))
+        elif body.get("kind") == "motion":
+            self._json(self.session.start_motion(body))
+        elif body.get("kind") in (None, "draft"):
             self._json(self.session.start_draft())
+        else:
+            raise ApiError(400, "DGTLize doesn't know that job.")
+
+    # edits -------------------------------------------------------------------------
+
+    @route("POST", r"/api/edits")
+    def post_edit(self) -> None:
+        """{variation} opens a draft as an edit; {id} opens a saved one."""
+        try:
+            self._json(self.session.open_edit(self._body()))
+        except (TypeError, ValueError) as e:
+            raise ApiError(400, _message(e))
+
+    @route("POST", r"/api/edits/([0-9a-f]{12})/ops")
+    def edit_op(self, eid: str) -> None:
+        self._json(self.session.change_edit(eid, self._body()))
+
+    @route("PATCH", r"/api/edits/([0-9a-f]{12})")
+    def patch_edit(self, eid: str) -> None:
+        self._json(self.session.rename_edit(eid, self._body()))
+
+    @route("DELETE", r"/api/edits/([0-9a-f]{12})")
+    def delete_edit(self, eid: str) -> None:
+        self.session.delete_edit(eid)
+        self._json({"ok": True})
+
+    @route("GET", r"/api/edits/([0-9a-f]{12})/wave")
+    def edit_wave(self, eid: str) -> None:
+        self._json(self.session.edit_wave(eid))
+
+    @route("GET", r"/api/edits/([0-9a-f]{12})/song")
+    def edit_song(self, eid: str) -> None:
+        f = Path(self.session.edit(eid)["audio"])
+        if not f.is_file():
+            raise ApiError(404, "The song has moved or been deleted.")
+        self._file(f)
+
+    # motion ------------------------------------------------------------------------
+
+    @route("GET", r"/api/motion")
+    def motion_overview(self) -> None:
+        self._json(motion.overview())
+
+    @route("GET", r"/api/motion/sources")
+    def motion_listing(self) -> None:
+        self._json({"sources": motion_sources.listing() if motion_sources.available() else []})
+
+    @route("GET", r"/api/motion/sources/(article|podcast)/([a-z0-9-]{1,120})")
+    def motion_source(self, kind: str, ref: str) -> None:
+        self._json(motion_sources.read(kind, ref))
+
+    @route("GET", r"/api/motion/sources/podcast/([a-z0-9-]{1,120})/voice")
+    def motion_source_voice(self, ref: str) -> None:
+        self._file(Path(motion_sources.read("podcast", ref)["voice"]))
+
+    @route("POST", r"/api/motion/projects")
+    def motion_new(self) -> None:
+        self._json(motion.create(self._body()))
+
+    @route("GET", r"/api/motion/projects/([a-z0-9-]{1,80})")
+    def motion_view(self, pid: str) -> None:
+        """With ?stamp= it answers {same: true} while the file hasn't changed."""
+        stamp = (self.query.get("stamp") or [""])[0]
+        if stamp and stamp == str(motion.P.stamp(pid)):
+            return self._json({"same": True})
+        self._json(motion.view(pid))
+
+    @route("PUT", r"/api/motion/projects/([a-z0-9-]{1,80})")
+    def motion_change(self, pid: str) -> None:
+        self.session.motion_busy(pid)
+        self._json(motion.change(pid, self._body()))
+
+    @route("POST", r"/api/motion/projects/([a-z0-9-]{1,80})/(draft|copy)")
+    def motion_do(self, pid: str, what: str) -> None:
+        self.session.motion_busy(pid)
+        self._json(motion.draft(pid) if what == "draft" else motion.copy(pid))
+
+    @route("DELETE", r"/api/motion/projects/([a-z0-9-]{1,80})")
+    def motion_delete(self, pid: str) -> None:
+        j = self.session.job
+        if j and j.state == "running" and j.kind == "motion" and j.spec["project"] == pid:
+            raise ApiError(409, "This project is being worked on. Cancel that first.")
+        motion.delete(pid)
+        self._json({"ok": True})
+
+    @route("GET", r"/api/motion/projects/([a-z0-9-]{1,80})/sound")
+    def motion_sound(self, pid: str) -> None:
+        f = motion.track(pid)
+        if not f:
+            raise ApiError(404, "This project has no sound.")
+        self._file(f, cache="no-store")
+
+    @route("GET", r"/api/motion/projects/([a-z0-9-]{1,80})/wave")
+    def motion_wave(self, pid: str) -> None:
+        self._json(motion.wave(pid))
 
     @route("PATCH", r"/api/transition")
     def patch_transition(self) -> None:

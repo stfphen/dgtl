@@ -110,9 +110,11 @@ function apply(s) {
   renderControls();
   renderDrafts();
   if (window.Transition) window.Transition.render(prev, s);
+  if (window.Edit) window.Edit.render(prev, s);
+  if (window.Motion) window.Motion.render(prev, s);
   if (jobStarted) setView("drafts");
   if (prev && prev.job && s.job && prev.job.id === s.job.id && prev.job.state === "running" && s.job.state !== "running") {
-    if (s.job.state === "done" && s.job.kind === "export") toast(`Exported to ${s.job.folder.split("/").pop()}`);
+    if (s.job.state === "done" && (s.job.kind === "export" || s.job.kind === "edit")) toast(`Exported to ${s.job.folder.split("/").pop()}`);
     if (s.job.state === "cancelled") toast("Cancelled.");
   }
 }
@@ -124,7 +126,7 @@ function renderHeader() {
   const parts = [];
   if (S.clips.length) parts.push(`${ready} clip${ready === 1 ? "" : "s"} ready`);
   if (S.audio && S.audio.status === "ready") parts.push(`${S.audio.bpm} BPM`);
-  setText($("topStatus"), parts.length ? parts.join(" · ") : "Reels and TikToks cut to the beat");
+  setText($("topStatus"), MODE[view] === "motion" ? "Motion graphics from the brand kit" : parts.length ? parts.join(" · ") : "Reels and TikToks cut to the beat");
 }
 
 // -- clips -----------------------------------------------------------------------------
@@ -250,7 +252,6 @@ function renderChips(r, c) {
   const score = h("span", { class: "chip chip-score", title: "Sharpness, exposure, composition and stability" }, "Score ");
   score.append(h("b", {}, String(Math.round(a.quality * 100))));
   out.push(score);
-  if (c.warm === "ready") out.push(h("span", { class: "chip chip-dim", title: "Cut to 9:16 and cached for drafts" }, "Ready"));
   r.chips.replaceChildren(...out, ...vaultChips(c.vault));
 }
 
@@ -641,6 +642,7 @@ function renderSound() {
   }
   const neutral = SOUND.every((c) => Number(s[c.key]) === SOUND_NEUTRAL[c.key]);
   setHidden($("soundReset"), neutral);
+  setText($("soundNow"), neutral ? "as recorded" : SOUND.filter((c) => Number(s[c.key]) !== SOUND_NEUTRAL[c.key]).map((c) => c.label.toLowerCase()).join(", "));
 }
 
 function commitSound() {
@@ -802,7 +804,7 @@ function renderControls() {
     $("jobFill").style.width = `${Math.round(job.progress * 100)}%`;
     setText($("jobLabel"), `${job.label} · ${Math.round(job.progress * 100)}%`);
   }
-  const err = job && job.state === "error" && job.kind !== "transition" ? job.error : "";
+  const err = job && job.state === "error" && (job.kind === "draft" || job.kind === "export") ? job.error : "";
   setHidden($("jobError"), !err);
   setText($("jobError"), err || "");
   setHidden($("clipActions"), view !== "clips");
@@ -876,8 +878,10 @@ function makeCard(key, v) {
   c.check.checked = keep.get(key) !== false;
   c.check.addEventListener("change", () => { keep.set(key, c.check.checked); renderDrafts(); });
   c.keepLabel = h("label", { class: "keep" }, c.check, "Export");
+  c.edit = h("button", { class: "btn btn-small" }, "Edit");
+  c.edit.addEventListener("click", () => window.Edit.open({ variation: v }));
   c.facts = h("p", { class: "variation-facts" }, "Rendering…");
-  c.el = h("div", { class: "variation is-pending" }, c.media, h("div", { class: "variation-head" }, c.name, c.keepLabel), c.facts);
+  c.el = h("div", { class: "variation is-pending" }, c.media, h("div", { class: "variation-head" }, c.name, c.keepLabel), c.facts, c.edit);
   c.video.addEventListener("click", () => {
     if (c.video.paused) {
       for (const other of cards.values()) if (other !== c) other.video.pause();
@@ -894,6 +898,7 @@ function updateCard(c, v) {
   c.el.classList.toggle("is-pending", !v);
   setHidden(c.spinner, !!v);
   setHidden(c.keepLabel, !v);
+  setHidden(c.edit, !v || !S.draft || S.draft.job !== c.key.split("-")[0]);
   c.media.querySelector(".playing-off").hidden = !v;
   if (!v) return;
   if (c.src !== v.video) {
@@ -905,7 +910,10 @@ function updateCard(c, v) {
 }
 
 function renderExports() {
-  const box = $("exports");
+  for (const id of ["exports", "edExports"]) fillExports($(id));
+}
+
+function fillExports(box) {
   const key = JSON.stringify(S.exports);
   if (box.dataset.key === key) return;
   box.dataset.key = key;
@@ -913,7 +921,7 @@ function renderExports() {
     const open = h("button", { class: "link" }, "Show in Finder");
     open.addEventListener("click", () => api("POST", "/api/reveal", { path: e.folder }).catch(fail));
     return h("div", { class: "export-row" }, h("span", { class: "ok" }, "Saved"),
-      h("span", { title: e.folder }, `${e.made} · ${e.folder.split("/").pop()} · ${e.files.filter((f) => f.endsWith(".mp4")).length} videos + timelines`), open);
+      h("span", { title: e.folder }, `${e.made} · ${e.folder.split("/").pop()}`), open);
   }));
 }
 
@@ -1133,8 +1141,20 @@ function bindLibrary() {
 
 // -- views -----------------------------------------------------------------------------
 
+const MODE = { transition: "transition", motion: "motion" };   // every other view belongs to the montage
+let montageView = "clips";
+
+function setMode(m) { setView(m === "montage" ? montageView : m); }
+
 function setView(v) {
   view = v;
+  const mode = MODE[v] || "montage";
+  if (mode === "montage") montageView = v;
+  for (const b of document.querySelectorAll(".mode")) {
+    b.classList.toggle("is-on", b.dataset.mode === mode);
+    b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
+  }
+  setHidden($("tabs"), mode !== "montage");
   for (const t of document.querySelectorAll(".tab")) {
     const on = t.dataset.view === v;
     t.classList.toggle("is-on", on);
@@ -1144,12 +1164,18 @@ function setView(v) {
   setHidden($("viewLibrary"), v !== "library");
   setHidden($("viewDrafts"), v !== "drafts");
   setHidden($("viewTransition"), v !== "transition");
-  setHidden($("montageControls"), v === "transition");
+  setHidden($("viewEdit"), v !== "edit");
+  setHidden($("viewMotion"), v !== "motion");
+  setHidden($("montageControls"), v === "transition" || v === "edit" || v === "motion");
+  setHidden($("editControls"), v !== "edit");
   setHidden($("txControls"), v !== "transition");
+  setHidden($("moControls"), v !== "motion");
   if (window.Transition) window.Transition.shown(v === "transition");
+  if (window.Edit) window.Edit.shown(v === "edit");
+  if (window.Motion) window.Motion.shown(v === "motion");
   if (v !== "drafts") for (const c of cards.values()) c.video.pause();
   if (v === "library") openLibrary();
-  if (S) { renderControls(); renderClips(); }
+  if (S) { renderHeader(); renderControls(); renderClips(); }
 }
 
 // -- adding files ----------------------------------------------------------------------
@@ -1165,7 +1191,7 @@ async function addPaths(paths) {
     for (const s of r.skipped || []) why[s.why] = (why[s.why] || 0) + 1;
     for (const [w, n] of Object.entries(why)) bits.push(`${n} skipped (${w})`);
     if (bits.length) toast(bits.join(" · "));
-    if (r.added && view !== "transition") setView("clips");
+    if (r.added && view !== "transition" && view !== "motion") setView("clips");
   } catch (e) { fail(e); }
 }
 
@@ -1196,9 +1222,10 @@ function pick(kind) {
 window.DGTLize = {
   picked(kind, paths) {
     if (!paths || !paths.length) return;
-    if (kind === "audio") setAudio(paths[0]); else addPaths(paths);
+    if (kind === "audio") { if (!window.Motion.picked(paths)) setAudio(paths[0]); }
+    else if (!window.Edit.picked(paths)) addPaths(paths);
   },
-  dropped(paths) { $("dropzone").hidden = true; addPaths(paths); },
+  dropped(paths) { $("dropzone").hidden = true; if (!window.Motion.dropped(paths)) addPaths(paths); },
   dragging(on) { $("dropzone").hidden = !on; },
 };
 
@@ -1214,7 +1241,7 @@ function bindDrops() {
     depth = 0;
     $("dropzone").hidden = true;
     const files = Array.from(e.dataTransfer.files || []);
-    if (files.length) addPaths(await upload(files));
+    if (files.length) window.DGTLize.dropped(await upload(files));
   });
 }
 
@@ -1226,8 +1253,8 @@ function bind() {
   $("clearClips").addEventListener("click", () => {
     if (confirm(`Remove all ${S.clips.length} clips from DGTLize? The files themselves aren't touched.`)) api("DELETE", "/api/clips").catch(fail);
   });
-  $("fileClips").addEventListener("change", async (e) => { const f = Array.from(e.target.files); e.target.value = ""; addPaths(await upload(f)); });
-  $("fileAudio").addEventListener("change", async (e) => { const f = Array.from(e.target.files); e.target.value = ""; const p = await upload(f); if (p[0]) setAudio(p[0]); });
+  $("fileClips").addEventListener("change", async (e) => { const f = Array.from(e.target.files); e.target.value = ""; window.DGTLize.picked("clips", await upload(f)); });
+  $("fileAudio").addEventListener("change", async (e) => { const f = Array.from(e.target.files); e.target.value = ""; window.DGTLize.picked("audio", await upload(f)); });
   $("songRemove").addEventListener("click", () => { stopSong(); api("DELETE", "/api/audio").catch(fail); });
   $("songPlay").addEventListener("click", () => playSong());
   $("varLess").addEventListener("click", () => setting({ variations: Math.max(1, S.settings.variations - 1) }));
@@ -1239,6 +1266,7 @@ function bind() {
   $("exportBtn").addEventListener("click", exportChosen);
   $("jobCancel").addEventListener("click", () => S.job && api("POST", `/api/jobs/${S.job.id}/cancel`).catch(fail));
   for (const t of document.querySelectorAll(".tab")) t.addEventListener("click", () => setView(t.dataset.view));
+  for (const b of document.querySelectorAll(".mode")) b.addEventListener("click", () => setMode(b.dataset.mode));
   bindSong();
   bindSound();
   bindDrops();

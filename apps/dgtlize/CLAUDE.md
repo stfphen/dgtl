@@ -2,7 +2,8 @@
 
 A local Mac app for one person on one Mac. A native window (`native/DGTLizeApp.swift`) wraps a local
 Python server (`dgtlize/server.py`) that cuts up to 50 clips to a song with numpy, OpenCV and ffmpeg,
-and exports MP4 plus `.otio` and FCP7 XML timelines. Read `README.md` first.
+and exports MP4 plus `.otio` and FCP7 XML timelines. Its Motion tab makes branded motion graphics from a
+voice or a script. Read `README.md` first. To make a motion video, use the `dgtlize-motion` skill.
 
 ## This repository is DGTLize's home
 
@@ -16,9 +17,13 @@ in a dgtl PR. Never edit the mirror first: the next sync overwrites it.
 
 ## Rules
 
-- **Nothing leaves the Mac.** Clips are read where they are; nothing is uploaded, and the app has no
-  keys or accounts. Keep it that way: no network calls beyond 127.0.0.1 (its own server, and
-  ClipVault's API when ClipVault is open).
+- **Nothing leaves the Mac, with one exception.** Clips are read where they are; nothing is uploaded, and
+  the app has no keys or accounts. Keep it that way: no network calls beyond 127.0.0.1 (its own server, and
+  ClipVault's API when ClipVault is open). The exception is **Write with Claude** in the Motion tab
+  (`dgtlize/motion/writer.py`): a press runs the owner's own `claude` command, which sends that project's
+  script, facts and brief, never media or files. It runs with no tools, no MCP servers and no saved session, and
+  with every API-key variable stripped. It is off in the self-contained app (`DGTLIZE_SELF_CONTAINED`): a
+  Claude sign-in is personal and never ships to anyone else.
 - **ClipVault is read-only to DGTLize.** `dgtlize/clipvault.py` makes GET calls to ClipVault's API and
   opens its `index.sqlite` with `mode=ro`, a fresh connection per query. Never write to either, and never
   call `GET /api/studio/projects/{slug}`: it creates and deletes symlinks in ClipVault's workspaces. The
@@ -34,13 +39,29 @@ in a dgtl PR. Never edit the mirror first: the next sync overwrites it.
   beat map is the original's moved by the pitch and the looping, never detected again.
 - **The montage cut is in the cutting.** The montage engine (`director.py`, `render.py`) draws hard
   cuts and one constant speed per shot; no grades, flashes, transitions or speed ramps there.
+- **An edit never moves the music** (`dgtlize/edit.py`, `ui/edit.js`). It is made from a draft once and
+  is then its own document (`~/.dgtlize/edits/<id>.json`). `edit.apply` is the only thing that changes one:
+  pure, one undo step, and it leaves the edit as it was when it refuses. Slots always cover the song with
+  no gaps, and `src` is seconds in the whole source file, not in the 5 second window. Export goes through
+  the same renderer and timelines as a draft. The page plays proxies against the song and never renders.
 - **Effects live in the Transition tab only** (`dgtlize/transition.py`, `ui/transition.js`): one
   designed move between two clips, exported on its own. Add a move there, one at a time and built
   from what the footage does (its motion, its light), each checked on real clips before it ships.
   Never feed transitions back into the montage.
+- **Motion: an agent writes data, never code** (`dgtlize/motion/`, `ui/motion/`). A storyboard picks scene
+  types, grounds, cameras and 3D objects from `ui/motion/catalogue.json`; `project.clean` drops or refuses
+  anything else, and `project.check` must have no errors before a render. The look is the kit's
+  (`ui/motion/kits/dgtl/`, rules in its `STYLE.md`): colours, sizes and safe zones come from the brand kit's
+  CSS, never from a scene or from code. A new object or scene type is a change here, with tests.
+- **A motion frame depends only on its number.** `stage.js` draws the preview and the export: no
+  randomness, clocks or state carried between frames, and no canvas `filter` or `letterSpacing`, which
+  the app's WebKit lacks. Every figure on screen has to be in the script or the facts, with a source line.
+- **The journal is read-only to DGTLize.** `motion/sources.py` reads published articles and episodes from
+  the dgtl repository's `origin/main` as git has it, without fetching, checking out or writing.
 - **Never import from a dgtl checkout.** `ui/dgtl-tokens.css` is a pinned copy of dgtl's
   `platform/app/dgtl-tokens.css`. `tests/test_brand.py` compares the two when `DGTL_REPO` points at a
-  dgtl checkout (or in dgtl's mirror) and skips otherwise.
+  dgtl checkout (or in dgtl's mirror) and skips otherwise. The motion kit's `dgtl-tokens.css` and
+  `dgtl-social.css` are pinned the same way to dgtl's `engine/dgtl-brand-kit/assets/`.
 - **Brand: tokens only.** Black and gold (`#F0CF50`), Manrope (shipped in `ui/fonts/`). The app's own
   stylesheets carry no hex literals, and the renderer's gold is read from the token file; a test
   enforces both. Gold marks the primary action, the chosen pace and brand moments; states use the
@@ -60,8 +81,9 @@ in a dgtl PR. Never edit the mirror first: the next sync overwrites it.
 
 Report the exact commands and their output:
 
-- `.venv/bin/python -m unittest discover -s tests -t tests`, with the pass count (123, about 3.5 minutes;
-  the token-drift test skips without `DGTL_REPO`). Run `DGTL_REPO=~/dgtl …` when you change `ui/dgtl-tokens.css`.
+- `.venv/bin/python -m unittest discover -s tests -t tests`, with the pass count (176, about 5 minutes;
+  the two token-drift tests skip without `DGTL_REPO`, and the five that draw motion frames skip without a Chrome).
+  Run `DGTL_REPO=~/dgtl …` when you change `ui/dgtl-tokens.css` or the motion kit's copies.
 - For a UI or `native/` change, also run `bash native/build-app.sh` and open the app.
 - For a change to `native/build-dmg.sh`, or to how the self-contained launcher finds things, build
   the Intel DMG (`DGTLIZE_DMG_ARCH=x86_64`) and run the suite with its bundled Python and

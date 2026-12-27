@@ -1,0 +1,67 @@
+# DGTL motion: style guide
+
+The look every motion video from this kit shares. The values are in `kit.json`; the colours, sizes and
+safe zones are DGTL's own (`dgtl-tokens.css`, `dgtl-social.css`, copied from dgtl's
+`engine/dgtl-brand-kit/assets/`). `motion check` holds a storyboard to the rules marked ✓.
+
+## The one idea
+
+A black room, one light, one object, one sentence. Gold is the thing to remember.
+
+## Colour
+
+- **Black ladder** for the grounds. Neighbouring scenes change ground, so each cut reads as a new thought ✓.
+- **One gold moment a scene** ✓: a phrase, the object, the figure or the button. Never two. A scene
+  with none is fine, and makes the next one land harder.
+- **Everything else is bone, steel or ink.** No other hue, no gradients of colour, no coloured light.
+
+## Type
+
+- Manrope only. Keywords and figures at 800, sentences at 700, supporting lines at 500.
+- Sentence case ✓. No emoji, hashtags or exclamation marks ✓. Full stops on sentences.
+- Words are the script's own, and they light as they are said.
+- Text stays inside the reel text zone (x 72 to 920, y 220 to 1460), so TikTok's and Instagram's own buttons
+  never cover it. Nothing is set under 26 px.
+
+## Scenes
+
+| Say | Use |
+|---|---|
+| One idea in a word | Keyword |
+| A sentence | Statement, with an object if there's one that means it |
+| A figure | Number. Its line says what it counts |
+| How one figure is worked out | Formula |
+| Several figures of one kind | Bars. Two of them: Compare |
+| A share | Gauge for a percentage, Dots for "8 of 100" |
+| A short list | Steps |
+| Someone's words | Quote, exact, with their name |
+| Where to go next | End card |
+
+- **One phrase, one scene**, 1.2 to 5 seconds ✓. The cut lands on the word that starts the phrase.
+- **The first frame is the hook** ✓: it works with the sound off, as a still. It has an object ✓, and when the
+  words lean on something said earlier ("that", "it"), the small label names the subject.
+- **Every figure has a source line** ✓, and is in the script or the facts ✓.
+- **The end card holds for 1.5 seconds or more** ✓, with one call to action ending in `→` ✓.
+- **AI voices are named on screen.** The kit adds the line by itself when the voice is marked as AI.
+
+## Objects
+
+- An object has to mean the phrase. A coin for a price, a calculator for a sum. If none fits, use the words alone.
+- One hero object a scene, and not the same one twice in a row ✓.
+- All of them are built in code (`ui/motion/assets.js`) from five materials (`kit.json`), with rounded edges and
+  no textures except a drawn screen. A new one uses those materials, is recognisable in silhouette at
+  thumbnail size, and works in both tones: gold, and bone when the gold is elsewhere.
+- No logos, products or people from outside. No copied characters.
+
+## Movement
+
+- Things arrive in 0.3 s, rising 24 px, and leave on the cut. Nothing bounces, spins or shakes.
+- One slow camera move a scene. Change it from scene to scene.
+- A list follows the voice. With no voice its items land 0.6 s apart, and the rest of the scene is for reading.
+- Cuts are the default. A push, panel or disc marks a turn in the argument: two or three in a video.
+
+## Sound
+
+- The voice leads. Music sits under it and dips when someone speaks.
+- A soft sweep under a moving transition, a low tap when a figure or a keyword lands, a small tick for each item.
+- Mastered to −14 LUFS with peaks under −1 dBTP, so every video plays at the same level.
