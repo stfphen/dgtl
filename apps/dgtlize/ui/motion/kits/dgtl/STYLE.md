@@ -14,6 +14,9 @@ A black room, one light, one object, one sentence. Gold is the thing to remember
 - **One gold moment a scene** ✓: a phrase, the object, the figure or the button. Never two. A scene
   with none is fine, and makes the next one land harder.
 - **Everything else is bone, steel or ink.** No other hue, no gradients of colour, no coloured light.
+- **The one exception is the DGTL Universe**, whose people and places keep their own colours. The colour stays in the
+  picture: type, figures, objects and grounds are the kit's as always, and the picture is darkened wherever words sit on it.
+  The light on faces, the rain and the snow come from `daylight` in `kit.json`, never from code.
 
 ## Type
 
@@ -52,6 +55,23 @@ A black room, one light, one object, one sentence. Gold is the thing to remember
   no textures except a drawn screen. A new one uses those materials, is recognisable in silhouette at
   thumbnail size, and works in both tones: gold, and bone when the gold is elsewhere.
 - No logos, products or people from outside. No copied characters.
+
+## People and places
+
+The cast and the places come from the DGTL Universe (DGTL Camera), once they have been brought in on this Mac.
+
+- **They are for stories**: somewhere it happened, someone it is about. A fact, a price or a tip still gets an object or a figure.
+- A place takes the ground's part and people take the object's: a scene has people or an object, never both ✓.
+- **Going somewhere new, show the place first**, then come closer. Two scenes in a row in one place change the shot ✓.
+  One time of day and one weather until the story moves on.
+- Three people at most ✓, two in a close shot ✓. Nobody is shown in a shot too wide to know them ✓.
+- **The cast are real people.** Each is shown only as themselves, doing something the material says or something
+  ordinary. Nobody stands in for somebody else. No words are put in their mouth: their scenes hold no quotation marks and
+  a quote scene holds no people ✓. Their yes comes before posting; the check says whose is needed.
+- The monsters (The Critic, The Deadline, The Burnout, The Impostor, The Entity) belong to nobody. They give a worry a face.
+- **The town's shopfronts are real businesses.** Never set a claim, a price or a complaint in front of one it isn't about.
+- The map's credit is added by itself on every scene in the town, and the render writes a `credits.txt` with the full
+  line for the caption. Keep both: the map's licence asks for them.
 
 ## Movement
 

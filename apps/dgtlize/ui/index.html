@@ -214,12 +214,16 @@
                   <div class="seg" id="moSide" role="radiogroup" aria-label="Show">
                     <button role="radio" data-side="board" aria-checked="true">Board</button>
                     <button role="radio" data-side="objects" aria-checked="false">3D objects</button>
+                    <button role="radio" data-side="cast" aria-checked="false">Cast</button>
+                    <button role="radio" data-side="places" aria-checked="false">Places</button>
                     <button role="radio" data-side="script" aria-checked="false">Script</button>
                   </div>
                   <span class="muted ed-hint" id="moSideHint"></span>
                 </div>
                 <div class="mo-board" id="moBoard" aria-label="Scenes"></div>
                 <div class="mo-objects" id="moObjects" aria-label="3D objects" hidden></div>
+                <div class="mo-objects" id="moCast" aria-label="Cast" hidden></div>
+                <div class="mo-objects is-wide" id="moPlaces" aria-label="Places" hidden></div>
                 <div class="mo-script" id="moScript" hidden>
                   <textarea class="field" id="moScriptText" spellcheck="true" aria-label="Script" placeholder="What is said, word for word"></textarea>
                   <div class="mo-row-end"><span class="muted ed-hint" id="moScriptHint"></span><button class="btn btn-small" id="moListen">Time the words</button></div>

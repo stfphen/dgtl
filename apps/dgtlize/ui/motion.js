@@ -19,7 +19,8 @@ window.Motion = (() => {
   let peaks = [], peaksFor = "", rev = 0, sceneFor = "";
   let from = "podcast", sources = null, piece = null, range = null, musicWanted = null, draft = { audio: "", script: "", music: "", name: "" };
   const thumbs = new Map(), objects = new Map();
-  let thumbRun = 0;
+  let thumbRun = 0, closeUniverse = null;
+  let settling = 0, shots = [];          // the places and people being built, and what there was to say about them
 
   const scenes = () => P.scenes;
   const end = (i) => (i + 1 < scenes().length ? scenes()[i + 1].at : P.length);
@@ -27,7 +28,10 @@ window.Motion = (() => {
   const at = (f) => { let i = 0; while (i + 1 < scenes().length && scenes()[i + 1].at * P.fps <= f + 0.01) i++; return i; };
   const copy = (x) => JSON.parse(JSON.stringify(x));
   const busy = () => S && S.job && S.job.state === "running" && S.job.kind === "motion" && P && S.job.project === P.id ? S.job : null;
-  const locked = () => { const j = busy(); return !!j && j.task !== "video"; };
+  const locked = () => { const j = busy(); return !!j && !["video", "universe"].includes(j.task); };
+  const away = (s) => !!(s.place || s.cast);                // this scene is drawn by the DGTL Universe
+  const universe = () => (info && info.universe) || { here: false };
+  const problems = () => [...V.problems, ...shots.filter((x) => x.scene <= scenes().length)];
   const field = (tag, attrs, value) => { const el = h(tag, { class: "field", ...attrs }); el.value = value ?? ""; return el; };
 
   // -- changing the project ------------------------------------------------------------------------
@@ -117,7 +121,8 @@ window.Motion = (() => {
     setHidden($("moSpin"), false);
     try {
       if (!cat) cat = await (await fetch("motion/catalogue.json")).json();
-      const { makeStage } = await import("./motion/stage.js");
+      const { makeStage, closeUniverse: shut } = await import("./motion/stage.js");
+      closeUniverse = shut;
       const made = await makeStage($("moCanvas"), { kit: P.kit, scale: 0.4 });
       small = await makeStage(document.createElement("canvas"), { kit: P.kit, scale: 0.16 });
       stage = made; kit = made.kit;
@@ -132,8 +137,24 @@ window.Motion = (() => {
       stage.resize(clamp(Math.round((box / f.h) * 20) / 20, 0.25, 0.7));
       stage.load(P);
       stage.seek(frame);
+      settle();
       drawThumbs();
     } catch (e) { console.error(e); }                 // a scene halfway through being typed: the check says what it needs
+  }
+
+  /** The first time a video goes somewhere, the place has to be built. Until then its scenes show their words alone. */
+  async function settle() {
+    const run = ++settling;
+    if (!scenes().some(away) || !universe().here) { shots = []; return; }
+    const wait = stage.settled ? 0 : setTimeout(() => { if (run === settling) setHidden($("moSpin"), false); }, 0);
+    if (wait) await sleep(40);                                 // building a street holds the window for a few seconds: let it say so first
+    try {
+      const got = run === settling && P ? await stage.ready() : null;
+      if (!got || run !== settling || !P) return;
+      shots = got.map((x) => ({ level: "warning", ...x }));
+      if (!playing) stage.seek(frame);
+      renderPanel(); renderBlocks(); renderBoard();
+    } catch (e) { console.error(e); } finally { clearTimeout(wait); if (run === settling) setHidden($("moSpin"), true); }
   }
 
   const thumbKey = (i) => JSON.stringify([scenes()[i], end(i), P.format, P.page, !!(P.voice && P.voice.ai), scenes().length, i, P.words.filter((w) => w.t >= scenes()[i].at - 0.2 && w.t < end(i)).length]);
@@ -142,12 +163,14 @@ window.Motion = (() => {
     const run = ++thumbRun;
     await sleep(120);
     if (run !== thumbRun || !P || !on) return;
-    let loaded = false;
-    for (let i = 0; i < scenes().length; i++) {
+    let loaded = false, built = !universe().here;
+    const order = scenes().map((_, i) => i).sort((a, b) => away(scenes()[a]) - away(scenes()[b]) || a - b);       // the quick ones first
+    for (const i of order) {
       const key = thumbKey(i), id = scenes()[i].key, have = thumbs.get(id);
       if (have && have.key === key) continue;
       try {
         if (!loaded) { small.load(P); loaded = true; }
+        if (!built && away(scenes()[i])) { await small.ready(); built = true; if (run !== thumbRun || !P) return; }
         small.seek(small.keyFrame(i));
         const c = (have && have.c) || h("canvas", { "aria-hidden": "true" }), src = small.canvas;
         c.width = src.width; c.height = src.height;
@@ -269,9 +292,12 @@ window.Motion = (() => {
   function says(s) {
     if (s.type === "number" || s.type === "gauge") return `${s.prefix || ""}${s.value ?? ""}${s.suffix || (s.type === "gauge" ? "%" : "")} ${flat(s.text)}`;
     if (s.type === "end") return flat(s.cta);
+    if (s.type === "world" && !s.text) return s.label || (s.place ? placeName(s.place.id) : "");
     return flat(s.text) || (s.items || []).map((x) => x.label).join(", ");
   }
-  const wrong = (i) => { const p = V.problems.filter((x) => x.scene === i + 1); return p.some((x) => x.level === "error") ? "error" : p.length ? "warning" : ""; };
+  const placeName = (id) => ((universe().places || []).find((p) => p.id === id) || { name: id }).name;
+  const castName = (id) => ((universe().cast || []).find((c) => c.id === id) || { name: id }).name;
+  const wrong = (i) => { const p = problems().filter((x) => x.scene === i + 1); return p.some((x) => x.level === "error") ? "error" : p.length ? "warning" : ""; };
 
   function bindLine() {
     const time = (e) => { const r = $("moBlocks").getBoundingClientRect(); return clamp((e.clientX - r.left) / r.width, 0, 1) * P.length; };
@@ -379,7 +405,7 @@ window.Motion = (() => {
         if (!el || !now || !cat.scenes[now.type].asset) return;
         edit((p) => {
           const x = p.scenes[sel];
-          if (el.dataset.id) { x.asset = { id: el.dataset.id }; x.layout = x.layout || "stack"; }
+          if (el.dataset.id) { x.asset = { id: el.dataset.id }; x.layout = x.layout || "stack"; delete x.cast; if (!x.place) delete x.shot; }
           else { delete x.asset; delete x.layout; if (x.gold === "asset") x.gold = "none"; }
         });
       });
@@ -400,13 +426,95 @@ window.Motion = (() => {
     setText($("moSideHint"), can ? `For scene ${sel + 1}` : s ? `${name(s)} scenes have no object` : "");
   }
 
+  // -- the cast and the places ------------------------------------------------------------------------------------
+
+  function tile(id, label, picture, title = "") {
+    const img = h("span", { class: "mo-tile-img" });
+    if (picture) img.append(h("img", { src: picture, alt: "", loading: "lazy" }));
+    return h("button", { class: "mo-tile mo-obj", "data-id": id, title }, img, h("span", { class: "mo-tile-name" }, label));
+  }
+
+  /** They come from a DGTL Camera checkout on this Mac, once. Returns true when there is nothing to choose from yet. */
+  function missing(box) {
+    const u = universe(), j = busy(), working = j && j.task === "universe";
+    if (u.here) return false;
+    const go = h("button", { class: "btn btn-primary" }, working ? "Bringing them in…" : "Bring them in");
+    go.disabled = !!j;
+    go.addEventListener("click", () => run("universe"));
+    box.classList.remove("is-off");
+    box.replaceChildren(h("p", { class: "muted" }, u.from ? "The DGTL Universe's cast and places come from DGTL Camera, which is on this Mac. Copying them takes about a minute, once." : "The DGTL Universe's cast and places come from a DGTL Camera checkout, and there isn't one on this Mac."),
+      ...(u.from ? [h("div", {}, go)] : []));
+    delete box.dataset.pack;
+    return true;
+  }
+
+  function renderCast() {
+    const box = $("moCast"), s = scenes()[sel], can = s && cat && cat.scenes[s.type].cast, u = universe();
+    if (!cat) return;
+    if (missing(box)) { setText($("moSideHint"), ""); return; }
+    if (box.dataset.pack !== u.commit) {
+      box.dataset.pack = u.commit;
+      const of = (kind) => u.cast.filter((c) => c.kind === kind).map((c) => tile(c.id, c.name, c.picture, c.role));
+      box.replaceChildren(h("h4", {}, "People"), ...of("person"), h("h4", {}, "Monsters"), ...of("monster"),
+        h("p", { class: "muted ed-hint" }, "The people are drawn from real ones. Get their yes before a video with them in it is posted."));
+      box.onclick = (e) => {
+        const el = e.target.closest(".mo-obj"), now = scenes()[sel];
+        if (!el || !now || !cat.scenes[now.type].cast) return;
+        const id = el.dataset.id, list = now.cast || [], inIt = list.some((c) => c.who === id);
+        if (!inIt && list.length >= cat.cast.most) { toast(`A scene holds ${cat.cast.most} people at most.`); return; }
+        edit((p) => {
+          const x = p.scenes[sel], monster = u.cast.find((c) => c.id === id).kind === "monster";
+          x.cast = inIt ? list.filter((c) => c.who !== id) : [...list, { who: id, do: monster ? "loom" : "stand", mood: "calm", face: "camera" }];
+          if (!x.cast.length) { delete x.cast; if (!x.place) delete x.shot; return; }
+          delete x.asset;
+          if (x.gold === "asset") x.gold = "none";
+          if (!x.shot || ["establishing", "aerial"].includes(x.shot)) x.shot = "full";
+          if (["statement", "keyword"].includes(x.type)) x.layout = x.layout || "stack";
+        });
+      };
+    }
+    const chosen = new Set(((s && s.cast) || []).map((c) => c.who));
+    for (const el of box.querySelectorAll(".mo-obj")) { el.classList.toggle("is-sel", chosen.has(el.dataset.id)); el.setAttribute("aria-pressed", String(chosen.has(el.dataset.id))); }
+    box.classList.toggle("is-off", !can);
+    setText($("moSideHint"), can ? `For scene ${sel + 1}` : s ? `${name(s)} scenes have no people` : "");
+  }
+
+  const GROUPS = { town: "Toronto", room: "Shops and rooms", home: "Homes", tower: "DGTL Tower", rent: "DGTL Rent" };
+  function renderPlaces() {
+    const box = $("moPlaces"), s = scenes()[sel], can = s && cat && cat.scenes[s.type].place, u = universe();
+    if (!cat) return;
+    if (missing(box)) { setText($("moSideHint"), ""); return; }
+    if (box.dataset.pack !== u.commit) {
+      box.dataset.pack = u.commit;
+      const again = h("button", { class: "link" }, "Bring in again");
+      again.addEventListener("click", () => run("universe"));
+      box.replaceChildren(...Object.entries(GROUPS).flatMap(([k, title], i) => [h("h4", {}, title), ...(i ? [] : [tile("", "None")]), ...u.places.filter((p) => p.kind === k).map((p) => tile(p.id, p.name.replace(/^DGTL (Tower|Rent|Studios), (the )?/, ""), p.picture, p.name))]),
+        h("div", { class: "mo-row-end" }, h("span", { class: "muted ed-hint" }, `From DGTL Camera as it was on ${u.dated}.`), ...(u.from ? [again] : [])));
+      box.onclick = (e) => {
+        const el = e.target.closest(".mo-obj"), now = scenes()[sel];
+        if (!el || !now || !cat.scenes[now.type].place) return;
+        if (!el.dataset.id && now.type === "world") { toast("A place scene needs a place. Change its type first."); return; }
+        edit((p) => {
+          const x = p.scenes[sel], was = x.place, P2 = u.places.find((q) => q.id === el.dataset.id);
+          if (!P2) { delete x.place; if (!x.cast) delete x.shot; return; }
+          x.place = { id: P2.id, time: was ? was.time : ["tower", "rent"].includes(P2.kind) ? "dusk" : "day", weather: P2.sky && was ? was.weather : "clear", light: was && !P2.open ? was.light : "bright" };
+          if (x.shot === "aerial" && !(P2.kind === "town" && P2.open)) x.shot = "establishing";
+          if (!x.shot) x.shot = x.cast ? "full" : "establishing";
+        });
+      };
+    }
+    for (const el of box.querySelectorAll(".mo-obj")) el.classList.toggle("is-sel", !!s && el.dataset.id === ((s.place && s.place.id) || ""));
+    box.classList.toggle("is-off", !can);
+    setText($("moSideHint"), can ? `For scene ${sel + 1}` : s ? `${name(s)} scenes have no place` : "");
+  }
+
   // -- the scene in hand --------------------------------------------------------------------------------------------
 
   const GOLD = { text: "A phrase", asset: "Object", value: "Figure", chip: "Button", none: "None" };
   function goldFor(s) {
     if (s.type === "end") return ["chip", "none"];
     const out = [];
-    if (["statement", "keyword", "quote", "compare", "number", "dots", "gauge", "steps", "bars"].includes(s.type)) out.push("text");
+    if (["statement", "keyword", "world", "quote", "compare", "number", "dots", "gauge", "steps", "bars"].includes(s.type)) out.push("text");
     if (["number", "bars", "dots", "gauge", "compare", "formula", "steps"].includes(s.type)) out.push("value");
     if (s.asset) out.push("asset");
     return [...out, "none"];
@@ -427,6 +535,11 @@ window.Motion = (() => {
     const spec = cat.scenes[type], n = { key: s.key, at: s.at, type, ground: s.ground, camera: s.camera, in: s.in, gold: s.gold };
     for (const k of ["text", "label", "source"]) if (s[k]) n[k] = s[k];
     if (spec.asset && s.asset) { n.asset = s.asset; n.layout = s.layout; }
+    if (spec.cast && s.cast) { n.cast = s.cast; if (s.layout) n.layout = s.layout; }
+    if (spec.place && s.place) n.place = s.place;
+    if (type === "world" && !n.place && universe().here) n.place = { id: universe().places[0].id, time: "day", weather: "clear", light: "bright" };
+    if ((n.place || n.cast) && s.shot) n.shot = s.shot;
+    if (n.place && !n.cast && n.shot !== "aerial") n.shot = "establishing";
     const found = /\d[\d,]*(\.\d+)?/.exec(flat(s.text)), value = s.value ?? (found ? Number(found[0].replace(/,/g, "")) : 50);
     if (type === "number" || type === "gauge") { n.value = value; if (s.prefix) n.prefix = s.prefix; if (s.suffix) n.suffix = s.suffix; }
     if (type === "dots") { n.total = 100; n.lit = clamp(Math.round(value), 0, 100); }
@@ -451,6 +564,7 @@ window.Motion = (() => {
     el.addEventListener("change", () => set(el.value));
     return h("label", {}, label, el);
   }
+  const title = (k) => k[0].toUpperCase() + k.slice(1).replace(/-/g, " ");
   const words = (o) => Object.keys(o).map((k) => [k, k[0].toUpperCase() + k.slice(1), typeof o[k] === "string" ? o[k] : ""]);
 
   function renderScene() {
@@ -481,14 +595,14 @@ window.Motion = (() => {
     };
     const cur = () => scenes()[sel], spec = cat.scenes[s.type], out = [];
     out.push(h("div", { class: "block-head" }, h("h3", {}, `Scene ${sel + 1}`), h("span", { class: "muted mo-when" }, time)));
-    const kinds = s.type === "end" ? ["end"] : Object.keys(cat.scenes).filter((k) => k !== "end");
+    const kinds = s.type === "end" ? ["end"] : Object.keys(cat.scenes).filter((k) => k !== "end" && (k !== "world" || s.type === k || universe().here));
     out.push(h("div", { class: "mo-pair" },
       choice("Type", s.type, kinds.map((k) => [k, cat.scenes[k].name, cat.scenes[k].what]), (v) => edit((p) => { p.scenes[sel] = reshape(p.scenes[sel], v); })),
       choice("Arrives with", s.in, words(cat.transitions), (v) => put((x) => { x.in = v; }))));
     if (s.type === "end") out.push(text("Call to action", "cta", { max: 40 }), text("Name under the logo", "name", { max: 60, hint: kit.pages[P.page].handle }));
     else if (s.type !== "formula") out.push(text(s.type === "bars" || s.type === "compare" || s.type === "steps" ? "Heading" : "Words", "text", { area: true, max: 400, hint: "Mark the gold phrase *like this*" }));
     if (s.type === "quote") out.push(h("div", { class: "mo-pair" }, text("Who said it", "name", { max: 60 }), text("Their role", "role", { max: 60 })));
-    if (["statement", "keyword", "number"].includes(s.type)) out.push(text("Small label above", "label", { max: 48 }));
+    if (["statement", "keyword", "number", "world"].includes(s.type)) out.push(text("Small label above", "label", { max: 48 }));
     if (s.type === "number" || s.type === "gauge") out.push(h("div", { class: "mo-figure" }, str(cur, "prefix", "Before", s.key, 6), num(cur, "value", "Figure", s.key), str(cur, "suffix", "After", s.key, 12)));
     if (s.type === "dots") out.push(h("div", { class: "mo-figure is-two" }, num(cur, "lit", "Lit", s.key), num(cur, "total", "Out of", s.key)));
     if (spec.items) {
@@ -519,15 +633,38 @@ window.Motion = (() => {
     }));
     out.push(h("div", { class: "mo-field" }, h("span", {}, "In gold"), gold));
     if (s.type !== "end") {
-      out.push(h("div", { class: "mo-pair" }, choice("Ground", s.ground, words(cat.grounds), (v) => put((x) => { x.ground = v; })), choice("Camera", s.camera, words(cat.cameras), (v) => put((x) => { x.camera = v; }))));
-      if (spec.asset) {
+      const open = (label, what, which) => { const b = h("button", { class: "btn btn-small" }, what); b.addEventListener("click", () => { side = which; renderSide(); }); return h("label", {}, label, b); };
+      const camera = choice("Camera", s.camera, words(cat.cameras), (v) => put((x) => { x.camera = v; })), list = (o) => (Array.isArray(o) ? o.map((k) => [k, title(k)]) : Object.entries(o).map(([k, v]) => [k, title(k), v]));
+      const where = s.place && (universe().places || []).find((p) => p.id === s.place.id);
+      if (s.place) {
+        const set = (k) => (v) => put((x) => { x.place = { ...x.place, [k]: v }; });
+        out.push(h("div", { class: "mo-pair" }, open("Place", placeName(s.place.id), "places"), choice("Time", s.place.time, list(cat.place.times), set("time"))));
+        const extra = where && where.sky ? choice("Weather", s.place.weather, list(cat.place.weathers), set("weather")) : where && !where.open ? choice("Light", s.place.light, list(cat.place.lights), set("light")) : h("span", {});
+        out.push(h("div", { class: "mo-pair" }, extra, camera));
+      } else out.push(h("div", { class: "mo-pair" }, choice("Ground", s.ground, words(cat.grounds), (v) => put((x) => { x.ground = v; })), camera));
+      if (away(s)) {
+        const fits = Object.keys(cat.shots).filter((k) => (["establishing", "aerial"].includes(k) ? !s.cast && (k !== "aerial" || (where && where.kind === "town" && where.open)) : !!s.cast));
+        const shot = fits.includes(s.shot) ? s.shot : fits[0];
+        out.push(h("div", { class: "mo-pair" }, choice("Shot", s.cast && !s.shot ? "full" : shot, fits.map((k) => [k, title(k), cat.shots[k]]), (v) => put((x) => { x.shot = v; })),
+          s.cast && ["statement", "keyword"].includes(s.type) ? choice("People stand", s.layout || "stack", [["stack", "Above the words"], ["under", "Under the words"], ["behind", "In front of the word"], ["side", "At the right"]], (v) => put((x) => { x.layout = v; })) : h("span", {})));
+      }
+      for (const [i, c] of (s.cast || []).entries()) {
+        const person = (universe().cast || []).find((q) => q.id === c.who), does = cat.cast[person && person.kind === "monster" ? "monsters" : "people"], x = h("button", { class: "icon-btn", "aria-label": `Take ${castName(c.who)} out` }, "×");
+        x.addEventListener("click", () => put((z) => { z.cast.splice(i, 1); if (!z.cast.length) { delete z.cast; if (z.place) z.shot = "establishing"; else delete z.shot; } }));
+        const pickOne = (label, k, options) => { const el = choice(label, c[k], options, (v) => put((z) => { z.cast[i] = { ...z.cast[i], [k]: v }; })); return el; };
+        out.push(h("div", { class: "mo-person" }, h("div", { class: "mo-person-head" }, castName(c.who), x),
+          h("div", { class: "mo-trio" }, pickOne("Does", "do", list(does)), pickOne("Mood", "mood", list(cat.cast.moods)), pickOne("Faces", "face", list(cat.cast.faces)))));
+      }
+      if (spec.cast && !s.cast && !s.asset && universe().here) out.push(h("div", { class: "mo-pair" }, open("People", "Choose", "cast"), !s.place && spec.place ? open("Place", "Choose", "places") : h("span", {})));
+      else if (spec.place && !s.place && universe().here) out.push(h("div", { class: "mo-pair" }, open("Place", "Choose", "places"), h("span", {})));
+      if (spec.asset && !s.cast) {
         const b = h("button", { class: "btn btn-small" }, s.asset ? cat.assets[s.asset.id].name : "Choose");
         b.addEventListener("click", () => { side = "objects"; renderSide(); });
         out.push(h("div", { class: "mo-pair" }, h("label", {}, "3D object", b),
           s.asset && ["statement", "keyword"].includes(s.type) ? choice("Object sits", s.layout || "stack", [["stack", "Above the words"], ["under", "Under the words"], ["behind", "In front of the word"], ["side", "At the right"]], (v) => put((x) => { x.layout = v; })) : h("span", {})));
       }
     }
-    const mine = V.problems.filter((x) => x.scene === sel + 1);
+    const mine = problems().filter((x) => x.scene === sel + 1);
     out.push(h("ul", { class: "mo-check", "data-scene": "" }, ...mine.map(problem)));
     box.replaceChildren(...out);
   }
@@ -548,9 +685,13 @@ window.Motion = (() => {
     for (const b of $("moSide").children) b.setAttribute("aria-checked", String(b.dataset.side === side));
     setHidden($("moBoard"), side !== "board");
     setHidden($("moObjects"), side !== "objects");
+    setHidden($("moCast"), side !== "cast");
+    setHidden($("moPlaces"), side !== "places");
     setHidden($("moScript"), side !== "script");
     if (side === "board") { setText($("moSideHint"), ""); renderBoard(); }
     if (side === "objects") renderObjects();
+    if (side === "cast") renderCast();
+    if (side === "places") renderPlaces();
     if (side === "script") {
       setText($("moSideHint"), "");
       const t = $("moScriptText");
@@ -576,9 +717,10 @@ window.Motion = (() => {
     if (kit) $("moLevel").value = P.sound.music ?? kit.sound.music;
     $("moFx").checked = P.sound.fx;
     const errors = V.problems.filter((x) => x.level === "error");
-    $("moCheck").replaceChildren(...(V.problems.length ? V.problems.map(problem) : [h("li", { class: "is-ok" }, h("span", {}, "Nothing to fix. It fits the kit."))]));
+    const all = problems();
+    $("moCheck").replaceChildren(...(all.length ? all.map(problem) : [h("li", { class: "is-ok" }, h("span", {}, "Nothing to fix. It fits the kit."))]));
     const inScene = $("moScene").querySelector("[data-scene]");
-    if (inScene) inScene.replaceChildren(...V.problems.filter((x) => x.scene === sel + 1).map(problem));
+    if (inScene) inScene.replaceChildren(...all.filter((x) => x.scene === sel + 1).map(problem));
     const can = info ? info.can : {};
     setHidden($("moWrite"), !can.write);
     $("moWrite").disabled = $("moDraft").disabled = !!j || !!other;
@@ -799,6 +941,10 @@ window.Motion = (() => {
     const ended = was && now && was.id === now.id && was.state === "running" && now.state !== "running" && now.kind === "motion" && now.project === P.id;
     if (ended && now.state === "done") {
       if (now.task === "video") toast(`Rendered to ${now.folder.split("/").pop()}`);
+      if (now.task === "universe") {
+        overview().then(() => { if (closeUniverse) closeUniverse(); thumbs.clear(); $("moCast").dataset.pack = $("moPlaces").dataset.pack = ""; if (P) { rev += 1; reload(); renderAll(); } toast("The cast and the places are here."); }).catch(fail);
+        return;
+      }
       const before = snap();
       open(P.id, true).then(() => { if (now.task !== "video" && P) { undo.push(before); renderPanel(); if (now.task === "write") toast("The storyboard is written. Undo brings the old one back."); } });
     }

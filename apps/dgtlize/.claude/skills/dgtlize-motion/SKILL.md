@@ -22,8 +22,11 @@ $M words <id>                               # time the words to the voice (slow:
 $M brief <id>                               # everything a storyboard may use, and the rules
 $M set <id> storyboard.json                 # saves it and says what is wrong
 $M check <id>
-$M board <id> board.png                     # one frame a scene. LOOK at it
+$M board <id> --out board.png               # one frame a scene. LOOK at it
 $M render <id>                              # the MP4, cover and captions
+$M universe                                 # the 3D cast, the places and what they can do
+$M universe sheet --out universe.png        # a picture of each. LOOK before you cast or pick a place
+$M universe import                          # bring them in from DGTL Camera (once, and after the map changes)
 ```
 
 `draft <id>` makes a plain storyboard with no AI, and `write <id>` has Claude write one on the owner's own
@@ -38,6 +41,26 @@ sign-in. When you are the agent, use `brief` and `set`: you are the writer.
 4. **Board, and look at the picture.** The check can't see whether an object suits the phrase, whether two
    scenes in a row look alike, or whether the hook would stop anyone. Change those.
 5. **Render**, then look at frames from the finished file and listen to it.
+
+## People and places
+
+When a story happens somewhere or is about someone in the cast, a scene can have a `place` for its ground and a
+`cast` in place of its object. `brief` lists them all once they are on this Mac; without them it leaves them out,
+and the rest works the same.
+
+```json
+{"at": 0, "type": "world", "label": "Kensington Market", "place": {"id": "kensington", "time": "golden"}, "shot": "aerial", "camera": "orbit"}
+{"at": 2.4, "type": "statement", "text": "It started on *one corner*", "gold": "text", "place": {"id": "kensington", "time": "golden"},
+ "cast": [{"who": "elixr", "do": "walk", "mood": "focused", "face": "camera"}], "shot": "full", "camera": "push"}
+```
+
+- **They are real people.** Show each only as themselves, doing something the material says or something ordinary. Never
+  as somebody else, never with words in their mouth, never next to a claim about them that isn't in the source.
+- The check names whose yes is needed before posting. Pass that on to the owner every time, with the `credits.txt` the
+  render writes beside the video.
+- `board` prints a line when the camera couldn't get a clean view. Change the shot, or use fewer people.
+- The map is what DGTL Camera's `origin/main` held when it was brought in. Never bring in a branch somebody is still working on
+  unless the owner says so.
 
 ## Rules
 

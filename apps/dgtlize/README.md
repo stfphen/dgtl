@@ -132,9 +132,29 @@ motion designers use: the voice first, its words timed, one phrase to a scene, o
 6. **Render** writes the MP4 (1080×1920 at 30 fps, or story, 4:5 and square), a cover and `.srt` captions to
    `~/Movies/DGTLize/[<project>/]Motion/`, with the sound mastered to −14 LUFS.
 
-There are 11 scene types and 50 3D objects, all built in code. The look is a kit, `ui/motion/kits/dgtl/`,
+There are 12 scene types and 50 3D objects, all built in code. The look is a kit, `ui/motion/kits/dgtl/`,
 and its rules are in [STYLE.md](ui/motion/kits/dgtl/STYLE.md). An agent can do all of it from the command line, and the
 open window follows along; `.claude/skills/dgtlize-motion/` tells it how.
+
+#### People and places
+
+A scene can also happen somewhere, with someone in it. **Places** holds 62 3D sets from the DGTL Universe (Toronto's
+Kensington Market, Chinatown, Queen West and the landmarks around them, shops and homes, DGTL Tower and DGTL Rent) and
+**Cast** holds its 12 people and 5 monsters. Click one to put it in the scene, then set what they do, their mood, the
+time of day, the weather, the light and how close the camera is. The camera finds its own clean view, and the people
+stand clear of the words.
+
+They aren't in this repository. The people are drawn from real ones and the town is baked from map data, so they are copied once
+from a DGTL Camera checkout on this Mac: *Bring them in* in either list, or
+
+```bash
+.venv/bin/python -m dgtlize motion universe import ~/Downloads/DGTL-Camera
+```
+
+That reads the checkout's last fetched `origin/main` with `git archive` (`--ref` for another commit), changes nothing there, and keeps one
+copy in `~/.dgtlize/universe/`. Do it again after the map changes. Without it, everything else works, and a project that uses
+them still opens and says what is missing. Videos with people in them name whose yes is needed before posting, and videos in
+the town carry the map's credit on screen and in a `credits.txt` beside the MP4.
 
 What it needs: Google Chrome (or a Playwright browser) to render, a Python that has faster-whisper
 (`DGTLIZE_LISTEN`) to time a voice, and a dgtl checkout for podcasts and articles. Each part hides or says so when it is missing.
@@ -262,12 +282,14 @@ is in [docs/capcut-and-handoff.md](docs/capcut-and-handoff.md).
 |---|---|
 | `~/.dgtlize/` | Session, job folders, `server.log`, and `cache/` (proxies, filmstrips, analyses, 9:16 window caches), which is safe to delete and rebuilds. |
 | `~/.dgtlize/edits/`, `~/.dgtlize/motion/`, `~/.dgtlize/journal/` | Your edits, your motion projects and the podcast voices they play. Nothing rebuilds these: don't delete them. |
+| `~/.dgtlize/universe/` | The cast and places brought in from DGTL Camera (about 10 MB). Bring them in again if it is deleted. |
 | `~/Movies/DGTLize/` | Exports; transitions in `Transitions/` and motion graphics in `Motion/` (inside the project's folder when there is one). |
 | `DGTLIZE_DATA_DIR`, `DGTLIZE_EXPORT_DIR` | Move either. |
 | `DGTLIZE_PORT` | Default 8793. |
 | `DGTLIZE_FFMPEG`, `DGTLIZE_FFPROBE` | Use a specific ffmpeg. |
 | `DGTLIZE_CHROME`, `DGTLIZE_LISTEN`, `DGTLIZE_CLAUDE` | Motion: the browser that renders, the speech recogniser and the `claude` command to use. Set either of the last two empty to do without. |
 | `DGTL_REPO`, `DGTL_JOURNAL` | Motion: the dgtl checkout to read podcasts and articles from (default `~/dgtl`, at `origin/main`), or a journal folder. |
+| `DGTLIZE_UNIVERSE` | Motion: the DGTL Camera checkout to bring the cast and places in from (default: `~/Code/dgtl-camera`, then `~/Downloads/DGTL-Camera`). |
 | `CLIPVAULT_URL` or `CLIPVAULT_PORT`, `CLIPVAULT_DATA_DIR` | Where to find ClipVault's API (default http://127.0.0.1:8000) and library (`~/.clipvault`). |
 | `SAMPLE_FORGE_EXPORT_DIR`, `SAMPLE_FORGE_DATA_DIR` | Where Sample Forge writes its loops (`~/Music/Sample Forge`) and keeps its library (`~/.sample-forge`); the same variables Sample Forge reads. |
 | `SAMPLE_FORGE_BUNDLE_ID` | Which app *Send this song to Sample Forge* opens (default `io.dgtl.sample-forge`): set it to a relabelled test build to try the hand-off without reaching your own Sample Forge. |
@@ -288,14 +310,14 @@ dgtlize/
   sampleforge.py Sample Forge's exported loops, read-only
   render.py    compositor and encoder
   edit.py      the Edit tab's one document and its operations
-  motion/      motion graphics: project format and check, words, storyboard, Claude, sound, renderer, CLI
+  motion/      motion graphics: project format and check, words, storyboard, Claude, sound, the universe, renderer, CLI
   transition.py the Transition tab's three moves, their audio and the job
   timeline.py  .otio and FCP7 .xml
   pipeline.py  caching, drafts and exports
   server.py    local HTTP server and job runner
   media.py     ffmpeg plumbing
 ui/            the panel: index.html, app.js, app.css, edit, transition and motion .js/.css, tokens and Manrope
-ui/motion/     the stage that draws every motion frame, the 3D objects, the catalogue, the brand kit, three.js
+ui/motion/     the stage that draws every motion frame, the 3D objects, the people and places (world.js), the catalogue, the brand kit, three.js
 native/        DGTLizeApp.swift, build-app.sh (this Mac), build-dmg.sh (a DMG for another Mac), make-icon.sh
 tests/         synthetic fixtures made on the fly; nothing downloaded
 ```
@@ -306,7 +328,7 @@ tests/         synthetic fixtures made on the fly; nothing downloaded
 .venv/bin/python -m unittest discover -s tests -t tests
 ```
 
-176 tests, about five minutes: beat tracking on known drum loops, camera moves on
+195 tests, about five minutes: beat tracking on known drum loops, camera moves on
 synthetic footage, the director's guarantees (cuts on the beat grid, exact length, no lazy
 repeats, distinct variations), a full draft and export with frame-exact checks and timeline
 parsing, the ClipVault library against a fixture index, every Sound control run through
@@ -316,10 +338,11 @@ one `open` argument and only past the request guard, each transition (exact leng
 clips untouched outside the move, the move itself, the sound hand-over, the app's preview and
 export), the Edit tab's operations, motion graphics (the project format and every rule of the check, word
 times, the plain draft, Claude's side with a stand-in, the journal reader, the mix measured at −14 LUFS, the
-command line, and frames drawn in a headless Chrome), the server's request guard and Range handling, and the brand rules (tokens pinned to
+command line, and frames drawn in a headless Chrome), the DGTL Universe (brought in from a made-up checkout, every rule about
+people and places, credits, the brief with and without it, and a walking and a rainy scene drawn cold and in order), the server's request guard and Range handling, and the brand rules (tokens pinned to
 dgtl's `platform/app/dgtl-tokens.css`, no hex in the app's CSS).
 
-The two token-drift tests need a dgtl checkout. In a plain clone they skip (174 pass, 2 skip); point
+The two token-drift tests need a dgtl checkout. In a plain clone they skip, and so do the four that draw the DGTL Universe without a DGTL Camera checkout (189 pass, 6 skip); point
 `DGTL_REPO` at dgtl to run them, which you should whenever `ui/dgtl-tokens.css` or `ui/motion/kits/dgtl/`'s copies change:
 
 ```bash

@@ -48,7 +48,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 from . import __version__, clipvault, media, pace as pace_mod, paths, pipeline, sampleforge, transition
 from . import edit as edit_mod, sound as sound_mod
-from .motion import api as motion, sources as motion_sources
+from .motion import api as motion, sources as motion_sources, universe
 from .motion.project import MotionError
 
 DEFAULT_PORT = 8793
@@ -858,9 +858,9 @@ class Session:
             self._no_job_running()
             pid, task = str(body.get("project") or ""), body.get("task") or "video"
             v = motion.view(pid)
-            if task not in ("words", "write", "video"):
+            if task not in ("words", "write", "video", "universe"):
                 raise ApiError(400, "DGTLize doesn't know that job.")
-            if v["missing"]:
+            if v["missing"] and task != "universe":
                 raise ApiError(409, f"{v['missing'][0]} has moved or been deleted.")
             wrong = [x for x in v["problems"] if x["level"] == "error"]
             if task == "video" and wrong:
@@ -1272,6 +1272,11 @@ class Handler(BaseHTTPRequestHandler):
                 left -= len(chunk)
 
     def _static(self, path: str) -> None:
+        if path.startswith("/universe/"):                    # the cast and the places live in the data folder
+            got = universe.file(unquote(path[len("/universe/"):]))
+            if not got:
+                raise ApiError(404, "Not found.")
+            return self._file(*got, cache="no-cache")
         rel = "index.html" if path in ("", "/") else path.lstrip("/")
         f = (paths.UI_DIR / rel).resolve()
         if paths.UI_DIR.resolve() not in f.parents or not f.is_file():

@@ -53,6 +53,8 @@ ladder, Manrope, one gold moment a frame, text that rises 24 px and leaves on a 
 | Drawing | `ui/motion/stage.js` and beside it | one page that draws any frame from the project: the preview and the export |
 | Kit | `ui/motion/kits/dgtl/` | tokens, type, grounds, motion, furniture, and the style guide |
 | 3D assets | `ui/motion/assets.js` | objects built in code, in the kit's materials |
+| The universe | `dgtlize/motion/universe.py` | the cast and the places, copied from one commit of DGTL Camera into `~/.dgtlize/universe/` |
+| People and places | `ui/motion/world.js` | that code set up as a stage: who stands where, a camera that sees them, the hour and the weather |
 
 ### Rules that keep it consistent
 
@@ -63,6 +65,24 @@ ladder, Manrope, one gold moment a frame, text that rises 24 px and leaves on a 
 - **`check` runs before a render.** One gold owner a scene, text inside the reel safe area, nothing under
   26 px, a source on every number, words shown as they were spoken, a hook on the first frame, an end card.
 - **The words on screen are the script's.** A recogniser only supplies times.
+
+### People and places
+
+Three ways were weighed for bringing the DGTL Universe in:
+
+- **Pictures or clips made over there**: no control of the shot from here, and the words would land on whatever was behind them.
+- **A copy of the code in this repository**: this repository is mirrored in public and shipped as a DMG, and the cast
+  are likenesses of real people.
+- **A pack, copied once into the data folder** (chosen): the figures, poses, sets and town run as they are, from a known commit,
+  and the DGTL Universe stays where it lives.
+
+`world.js` has its own renderer and hands `stage.js` a picture. The stage puts a place where the ground goes and people where the
+object goes, darkens it where words sit, and draws the kit's type and figures on top. For each shot it tries camera positions
+until each face can be seen, which is measured on a small render, not guessed. The camera stays level and slides its
+picture so the people stand in the box the words leave free.
+
+Left out for now: lip sync and speaking (the cast are real people), Idk Social Bar and the Paint Up museums (other people's
+venue and paintings), and more than one action a scene.
 
 ### The agent's way in
 

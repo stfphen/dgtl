@@ -8,4 +8,4 @@ network, with one exception the person asks for each time: "Write with Claude" i
 runs the Claude Code command on this Mac, which sends the script, facts and brief to Claude.
 """
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
