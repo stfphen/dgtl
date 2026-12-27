@@ -1,0 +1,48 @@
+{
+ "slug": "shane-boyer-chances-of-a-sunset",
+ "format": "story-cut",
+ "creator": "shane-boyer",
+ "episode": "shane-boyer-asked-his-glasses-for-a-sunset",
+ "hook": "He asked his glasses for a *sunset*.",
+ "hookSeconds": 3,
+ "audio": [
+  {
+   "from": "7.1",
+   "to": "7.5",
+   "lead": 0.4
+  },
+  {
+   "from": "7.15",
+   "to": "7.21",
+   "lead": 0.4,
+   "tail": 4.6
+  }
+ ],
+ "shots": [
+  {"at": "7.1", "use": "2025-08-07-ray-ban-meta-rain-and-sunset", "in": 22.6, "shows": "The roof, the fruit and the grey skyline, in one unbroken take"},
+  {"at": "7.2+0.7", "use": "2025-08-07-ray-ban-meta-rain-and-sunset", "in": 8.5, "speed": 0.67, "blend": true, "shows": "Rain over the city, from earlier in the same film, under the thunder"},
+  {"at": "7.4", "use": "2025-08-07-ray-ban-meta-rain-and-sunset", "in": 0, "speed": 0.63, "shows": "Him, in the glasses"},
+  {"at": "7.4+3.6", "use": "2025-08-07-ray-ban-meta-rain-and-sunset", "in": 14, "shows": "What the glasses see: brick going past"},
+  {"at": "7.5", "use": "2025-08-07-ray-ban-meta-rain-and-sunset", "in": 34.5, "shows": "The end of his film: still grey"},
+  {"at": "7.15", "use": "2025-12-30-ray-ban-meta-coming-home", "in": 12.12, "speed": 0.48, "zoom": 1.32, "focus": [0.5, 0], "shows": "A friend filming him on a ledge"},
+  {"at": "7.15+1.95", "use": "2025-12-30-ray-ban-meta-coming-home", "in": 15.2, "speed": 0.79, "zoom": 1.32, "focus": [0.5, 0], "shows": "He skates up to the camera"},
+  {"at": "7.15+4.35", "use": "2025-12-30-ray-ban-meta-coming-home", "in": 7.65, "speed": 0.42, "zoom": 1.32, "focus": [0.5, 0], "shows": "The glasses, close"},
+  {"at": "7.15+6", "use": "2025-12-30-ray-ban-meta-coming-home", "in": 13.6, "speed": 0.7, "zoom": 1.32, "focus": [0.5, 0], "shows": "The board, on the way"},
+  {"at": "7.16", "use": "2025-12-30-ray-ban-meta-coming-home", "in": 2.45, "shows": "Into the bowl, over the graffiti"},
+  {"at": "7.17+2.45", "use": "2025-12-30-ray-ban-meta-coming-home", "in": 24.12, "speed": 0.55, "blend": true, "zoom": 1.9, "focus": [0.5, 0.02], "shows": "The city below"},
+  {"at": "7.17+4.5", "use": "2025-12-30-ray-ban-meta-coming-home", "in": 9.96, "speed": 0.82, "zoom": 1.32, "focus": [0.5, 0], "shows": "Friends and a skateboard"},
+  {"at": "7.17+7", "use": "2025-12-30-ray-ban-meta-coming-home", "in": 24.12, "speed": 0.5, "blend": true, "zoom": 1.32, "focus": [0.5, 0], "shows": "Four people in the bowl"},
+  {"at": "7.17+9.6", "use": "2025-12-30-ray-ban-meta-coming-home", "in": 25.48, "speed": 0.55, "blend": true, "shows": "The same shot whole: they are tiny, and the lights are on"},
+  {"at": "7.17+12.6", "use": "2025-12-30-ray-ban-meta-coming-home", "in": 22.44, "speed": 0.41, "zoom": 1.32, "focus": [0.5, 0], "shows": "The sky"},
+  {"at": "7.18", "use": "2025-12-30-ray-ban-meta-coming-home", "in": 0, "speed": 0.55, "zoom": 1.32, "focus": [0.5, 0], "shows": "The sun going down behind him"},
+  {"at": "7.20", "use": "2025-12-30-ray-ban-meta-coming-home", "in": 6.67, "speed": 0.44, "zoom": 1.32, "focus": [0.5, 0], "shows": "Him, in the glasses, at dusk"},
+  {"at": "7.20+1.95", "use": "2025-12-30-ray-ban-meta-coming-home", "in": 25.48, "speed": 0.22, "blend": true, "shows": "The last shot, held to the end"}
+ ],
+ "end": {
+  "title": "Shane Boyer asked his glasses for a *sunset*",
+  "line": "The whole story is on the Influence Journal podcast, at dgtlinfluence.com",
+  "seconds": 3.6
+ },
+ "tie": "Shane Boyer is on DGTL Influence's roster, not exclusively. DGTL makes this show.",
+ "status": "proof"
+}

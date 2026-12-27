@@ -211,6 +211,18 @@ instead of committing them.
 - **No third-party photography.** Creator media in `journal/packs/*/media` belongs to the creators.
 - A batch is a sample until the owner approves it. The manifest's `status` says so.
 
+## `recuts/` — a podcast scene over a creator's own films
+
+`recuts/<slug>/recut.json` is one vertical video: a scene of a mixed episode, cut to films the creator made. `tools/recut.py` checks
+and renders it to `dist/recuts/`, which is gitignored. The contract is `recuts/README.md`. One format so far, `story-cut`.
+
+- **The films never enter this repo.** They live in `~/.dgtl-studio/creators/<creator>/` with an index of who each was made for, its
+  checksum and what is cleared. The repo is public.
+- **A creator's yes is not the brand's yes or the label's.** The tool refuses a film the creator has not agreed to, never uses a
+  film's own sound, and writes `to-clear.md` for the rest. A person gets those, and a person posts.
+- The AI notice, each film's paid partnership label and DGTL's tie to the creator stay on screen. Never alter or generate the
+  creator's face, body or words.
+
 ## `brands/` — kits for DGTL's other brands
 
 `brands/<brand>/` holds the identity of a brand DGTL runs that is not DGTL itself: tokens, outlined
@@ -406,7 +418,8 @@ Report the exact commands you ran and their output. Do not claim a check passed 
 | `apps/slate/` | A mirror: work and test in the `stfphen/slate` clone first (its CI must be green). After `tools/sync-slate.sh`, run `cd apps/slate && npm test` (94; the two stylesheet pins run here, unlike upstream). For a UI or `native/` change, `npm run build:app` in the clone and open the app |
 | `journal/`, `pitches/` | `python3 tools/check-links.py` — must report `missing=0` |
 | `journal/articles/` | `python3 tools/build-journal.py`, then `python3 tools/build-journal.py --check` and the link check |
-| `journal/podcast/`, `tools/*podcast*` | `python3 -W ignore -m unittest discover -s tools/tests` (28), then `python3 tools/build-journal.py --check` and the link check |
+| `recuts/`, `tools/recut.py` | `python3 -W ignore -m unittest discover -s tools/tests` (40), then `python3 tools/recut.py render <slug>` and look at `dist/recuts/<slug>/contact-sheet.jpg` |
+| `journal/podcast/`, `tools/*podcast*` | `python3 -W ignore -m unittest discover -s tools/tests` (40), then `python3 tools/build-journal.py --check` and the link check |
 | a Journal page added, retitled or its share card changed | `python3 tools/build-share-cards.py`, look at `social/share-cards/dist/contact-sheet.png`, then `python3 tools/build-share-cards.py --check` (see `social/share-cards/README.md`) |
 | `social/` | `python3 social/render.py social/batch-NN` — no `WARN` lines, then look at `dist/contact-sheet.png` |
 | a new pack | the link check, plus confirm `pack.json` exists and the journal index links it |
