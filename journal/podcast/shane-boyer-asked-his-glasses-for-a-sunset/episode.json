@@ -905,5 +905,12 @@
     "by": "Stephen",
     "on": "2026-12-27T06:06:51-05:00",
     "hash": "8fd13920585a804a9be0650745598a9cc74de1ff0fbc5393e6044a875754a40f"
+  },
+  "video": {
+    "file": "shane-boyer-asked-his-glasses-for-a-sunset-v1.mp4",
+    "bytes": 110670489,
+    "seconds": 681.55,
+    "poster": "media/video-poster.jpg",
+    "uploaded": "2026-12-27T07:13:24-05:00"
   }
 }
