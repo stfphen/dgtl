@@ -124,6 +124,21 @@ docker build -f deploy/journal/Dockerfile -t dgtl-journal .
 `Dockerfile.dockerignore` trims that root context down to `journal/` plus the two files this image
 copies, so the build doesn't stream `platform/`, `brain/` and `sites/` to the daemon.
 
+## Podcast films
+
+Films are not in git. They sit in `/opt/dgtl-publish/site/journal-video` on the VPS, mounted read-only and served at `/video/<file>`.
+Make a web copy, copy it over, and never replace a file that is already there: a new cut is `-v2`.
+
+```bash
+ffmpeg -i <slug>.mp4 -c:v libx264 -preset medium -crf 25 -x264-params aq-mode=3:keyint=120 -pix_fmt yuv420p -c:a copy -movflags +faststart <slug>-v1.mp4
+```
+
+```bash
+rsync --ignore-existing --partial --progress <slug>-v1.mp4 root@37.27.198.189:/opt/dgtl-publish/site/journal-video/
+```
+
+The file needs mode 644 and the folder 755. `df -h /opt` first: the disk was 94% full on 2026-12-27.
+
 ## Verify after deploy
 
 ```bash

@@ -954,5 +954,12 @@
     "by": "Stephen",
     "on": "2026-12-27T06:12:39-05:00",
     "hash": "299723c78a0c05596e11c03ac55b997a4444b762398dc9623658378943b1916c"
+  },
+  "video": {
+    "file": "who-gets-found-six-toronto-artists-v1.mp4",
+    "bytes": 100400623,
+    "seconds": 818.43,
+    "poster": "media/video-poster.jpg",
+    "uploaded": "2026-12-27T06:25:00-05:00"
   }
 }

@@ -14,7 +14,7 @@ python3 tools/podcast_video/render.py join  <slug>                   # <slug>.mp
 ```
 
 Everything it makes goes in `dist/podcast/<slug>/video/`, which git ignores. Clips go in its `clips/<name>/` folder as `0001.jpg`
-and on. Nothing here publishes anything.
+and on. Nothing here publishes anything: `journal/podcast/README.md` says how a finished film gets onto the episode page.
 
 `draw` redraws a shot when its timing moved, not when its board or the stage changed: name those with `--shots`. A remade take of another
 length moves everything after it.
