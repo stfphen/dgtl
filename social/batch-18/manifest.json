@@ -1,0 +1,31 @@
+{
+ "batch": "batch-18",
+ "status": "sample until the owner approves the pull request that adds it",
+ "created": "2026-12-27",
+ "source": "index.html",
+ "render": "python3 social/render.py social/batch-18",
+ "rules": [
+  "Every figure on a graphic is in the article it belongs to, with the source linked there.",
+  "Nothing under 34px on a square, except the source line, which the page repeats in the caption.",
+  "Main images are drawings with no headline and no platform logo.",
+  "No photography in the artboards.",
+  "Brand values come only from the kit."
+ ],
+ "use": "Each rendered PNG is saved as a JPEG (quality 88) at `file`. A changed graphic needs a new file name: the site caches images for a week.",
+ "assets": [
+  {
+   "id": "01-shane-boyer-counts",
+   "format": "square",
+   "article": "shane-boyer-brand-films-odds-of-a-sunset",
+   "file": "journal/articles/shane-boyer-brand-films-odds-of-a-sunset/media/graphic.jpg",
+   "fact": "View and like counts shown by TikTok on four @shaneboyerr posts (7441263881416232223, 7668537384593575181, 7480232697701584174, 7535902242814070029). Read 2026-12-27"
+  },
+  {
+   "id": "01-shane-boyer-sunset-main",
+   "format": "x",
+   "article": "shane-boyer-brand-films-odds-of-a-sunset",
+   "file": "journal/articles/shane-boyer-brand-films-odds-of-a-sunset/media/main.jpg",
+   "fact": "none: a drawing with no claim"
+  }
+ ]
+}

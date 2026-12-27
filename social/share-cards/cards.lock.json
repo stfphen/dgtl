@@ -115,6 +115,10 @@
   "sha": "ff3e21d3dcbbff53",
   "spec": "950eb53a8c374fa6"
  },
+ "journal/articles/shane-boyer-brand-films-odds-of-a-sunset/media/og.jpg": {
+  "sha": "f20fa454c4dd3d16",
+  "spec": "14f5e0b64be75a18"
+ },
  "journal/articles/socan-cmrra-resound-music-royalties-canada/media/og.jpg": {
   "sha": "bffcfdd28e8add2b",
   "spec": "4f3745a21d7d365a"
@@ -196,12 +200,12 @@
   "spec": "852d4f5eb2275b0d"
  },
  "journal/packs/shane-boyer/media/og-canada-goose.jpg": {
-  "sha": "70009c565ede3d61",
-  "spec": "435b79c3b90fe394"
+  "sha": "38f1f55dafa6a105",
+  "spec": "732b82670361ffa4"
  },
  "journal/packs/shane-boyer/media/og-dji.jpg": {
-  "sha": "b1bc986d12e19397",
-  "spec": "7aaf1292f92cdc4b"
+  "sha": "5ed00dfd8ba29fc9",
+  "spec": "ea02b928a34433a7"
  },
  "journal/packs/shane-boyer/media/og-polaroid.jpg": {
   "sha": "3c1373b66f7af982",
@@ -212,8 +216,8 @@
   "spec": "3e5c12a5633c879a"
  },
  "journal/packs/shane-boyer/media/og-ysl.jpg": {
-  "sha": "460eb65383f0df08",
-  "spec": "7b603f03a4a88128"
+  "sha": "a9e5eeca7fa2e605",
+  "spec": "aa898ce220fdf832"
  },
  "journal/packs/shane-boyer/media/og.jpg": {
   "sha": "b2b7bfaaa105437c",
