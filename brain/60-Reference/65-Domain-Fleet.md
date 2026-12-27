@@ -91,6 +91,10 @@ property.**
 | dgtl.wiki | None. Its one page was already indexed |
 | dgtl.press | `apps/creator-intake/site/sitemap.xml` (the home page only: the application pages are noindex and `terms.html` is an unreviewed draft) |
 | dgtl.mov | `https://dgtl.mov/sitemap.xml` (7 pages). A URL-prefix property for `https://dgtl.mov/`, verified by the file `googlef9668f91b98ac7f1.html` and not by DNS: keep that file. Source: the branch `claude/clipvault-web-funnel-4e8225` in `stfphen/dgtl-mov`, published by hand. Never deploy that repo's `main` there: it is behind and has no `/early-access/` |
+| k6visuals.com | `https://k6visuals.com/sitemap.xml` (15 pages) |
+| tezzy.ca | `https://tezzy.ca/sitemap.xml` (6 pages) |
+| on-homedecor.com | `https://www.on-homedecor.com/sitemap.xml` (46 pages; the same list without `www` was already there). A second TXT record belongs to another Google user: keep both |
+| 5a1ive.com | None. Its home page was already indexed; a recrawl was requested |
 
 Not in this account: **dgtlgroup.io**. On 2026-12-27 its `/sitemap.xml`, `/book-a-call` and `/admin` all
 answered 500; the pages that load are cached copies. It is on a Hostinger account the connector cannot
