@@ -141,8 +141,10 @@ Four more fields say whose show it is, and are the Journal's when left out: `pub
 ("dgtlinfluence.com"), `welcome` (how the welcome line names the show) and `about` (what the writer is told the show is).
 `kit` names the motion kit its film is drawn in and `desk` the Culture Engine desk it belongs to. `audience`, `voice`, `rules` (a list) and
 `disclaimer` reach the writer and the auditor as the show's own rules (the voice as a tone, never a character, and an opinion as
-"this show's view", since a show can be named for a real person); the disclaimer is asked for word for word in the last chapter, and
-no check counts it yet, so read for it. `tools/shows.py new` writes a
+"this show's view", since a show can be named for a real person). The disclaimer is asked for in the last chapter, and a script with no
+line that says it word for word is a fault like any other: it is not drafted, voiced, mixed or published. A longer line may hold it, and
+line breaks and spacing do not count. A figure or month of its own ("18+ only") needs no `from`; any other figure in that line still does.
+Write it as it is said, with no marks or addresses, because a spoken line may hold neither. `tools/shows.py new` writes a
 show for another brand into `~/.dgtl-studio/shows/<id>/`, a folder shaped like `journal/` (`articles/`, `podcast/`), and
 `python3 tools/podcast.py --show <id> ...` runs every step there. The contract, the checks and the AI notice are the same. Such a
 show has no site in this repo: its `publish` records who reviewed it and builds nothing. It shares the Journal's hosts and

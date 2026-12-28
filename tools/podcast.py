@@ -335,11 +335,36 @@ def format_of(ep):
     return (ep.get("format") or {}).get("name", "briefing")
 
 
+def figures(text):
+    """Every figure and month in a text, written the way the contract's faults write them."""
+    return {f"{'$' if unit == '$' else ''}{value:g}{'%' if unit == '%' else ''}" for value, unit in jp.numbers(text)} | jp.named_months(text)
+
+
+def disclaimer_faults(ep, faults, disclaimer):
+    """The faults of a show that has a disclaimer: one more when no line says it word for word. No article holds a figure of
+    its own ("18+ only"), so that figure is let off, and only that: not another in the same line, or the same one said again."""
+    whole = re.compile(rf"(?<![\w$])(?<!\d[.,]){re.escape(disclaimer)}(?![\w%]|[.,]\d)")       # "5% fee" is not said by "15% fee"
+    said = False
+    for ci, ch in enumerate(ep["chapters"], 1):
+        for li, line in enumerate(ch["lines"], 1):
+            at, text = f"chapter {ci} line {li}", " ".join(str(line.get("text") or "").split())
+            if not whole.search(text):
+                continue
+            said = True
+            own = figures(disclaimer) - figures(whole.sub(" … ", text))
+            faults = [f for f in faults if f not in {f"{at}: {x} is not in the article it cites" for x in own}
+                      and not (f.startswith(f"{at}: has a figure or date but no `from`") and figures(text) <= own)]
+    return faults if said else [*faults, f'no line says this show\'s disclaimer, word for word: "{disclaimer}"']
+
+
 def faults_in(ep, slug, arts):
-    """The contract's faults, and names of sounds that do not exist."""
+    """The contract's faults, names of sounds that do not exist, and a show's disclaimer left out."""
     out = jp.problems(ep, slug, arts)
     if any("chapters must be" in f for f in out):
         return out
+    disclaimer = " ".join(str(jp.load_show(str(JOURNAL)).get("disclaimer") or "").split())
+    if disclaimer:
+        out = disclaimer_faults(ep, out, disclaimer)
     kinds = {"break": "break", "bed": "bed", "sound": "sound", "out": "break"}
     for ci, ch in enumerate(ep["chapters"], 1):
         for li, line in enumerate(ch["lines"], 1):
