@@ -11,6 +11,7 @@ import { z } from "zod";
 import { listAssets } from "./assets.js";
 import { projectDigest } from "./chat.js";
 import { SlateError } from "./errors.js";
+import { groupNames } from "./shared/layout.js";
 import { ASPECTS, NODE_TYPES, STATUSES, assetUses, isAssetId } from "./shared/model.js";
 import { compilePack, frameState, matchAssets } from "./shared/prompts.js";
 import * as store from "./store.js";
@@ -35,6 +36,7 @@ const nodeFields = {
   negative: z.string().optional().describe("Style only: what to keep out of every image."),
   note: z.string().optional().describe("Moodboard or storyboard: a short note on what it is for."),
   aspect: z.enum(ASPECTS).optional().describe("Storyboard only: the frame shape."),
+  group: z.string().optional().describe("The named group this card sits in on the board, e.g. 'DGTL Tower' or 'Episode 2'. Cards that share the start of their name are grouped without it. An empty string keeps it out of any group."),
   style: z.string().optional().describe("Storyboard only: the title or id of the style node its shots are drawn in.")
 };
 
@@ -90,6 +92,7 @@ function shotInput(project, shot) {
 function readable(project, node) {
   const title = new Map(project.nodes.map((n) => [n.id, n.title]));
   const data = structuredClone(node.data);
+  const group = groupNames(project).get(node.id);
   if (node.type === "storyboard") {
     data.style = title.get(data.styleId) || null;
     data.shots = data.shots.map((shot, i) => ({
@@ -110,6 +113,7 @@ function readable(project, node) {
     type: node.type,
     title: node.title,
     status: node.status,
+    ...(group ? { group } : {}),
     ...data,
     fed_by: project.edges.filter((e) => e.to === node.id).map((e) => title.get(e.from)),
     feeds: project.edges.filter((e) => e.from === node.id).map((e) => title.get(e.to))
@@ -162,7 +166,7 @@ export function projectTools({ projectId, onChange = () => {}, beforeWrite = asy
         link_from: z.array(z.string()).optional().describe("Ids of the nodes that feed this one, so the canvas shows the flow.")
       },
       async run(args) {
-        let node = await store.addNode(projectId, { type: args.type, title: args.title, status: args.status || "draft", data: pickData(args), linkFrom: args.link_from });
+        let node = await store.addNode(projectId, { type: args.type, title: args.title, status: args.status || "draft", group: args.group, data: pickData(args), linkFrom: args.link_from });
         node = await applyStyle(node, args.style);
         changed("create", node);
         return { id: node.id, type: node.type, title: node.title };
@@ -175,10 +179,10 @@ export function projectTools({ projectId, onChange = () => {}, beforeWrite = asy
       shape: { id: z.string(), title: z.string().optional(), ...nodeFields },
       async run(args) {
         const data = pickData(args);
-        const patch = { ...(args.title !== undefined ? { title: args.title } : {}), ...(args.status !== undefined ? { status: args.status } : {}), ...(Object.keys(data).length ? { data } : {}) };
+        const patch = { ...(args.title !== undefined ? { title: args.title } : {}), ...(args.status !== undefined ? { status: args.status } : {}), ...(args.group !== undefined ? { group: args.group } : {}), ...(Object.keys(data).length ? { data } : {}) };
         let node = await store.updateNode(projectId, args.id, patch);
         node = await applyStyle(node, args.style);
-        changed("update", node, [...Object.keys(data), ...(args.title !== undefined ? ["title"] : []), ...(args.status !== undefined ? ["status"] : [])].join(", "));
+        changed("update", node, [...Object.keys(data), ...(args.title !== undefined ? ["title"] : []), ...(args.status !== undefined ? ["status"] : []), ...(args.group !== undefined ? ["group"] : [])].join(", "));
         return { id: node.id, type: node.type, title: node.title, updated: true };
       }
     },
@@ -219,6 +223,21 @@ export function projectTools({ projectId, onChange = () => {}, beforeWrite = asy
         await store.removeEdge(projectId, { from, to });
         changed("unlink", b, `${a?.title} → ${b?.title}`);
         return { unlinked: true };
+      }
+    },
+    {
+      name: "arrange_nodes",
+      description:
+        "Put cards in order on the board and, with `group`, together in one named group. The board places everything by itself, so use this only when the person asks for an order or a grouping. Cards stay in their own area: characters with characters, places with places.",
+      write: true,
+      shape: {
+        ids: z.array(z.string()).min(1).describe("The nodes, in the order they should appear."),
+        group: z.string().optional().describe("The group's name. Leave out to change only the order; an empty string takes them out of their group.")
+      },
+      async run({ ids, group }) {
+        const p = await store.arrange(projectId, [{ ids, group }]);
+        changed("update", p.nodes.find((n) => n.id === ids[0]), group ? `${ids.length} in ${group}` : `${ids.length} arranged`);
+        return { arranged: ids.length, ...(group !== undefined ? { group } : {}) };
       }
     },
     {

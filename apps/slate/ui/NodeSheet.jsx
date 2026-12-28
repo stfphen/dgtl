@@ -7,6 +7,7 @@ import { FolderOutput, Trash2, X } from "lucide-react";
 import { NODE_TYPES, STATUSES } from "../lib/shared/model.js";
 import BibleEditor from "./BibleEditor.jsx";
 import { TypeIcon } from "./bits.jsx";
+import Links from "./Links.jsx";
 import DocEditor from "./DocEditor.jsx";
 import MoodboardEditor from "./MoodboardEditor.jsx";
 import ScriptEditor from "./ScriptEditor.jsx";
@@ -81,6 +82,7 @@ export default function NodeSheet({ project, assets, node, actions, onClose, onO
             <X size={16} />
           </button>
         </div>
+        <Links project={project} node={node} actions={actions} onOpen={onOpen} />
       </header>
       <div className="sl-sheet__body">
         <Editor project={project} assets={assets} node={node} actions={actions} onOpen={onOpen} />

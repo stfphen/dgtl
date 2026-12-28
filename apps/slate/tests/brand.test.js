@@ -90,9 +90,12 @@ test("nothing under lib/, server/ or ui/ imports from platform/ or reaches outsi
 
 test("the app makes no network call of its own and ships no key", async () => {
   // The chat is Claude Code on this Mac's sign-in; nothing else leaves the machine.
+  // lib/universe.js talks to DGTL Studio on 127.0.0.1 and is the only file that may open a connection.
   for (const file of (await sources()).filter((f) => !f.startsWith("ui/"))) {
     const src = await read(file);
     assert.doesNotMatch(src, /\bfetch\s*\(|node:https|require\(["']https["']\)|new WebSocket/, `${file} makes a network call`);
+    if (file !== "lib/universe.js") assert.doesNotMatch(src, /\brequest\s*[({,}].*node:http|http\.(request|get)\s*\(|node:(net|tls|dgram|http2)/, `${file} opens a connection`);
+    else assert.deepEqual([...src.matchAll(/\bhost: ([^,]+),/g)].map((m) => m[1]).concat(src.match(/const HOST = (.+);/)[1]), ["HOST", '"127.0.0.1"']);
     assert.doesNotMatch(src, /sk-ant-[A-Za-z0-9_-]{8,}/, `${file} carries a key`);
   }
   for (const file of (await sources()).filter((f) => f.startsWith("ui/"))) {

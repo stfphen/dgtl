@@ -35,7 +35,12 @@ a dgtl PR. Never edit the mirror first: the next sync overwrites it.
   hash. `sha256Hex` in `lib/shared/hash.js` must keep matching `node:crypto` (a test checks it).
 - **No generator, no keys, no network.** `lib/generate.js` is a seam with a `none` provider. Adding a
   real image or video provider is a decision for the owner (where its key lives, what it costs), not
-  a refactor. Nothing under `lib/` or `server/` makes a network call; a test enforces it.
+  a refactor. Nothing under `lib/` or `server/` makes a network call; a test enforces it. The one
+  exception is `lib/universe.js` (the Universe and Podcast pages): it talks to DGTL Studio on this Mac, at 127.0.0.1
+  and nowhere else, and only for the calls it lists. Never let its address or port come from the page.
+- **The Podcast page holds no rules of its own.** What is wrong with a script, what a step costs and what comes next are decided by
+  `tools/podcast.py` in dgtl, which DGTL Studio runs. Change them there. The page never publishes or makes the voices: it copies a
+  request for a person to hand on. It has no cast or voice picker, and the chat gets no podcast tools.
 - **Images only, by their bytes.** The library takes PNG, JPEG, WebP, GIF and AVIF by magic bytes,
   never by file name, and never SVG (it can carry script). Files are named by SHA-256.
 - **Nothing is erased from the app.** Deleted projects and removed images move to `~/.slate/trash`.
@@ -61,7 +66,7 @@ a dgtl PR. Never edit the mirror first: the next sync overwrites it.
 
 Report the exact commands and their output:
 
-- `npm test`, with the pass count (92; the two stylesheet pins skip without `DGTL_REPO`). Run
+- `npm test`, with the pass count (118; the two stylesheet pins skip without `DGTL_REPO`). Run
   `DGTL_REPO=~/dgtl npm test` when you change `ui/dgtl-tokens.css` or `ui/core.css`.
 - For a UI or `native/` change, also run `npm run build:app` and open the app.
 - CI (`.github/workflows/test.yml`) runs the suite and `npm audit --omit=dev` on Ubuntu; it must be

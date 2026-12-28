@@ -295,7 +295,8 @@ idea from a brain dump to a strategy, treatment, script, character and set bible
 storyboards. A chat dock runs Claude on the owner's own sign-in and writes into the open project;
 each turn is one undo step. Prompt packs are compiled from the bible, with each look reused word for
 word, and every image knows whether it still matches its pack. It has no image generator and no keys
-(`lib/generate.js` is the seam for one). Its data lives in `~/.slate` and its exports in
+(`lib/generate.js` is the seam for one). Its Universe and Podcast pages work through DGTL Studio on 127.0.0.1
+(`lib/universe.js`, a fixed list of calls) and keep nothing in Slate. Its data lives in `~/.slate` and its exports in
 `~/Documents/Slate`.
 
 **`apps/culture-engine/` is a mirror.** Since 2026-12-12 the Culture Engine's home is its own private
@@ -327,7 +328,7 @@ Engine's own `CLAUDE.md` restates the rules below for sessions working in its re
 - **Posting is a person's click in the Culture Engine's window.** The owner chose direct posting on
   2026-12-21. No MCP tool, chat tool, timer or pipeline step posts, and `POST /api/posts` is refused
   for the MCP token. Account tokens live in `~/.culture-engine/posting.json`, never in a repo. Slate's chat is the same path with its own addition, also logged there:
-  thirteen in-process tools (its own `lib/chatTools.js`) that read and write the one open project.
+  fourteen in-process tools (its own `lib/chatTools.js`) that read and write the one open project.
   Neither chat has a file, shell or fetch tool, and neither uses an outside MCP server.
   DGTLize's *Write with Claude* runs the owner's own `claude` command once per storyboard with no tools,
   no MCP servers and no API-key variables, and it is off in the self-contained DMG.
@@ -425,7 +426,7 @@ Report the exact commands you ran and their output. Do not claim a check passed 
 | `apps/dgtlize/` | A mirror: work and test in the `stfphen/dgtlize` clone first (its CI must be green). After `tools/sync-dgtlize.sh`, run `cd apps/dgtlize && .venv/bin/python -m unittest discover -s tests -t tests` (195, about 5 min, needs ffmpeg, Chrome for the ones that draw motion frames, and a DGTL Camera checkout for the four that draw the DGTL Universe; the two token-drift tests run here, unlike upstream). For a UI or `native/` change, also run `bash native/build-app.sh` in the clone and open the app |
 | `apps/sample-forge/` | A mirror: work and test in the `stfphen/sample-forge` clone first (its CI must be green). After `tools/sync-sample-forge.sh`, run `cd apps/sample-forge && npm ci && npm test` (48; the token-drift test runs here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |
 | `apps/dgtl-remix/` | A mirror: work and test in the `stfphen/dgtl-remix` clone first (its CI must be green). After `tools/sync-dgtl-remix.sh`, run `cd apps/dgtl-remix && npm ci && npm test` (43, 42 pass and 1 skips, the real Demucs run; needs ffmpeg with rubberband; the token-drift test runs here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |
-| `apps/slate/` | A mirror: work and test in the `stfphen/slate` clone first (its CI must be green). After `tools/sync-slate.sh`, run `cd apps/slate && npm test` (94; the two stylesheet pins run here, unlike upstream). For a UI or `native/` change, `npm run build:app` in the clone and open the app |
+| `apps/slate/` | A mirror: work and test in the `stfphen/slate` clone first (its CI must be green). After `tools/sync-slate.sh`, run `cd apps/slate && npm test` (118; the two stylesheet pins run here, unlike upstream). For a UI or `native/` change, `npm run build:app` in the clone and open the app |
 | `journal/`, `pitches/` | `python3 tools/check-links.py` — must report `missing=0` |
 | `journal/articles/` | `python3 tools/build-journal.py`, then `python3 tools/build-journal.py --check` and the link check |
 | `recuts/`, `tools/recut.py` | `python3 -W ignore -m unittest discover -s tools/tests` (68), then `python3 tools/recut.py render <slug>` and look at `dist/recuts/<slug>/contact-sheet.jpg` |

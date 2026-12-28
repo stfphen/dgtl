@@ -130,6 +130,7 @@ test("the tool list is exactly these, and only the writing ones take the undo sn
     "delete_node",
     "link_nodes",
     "unlink_nodes",
+    "arrange_nodes",
     "set_scenes",
     "upsert_shots",
     "remove_shots",

@@ -32,6 +32,7 @@
 import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { APP_ROOT, dataDir, isPortable } from "./paths.js";
+import { groupNames } from "./shared/layout.js";
 import { NODE_TYPES, PROJECT_KINDS, summarize } from "./shared/model.js";
 
 export const CHAT_BUILTIN_TOOLS = ["WebSearch"];
@@ -104,9 +105,10 @@ export function projectDigest(project, assets = [], focusNodeId = null) {
   const kind = PROJECT_KINDS.find((k) => k.id === project.kind)?.label || project.kind;
   const lines = [`PROJECT: ${project.title} (${kind})`];
   if (project.logline) lines.push(`LOGLINE: ${clip(project.logline, 400)}`);
-  lines.push("", "CANVAS (id · type · status · title: what it holds)");
+  const groups = groupNames(project);
+  lines.push("", "CANVAS (id · type · status · title [group]: what it holds)");
   if (!project.nodes.length) lines.push("- empty");
-  for (const node of project.nodes) lines.push(`- ${node.id} · ${node.type} · ${node.status} · ${node.title}${summarize(node) ? `: ${clip(summarize(node), 150)}` : ""}`);
+  for (const node of project.nodes) lines.push(`- ${node.id} · ${node.type} · ${node.status} · ${node.title}${groups.get(node.id) ? ` [${groups.get(node.id)}]` : ""}${summarize(node) ? `: ${clip(summarize(node), 150)}` : ""}`);
 
   const bible = project.nodes.filter((n) => NODE_TYPES[n.type].bible);
   if (bible.length) {
@@ -143,6 +145,7 @@ const RULES = [
   "- Before you add a character, location or style, check the canvas for one that already exists and update it instead. Never make a second node for the same thing.",
   "- Storyboard shots name their characters and location by title, and each shot's prompt pack is then compiled from the bible. Describe only what happens and how the camera sees it in a shot; never paste a character's description into a shot.",
   "- The list below is an index, not the content. Use read_node to see a node's full text before you edit it, and update_node to change it.",
+  "- The board sorts the cards into areas by itself (Idea, Story, Look, Cast, Places), so never think about positions. Related places, characters or references go together when their names start the same way, 'Hotel, lobby' and 'Hotel, rooftop', or when you give them the same group.",
   "- Link nodes so the canvas shows what feeds what: brief -> treatment -> script -> storyboard.",
   "- You can search the web for references, facts and trends. Name the sources you relied on. Never invent a quote, a number, a credit or a source.",
   "- You cannot see or make images, open files or run anything on this Mac. To get a picture made, point them to the node's prompt pack, which they copy into a generator and drop the result back onto.",

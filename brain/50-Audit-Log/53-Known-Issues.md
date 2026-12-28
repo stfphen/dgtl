@@ -654,8 +654,8 @@ Plan: `docs/architecture/distribution-system-plan.md`. D1 (who posts), D2 (both 
 The page is `universe/studio/podcast.js` in `stfphen/dgtl-camera` and `ui/Podcast.jsx` in `stfphen/slate`. The flow is
 `tools/podcast.py` here.
 
-- 🟡 **OPEN — no permanent desk yet.** The apps work in the checkout named in `~/.dgtl-studio/podcast/desk.json`. None is set. It needs
-  a dgtl checkout that stays, on a branch with no commits of its own, and `python3.12 tools/podcast.py desk` run in it.
+- ✅ **Fixed 2026-12-27: the podcast has a permanent desk,** `~/Code/dgtl-podcast` on the owner's Mac, a clone of this repo on `main`. Keep it
+  free of commits of its own, and don't delete it: drafts live there until somebody commits them.
 - 🟡 **OPEN — the voices are not one click.** The Higgsfield connector is not signed in for the `claude` command the apps can start, so the
   page copies a request. A button would spend credits without a person reading the request. The owner's call.
 - 🟡 **OPEN — DGTL Studio and DGTL Remix both use port 8799.** They cannot be open at once. The Decision Log's port row
