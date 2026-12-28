@@ -30,6 +30,7 @@ export const api = {
   deleteNode: (id, nodeId) => request(p(id, `/nodes/${nodeId}`), { method: "DELETE" }),
   addEdge: (id, body) => request(p(id, "/edges"), { method: "POST", body }),
   deleteEdge: (id, edgeId) => request(p(id, `/edges/${edgeId}`), { method: "DELETE" }),
+  arrange: (id, sets) => request(p(id, "/arrange"), { method: "POST", body: { sets } }),
   tidy: (id) => request(p(id, "/tidy"), { method: "POST", body: {} }),
 
   /** Send an image's bytes. With a node it lands in that slot; with `recipe` it is stamped as the pack's picture. */
@@ -46,6 +47,8 @@ export const api = {
   detach: (id, body) => request(p(id, "/detach"), { method: "POST", body }),
 
   exportNode: (id, nodeId) => request(p(id, "/export"), { method: "POST", body: nodeId ? { nodeId } : {} }),
+  /** DGTL Studio, through Slate's own server. */
+  universe: (path = "", method = "GET", body) => request(`/api/universe${path ? `/${path}` : ""}`, { method, body }),
   openExports: () => request("/api/exports", { method: "POST", body: {} }),
   undo: (id, undoId) => request(p(id, "/undo"), { method: "POST", body: { undoId } }),
 
@@ -85,3 +88,9 @@ export async function copyText(text) {
 }
 
 export const imageFiles = (list) => [...(list || [])].filter((file) => /^image\//.test(file.type) || /\.(png|jpe?g|webp|gif|avif)$/i.test(file.name || ""));
+
+/** An episode's mix, or its plain read. The version changes with the file, so a new mix is never played from memory. */
+export const podcastSound = (slug, which, version) => `/api/universe/podcast/${encodeURIComponent(slug)}/${which}.mp3?v=${encodeURIComponent(version)}`;
+
+/** A picture or reel the studio made. */
+export const studioFile = (file) => `/api/universe/out/${file.split("/").map(encodeURIComponent).join("/")}`;

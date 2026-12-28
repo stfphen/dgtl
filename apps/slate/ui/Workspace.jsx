@@ -99,6 +99,7 @@ export default function Workspace({ projectId, boot, onExit }) {
           const { rev } = await api.deleteEdge(projectId, edgeId);
           setData((d) => withEdges(d, rev, (edges) => edges.filter((e) => e.id !== edgeId)));
         }),
+      arrange: (sets) => run(async () => setData(await api.arrange(projectId, sets))),
       tidy: () => run(async () => setData(await api.tidy(projectId))),
       /** Add image files. `slot` = { nodeId, shotId?, recipe? } puts each where a node shows it. */
       upload: (files, slot) =>
@@ -230,7 +231,7 @@ export default function Workspace({ projectId, boot, onExit }) {
 
       <div className="sl-body">
         <section className="sl-stage" aria-label="Canvas">
-          <Canvas project={project} assets={assets} projectId={projectId} selectedId={selectedId} onSelect={setSelectedId} onOpen={open} actions={actions} />
+          <Canvas project={project} assets={assets} projectId={projectId} selectedId={selectedId} openId={showLibrary ? null : openId} onSelect={setSelectedId} onOpen={open} actions={actions} />
           {openNode && !showLibrary ? (
             <NodeSheet key={openNode.id} project={project} assets={assets} node={openNode} actions={actions} onClose={() => setOpenId(null)} onOpen={open} />
           ) : null}

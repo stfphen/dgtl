@@ -8,7 +8,8 @@
 //   DELETE /api/projects/:id                       moves it to the trash folder
 //   POST   /api/projects/:id/nodes                 PATCH | DELETE …/nodes/:nodeId
 //   POST   /api/projects/:id/edges                 DELETE …/edges/:edgeId
-//   POST   /api/projects/:id/tidy                  back into stage columns
+//   POST   /api/projects/:id/arrange               { sets: [{ ids, group? }] } order and group on the board
+//   POST   /api/projects/:id/tidy                  the freeform view, back into stage columns
 //   POST   /api/projects/:id/assets[?node=&shot=&recipe=1]   an image's bytes (x-filename)
 //   GET    /api/projects/:id/assets/:assetId/file
 //   PATCH  | DELETE /api/projects/:id/assets/:assetId
@@ -17,6 +18,9 @@
 //   POST   /api/projects/:id/export                { nodeId? }
 //   POST   /api/projects/:id/undo                  { undoId }
 //   POST   /api/exports                            opens the exports folder
+//   GET    /api/universe                           is DGTL Studio on this Mac, and is it running
+//   POST   /api/universe/start                     starts it
+//   *      /api/universe/…                         passed to it (lib/universe.js lists what may)
 //   chat: see the Chat section below
 
 import { createReadStream } from "node:fs";
@@ -32,6 +36,7 @@ import { APP_ROOT, exportDir } from "../lib/paths.js";
 import { ASPECTS, LIMITS, NODE_TYPES, PROJECT_KINDS, STAGES, STATUSES } from "../lib/shared/model.js";
 import { compilePack } from "../lib/shared/prompts.js";
 import * as store from "../lib/store.js";
+import { relay, startStudio, studioHome, studioStatus } from "../lib/universe.js";
 import { json, openFolder, readBytes, readJson, reveal } from "./http.mjs";
 
 const VERSION = JSON.parse(await readFile(path.join(APP_ROOT, "package.json"), "utf8")).version;
@@ -47,6 +52,7 @@ async function state() {
     aspects: ASPECTS,
     limits: { ...LIMITS, imageBytes: assets.MAX_IMAGE_BYTES },
     exportDir: exportDir(),
+    universe: Boolean(studioHome()),
     generator: { id: activeProvider().id, available: activeProvider().available }
   };
 }
@@ -75,6 +81,12 @@ export async function api(req, res, url) {
     return json(res, 200, { ...status, busy: Boolean(activeChat) });
   }
   if (resource === "chat" && id === "stop" && method === "POST") return json(res, 200, { stopped: stopActiveChat() });
+
+  if (resource === "universe") {
+    if (!id && method === "GET") return json(res, 200, await studioStatus());
+    if (id === "start" && !sub && method === "POST") return json(res, 200, await startStudio());
+    if (id) return relay(res, method, parts.slice(1).join("/"), { body: method === "GET" || method === "DELETE" ? undefined : await readJson(req), range: req.headers.range });
+  }
 
   if (resource !== "projects") return json(res, 404, { error: "Not found.", code: "not_found" });
 
@@ -112,6 +124,11 @@ export async function api(req, res, url) {
       await store.removeEdge(id, { edgeId: subId });
       return json(res, 200, { deleted: true, rev: await rev(id) });
     }
+  }
+
+  if (sub === "arrange" && method === "POST") {
+    await store.arrange(id, (await readJson(req)).sets);
+    return json(res, 200, await projectPayload(id));
   }
 
   if (sub === "tidy" && method === "POST") {
