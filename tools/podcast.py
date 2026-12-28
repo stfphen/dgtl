@@ -20,6 +20,15 @@ A Claude session with the Higgsfield connector runs the whole flow with the podc
   preview <slug>                                     the page, in dist/podcast/<slug>/
   cover                                              journal/podcast/cover.jpg, from social/podcast-cover/
 
+The Podcast page in Slate and in DGTL Studio runs the same steps, with these:
+
+  desk                                               make this checkout the one the two apps work in
+  state [<slug>]                                     what there is and what each episode needs next, as JSON
+  edit <slug>                                        change a draft's words, from JSON on standard input
+  redo <slug> <key>                                  put one take aside, so it is asked for again
+  remove <slug>                                      put a draft aside, in dist/podcast/.removed
+  refresh                                            bring in the articles published since (git pull, fast-forward only)
+
 Nothing here goes live. `publish` writes the pages, feed and share cards; merging them to main deploys them.
 The contract is journal/podcast/README.md.
 """
@@ -113,9 +122,8 @@ def every_episode():
 
 # ---------------------------------------------------------------- plan
 
-def plan(args):
-    """Article pairs that belong in one episode: they link to each other or share rare tags."""
-    arts = articles()
+def pairs_to_make(arts, most):
+    """Article pairs that belong in one episode: they link to each other or share rare tags. Each article is offered once."""
     used = {s for ep in every_episode() for s in ep.get("basedOn") or []}
     free = [a for s, a in arts.items() if s not in used]
     count = {}
@@ -131,18 +139,22 @@ def plan(args):
             if score > 0.3:
                 pairs.append((score, a, b, linked, shared))
     pairs.sort(key=lambda p: (-p[0], p[1]["slug"]))
-    print(f"{len(free)} of {len(arts)} articles are not in an episode yet.\n")
-    taken, shown = set(), 0
+    taken, out = set(), []
     for score, a, b, linked, shared in pairs:
         if a["slug"] in taken or b["slug"] in taken:
             continue
         taken |= {a["slug"], b["slug"]}
-        why = ", ".join(filter(None, [["", "one links to the other", "they link to each other"][linked],
-                                      f"both about {', '.join(shared[:3])}" if shared else ""]))
+        out.append((a, b, ", ".join(filter(None, [["", "one links to the other", "they link to each other"][linked],
+                                                  f"both about {', '.join(shared[:3])}" if shared else ""]))))
+    return free, out[:most]
+
+
+def plan(args):
+    arts = articles()
+    free, pairs = pairs_to_make(arts, args.count)
+    print(f"{len(free)} of {len(arts)} articles are not in an episode yet.\n")
+    for a, b, why in pairs:
         print(f"- {a['title']}\n  {b['title']}\n  why: {why}\n  python3 tools/podcast.py make <slug> --from {a['slug']} {b['slug']}\n")
-        shown += 1
-        if shown == args.count:
-            break
 
 
 # ---------------------------------------------------------------- writing
@@ -541,6 +553,7 @@ def voice(args):
     mp3 = media / (f"{args.slug}.mp3" if plain else "scratch.mp3")
     level = master(raw, mp3, ep, show, 1)
     if not plain:                      # a scratch read is for ears in the building, so publish never sees it
+        (folder / "scratch.json").write_text(json.dumps({"scriptHash": jp.script_hash(ep), "seconds": round(length_of(mp3), 2)}) + "\n", encoding="utf-8")
         return print(f"scratch read: {mp3} ({jp.clock(length_of(mp3))})")
     finish(ep, mp3, cues, starts, level)
 
@@ -556,7 +569,7 @@ def length_of(path):
 def master(raw, mp3, ep, show, channels):
     """raw to an MP3 at the loudness Apple asks for. raw is removed."""
     gain, ceiling = LOUDNESS - float(measure(raw)["input_i"]), PEAK - 1
-    for _ in range(4):                 # the limiter and the encoder each move the result, so measure the MP3 itself
+    for _ in range(8):                 # the limiter and the encoder each move the result, so measure the MP3 itself. A plain read has needed five
         run("ffmpeg", "-y", "-v", "error", "-i", raw, "-af",
             f"highpass=f={70 if channels == 1 else 30},aresample=176400,volume={gain:.2f}dB,alimiter=limit={ceiling:.2f}dB:attack=3:release=60:level=false,aresample=44100",
             "-ac", channels, "-c:a", "libmp3lame", "-b:a", "64k" if channels == 1 else "96k", "-map_metadata", "-1",
@@ -634,6 +647,10 @@ def ready(args):
     return ep, show, take_list(ep, show)
 
 
+characters = lambda wanted: sum(len(d["text"]) for t in wanted for d in t["params"]["dialogue"])
+credits = lambda size: round(size * 5.8 / 1000)
+
+
 def takes(args):
     ep, _, wanted = ready(args)
     missing = [t for t in wanted if not take_file(t["key"]).exists()]
@@ -641,8 +658,8 @@ def takes(args):
     folder.mkdir(parents=True, exist_ok=True)
     out = {"requests": [{"index": i, "key": t["key"], "params": t["params"]} for i, t in enumerate(missing)]}
     (folder / "takes.json").write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-    size = sum(len(d["text"]) for t in missing for d in t["params"]["dialogue"])
-    print(f"{len(wanted)} takes, {len(missing)} still to make: {size:,} characters, about {size * 5.8 / 1000:.0f} Higgsfield credits\n{folder / 'takes.json'}")
+    size = characters(missing)
+    print(f"{len(wanted)} takes, {len(missing)} still to make: {size:,} characters, about {credits(size)} Higgsfield credits\n{folder / 'takes.json'}")
 
 
 ONES = {w: str(n) for w, n in [*jp.ONES.items(), *jp.TENS.items()]}
@@ -696,6 +713,14 @@ def line_up(part, words):
     return spans, odd, None, (timed, starts)
 
 
+def judge(take, words):
+    """Whether a take said its lines: (fine, words in the script, words missed, what was heard differently, a line not heard)."""
+    _, odd, lost, _ = line_up(take["lines"], words)
+    count = sum(len(heard_as(s)) for *_, s in take["lines"])
+    missed = sum(n for *_, n in odd)
+    return not lost and missed <= max(3, count * 0.05), count, missed, odd, lost
+
+
 def collect(args):
     """Fetch finished takes, then listen to each one: a take that dropped or changed words is not used."""
     _, _, wanted = ready(args)
@@ -722,10 +747,7 @@ def collect(args):
         if words is None:
             print(f"  {t['key']}  not made yet")
             continue
-        _, odd, lost, _ = line_up(t["lines"], words)
-        count = sum(len(heard_as(s)) for *_, s in t["lines"])
-        missed = sum(n for *_, n in odd)
-        fine = not lost and missed <= max(3, count * 0.05)
+        fine, count, missed, odd, lost = judge(t, words)
         bad += not fine
         print(f"  {t['key']}  {'ok ' if fine else 'BAD'} {count - missed} of {count} words" + (f", line not heard: {lost[:60]!r}" if lost else "")
               + "".join(f"\n      script {a!r}, heard {b!r}" for a, b, _ in odd))
@@ -760,11 +782,15 @@ def proof(args):
         again = {p: [clip([row], f"{p.stem}-{i:03d}") for i, row in enumerate(part)] for part, p in parts if compare(part, p)[2]}
         hear([p for clips in again.values() for _, p in clips])
         total = missed = 0
+        gone = []
         for part, path in [c for one in parts for c in again.get(one[1], [one])]:
             rows, odd, lost = compare(part, path)
             total += sum(len(heard_as(r[3])) for r in rows)
             missed += sum(n for *_, n in odd)
+            gone += [lost] if lost else []
             print("".join(f"  script {a!r}, heard {b!r}\n" for a, b, _ in odd) + (f"  LINE NOT HEARD: {lost}\n" if lost else ""), end="")
+    (folder / "proof.json").write_text(json.dumps({"scriptHash": info["scriptHash"], "sha256": info["sha256"], "words": total, "heard": total - missed, "lost": gone},
+                                                  ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"{total - missed} of {total} words heard in the finished mix")
 
 
@@ -878,6 +904,209 @@ def make(args):
           f"To hear a plain read first: python3 tools/podcast.py voice {args.slug}")
 
 
+# ---------------------------------------------------------------- the Podcast page in Slate and DGTL Studio
+
+def read_json(path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def stamp(slug):
+    """The version of a manifest, so an edit made to an older one is refused."""
+    return hashlib.sha256(manifest(slug).read_bytes()).hexdigest()[:16]
+
+
+def takes_of(ep, show):
+    """How each voice request stands: missing, unheard, bad or ok."""
+    rows = []
+    for t in take_list(ep, show):
+        row = {"key": t["key"], "chapter": t["lines"][0][0] + 1, "opens": t["lines"][0][2]["text"], "state": "missing", "odd": []}
+        if take_file(t["key"]).exists():
+            words = heard(t["key"])
+            if words is None:
+                row["state"] = "unheard"
+            else:
+                fine, count, missed, odd, lost = judge(t, words)
+                row.update(state="ok" if fine else "bad", words=count, missed=missed, odd=[{"script": a, "heard": b} for a, b, _ in odd])
+                if lost:
+                    row["lost"] = lost
+        rows.append((row, t))
+    return rows
+
+
+def voice_request(slug, left, cost):
+    """What a person pastes into a Claude session: the connector that makes the voices only answers there."""
+    return f"""Make the voices for the podcast episode {slug}.
+
+Work in {ROOT}. Read dist/podcast/{slug}/takes.json there. It holds {left} request{"" if left == 1 else "s"}, about {cost} Higgsfield credits.
+Follow step 4 of .claude/skills/podcast-episode/SKILL.md: check the balance, send every "params" unchanged to the Higgsfield connector, and wait for the results.
+Then run this in that folder, with every request's key and the address of its result:
+
+{sys.executable} tools/podcast.py collect {slug} <key>=<address> <key>=<address>
+
+Tell me about any take marked BAD. Do not change the script, do not commit, and do not publish."""
+
+
+# The checks speak to whoever edits episode.json. On the page there are no field names to go by.
+PAGE_WORDS = ((r"has a figure or date but no `from`.*", "has a figure or a date, so tick the article it came from"),
+              (r"who must be one of .*", "pick who says it"),
+              (r"text is empty", "this line is empty"),
+              (r"say must be the same words as text.*", "the delivery has to say the same words as the line, with only directions and punctuation added"),
+              (r"over cannot open a chapter.*", "a line cannot start early when it opens a chapter, has a pause or plays a sound first"),
+              (r"over is seconds", "starting early is in seconds"),
+              (r"cites '(.*)', which is not in basedOn", r"\1 is not one of this episode's articles"),
+              (r": run formats$", ""))
+
+
+def on_the_page(fault):
+    line, said = re.match(r"(chapter \d+ line \d+: )?(.*)", fault, re.S).groups()
+    for rule, words in PAGE_WORDS:
+        said = re.sub(rule, words, said, flags=re.S)
+    return (line or "") + said
+
+
+def about(ep, arts, show, full=False):
+    """One episode as the page shows it. `next` is the step it is waiting for."""
+    slug, folder = ep["slug"], WORK / ep["slug"]
+    out = {"slug": slug, "title": ep.get("title") or slug, "status": ep.get("status"), "format": (ep.get("format") or {}).get("label", ""),
+           "basedOn": ep.get("basedOn") or [], "number": ep.get("number"), "published": ep.get("datePublished"),
+           "words": sum(len(str(l.get("text") or "").split()) for c in ep.get("chapters") or [] for l in c.get("lines") or [])}
+    if ep.get("status") == "published":
+        out.update(next="published", faults=[], audio={"seconds": ep["audio"]["seconds"], "version": ep["audio"]["sha256"][:12], "chapters": ep["audio"].get("chapters") or []})
+    else:
+        faults = faults_in(ep, slug, arts)
+        whole = not any(f.startswith(("chapters must", "hosts is")) for f in faults)
+        audit_, script = ep.get("audit") or {}, jp.script_hash(ep) if whole else ""
+        checked = whole and audit_.get("hash") == jp.review_hash(ep)
+        info, scratch, proof_ = (read_json(folder / f"{n}.json") or {} for n in ("audio", "scratch", "proof"))
+        rows = takes_of(ep, show) if whole and performed(ep) and not faults else []
+        left = [t for r, t in rows if r["state"] == "missing"]
+        size = characters(left)
+        mixed = bool(script) and info.get("scriptHash") == script and (folder / str(info.get("file"))).is_file()
+        page = folder / "index.html"
+        seen = mixed and proof_.get("sha256") == info["sha256"] and page.is_file() and page.stat().st_mtime >= manifest(slug).stat().st_mtime
+        out.update(faults=[on_the_page(f) for f in faults], audit={"on": audit_.get("on"), "current": checked, "open": audit_.get("open") or []},
+                   takes={"all": len(rows), "missing": len(left), "unheard": sum(r["state"] == "unheard" for r, _ in rows),
+                          "bad": sum(r["state"] == "bad" for r, _ in rows), "credits": credits(size)},
+                   scratch={"seconds": scratch["seconds"], "version": scratch["scriptHash"][:12]} if script and scratch.get("scriptHash") == script else None,
+                   audio={"seconds": info["seconds"], "version": info["sha256"][:12], "chapters": info["chapters"]} if mixed else None,
+                   proof={k: proof_[k] for k in ("words", "heard", "lost")} if mixed and proof_.get("sha256") == info["sha256"] else None)
+        out["next"] = ("script" if faults else "audit" if not checked else "voices" if any(r["state"] != "ok" for r, _ in rows)
+                       else "listen" if seen else "mix")
+        if full:
+            out["takes"]["list"] = [r for r, _ in rows]
+            out["takes"]["ask"] = voice_request(slug, len(left), credits(size)) if left else ""
+            out["takes"]["file"] = str(folder / "takes.json")
+    if full:
+        report = read_json(folder / "report.json") if out.get("audio") else None
+        times = [round(r["start"], 2) for r in (report or {}).get("lines", [])]
+        out.update(rev=stamp(slug), hosts={k: v["label"] for k, v in (ep.get("hosts") or {}).items()}, script={k: ep.get(k) for k in WRITTEN},
+                   times=times if out["status"] == "draft" and len(times) == len(jp.lines_of(ep)) else [],
+                   preview=str(folder / "index.html") if (folder / "index.html").is_file() else None,
+                   publish=f'{sys.executable} tools/podcast.py publish {slug} --reviewed-by' if out["next"] == "listen" else None)
+    return out
+
+
+def state(args):
+    """What the Podcast page shows. It reads and never writes."""
+    arts, show = articles(), jp.load_show(str(JOURNAL))
+    if args.slug:
+        return print(json.dumps(about(load(args.slug), arts, show, full=True), ensure_ascii=False))
+    eps = every_episode()
+    used = {}
+    for ep in eps:
+        for s in ep.get("basedOn") or []:
+            used.setdefault(s, []).append(ep["slug"])
+    git = subprocess.run(["git", "-C", str(ROOT), "log", "-1", "--format=%cI"], capture_output=True, text=True)
+    can = {"write": bool(shutil.which("claude")), "read": (KOKORO / "model.onnx").exists() and (KOKORO / "py" / "bin" / "python").exists(),
+           "hear": LISTENER.exists(), "mix": bool(shutil.which("ffmpeg")) and (KOKORO / "py" / "bin" / "python").exists() and (STUDIO / "sound").is_dir()}
+    print(json.dumps({
+        "desk": str(ROOT), "asOf": git.stdout.strip() or None, "can": can,
+        "show": {"title": show["title"], "notice": show["aiNotice"], "hosts": {k: v["label"] for k, v in show["hosts"].items()}},
+        "formats": {k: {f: v[f] for f in ("label", "for", "words", "chapters")} for k, v in FORMATS.items()},
+        "sounds": {kind: {k: v["mood"] for k, v in SOUNDS.items() if v["kind"] == kind} for kind in ("break", "bed", "sound")},
+        "articles": [{"slug": a["slug"], "title": a["title"], "section": a.get("section") or "", "published": str(a["_published"].date()), "usedIn": used.get(a["slug"], [])}
+                     for a in sorted(arts.values(), key=lambda a: a["_published"], reverse=True)],
+        "pairs": [{"articles": [a["slug"], b["slug"]], "why": why} for a, b, why in pairs_to_make(arts, 6)[1]],
+        "episodes": [about(ep, arts, show) for ep in eps]}, ensure_ascii=False))
+
+
+LINE = {"who": str, "text": str, "say": str, "over": (int, float), "pause": (int, float)}
+
+
+def tidy_line(line):
+    out = {k: line[k] for k, kind in LINE.items() if isinstance(line.get(k), kind) and not isinstance(line[k], bool) and line[k] != ""}
+    cue = {k: v for k, v in (line.get("cue") or {}).items() if k in jp.CUES and isinstance(v, str) and v}
+    return {"who": "", "text": "", **out, "from": [s for s in line.get("from") or [] if isinstance(s, str)], **({"cue": cue} if cue else {})}
+
+
+def edit(args):
+    """Change a draft. Standard input: {"rev": the rev it was read at, "script": {the fields to change}}."""
+    ep = load(args.slug)
+    if ep.get("status") == "published":
+        stop("that episode is published. Correct it by hand, as journal/podcast/README.md says")
+    try:
+        ask_ = json.load(sys.stdin)
+        new = {k: v for k, v in ask_["script"].items() if k in WRITTEN and v is not None}
+        if "chapters" in new:
+            new["chapters"] = [{"title": str(c["title"]), "lines": [tidy_line(l) for l in c["lines"]]} for c in new["chapters"]]
+        if "faq" in new:
+            new["faq"] = [{"q": str(f["q"]), "a": str(f["a"])} for f in new["faq"]]
+        for k in ("tags", "takeaways"):
+            if k in new:
+                new[k] = [str(v) for v in new[k]]
+        new.update({k: str(new[k]) for k in ("title", "titleAccent", "description", "summary", "angle") if k in new})
+    except (ValueError, KeyError, TypeError, AttributeError) as err:
+        stop(f"that is not an edit: {err}")
+    if ask_.get("rev") != stamp(args.slug):
+        stop("this script was changed somewhere else since you opened it")
+    save(merge(ep, new))
+    state(args)
+
+
+def redo(args):
+    """A take that came out wrong was still paid for, so it is kept, under another name."""
+    _, _, wanted = ready(args)
+    if args.key not in {t["key"] for t in wanted}:
+        stop(f"{args.key!r} is not a take of this script")
+    old = STUDIO / "takes" / "aside"
+    old.mkdir(parents=True, exist_ok=True)
+    now = datetime.now().strftime("%Y%m%d-%H%M%S")
+    for path in (take_file(args.key), take_file(args.key).with_suffix(".json")):
+        if path.exists():
+            path.replace(old / f"{path.stem}-{now}{path.suffix}")
+    state(args)
+
+
+def remove(args):
+    if load(args.slug).get("status") == "published":
+        stop("that episode is published, so it stays")
+    to = WORK / ".removed" / f"{args.slug}-{datetime.now():%Y%m%d-%H%M%S}"
+    to.parent.mkdir(parents=True, exist_ok=True)
+    shutil.move(str(manifest(args.slug).parent), str(to))
+    print(f"moved to {to.relative_to(ROOT)}")
+
+
+def refresh(_args):
+    r = subprocess.run(["git", "-C", str(ROOT), "pull", "--ff-only", "--quiet", "origin", "main"], capture_output=True, text=True,
+                       env={**os.environ, "GIT_TERMINAL_PROMPT": "0"}, timeout=180)
+    if r.returncode:
+        stop(f"the newest articles could not be brought in: {(r.stderr or r.stdout).strip()[-300:]}")
+    print("up to date with main")
+
+
+def desk(_args):
+    """Tell DGTL Studio, and Slate through it, to work in this checkout. The Python is this one: an app opened from the Dock finds another."""
+    lacks = [name for name, module in (("Pillow", "PIL"), ("Playwright", "playwright")) if not importlib.util.find_spec(module)]
+    if lacks:                          # publish draws the share cards with them, and would only say so at the very end
+        stop(f"this Python ({sys.executable}) has no {' or '.join(lacks)}, which publishing needs. Run it again with one that does, such as python3.12")
+    STUDIO.mkdir(parents=True, exist_ok=True)
+    (STUDIO / "desk.json").write_text(json.dumps({"repo": str(ROOT), "python": sys.executable}) + "\n", encoding="utf-8")
+    print(f"Slate and DGTL Studio make episodes in {ROOT}")
+
+
 # ---------------------------------------------------------------- publish
 
 def add_cards(ep):
@@ -970,6 +1199,14 @@ def main():
     p = sub.add_parser("collect")
     p.add_argument("slug")
     p.add_argument("files", nargs="*", metavar="key=address", help="a finished take: its key from takes.json, and where the audio is")
+    sub.add_parser("state").add_argument("slug", nargs="?")
+    for name in ("edit", "remove"):
+        sub.add_parser(name).add_argument("slug")
+    p = sub.add_parser("redo")
+    p.add_argument("slug")
+    p.add_argument("key")
+    sub.add_parser("desk")
+    sub.add_parser("refresh")
     sub.add_parser("cover")
     sub.add_parser("formats")
     args = ap.parse_args()
