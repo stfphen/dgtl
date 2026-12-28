@@ -6,7 +6,28 @@
     <atom:link href="https://dgtlinfluence.com/articles/feed.xml" rel="self" type="application/rss+xml"/>
     <description>Reporting and creator stories from the DGTL Influence Journal. Every piece names its sources.</description>
     <language>en-ca</language>
-    <lastBuildDate>Sun, 27 Dec 2026 15:33:52 -0500</lastBuildDate>
+    <lastBuildDate>Sun, 27 Dec 2026 18:00:00 -0500</lastBuildDate>
+    <item>
+      <title>The factory that catches the rain: how 501 Alliance came back</title>
+      <link>https://dgtlinfluence.com/articles/501-alliance-strashin-cooper-factory-toronto/</link>
+      <guid isPermaLink="true">https://dgtlinfluence.com/articles/501-alliance-strashin-cooper-factory-toronto/</guid>
+      <pubDate>Sun, 27 Dec 2026 18:00:00 -0500</pubDate>
+      <dc:creator>DGTL Influence</dc:creator>
+      <description>Cooper Canada made hockey gear in this Toronto plant. Elliot Strashin bought it in 2012, when it leaked badly enough to need plastic wrap. The idea that now heats it came from a tenant, and DGTL is building a studio on one of its floors.</description>
+      <category>Creator stories</category>
+      <category>Toronto</category>
+      <category>Strashin Developments</category>
+      <category>Commercial real estate</category>
+      <category>Studio space</category>
+      <content:encoded><![CDATA[<p>Cooper Canada made hockey gear in this Toronto plant. Elliot Strashin bought it in 2012, when it leaked badly enough to need plastic wrap. The idea that now heats it came from a tenant, and DGTL is building a studio on one of its floors.</p><figure><img src="https://dgtlinfluence.com/articles/501-alliance-strashin-cooper-factory-toronto/media/main.jpg" alt="Drawing of a wide factory with a low wing. Rain falls on the roof, and gold pipes run from the building deep into the ground"></figure><figure><img src="https://dgtlinfluence.com/articles/501-alliance-strashin-cooper-factory-toronto/media/graphic.jpg" alt="501 Alliance, from the roof down. Rain: collected to flush the toilets. Solar, 298 kilowatts: on a government contract, does not directly supply the building. Four floors: 22 listings in the directory. Underground: pipes that heat it, cool it and warm the sidewalks, a tenant&#x27;s idea."></figure><p><a href="https://dgtlinfluence.com/articles/501-alliance-strashin-cooper-factory-toronto/">Read the article</a></p>]]></content:encoded>
+      <enclosure url="https://dgtlinfluence.com/articles/501-alliance-strashin-cooper-factory-toronto/media/main.jpg" length="109326" type="image/jpeg"/>
+      <media:content url="https://dgtlinfluence.com/articles/501-alliance-strashin-cooper-factory-toronto/media/main.jpg" medium="image" type="image/jpeg" fileSize="109326" isDefault="true">
+        <media:description type="plain">Drawing of a wide factory with a low wing. Rain falls on the roof, and gold pipes run from the building deep into the ground</media:description>
+      </media:content>
+      <media:content url="https://dgtlinfluence.com/articles/501-alliance-strashin-cooper-factory-toronto/media/graphic.jpg" medium="image" type="image/jpeg" fileSize="176854">
+        <media:description type="plain">501 Alliance, from the roof down. Rain: collected to flush the toilets. Solar, 298 kilowatts: on a government contract, does not directly supply the building. Four floors: 22 listings in the directory. Underground: pipes that heat it, cool it and warm the sidewalks, a tenant&#x27;s idea.</media:description>
+      </media:content>
+    </item>
     <item>
       <title>Drake&#x27;s ice block, taken apart: who built it, who paid and what it proved</title>
       <link>https://dgtlinfluence.com/articles/drake-iceman-ice-block-toronto-campaign-breakdown/</link>
@@ -885,27 +906,6 @@
       </media:content>
       <media:content url="https://dgtlinfluence.com/articles/how-to-write-an-influencer-brief/media/graphic.jpg" medium="image" type="image/jpeg" fileSize="105569">
         <media:description type="plain">The seven parts of an influencer brief: objective and audience, brand and product facts, deliverables and dates, messages and claims to avoid, disclosure, usage and paid ads, approvals and payment.</media:description>
-      </media:content>
-    </item>
-    <item>
-      <title>How to measure influencer marketing ROI: what to count</title>
-      <link>https://dgtlinfluence.com/articles/how-to-measure-influencer-marketing-roi/</link>
-      <guid isPermaLink="true">https://dgtlinfluence.com/articles/how-to-measure-influencer-marketing-roi/</guid>
-      <pubDate>Mon, 21 Dec 2026 21:00:00 -0500</pubDate>
-      <dc:creator>DGTL Influence</dc:creator>
-      <description>Pick the outcome first, then measure exposure, engagement and conversion separately. And check what each platform means by a view, because Instagram, YouTube and TikTok do not count the same thing.</description>
-      <category>For brands</category>
-      <category>Measurement</category>
-      <category>Influencer marketing ROI</category>
-      <category>Campaign metrics</category>
-      <category>Views</category>
-      <content:encoded><![CDATA[<p>Pick the outcome first, then measure exposure, engagement and conversion separately. And check what each platform means by a view, because Instagram, YouTube and TikTok do not count the same thing.</p><figure><img src="https://dgtlinfluence.com/articles/how-to-measure-influencer-marketing-roi/media/main.jpg" alt="Drawing of the same video play button three times, each with a different tally beneath it"></figure><figure><img src="https://dgtlinfluence.com/articles/how-to-measure-influencer-marketing-roi/media/graphic.jpg" alt="What counts as a view. Instagram: each time content is played or displayed, which can include several by one account. YouTube: the moment a video starts to play, and public counts also include people watching together on TV. TikTok ads: each time a video starts to play, with replays excluded."></figure><p><a href="https://dgtlinfluence.com/articles/how-to-measure-influencer-marketing-roi/">Read the article</a></p>]]></content:encoded>
-      <enclosure url="https://dgtlinfluence.com/articles/how-to-measure-influencer-marketing-roi/media/main.jpg" length="42050" type="image/jpeg"/>
-      <media:content url="https://dgtlinfluence.com/articles/how-to-measure-influencer-marketing-roi/media/main.jpg" medium="image" type="image/jpeg" fileSize="42050" isDefault="true">
-        <media:description type="plain">Drawing of the same video play button three times, each with a different tally beneath it</media:description>
-      </media:content>
-      <media:content url="https://dgtlinfluence.com/articles/how-to-measure-influencer-marketing-roi/media/graphic.jpg" medium="image" type="image/jpeg" fileSize="126855">
-        <media:description type="plain">What counts as a view. Instagram: each time content is played or displayed, which can include several by one account. YouTube: the moment a video starts to play, and public counts also include people watching together on TV. TikTok ads: each time a video starts to play, with replays excluded.</media:description>
       </media:content>
     </item>
   </channel>

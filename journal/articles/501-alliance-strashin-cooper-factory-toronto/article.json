@@ -1,0 +1,266 @@
+{
+  "slug": "501-alliance-strashin-cooper-factory-toronto",
+  "status": "published",
+  "title": "The factory that catches the rain: how 501 Alliance came back",
+  "titleAccent": "catches the rain",
+  "dek": "Cooper Canada made hockey gear in this Toronto plant. Elliot Strashin bought it in 2012, when it leaked badly enough to need plastic wrap. The idea that now heats it came from a tenant, and DGTL is building a studio on one of its floors.",
+  "description": "The story of 501 Alliance Avenue in Toronto: a hockey factory, three floods, a tenant's geothermal idea, and the leasing software DGTL built for it.",
+  "section": "Creator stories",
+  "tags": [
+    "Creator stories",
+    "Toronto",
+    "Strashin Developments",
+    "Commercial real estate",
+    "Studio space"
+  ],
+  "datePublished": "2026-12-27T18:00:00-05:00",
+  "dateModified": "2026-12-27T18:00:00-05:00",
+  "author": "DGTL Influence",
+  "hero": {
+    "src": "media/main.jpg",
+    "alt": "Drawing of a wide factory with a low wing. Rain falls on the roof, and gold pipes run from the building deep into the ground"
+  },
+  "body": [
+    {
+      "type": "p",
+      "text": "When Elliot Strashin bought 501 Alliance Avenue, water was getting in. The [Toronto Star](https://www.magzter.com/stories/newspaper/Toronto-Star/OLD-FACTORY-CONVERTED-TO-BECOME-NETZERO) wrote in May 2024 that the building had been in such bad shape 12 years earlier that the leaks were being sent into a drinking fountain with plastic wrap."
+    },
+    {
+      "type": "p",
+      "text": "It is a wide old plant in the northwest of the city, near Weston Road and Black Creek. Today the rain that lands on it is collected on purpose. This is how it got from one to the other, and what DGTL has to do with it."
+    },
+    {
+      "type": "p",
+      "text": "**Our tie to this story.** Strashin Developments is a DGTL client. DGTL's team built the system it leases its space with, its website, and the online directory of the businesses inside 501. DGTL is also building its own studio on one of the floors. So this is not an outsider's account. The history below comes from sources we do not control. Where something is DGTL's own account, we say so. We did not interview Strashin for it."
+    },
+    {
+      "type": "h2",
+      "text": "Head to toe"
+    },
+    {
+      "type": "p",
+      "text": "The building was made for hockey. Cooper took the name Cooper Canada in 1968, and [The Hockey News](https://thehockeynews.com/news/money-and-power/hockey-s-oldest-business-since-1847-chapter-8-cooper-canada) says production then moved to a new plant on Alliance Avenue. The motto was \"The World Plays Hockey with Cooper\". Gloves and goalie equipment were made at the company's Toronto factory, and Cooper gloves and pads are in the 1977 film *Slap Shot*."
+    },
+    {
+      "type": "p",
+      "text": "Ross Johnston started at the Toronto factory in 1977 and had about 150 people in his area. He told The Hockey News about a talk he got from Jack Cooper early on: these people go home every night, and Cooper wanted them to go home feeling good about where they work."
+    },
+    {
+      "type": "p",
+      "text": "The Hockey News says the company grew into the world's largest maker of hockey equipment. CCM, a rival, went bankrupt in 1982. Cooper bid $5 million for it and planned to move the skate making to Alliance Avenue, but the Quebec government stepped in and the company stayed in that province. In April 1987, a Montreal company announced it was buying Cooper Canada for $36 million."
+    },
+    {
+      "type": "p",
+      "text": "We did not find a source that says when the last glove was sewn at 501. The building did not simply sit empty afterwards. [The directory of its businesses](https://tenants.strashin.com/collective) says there has been an event hall in it since the 1990s, and a painter with a studio there since around 2011, which is before Strashin bought it."
+    },
+    {
+      "type": "h2",
+      "text": "The greenest building"
+    },
+    {
+      "type": "p",
+      "text": "Strashin runs a family company. He told [Business View](https://archive.businessviewmagazine.com/strashin-developments-sustainability-matters/) that his father, grandfather and uncle formed it and did minor building work in the 1950s. He took it over in the early 1990s, after the real estate market had collapsed, and started buying old factories and turning them into offices. In the early 2000s the city gave him a plaque for his work on one of them, 460 Richmond Street West."
+    },
+    {
+      "type": "p",
+      "text": "He bought 501 in 2012. Most landlords, the Star wrote, would have torn it down."
+    },
+    {
+      "type": "quote",
+      "text": "The greenest building is one that already exists.",
+      "cite": "Elliot Strashin, to the [Toronto Star](https://www.magzter.com/stories/newspaper/Toronto-Star/OLD-FACTORY-CONVERTED-TO-BECOME-NETZERO), May 2024"
+    },
+    {
+      "type": "p",
+      "text": "His argument is about carbon. Making a building's concrete and steel already put carbon into the air. He told [another reporter in 2018](https://constructionlinks.ca/news/cooper-canada-factory-toronto-striving-platinum-green-space/) that if you knock it down and start again, you never earn that back, however green the new one is."
+    },
+    {
+      "type": "p",
+      "text": "It is a big thing to keep. [Green Building and Architecture](https://gbplusamag.com/sustaining-a-vision/) says it went up in two stages: a one-storey part in 1965, and a four-storey part with underground parking in 1975. Nobody seems to agree on its size. That magazine says 380,000 square feet. Strashin's own site says [315,000](https://strashindevelopments.com/about) on one page and [304,999](https://strashindevelopments.com/properties/501_alliance) of rentable space on another. The difference may be the basement. [A 2015 article](https://gbplusamag.com/attention-to-detail/) gives four floors of 65,000 square feet and a side building of 54,000, which comes to 314,000 before you count anything below ground. More than 300,000 square feet is safe to say."
+    },
+    {
+      "type": "h2",
+      "text": "Three floods"
+    },
+    {
+      "type": "p",
+      "text": "The site is on a floodplain. Both [Green Building and Architecture](https://gbplusamag.com/sustaining-a-vision/) and [Business View](https://archive.businessviewmagazine.com/strashin-developments-sustainability-matters/) report that three separate floods have hit the work, each the kind that is supposed to come once in a hundred years. Neither gives the dates or says what the floods cost. The building was flood-proofed and the work carried on."
+    },
+    {
+      "type": "p",
+      "text": "The end date kept moving too. In June 2018 he expected to be done [within two to three years](https://constructionlinks.ca/news/cooper-canada-factory-toronto-striving-platinum-green-space/). In September 2022 it was [two-thirds renovated and tenanted](https://gbplusamag.com/sustaining-a-vision/), with three more years to go. On December 27, 2026, [the building's own page](https://strashindevelopments.com/properties/501_alliance) still says it is undergoing a complete green renovation."
+    },
+    {
+      "type": "h2",
+      "text": "The tenant down the hall"
+    },
+    {
+      "type": "p",
+      "text": "Dennis Campbell ran a company called Polar Bear, which makes heat pumps, and he was already a tenant at 501. He heard that somebody had quoted for a different kind of air conditioning. He told [Green Building and Architecture in 2015](https://gbplusamag.com/attention-to-detail/) that he worried about how much refrigerant would run through pipes in the ceilings. He was asked to bid, and he pitched geothermal: loops of pipe going 192 metres, or 630 feet, down into the ground."
+    },
+    {
+      "type": "p",
+      "text": "It works because the ground stays at a steadier temperature than the air. In winter the system takes heat out of the ground, and in summer it puts heat back. In 2018 Strashin called it the building's [most important feature](https://constructionlinks.ca/news/cooper-canada-factory-toronto-striving-platinum-green-space/). It heats and cools the rooms, heats the hot water, and even warms the sidewalks."
+    },
+    {
+      "type": "p",
+      "text": "He says the cost can be earned back in as little as seven years at 501. That is his own figure, and he has a stake in the idea: he and Campbell became [partners in the company](https://gbplusamag.com/sustaining-a-vision/) that followed Polar Bear."
+    },
+    {
+      "type": "p",
+      "text": "There are solar panels too, 298 kilowatts of them. They are the part you would photograph. But in 2022 Strashin explained that they are on a contract from an Ontario government program, and that the solar farm \"doesn't directly supply energy for the building\" ([Business View](https://archive.businessviewmagazine.com/strashin-developments-sustainability-matters/)). The part doing the heating is the part nobody can see."
+    },
+    {
+      "type": "p",
+      "text": "And the water? \"We collect the water off the roof to flush the toilets,\" he said in [2018](https://constructionlinks.ca/news/cooper-canada-factory-toronto-striving-platinum-green-space/). A building that once had plastic wrap guiding its leaks now saves the rain."
+    },
+    {
+      "type": "p",
+      "text": "The Star wrote in 2024 that the entire building does not produce a gram of carbon. We found no published measurement to check that against. The 2018 and 2022 articles say he was aiming for LEED Platinum, a top green-building rating. We found no record that it was awarded, and we found nobody claiming that it was."
+    },
+    {
+      "type": "figure",
+      "src": "media/graphic.jpg",
+      "shape": "square",
+      "alt": "501 Alliance, from the roof down. Rain: collected to flush the toilets. Solar, 298 kilowatts: on a government contract, does not directly supply the building. Four floors: 22 listings in the directory. Underground: pipes that heat it, cool it and warm the sidewalks, a tenant's idea.",
+      "caption": "From Construction Links Network, Business View, Green Building and Architecture and the 501 Alliance directory."
+    },
+    {
+      "type": "h2",
+      "text": "Who is behind the doors"
+    },
+    {
+      "type": "p",
+      "text": "[The directory of the building](https://tenants.strashin.com/collective) lists 22 businesses as of December 27, 2026, one of them due in 2027. One plants trees with drones. One is working on turning carbon dioxide into useful chemicals. There is a lighting maker, an indoor golf range that never closes, that painter, and a banquet hall. The Star's reporter saw beakers bubbling in a carbon capture lab."
+    },
+    {
+      "type": "p",
+      "text": "Two ties to disclose. Strashin was a director of dynaCERT, a tenant that makes hydrogen equipment for diesel engines. The Piano Boutique, another tenant, is a DGTL client."
+    },
+    {
+      "type": "h2",
+      "text": "The other kind of leak"
+    },
+    {
+      "type": "p",
+      "text": "This part is DGTL's own account, because it is DGTL's own work."
+    },
+    {
+      "type": "p",
+      "text": "A big building can lose money without a drop of water. A suite is empty and the website says it is taken. Somebody asks about a floor and nobody can say, a month later, where they came from or who called them back. In DGTL's view, that is a leak too."
+    },
+    {
+      "type": "p",
+      "text": "The leasing system is the part of a property management system that fills empty space. It keeps every unit as one record: its size, its floor, its rate, when it is free, and whether the public can see it. Strashin's staff change it in one place. [The public list of available space](https://strashindevelopments.com/availabilities) reads that record. So does [dgtl.rent](https://dgtl.rent/), which is a different website with a different job. On December 27, 2026, the list showed 18 units at five addresses, five of them at 501."
+    },
+    {
+      "type": "p",
+      "text": "It works in the other direction as well. An enquiry becomes a lead in the same system, with the unit it is about and where it came from: the contact page, a showing request, or dgtl.rent. Nobody types it in. The marketing does its own filing. To see a space you pick from the weekday times that are open. What happens next is added to that person's timeline, so the next person to pick it up can see it."
+    },
+    {
+      "type": "p",
+      "text": "None of this rents out a floor by itself. It takes away the retyping and the guessing. The conversation is still between two people."
+    },
+    {
+      "type": "p",
+      "text": "[The directory](https://tenants.strashin.com/collective) does a different job. Every business in the building has its own page, written so that search engines can read it. Somebody looking for a lighting maker can find the lighting maker, and find the building that way."
+    },
+    {
+      "type": "p",
+      "text": "Behind all of it is the part nobody sees: the hosting, the database, the backups and the email. DGTL looks after those."
+    },
+    {
+      "type": "p",
+      "text": "It is not finished either. You can sign up for an alert when a unit comes free, and [the page says itself](https://strashindevelopments.com/availabilities) that those emails are not switched on yet. To write this we read the code behind both websites and confirmed they use the same record. We opened the booking form but did not book a visit or send a test enquiry, because the system is live."
+    },
+    {
+      "type": "h2",
+      "text": "Going up"
+    },
+    {
+      "type": "p",
+      "text": "DGTL's studio is one of the floors: 14,000 square feet, and still being built. [dgtl.rent](https://dgtl.rent/) shows it before it is done. You scroll up to the building from the street, go in the front door, ride the freight elevator, and the doors open onto the floor. The page says plainly that this is a rendered preview and not photographs. It sets the room up three ways: a film and photo shoot, a launch or event, and a brand activation with stands. You can ask for dates, and they are confirmed by email."
+    },
+    {
+      "type": "p",
+      "text": "Keep scrolling and the same page lists Strashin's empty space, read live from the leasing system. That is how the two connect. Somebody can come to look at a studio, and end up asking about an office. It also makes three ways in. Strashin's own site is for somebody who wants space. The directory is for somebody looking for one of the businesses. And dgtl.rent is for somebody who needs a room for a shoot or an event."
+    },
+    {
+      "type": "callout",
+      "title": "What you can use: DGTL's view",
+      "items": [
+        "Keep one record of what you have to offer, and let every page read from it. Two lists will disagree within a week.",
+        "Mark where every enquiry came from. If you cannot say what brought somebody in, you cannot say what is working.",
+        "Ask the people already in the building. The idea that heats 501 came from a tenant.",
+        "You can show a place before it is finished, as long as you say it is not finished."
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "What was 501 Alliance Avenue in Toronto?",
+      "a": "It was a plant for Cooper Canada, the sporting goods company known for hockey equipment. One trade magazine says it was built in two stages, in 1965 and 1975. Elliot Strashin bought it in 2012 and has been renovating it since."
+    },
+    {
+      "q": "How is 501 Alliance heated and cooled?",
+      "a": "With geothermal heat pumps. Pipes run deep into the ground, and the system also heats the hot water and the sidewalks. The idea came from Dennis Campbell, who was a tenant in the building."
+    },
+    {
+      "q": "What is dgtl.rent?",
+      "a": "A DGTL website that shows the 14,000 square foot studio floor DGTL is building inside 501 Alliance, as a rendered walkthrough. It also lists vacant space in Strashin Developments' buildings, read live from the leasing system."
+    }
+  ],
+  "sources": [
+    {
+      "name": "Toronto Star, on Magzter",
+      "title": "Old factory converted to become net-zero, May 4, 2024 (we could read only the free opening section)",
+      "url": "https://www.magzter.com/stories/newspaper/Toronto-Star/OLD-FACTORY-CONVERTED-TO-BECOME-NETZERO"
+    },
+    {
+      "name": "The Hockey News",
+      "title": "Hockey's Oldest Business, Since 1847: Chapter 8, Cooper Canada, September 19, 2025",
+      "url": "https://thehockeynews.com/news/money-and-power/hockey-s-oldest-business-since-1847-chapter-8-cooper-canada"
+    },
+    {
+      "name": "Green Building and Architecture",
+      "title": "Sustaining a vision, September 19, 2022",
+      "url": "https://gbplusamag.com/sustaining-a-vision/"
+    },
+    {
+      "name": "Green Building and Architecture",
+      "title": "Attention to detail, June 16, 2015",
+      "url": "https://gbplusamag.com/attention-to-detail/"
+    },
+    {
+      "name": "Business View Magazine",
+      "title": "Strashin Developments: Where sustainability matters, February 25, 2022",
+      "url": "https://archive.businessviewmagazine.com/strashin-developments-sustainability-matters/"
+    },
+    {
+      "name": "Construction Links Network, from Toronto.com",
+      "title": "Cooper Canada factory in Toronto striving to be a platinum green space, June 22, 2018",
+      "url": "https://constructionlinks.ca/news/cooper-canada-factory-toronto-striving-platinum-green-space/"
+    },
+    {
+      "name": "Strashin Developments",
+      "title": "501 Alliance Avenue, About and Availabilities pages, read December 27, 2026",
+      "url": "https://strashindevelopments.com/properties/501_alliance"
+    },
+    {
+      "name": "The Strashin Collective",
+      "title": "Directory of businesses at 501 Alliance, built by DGTL, read December 27, 2026",
+      "url": "https://tenants.strashin.com/collective"
+    },
+    {
+      "name": "DGTL",
+      "title": "dgtl.rent, DGTL's own site, read December 27, 2026",
+      "url": "https://dgtl.rent/"
+    }
+  ],
+  "review": [
+    {
+      "by": "2027-03-31",
+      "what": "the number of units and businesses listed at 501 Alliance, whether availability alerts are switched on, and whether the DGTL studio floor is finished"
+    }
+  ]
+}

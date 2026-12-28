@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DGTL social: batch 22 (graphics inside the 501 Alliance article)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!-- One square explainer and one 1600x900 main image. manifest.json says where each fact comes from. -->
+<link rel="stylesheet" href="../../engine/dgtl-brand-kit/assets/dgtl-tokens.css">
+<link rel="stylesheet" href="../../engine/dgtl-brand-kit/assets/dgtl-social.css">
+<link rel="stylesheet" href="../social.css">
+<style>
+/* ---- square: one idea per graphic, nothing under 34px so it reads on a phone. Tokens only. ---- */
+.ab.square .h2{font-size:70px;text-wrap:balance}
+.ab.square .foot{font-size:28px;font-weight:500;padding-top:26px;margin-top:36px}
+.ab.square .mark{height:44px}
+.body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:22px;margin-top:36px}
+.note{font-size:34px;line-height:1.35;color:var(--text-muted);font-weight:500;text-wrap:pretty}
+.row{display:flex;justify-content:space-between;align-items:center;gap:28px;padding:20px 0;border-top:1px solid var(--border)}
+.row b,.def b{display:block;font-size:44px;font-weight:700;line-height:1.15}
+.row span,.def span{display:block;font-size:35px;line-height:1.3;color:var(--text-muted);font-weight:500;margin-top:6px}
+.row em{font-style:normal;font-size:44px;font-weight:800;white-space:nowrap;color:var(--text-muted)}
+.row em.hi{color:var(--gold)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.pair>div{background:var(--surface-2);border:1px solid var(--border);border-top:6px solid var(--success);border-radius:var(--r-card);padding:34px 32px}
+.pair>.no{border-top-color:var(--error)}
+.pair h3{font-size:42px;font-weight:800;margin-bottom:24px}
+.pair ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:22px;font-size:42px;font-weight:600;line-height:1.2}
+.pair .no ul{color:var(--text-muted)}
+/* ---- main images: one drawing, no headline. Generic shapes, no platform's logo. ---- */
+.ab.x{padding:0}
+.art{width:100%;height:100%;display:block;font-family:var(--font);font-weight:800}
+.art .card{fill:var(--surface-2);stroke:var(--text-dim);stroke-width:5}
+.art .fd{fill:var(--border)} .art .fl{fill:var(--text-dim)} .art .g{fill:var(--gold)} .art .k,.art .kt{fill:var(--bg)}
+.art .gt{fill:var(--gold)}
+.art .ln,.art .gl,.art .kl,.art .dash,.art .fc,.art .dsh{fill:none;stroke:var(--text-dim);stroke-width:12;stroke-linecap:round;stroke-linejoin:round}
+.art .gl{stroke:var(--gold)} .art .kl{stroke:var(--bg);stroke-width:18}
+.art .fc{stroke:var(--text);stroke-width:9}
+.art .dash,.art .dsh{stroke:var(--border-strong);stroke-width:6;stroke-dasharray:4 20}
+.row{padding:21px 0} .row b{font-size:42px} .row em{font-size:38px;font-weight:800}
+.row.on b,.row.on em{color:var(--gold)}
+table{width:100%;border-collapse:collapse} th,td{text-align:right;padding:14px 0;border-top:1px solid var(--border);font-size:38px;font-weight:700} td:last-child{font-weight:800}
+th:first-child,td:first-child{text-align:left;font-size:35px;font-weight:500;color:var(--text-muted)} thead th{border-top:0;font-size:34px;font-weight:700;line-height:1.2;vertical-align:bottom} thead th small{display:block;font-size:34px;font-weight:500;color:var(--text-muted)}
+tr.on td{color:var(--gold)} tr.on td:first-child{color:var(--text)}
+
+
+/* the building */
+.art .rn{fill:none;stroke:var(--text-dim);stroke-width:4;stroke-linecap:round;opacity:.55}
+.art .st{fill:none;stroke:var(--border);stroke-width:3;stroke-dasharray:26 18}
+.art .pn{fill:var(--border-strong)}
+.art .gl{stroke-width:9} .art .kl{stroke-width:6}
+#g01 .body{gap:0;margin-top:24px} #g01 .row{padding:20px 0} #g01 .row b{font-size:44px;font-weight:800} #g01 .row span{font-size:34px} #g01 .h2{font-size:60px} #g01 .foot{margin-top:18px}
+</style>
+</head>
+<body class="gallery">
+<figure><figcaption>01-roof-down</figcaption>
+<section class="ab square" id="g01" data-id="01-roof-down"><h2 class="h2">501 Alliance, from the roof down</h2><div class="body"><div class="row on"><div><b>The rain</b><span>Collected off the roof. It flushes the toilets.</span></div></div><div class="row"><div><b>The solar panels</b><span>298 kW, on a government contract. They don't directly power the building.</span></div></div><div class="row"><div><b>The floors</b><span>22 listings in the directory, from tree drones to a banquet hall.</span></div></div><div class="row on"><div><b>The pipes underground</b><span>They heat it, cool it and warm the sidewalks. A tenant's idea.</span></div></div></div><div class="foot"><span>Construction Links, Business View, GB+A, the building directory</span><img class="mark" src="../../engine/dgtl-brand-kit/assets/logos/logo-white-gold.svg" alt="DGTL"></div></section></figure>
+<figure><figcaption>01-building-main</figcaption>
+<section class="ab x" id="m01" data-id="01-building-main"><svg class="art" viewBox="0 0 1600 900" aria-hidden="true"><path class="rn" d="M1335 85l-10 57"/><path class="rn" d="M794 186l-10 50"/><path class="rn" d="M119 139l-10 58"/><path class="rn" d="M570 186l-10 35"/><path class="rn" d="M381 48l-10 45"/><path class="rn" d="M1020 83l-10 46"/><path class="rn" d="M1173 46l-10 52"/><path class="rn" d="M570 23l-10 57"/><path class="rn" d="M503 124l-10 42"/><path class="rn" d="M432 119l-10 39"/><path class="rn" d="M207 55l-10 53"/><path class="rn" d="M1324 133l-10 38"/><path class="rn" d="M330 20l-10 34"/><path class="rn" d="M488 75l-10 39"/><path class="rn" d="M400 94l-10 44"/><path class="rn" d="M467 158l-10 55"/><path class="rn" d="M1341 72l-10 39"/><path class="rn" d="M1474 70l-10 46"/><path class="rn" d="M671 25l-10 45"/><path class="rn" d="M909 62l-10 38"/><path class="rn" d="M600 36l-10 44"/><path class="rn" d="M677 174l-10 52"/><path class="rn" d="M66 172l-10 55"/><path class="rn" d="M1509 106l-10 36"/><path class="rn" d="M694 110l-10 43"/><path class="rn" d="M1044 100l-10 39"/><path class="rn" d="M1045 140l-10 56"/><path class="rn" d="M420 34l-10 42"/><path class="rn" d="M106 111l-10 46"/><path class="rn" d="M97 160l-10 47"/><path class="rn" d="M809 116l-10 52"/><path class="rn" d="M78 135l-10 35"/><path class="rn" d="M1509 66l-10 53"/><path class="rn" d="M462 50l-10 58"/><path class="rn" d="M563 138l-10 45"/><path class="rn" d="M1109 110l-10 50"/><path class="rn" d="M573 138l-10 37"/><path class="rn" d="M1267 114l-10 43"/><path class="rn" d="M135 130l-10 36"/><path class="rn" d="M486 107l-10 50"/><path class="rn" d="M1310 112l-10 38"/><path class="rn" d="M756 90l-10 56"/><path class="rn" d="M1176 43l-10 43"/><path class="rn" d="M1464 101l-10 43"/><path class="rn" d="M423 40l-10 54"/><path class="rn" d="M364 99l-10 49"/><path class="rn" d="M390 32l-10 36"/><path class="rn" d="M1290 156l-10 46"/><path class="rn" d="M125 80l-10 57"/><path class="rn" d="M1276 108l-10 42"/><path class="rn" d="M993 186l-10 47"/><path class="rn" d="M358 34l-10 54"/><path class="rn" d="M127 146l-10 44"/><path class="rn" d="M484 53l-10 57"/>
+<rect x="0" y="590" width="1600" height="310" style="fill:var(--surface-2)"/>
+<path class="st" d="M0 690H1600M0 790H1600"/>
+<rect class="card" x="210" y="440" width="402" height="150"/><rect class="card" x="610" y="228" width="720" height="362"/>
+<path class="pn" d="M690 226l16 -26h44l-16 26z"/><path class="pn" d="M764 226l16 -26h44l-16 26z"/><path class="pn" d="M838 226l16 -26h44l-16 26z"/><path class="pn" d="M912 226l16 -26h44l-16 26z"/><path class="pn" d="M986 226l16 -26h44l-16 26z"/><path class="pn" d="M1060 226l16 -26h44l-16 26z"/><path class="pn" d="M1134 226l16 -26h44l-16 26z"/><path class="pn" d="M1208 226l16 -26h44l-16 26z"/><rect class="fd" x="642" y="268" width="74" height="40" rx="5"/><rect class="fd" x="738" y="268" width="74" height="40" rx="5"/><rect class="fd" x="834" y="268" width="74" height="40" rx="5"/><rect class="fd" x="930" y="268" width="74" height="40" rx="5"/><rect class="fd" x="1026" y="268" width="74" height="40" rx="5"/><rect class="g" x="1122" y="268" width="74" height="40" rx="5"/><rect class="fd" x="1218" y="268" width="74" height="40" rx="5"/><rect class="fd" x="642" y="340" width="74" height="40" rx="5"/><rect class="fd" x="738" y="340" width="74" height="40" rx="5"/><rect class="fd" x="834" y="340" width="74" height="40" rx="5"/><rect class="fd" x="930" y="340" width="74" height="40" rx="5"/><rect class="fd" x="1026" y="340" width="74" height="40" rx="5"/><rect class="fd" x="1122" y="340" width="74" height="40" rx="5"/><rect class="g" x="1218" y="340" width="74" height="40" rx="5"/><rect class="fd" x="642" y="412" width="74" height="40" rx="5"/><rect class="g" x="738" y="412" width="74" height="40" rx="5"/><rect class="fd" x="834" y="412" width="74" height="40" rx="5"/><rect class="fd" x="930" y="412" width="74" height="40" rx="5"/><rect class="g" x="1026" y="412" width="74" height="40" rx="5"/><rect class="fd" x="1122" y="412" width="74" height="40" rx="5"/><rect class="fd" x="1218" y="412" width="74" height="40" rx="5"/><rect class="fd" x="642" y="484" width="74" height="40" rx="5"/><rect class="fd" x="738" y="484" width="74" height="40" rx="5"/><rect class="fd" x="834" y="484" width="74" height="40" rx="5"/><rect class="g" x="930" y="484" width="74" height="40" rx="5"/><rect class="fd" x="1026" y="484" width="74" height="40" rx="5"/><rect class="fd" x="1122" y="484" width="74" height="40" rx="5"/><rect class="fd" x="1218" y="484" width="74" height="40" rx="5"/><rect class="fd" x="246" y="476" width="66" height="44" rx="5"/><rect class="fd" x="338" y="476" width="66" height="44" rx="5"/><rect class="fd" x="430" y="476" width="66" height="44" rx="5"/><rect class="fd" x="522" y="476" width="66" height="44" rx="5"/>
+<path class="kl" d="M610 604H1330"/>
+<path class="ln" d="M60 590H1540"/>
+<path class="gl" d="M700 590V820a17 17 0 0 0 34 0V590"/><path class="gl" d="M796 590V798a17 17 0 0 0 34 0V590"/><path class="gl" d="M892 590V820a17 17 0 0 0 34 0V590"/><path class="gl" d="M988 590V798a17 17 0 0 0 34 0V590"/><path class="gl" d="M1084 590V820a17 17 0 0 0 34 0V590"/><path class="gl" d="M1180 590V798a17 17 0 0 0 34 0V590"/><path class="gl" d="M1276 590V820a17 17 0 0 0 34 0V590"/>
+<path class="gl" d="M700 590H1310"/>
+</svg></section></figure>
+</body>
+</html>
