@@ -6,6 +6,7 @@
   "logoCrop": [73, 148, 987, 453],
   "spark": "spark.svg",
   "font": "Manrope",
+  "credit": "Influence Journal",
   "pages": {
     "growth": { "descriptor": "GROWTH", "handle": "@dgtlgrowth", "link": "dgtlgroup.io" },
     "reels": { "descriptor": "REELS", "handle": "@dgtlreels", "link": "dgtlgroup.io" },
@@ -23,7 +24,13 @@
     "meta": { "token": "--sc-meta", "min": 26, "weight": 500, "line": 1.3, "track": 0, "lines": 2 },
     "number": { "token": "--sc-number", "min": 180, "weight": 800, "line": 0.9, "track": -0.04, "lines": 1 }
   },
-  "motion": { "enter": 0.3, "rise": 24, "lead": 0.08, "stagger": 0.06, "transition": 0.45, "endCard": 1.5, "holdMin": 1.2, "holdWord": 0.3, "step": 0.6 },
+  "motion": { "enter": 0.3, "rise": 24, "lead": 0.08, "stagger": 0.06, "transition": 0.45, "endCard": 1.5, "holdMin": 1.2, "holdWord": 0.3, "step": 0.6, "arrive": 0.45, "from": 0.94, "grow": 0 },
+  "movements": {
+    "calm": {},
+    "punch": { "enter": 0.13, "rise": 0, "grow": 0.35, "arrive": 0.2, "from": 1.3, "transition": 0.26, "travel": 1.7, "rush": 0.7, "hit": 0.07 },
+    "glide": { "enter": 0.75, "rise": 60, "arrive": 1.1, "from": 0.82, "transition": 0.9, "travel": 2 },
+    "steps": { "every": 3, "travel": 1.4 }
+  },
   "materials": {
     "ink": { "color": "--border", "roughness": 0.34, "metalness": 0.05, "clearcoat": 1, "clearcoatRoughness": 0.2 },
     "coal": { "color": "--text-ghost", "roughness": 0.46, "metalness": 0.1, "clearcoat": 0.4, "clearcoatRoughness": 0.35 },

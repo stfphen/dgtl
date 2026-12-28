@@ -15,7 +15,7 @@ from typing import Callable
 from .. import media, paths
 from . import project as P, render, sound, universe, words, writer
 
-TASKS = ("words", "write", "board", "video", "universe")
+TASKS = ("words", "write", "board", "video", "universe", "make")
 
 
 def _clock(t: float) -> str:
@@ -108,6 +108,10 @@ def run_job(job: dict, emit: Callable[[dict], None]) -> dict:
     say = lambda stage, label, done=0, total=1: emit({"event": "stage", "stage": stage, "label": label, "done": done, "total": total})  # noqa: E731
     p = P.load(pid)
     out: dict = {"kind": "motion", "task": task, "project": pid}
+    if task == "make":                       # from the line: whatever it still needs, then the video
+        for step in [*(["words"] if p["voice"] and not p["words"] else []), *(["write"] if job.get("write") else []), "video"]:
+            out = {**run_job({**job, "task": step}, emit), "task": "make"}
+        return out
     if task == "words":
         say("words", "Listening for when each word is said")
         got = words.time_project(p, paths.cache_dir())

@@ -245,7 +245,7 @@ class Live(unittest.TestCase):
         os.environ["CLIPVAULT_URL"] = f"http://127.0.0.1:{cls.fake.server_address[1]}"
         clipvault._alive.update(at=0.0)
 
-        cls.session = server.Session()
+        cls.session = common.session()
         cls.httpd = server.Server(("127.0.0.1", 0), server.Handler)
         cls.port = cls.httpd.server_address[1]
         server.Handler.session, server.Handler.port = cls.session, cls.port

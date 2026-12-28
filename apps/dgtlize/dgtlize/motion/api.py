@@ -14,7 +14,7 @@ from . import cli, project as P, render, sound, sources, storyboard, universe, w
 
 _sound = threading.Lock()
 _save = threading.Lock()
-EDITABLE = ("name", "page", "format", "length", "brief", "script", "facts", "voice", "music", "sound", "scenes", "words")
+EDITABLE = ("name", "kit", "page", "format", "length", "brief", "script", "facts", "voice", "music", "sound", "look", "scenes", "words")
 
 
 class Stale(P.MotionError):
@@ -49,7 +49,7 @@ def view(pid: str) -> dict:
 
 
 def create(body: dict) -> dict:
-    allowed = {k: body.get(k) for k in ("voice", "start", "end", "music", "format", "page", "brief", "script", "ai")}
+    allowed = {k: body.get(k) for k in ("voice", "start", "end", "music", "format", "kit", "page", "brief", "script", "ai")}
     p = cli.start(str(body.get("name") or ""), str(body.get("source") or ""), str(body.get("lines") or ""), **allowed)
     if p["script"] and body.get("draft", True) and (p["words"] or not p["voice"]):
         p = P.save(storyboard.draft(p))
@@ -61,7 +61,9 @@ def change(pid: str, body: dict) -> dict:
         now = P.load(pid)
         if body.get("stamp") and str(body["stamp"]) != str(P.stamp(pid)):
             raise Stale("This project changed outside the window. It has been loaded again.")
-        new = {**now, **{k: body[k] for k in EDITABLE if k in body}}
+        new = {**now, **{k: body[k] for k in EDITABLE if k in body and k != "kit"}}
+        if body.get("kit") and body["kit"] != now["kit"]:
+            new = P.rekit(new, str(body["kit"]))
         for k in ("voice", "music"):
             if new.get(k) and new[k] != now.get(k) and not Path(str(new[k].get("path") or "")).is_file():
                 raise P.MotionError("That sound file isn't there.")

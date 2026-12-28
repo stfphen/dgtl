@@ -15,7 +15,7 @@ from dgtlize import paths, server
 class Server(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.session = server.Session()
+        cls.session = common.session()
         cls.httpd = server.Server(("127.0.0.1", 0), server.Handler)
         cls.port = cls.httpd.server_address[1]
         server.Handler.session, server.Handler.port = cls.session, cls.port
@@ -85,6 +85,18 @@ class Server(unittest.TestCase):
     def test_writes_must_be_json(self) -> None:
         status, _, _ = self.call("POST", "/api/clips", headers={"Content-Type": "text/plain", "Content-Length": "2"})
         self.assertIn(status, (400, 415))
+
+    def test_a_body_nobody_reads_does_not_spoil_the_next_request(self) -> None:
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        self.addCleanup(conn.close)
+        for path, status in (("/api/chat/clear", 200), ("/api/nothing", 404)):
+            conn.request("POST", path, body=b'{"a": 1}', headers={"X-DGTLize": "1", "Content-Type": "application/json"})
+            r = conn.getresponse()
+            r.read()
+            self.assertEqual(r.status, status)
+            conn.request("GET", "/healthz")
+            r = conn.getresponse()
+            self.assertEqual((r.status, r.read()), (200, b"dgtlize"))
 
     def test_static_files_stay_inside_ui(self) -> None:
         self.assertEqual(self.call("GET", "/")[0], 200)

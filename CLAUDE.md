@@ -276,7 +276,12 @@ alike (three.js, in a headless Chrome). It never writes drawing code. `python -m
 Universe's 3D cast and one of its places, the Toronto town map included. Those are a local pack, copied
 once from a commit of a DGTL Camera checkout into `~/.dgtlize/universe/` (`motion universe import`, or
 *Bring them in*), and never committed here: the cast are likenesses of real people, whose yes comes
-before a video with them is posted, and this repo is public. Its Sound controls
+before a video with them is posted, and this repo is public. A Motion project is DGTL's unless it names
+another brand's kit, which lives in `~/.dgtl-studio/kits/` (made by `tools/brandkit.py`) and never in a
+repo; a **Brand kit** picker, `motion kits` and `--kit` choose one. Since 0.4.0 it opens on a simple
+screen with a chat that can only run DGTLize's own commands (the full window is behind **Advanced**), and
+its Footage tab saves clips from open film libraries and YouTube links the owner pastes into ClipVault's
+folder, asking the internet only when a person does. Its Sound controls
 port Sample Forge's master chain to ffmpeg, Sample Forge's exported loops can be the song, and "Send
 this song to Sample Forge" hands a song over with `open -b io.dgtl.sample-forge`; Sample Forge's folders
 are read-only to it. ClipVault, the owner's local
@@ -438,7 +443,7 @@ Report the exact commands you ran and their output. Do not claim a check passed 
 |---|---|
 | `platform/` | `cd platform && npm test` (688, 3 of which need `PASSES_PG_TEST_URL`) **and** `npm run build` |
 | `apps/culture-engine/` | A mirror: work and test in the `stfphen/culture-engine` clone first (its CI must be green). After `tools/sync-culture-engine.sh`, run `cd apps/culture-engine && npm ci && npm test` (350, none skipped: the three brand-kit drift tests run here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |
-| `apps/dgtlize/` | A mirror: work and test in the `stfphen/dgtlize` clone first (its CI must be green). After `tools/sync-dgtlize.sh`, run `cd apps/dgtlize && .venv/bin/python -m unittest discover -s tests -t tests` (195, about 5 min, needs ffmpeg, Chrome for the ones that draw motion frames, and a DGTL Camera checkout for the four that draw the DGTL Universe; the two token-drift tests run here, unlike upstream). For a UI or `native/` change, also run `bash native/build-app.sh` in the clone and open the app |
+| `apps/dgtlize/` | A mirror: work and test in the `stfphen/dgtlize` clone first (its CI must be green). After `tools/sync-dgtlize.sh`, run `cd apps/dgtlize && .venv/bin/python -m unittest discover -s tests -t tests` (268, about 7 min, needs ffmpeg, Chrome for the ones that draw motion frames, and a DGTL Camera checkout for the seven that draw the DGTL Universe; the two token-drift tests run here, unlike upstream). For a UI or `native/` change, also run `bash native/build-app.sh` in the clone and open the app |
 | `apps/sample-forge/` | A mirror: work and test in the `stfphen/sample-forge` clone first (its CI must be green). After `tools/sync-sample-forge.sh`, run `cd apps/sample-forge && npm ci && npm test` (48; the token-drift test runs here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |
 | `apps/dgtl-remix/` | A mirror: work and test in the `stfphen/dgtl-remix` clone first (its CI must be green). After `tools/sync-dgtl-remix.sh`, run `cd apps/dgtl-remix && npm ci && npm test` (43, 42 pass and 1 skips, the real Demucs run; needs ffmpeg with rubberband; the token-drift test runs here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |
 | `apps/slate/` | A mirror: work and test in the `stfphen/slate` clone first (its CI must be green). After `tools/sync-slate.sh`, run `cd apps/slate && npm test` (118; the two stylesheet pins run here, unlike upstream). For a UI or `native/` change, `npm run build:app` in the clone and open the app |

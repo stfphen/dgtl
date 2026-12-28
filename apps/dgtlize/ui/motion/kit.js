@@ -36,14 +36,26 @@ async function svgImage(url) {
   return { img, box, text };
 }
 
-export async function loadKit(id, base = "motion/") {
+export const OWN = "dgtl";                 // the app's own kit, and what another kit falls back on
+const SHARED = ["type", "motion", "movements", "materials", "daylight", "sound"];
+const BODY = ["body", "meta", "label"];    // the styles set in a kit's second face, when it has one
+
+export async function loadKit(id = OWN, base = "motion/") {
   const root = new URL(`${base}kits/${id}/`, document.baseURI).href;
-  const get = async (f, as = "text") => {
-    const r = await fetch(root + f);
+  const get = async (f, as = "text", from = root) => {
+    const r = await fetch(from + f);
     if (!r.ok) throw new Error(`The ${id} kit has no ${f}.`);
     return r[as]();
   };
   const kit = await get("kit.json", "json");
+  if (id !== OWN) {                          // what a kit doesn't say about moving, type, materials, light and sound is the app's own (kits.py does the same)
+    const own = await get("kit.json", "json", new URL(`${base}kits/${OWN}/`, document.baseURI).href);
+    for (const n of SHARED) kit[n] = n === "motion" && kit[n] ? { ...own[n], ...kit[n] } : kit[n] || own[n];
+  }
+  for (const f of kit.fonts || []) {         // a kit that brings its own faces; the app's own are already on the page
+    const face = new FontFace(f.family, `url("${root}${f.file}")`, { weight: String(f.weight || 400), style: f.style || "normal" });
+    document.fonts.add(await face.load());
+  }
   const tokens = {};
   for (const f of kit.tokens) {
     const css = (await get(f)).replace(/\/\*[\s\S]*?\*\//g, "");
@@ -53,13 +65,15 @@ export async function loadKit(id, base = "motion/") {
   const token = (n) => { if (!(n in tokens)) throw new Error(`The ${id} kit has no token ${n}.`); return tokens[n]; };
   const px = (n) => parseFloat(token(n));
   const type = {};
-  for (const [name, t] of Object.entries(kit.type)) type[name] = { ...t, size: t.token ? px(t.token) : t.max };
+  for (const [name, t] of Object.entries(kit.type)) type[name] = { ...t, size: t.token ? px(t.token) : t.max, family: (BODY.includes(name) && kit.bodyFont) || kit.font };
   const [x1, y1, x2, y2] = /cubic-bezier\(([^)]+)\)/.exec(token("--sc-ease"))[1].split(",").map(Number);
   const [logo, spark] = await Promise.all([svgImage(root + kit.logo), svgImage(root + kit.spark)]);
-  await Promise.all([500, 700, 800].map((w) => document.fonts.load(`${w} 80px ${kit.font}`)));
+  await Promise.all([kit.font, kit.bodyFont].filter(Boolean).flatMap((f) => [500, 700, 800].map((w) => document.fonts.load(`${w} 80px "${f}"`))));
   const m = px("--sc-margin"), W = px("--sc-width"), tall = px("--sc-tall-h");
   return {
     ...kit, root, type, token, px, logo, spark,
+    logoCrop: kit.logoCrop || logo.box,      // the part of the logo's picture that is the mark; all of it unless told
+    glyphs: kit.glyphs ? root + kit.glyphs : new URL(`${base}../fonts/Manrope_800ExtraBold.ttf`, document.baseURI).href,
     ease: bezier(x1, y1, x2, y2),
     /** A token's colour at an opacity. */
     ink(name, a = 1) {

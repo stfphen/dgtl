@@ -245,6 +245,39 @@ class Drawing(unittest.TestCase):
         self.assertGreater(np.abs(run[1] - run[4]).mean(), 1.5)                    # and they do move
         self.assertGreater(run[1].std(), 25)
 
+    def test_a_picture_style_changes_the_place_and_never_the_words(self) -> None:
+        end = {"at": 3, "type": "end", "cta": "dgtlinfluence.com →", "gold": "chip"}
+        place = {"id": "kensington", "time": "day"}
+        base = {"id": "w", "name": "W", "length": 5.0, "scenes": [{"at": 0, "type": "statement", "text": "On *one corner*", "gold": "text", "place": place, "cast": [{"who": self.who[0]}]}, end]}
+        plain = self.frames(P.clean(base), frames=[60, 130])
+        for how in P.catalogue()["looks"]["picture"]:
+            if how == "plain":
+                continue
+            p = P.clean({**base, "look": {"picture": how}})
+            self.assertEqual(P.check(P.clean({**p})), P.check(P.clean(base)))
+            got = self.frames(p, frames=[60, 130, 60])
+            self.assertGreater(np.abs(got[0] - plain[0]).mean(), 2, f"{how} changes nothing")
+            self.assertLess(np.abs(got[1] - plain[1]).mean(), 0.3, f"{how} touched the end card")
+            self.assertLess(np.abs(got[2] - got[0]).mean(), 0.3, f"{how} depends on what was drawn before")
+            b, g, r = got[0][..., 0], got[0][..., 1], got[0][..., 2]
+            self.assertGreater(int(((r - b) > 100).sum()), 25, f"{how} lost the gold words")
+
+    def test_what_is_said_can_caption_a_place(self) -> None:
+        end = {"at": 3, "type": "end", "cta": "dgtlinfluence.com →", "gold": "chip"}
+        words = [{"t": 0.3 * i, "d": 0.25, "w": w} for i, w in enumerate("People walked over and looked".split())]
+        base = {"id": "w", "name": "W", "length": 5.0, "words": words, "scenes": [{"at": 0, "type": "world", "place": {"id": "kensington"}, "gold": "none", "camera": "still"}, end]}
+        off, on = (self.frames(P.clean({**base, "look": {"said": x}}), frames=[45])[0] for x in (False, True))
+        half = off.shape[0] // 2
+        self.assertGreater(np.abs(on[half:] - off[half:]).mean(), 3)
+
+    def test_a_long_camera_move_goes_somewhere(self) -> None:
+        end = {"at": 3, "type": "end", "cta": "dgtlinfluence.com →", "gold": "chip"}
+        for camera in ("push", "crane", "track", "vertigo"):
+            p = P.clean({"id": "w", "name": "W", "length": 5.0, "scenes": [{"at": 0, "type": "world", "place": {"id": "kensington"}, "cast": [{"who": self.who[0]}], "shot": "full", "gold": "none", "camera": camera}, end]})
+            a, b = self.frames(p, frames=[0, 85])
+            self.assertGreater(np.abs(a - b).mean(), 3 if camera == "push" else 8, camera)
+            self.assertGreater(b.std(), 25, f"{camera} ends inside something")
+
     def test_the_first_picture_for_the_picker_has_somebody_in_it(self) -> None:
         got: dict[str, list[float]] = {}
         render.draw({"mode": "universe", "project": {"kit": "dgtl"}, "scale": 0.2, "cast": [self.who[0], self.who[1], self.who[0]], "places": []},

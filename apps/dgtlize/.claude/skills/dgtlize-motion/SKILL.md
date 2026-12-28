@@ -21,6 +21,10 @@ $M new "Name" --from article:<ref> --script script.txt --music bed.mp3
 $M words <id>                               # time the words to the voice (slow: a minute or more)
 $M brief <id>                               # everything a storyboard may use, and the rules
 $M set <id> storyboard.json                 # saves it and says what is wrong
+$M looks                                    # the caption, movement and picture styles
+$M look <id> --captions tag --motion punch  # the look of the whole video (also --picture, --said on)
+$M kits                                     # the brand kits: DGTL's, and any in ~/.dgtl-studio/kits
+$M kit <id> owners-lounge                   # draw it in another brand's kit (or: new … --kit owners-lounge)
 $M check <id>
 $M board <id> --out board.png               # one frame a scene. LOOK at it
 $M render <id>                              # the MP4, cover and captions
@@ -28,6 +32,13 @@ $M universe                                 # the 3D cast, the places and what t
 $M universe sheet --out universe.png        # a picture of each. LOOK before you cast or pick a place
 $M universe import                          # bring them in from DGTL Camera (once, and after the map changes)
 ```
+
+**Another brand.** A project is DGTL's unless it names a kit. A kit for another brand is a folder outside this
+repository (`~/.dgtl-studio/kits/<id>/`, or `DGTL_KITS`), made from a Culture Engine desk by `tools/brandkit.py`
+in the dgtl repository: its colours, logo, fonts and pages are its own, and how it moves is this app's unless
+it says. A client's logo and fonts never go in this repository. In another kit "gold" still names the one
+accent in a scene, whatever colour it is, and the DGTL Universe's cast and places stay DGTL's: don't put them
+in another brand's video unless asked.
 
 `draft <id>` makes a plain storyboard with no AI, and `write <id>` has Claude write one on the owner's own
 sign-in. When you are the agent, use `brief` and `set`: you are the writer.
@@ -41,6 +52,17 @@ sign-in. When you are the agent, use `brief` and `set`: you are the writer.
 4. **Board, and look at the picture.** The check can't see whether an object suits the phrase, whether two
    scenes in a row look alike, or whether the hook would stop anyone. Change those.
 5. **Render**, then look at frames from the finished file and listen to it.
+
+## The look
+
+A video has one caption style, one way of moving and one picture style. The kit's own (`light`, `calm`, `plain`) suit
+most things. Change them when the owner asks for a feel, or offer one: `STYLE.md` says what each is good for. After a
+change, look at the board again, because Poster and Solid 3D take more room than the plain captions do.
+
+- `picture` only changes places and people, so it does nothing in a video without them.
+- `--said on` captions the voice over scenes that are only a place. It needs the words timed.
+- Three cameras are for places: `crane` comes down from above, `track` travels sideways, and `vertigo` closes in while
+  the street falls away. Use vertigo once in a video at most.
 
 ## People and places
 

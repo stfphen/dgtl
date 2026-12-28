@@ -262,7 +262,7 @@ class SendToSampleForge(unittest.TestCase):
     def test_the_route_sends_the_song_as_chosen(self) -> None:
         """Through the server: the song the owner chose, not the processed copy, and only for
         a request that passes DGTLize's guard."""
-        session = server.Session()
+        session = common.session()
         httpd = server.Server(("127.0.0.1", 0), server.Handler)
         port = httpd.server_address[1]
         server.Handler.session, server.Handler.port = session, port
@@ -302,7 +302,7 @@ class Session(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.wav = make_forge()
-        cls.session = server.Session()
+        cls.session = common.session()
 
     def wait_ready(self) -> dict:
         for _ in range(600):
@@ -351,7 +351,7 @@ class Relaunch(unittest.TestCase):
 
     def test_the_sound_survives_a_relaunch(self) -> None:
         wav = make_forge()
-        first = server.Session()
+        first = common.session()
         first.set_audio(str(wav))
         wait_ready(first, self)
         first.update_settings({"sound": {"pitch": 12}})

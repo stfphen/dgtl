@@ -73,10 +73,48 @@ The cast and the places come from the DGTL Universe (DGTL Camera), once they hav
 - The map's credit is added by itself on every scene in the town, and the render writes a `credits.txt` with the full
   line for the caption. Keep both: the map's licence asks for them.
 
+## The look
+
+One caption style, one way of moving and one picture style for the whole video, so it reads as one piece. `light`,
+`calm` and `plain` are the kit's own; the rest are for when a video wants a different feel. All of them keep the rules
+above: Manrope, sentence case, the text zone, and gold on the marked phrase only. The word being said is told apart by
+its brightness or its shape, never by gold.
+
+| Captions | Good for |
+|---|---|
+| Light up (`light`) | Anything. Calm, and the whole sentence is readable from the start |
+| Highlighter (`tag`) | Talk. The eye follows the voice |
+| Plates (`plate`) | Busy pictures: the town in daylight, a crowd of colour |
+| One at a time (`big`) | Short, quick lines. Hard to follow over 14 words |
+| Poster (`stack`) | A hook or a claim of six words or fewer |
+| Typed (`type`) | Something being worked out or looked up |
+| Outline (`outline`) | Big, short lines over a dark ground |
+| Solid 3D (`solid`) | A title or a hook, best with a camera move that shows its sides |
+
+| Movement | Good for |
+|---|---|
+| Calm (`calm`) | Anything. Things arrive in 0.3 s, rising 24 px |
+| Punchy (`punch`) | Quick talk and music with a beat |
+| Cinematic (`glide`) | Places. Needs scenes of 3 seconds or more to finish its moves |
+| Stop motion (`steps`) | The cast and the town, which look like models already |
+
+| Picture | What it does to places and people |
+|---|---|
+| As it is (`plain`) | Nothing |
+| Black and white (`mono`), Old film (`film`) | The past |
+| Halftone (`print`), Comic (`ink`) | Graphic. Faces stay readable from a medium shot in |
+| Miniature (`miniature`) | Streets from above or wide. Leaves little sharp in a close shot |
+
+- A picture style never touches type, figures, objects or the kit's own grounds.
+- **Caption what is said** (`said`) puts the voice's words over scenes that are only a place or people. Scenes with their
+  own words keep them.
+
 ## Movement
 
-- Things arrive in 0.3 s, rising 24 px, and leave on the cut. Nothing bounces, spins or shakes.
-- One slow camera move a scene. Change it from scene to scene.
+- Things arrive as the look says and leave on the cut. Nothing bounces, spins or shakes in any of them.
+- One camera move a scene. Change it from scene to scene.
+- `crane`, `track` and `vertigo` travel far enough to need somewhere to travel: use them in a place. Vertigo is for one
+  moment in a video.
 - A list follows the voice. With no voice its items land 0.6 s apart, and the rest of the scene is for reading.
 - Cuts are the default. A push, panel or disc marks a turn in the argument: two or three in a video.
 
