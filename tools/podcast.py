@@ -29,6 +29,9 @@ The Podcast page in Slate and in DGTL Studio runs the same steps, with these:
   remove <slug>                                      put a draft aside, in dist/podcast/.removed
   refresh                                            bring in the articles published since (git pull, fast-forward only)
 
+Every command takes --show <id> first (python3 tools/podcast.py --show owners-lounge plan) for a show that is not the
+Influence Journal's: tools/shows.py makes one. Its articles, scripts and audio stay out of this repo.
+
 Nothing here goes live. `publish` writes the pages, feed and share cards; merging them to main deploys them.
 The contract is journal/podcast/README.md.
 """
@@ -68,6 +71,7 @@ LOUDNESS, PEAK = -16, -1.5                 # what Apple Podcasts asks for
 
 sys.path.insert(0, str(ROOT / "tools"))
 import journal_podcast as jp  # noqa: E402
+import shows  # noqa: E402
 
 
 def load_tool(name):
@@ -78,6 +82,20 @@ def load_tool(name):
 
 
 journal = load_tool("build-journal")
+SHOW = shows.DEFAULT
+
+
+def use_show(name=None):
+    """Point every command at one show: the Journal's, in this repo, or one in ~/.dgtl-studio/shows (tools/shows.py)."""
+    global SHOW, JOURNAL, PODCAST, WORK
+    SHOW = shows.name(name)
+    JOURNAL, WORK = shows.root(SHOW), shows.work(SHOW)
+    PODCAST = JOURNAL / "podcast"
+    journal.ARTICLES = str(JOURNAL / "articles")
+
+
+def show_facts():
+    return shows.facts(jp.load_show(str(JOURNAL)))
 
 
 def stop(message):
@@ -106,7 +124,7 @@ def manifest(slug) -> Path:
 def load(slug):
     path = manifest(slug)
     if not path.is_file():
-        stop(f"no episode at {path.relative_to(ROOT)}")
+        stop(f"no episode at {path}")
     return json.loads(path.read_text(encoding="utf-8"))
 
 
@@ -223,7 +241,25 @@ def article_brief(a) -> str:
     return "\n".join(body)
 
 
+def view_of(show) -> str:
+    """Whose opinion an opinion is said to be. A show can be named for a real person, and the hosts never speak for one."""
+    return "DGTL's view" if "publisher" not in show else "this show's view"
+
+
+def own_rules(show) -> str:
+    """What a show adds to everyone's rules (show.json): who it is for, how it sounds, what it may never say, what it must say."""
+    out = [f"- It is for {show['audience']}." if show.get("audience") else "", f"- Its tone: {show['voice']} That is a tone and never a character: the hosts are AI voices, they never speak as a real person, and an opinion is this show's view, never a named person's, unless an article quotes that person saying it." if show.get("voice") else ""]
+    out += [f"- {r}" for r in show.get("rules") or []]
+    if show.get("disclaimer"):
+        out.append(f'- One line of the last chapter says this, word for word, with an empty "from": "{show["disclaimer"]}"')
+    out = [o for o in out if o]
+    return "\n\nThis show's own rules\n" + "\n".join(out) if out else ""
+
+
 def request(arts, show, name, angle="") -> str:
+    who = shows.facts(show)
+    address = f"no web addresses except {who['site']}" if who["site"] else "no web addresses at all. This show has no website: when a line says where the transcript and sources are, it says they are with this episode"
+    rules = STYLE_RULES.replace("no web addresses except dgtlinfluence.com", address).replace("DGTL's view", view_of(show)) + own_rules(show)
     hosts = "\n".join(f'- "{k}" ({v["label"]})' for k, v in show["hosts"].items())
     f, step = FORMATS[name], "\n".join
     return f"""Write one episode of {show['title']}. {show['description']}
@@ -233,10 +269,10 @@ Speakers
 
 Template: {f['label']}. {f['for']}
 Length: {f['words']} spoken words in {f['chapters']} chapters. Two to four FAQ entries. {f['titles']}
-{step(f"{i}. {s}" for i, s in enumerate(f['shape'], 1))}
-The welcome line is one of the first four lines. It says this is the Influence Journal podcast from DGTL, that both hosts are AI voices (use the words "AI voices"), and that the music and background sound are made with AI too.
+{step(f"{i}. {s}" for i, s in enumerate(f['shape'], 1)).replace("DGTL's view", view_of(show))}
+The welcome line is one of the first four lines. It says this is {who['welcome']} from {who['publisher']}, that both hosts are AI voices (use the words "AI voices"), and that the music and background sound are made with AI too.
 {f"Angle asked for: {angle}" if angle else ""}
-{STYLE_RULES}
+{rules}
 
 Sounds
 break:
@@ -276,7 +312,10 @@ def ask(prompt, role):
         stop(f"Claude's answer was not JSON: {text[:300]}")
 
 
-WRITER = "You write scripts for a factual podcast about the creator economy. Answer only with the JSON object you are asked for."
+def writer():
+    return f"You write scripts for {show_facts()['about']}. Answer only with the JSON object you are asked for."
+
+
 WRITTEN = ("title", "titleAccent", "description", "summary", "angle", "tags", "takeaways", "chapters", "faq")
 
 
@@ -324,21 +363,21 @@ def revise(ep, arts, faults):
     script = json.dumps({k: ep.get(k) for k in WRITTEN}, ensure_ascii=False, indent=1)
     note = "\n".join(f"- {f}" for f in faults)
     answer = ask(f"{request(arts, jp.load_show(str(JOURNAL)), format_of(ep))}\n\nThis is your draft:\n{script}\n\nFix these faults and change nothing else. "
-                 f"When a figure is not in an article, remove the claim. Answer with the whole JSON object.\n{note}", WRITER)
+                 f"When a figure is not in an article, remove the claim. Answer with the whole JSON object.\n{note}", writer())
     return merge(ep, answer)
 
 
 def draft(args):
     path = manifest(args.slug)
     if path.exists() and not args.force:
-        stop(f"{path.relative_to(ROOT)} exists. Use --force to write it again.")
+        stop(f"{path} exists. Use --force to write it again.")
     if path.exists() and load(args.slug).get("status") == "published":
         stop("that episode is published; its script is not rewritten")
     arts, show = pick(args.sources), jp.load_show(str(JOURNAL))
     print(f"writing from {len(arts)} article(s)")
     ep = {"slug": args.slug, "status": "draft", "guid": str(uuid.uuid4()), "format": {"name": args.format, "label": FORMATS[args.format]["label"]}, "basedOn": args.sources,
           "hosts": json.loads(json.dumps(show["hosts"]))}
-    merge(ep, ask(request(arts, show, args.format, args.angle), WRITER))
+    merge(ep, ask(request(arts, show, args.format, args.angle), writer()))
     save(ep)
     by_slug = articles()
     for attempt in range(3):
@@ -350,7 +389,7 @@ def draft(args):
         print(f"fixing {len(faults)} fault(s) the checks found")
         revise(ep, arts, faults)
         save(ep)
-    print(f"wrote {path.relative_to(ROOT)}")
+    print(f"wrote {path}")
 
 
 def check(args):
@@ -374,7 +413,8 @@ def find_overstatements(ep, arts):
 - it states a fact the articles do not support, or cites nothing for a fact
 - it is stronger, wider or more certain than the article (a lost "may", "about", date, sample, country, platform or measurer)
 - it joins two facts into a conclusion neither article supports
-- it gives a DGTL opinion as a fact, or gives the AI hosts an experience or a client
+- it gives an opinion of {show_facts()['publisher']} as a fact, gives a named person an opinion no article quotes them saying, or gives the AI hosts an experience or a client
+- it breaks one of the show's own rules, if any are listed here{own_rules(jp.load_show(str(JOURNAL))).replace("This show's own rules", "").rstrip() or ": none"}. The disclaimer, when there is one, is not a fault
 Plain advice that follows from the articles is fine. An empty list is a good answer.
 
 Answer: {{"faults": [{{"at": "2.3 or a page field name", "problem": "what is wrong, with the article's wording", "fix": "replacement text"}}]}}
@@ -574,7 +614,7 @@ def master(raw, mp3, ep, show, channels):
             f"highpass=f={70 if channels == 1 else 30},aresample=176400,volume={gain:.2f}dB,alimiter=limit={ceiling:.2f}dB:attack=3:release=60:level=false,aresample=44100",
             "-ac", channels, "-c:a", "libmp3lame", "-b:a", "64k" if channels == 1 else "96k", "-map_metadata", "-1",
             "-metadata", f"title={ep['title']}", "-metadata", f"artist={show['author']}", "-metadata", f"album={show['title']}",
-            "-metadata", f"comment={jp.notice(ep, show)} Transcript and sources at dgtlinfluence.com", mp3)
+            "-metadata", f"comment={jp.notice(ep, show)} {'Transcript and sources at ' + shows.facts(show)['site'] if shows.facts(show)['site'] else ''}".strip(), mp3)
         after = measure(mp3)
         off, over = LOUDNESS - float(after["input_i"]), float(after["input_tp"]) - PEAK
         if abs(off) <= 0.7 and over <= 0.3:      # Apple allows 1 either way
@@ -881,7 +921,7 @@ def preview(args):
     k = journal.kit()
     ep = jp.prepare(ep, list(arts.values()), k, str(JOURNAL))
     folder = WORK / args.slug
-    (folder / "index.html").write_text(jp.render_episode(ep, show, k, root="../../../journal/", preview=True), encoding="utf-8")
+    (folder / "index.html").write_text(jp.render_episode(ep, show, k, root=os.path.relpath(ROOT / "journal", folder) + "/", preview=True), encoding="utf-8")
     sheet = [f"# Review: {ep['title']}", "", f"What it adds: {ep['angle']}", "", "## Points the audit left open", ""]
     if open_points is None:
         sheet.append("The audit has not been run.")
@@ -1139,7 +1179,7 @@ def publish(args):
     info = voiced(ep)
     if (ep.get("audit") or {}).get("hash") != jp.review_hash(ep):
         stop("the script or page text changed after its audit: run audit, then voice")
-    if not (PODCAST / "cover.jpg").is_file():
+    if SHOW == shows.DEFAULT and not (PODCAST / "cover.jpg").is_file():
         stop("there is no cover: run cover")
     media = PODCAST / args.slug / "media"
     media.mkdir(parents=True, exist_ok=True)
@@ -1151,6 +1191,10 @@ def publish(args):
     ep.update(status="published", audio=info,
               reviewed={"by": args.reviewed_by, "on": now, "hash": jp.review_hash(ep)})
     save(ep)
+    if SHOW != shows.DEFAULT:           # only the Journal has a site here: another show's reviewed episode is handed over as files
+        print(f"episode {ep['number']} of {SHOW} is reviewed. Its script is {manifest(args.slug)} and its audio is in {media}.\n"
+              "Nothing was built or published: this show has no site in this repo.")
+        return
     py = sys.executable
     run(py, ROOT / "tools" / "build-journal.py")
     add_cards(ep)
@@ -1162,6 +1206,8 @@ def publish(args):
 
 
 def cover(_args):
+    if SHOW != shows.DEFAULT:
+        stop("the cover here is the Influence Journal's: another show brings its own cover.jpg")
     from PIL import Image
     from playwright.sync_api import sync_playwright
     page_file = ROOT / "social" / "podcast-cover" / "index.html"
@@ -1181,6 +1227,7 @@ def cover(_args):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--show", help="a show from tools/shows.py; the Influence Journal's when left out (or DGTL_SHOW)")
     sub = ap.add_subparsers(dest="cmd", required=True, metavar="command")
     p = sub.add_parser("plan")
     p.add_argument("--count", type=int, default=5)
@@ -1210,6 +1257,7 @@ def main():
     sub.add_parser("cover")
     sub.add_parser("formats")
     args = ap.parse_args()
+    use_show(args.show)
     try:
         globals()[args.cmd](args)
     except (journal.ArticleError, jp.EpisodeError) as err:
