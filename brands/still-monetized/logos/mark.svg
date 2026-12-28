@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <!-- A roll-up storage door, and the tape on the floor that runs under it. -->
+  <rect x="22" y="10" width="76" height="86" rx="5" fill="#FF5B1F"/>
+  <g fill="#0A0B0C" opacity="0.55">
+    <rect x="22" y="24" width="76" height="3"/><rect x="22" y="38" width="76" height="3"/><rect x="22" y="52" width="76" height="3"/>
+    <rect x="22" y="66" width="76" height="3"/><rect x="22" y="80" width="76" height="3"/>
+  </g>
+  <rect x="55" y="86" width="10" height="5" rx="1.5" fill="#0A0B0C"/>
+  <rect x="4" y="104" width="112" height="7" rx="1.5" fill="#6E9FDB"/>
+</svg>

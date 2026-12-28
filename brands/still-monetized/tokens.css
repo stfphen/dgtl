@@ -1,0 +1,14 @@
+/* Still Monetized: the identity of DGTL's fiction serial. A storage building at night:
+   the black of an unlit floor, the bone white of a hand-written label, the orange of a roll-up door.
+   Blue and yellow are the tape on the floor (water line, food), and are the functional --info and --warning. */
+:root {
+  --sm-background: #0A0B0C;
+  --sm-surface: #131517;
+  --sm-line: #2A2D30;
+  --sm-text: #ECE7DC;
+  --sm-text-muted: #A9A498;
+  --sm-accent: #FF5B1F;
+  --sm-accent-2: #B98B6E;
+  --sm-font-display: 'Anton', sans-serif;
+  --sm-font-body: 'IBM Plex Mono', monospace;
+}
