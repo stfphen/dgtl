@@ -1,0 +1,33 @@
+{
+ "version": "1.2.0",
+ "chapters": [
+  {
+   "startTime": 0,
+   "title": "The drinking fountain"
+  },
+  {
+   "startTime": 91.61,
+   "title": "The World Plays Hockey"
+  },
+  {
+   "startTime": 171.92,
+   "title": "The greenest building"
+  },
+  {
+   "startTime": 255.8,
+   "title": "Once in a hundred years"
+  },
+  {
+   "startTime": 324.47,
+   "title": "The tenant down the hall"
+  },
+  {
+   "startTime": 447.22,
+   "title": "The other kind of leak"
+  },
+  {
+   "startTime": 582.58,
+   "title": "Going up"
+  }
+ ]
+}

@@ -7,7 +7,7 @@
     <description>Reported stories about creators, campaigns and pop culture, and the business behind them. Two hosts talk through what happened, what it took and what other creators can use. Each episode is built from Influence Journal articles, and every figure traces to a source listed on its page. The hosts are AI-generated voices, not real people. The script is drafted with AI from sourced Journal articles, and a person at DGTL reviews it before it is published.</description>
     <language>en-ca</language>
     <copyright>DGTL Influence</copyright>
-    <lastBuildDate>Sun, 27 Dec 2026 07:04:22 -0500</lastBuildDate>
+    <lastBuildDate>Sun, 27 Dec 2026 21:09:23 -0500</lastBuildDate>
     <itunes:author>DGTL Influence</itunes:author>
     <itunes:owner><itunes:name>DGTL Influence</itunes:name><itunes:email>stephen@dgtlgroup.io</itunes:email></itunes:owner>
     <itunes:image href="https://dgtlinfluence.com/podcast/cover.jpg"/>
@@ -16,6 +16,21 @@
     <itunes:type>episodic</itunes:type>
     <podcast:guid>4ffd499e-a1d9-577f-b2e4-4a907ae65bdf</podcast:guid>
     <podcast:locked>no</podcast:locked>
+    <item>
+      <title>The hockey factory that catches the rain</title>
+      <link>https://dgtlinfluence.com/podcast/hockey-factory-catches-the-rain-501-alliance/</link>
+      <guid isPermaLink="false">ce21d81f-75ce-4141-b720-1850fde80a5d</guid>
+      <pubDate>Sun, 27 Dec 2026 21:09:23 -0500</pubDate>
+      <description>Cooper Canada made hockey equipment at 501 Alliance Avenue in Toronto. Elliot Strashin bought the building in 2012, when it was leaking, and three floods later it is heated and cooled by pipes in the ground, an idea that came from one of its own tenants. The episode follows the building from the factory floor to the leasing software DGTL built for it and the studio DGTL is building inside. Strashin Developments is a DGTL client, and the episode says so at the start. The hosts are AI-generated voices, not real people. The script is drafted with AI from sourced Journal articles, and a person at DGTL reviews it before it is published. The music and background sound are made with AI too, and are not recordings of the events described.</description>
+      <content:encoded><![CDATA[<p>Cooper Canada made hockey equipment at 501 Alliance Avenue in Toronto. Elliot Strashin bought the building in 2012, when it was leaking, and three floods later it is heated and cooled by pipes in the ground, an idea that came from one of its own tenants. The episode follows the building from the factory floor to the leasing software DGTL built for it and the studio DGTL is building inside. Strashin Developments is a DGTL client, and the episode says so at the start.</p><p>The hosts are AI-generated voices, not real people. The script is drafted with AI from sourced Journal articles, and a person at DGTL reviews it before it is published. The music and background sound are made with AI too, and are not recordings of the events described.</p><p>Transcript and sources: <a href="https://dgtlinfluence.com/podcast/hockey-factory-catches-the-rain-501-alliance/">https://dgtlinfluence.com/podcast/hockey-factory-catches-the-rain-501-alliance/</a></p><ul><li><a href="https://dgtlinfluence.com/articles/501-alliance-strashin-cooper-factory-toronto/">The factory that catches the rain: how 501 Alliance came back</a></li></ul>]]></content:encoded>
+      <enclosure url="https://dgtlinfluence.com/podcast/hockey-factory-catches-the-rain-501-alliance/media/hockey-factory-catches-the-rain-501-alliance.mp3" length="8907101" type="audio/mpeg"/>
+      <itunes:duration>742</itunes:duration>
+      <itunes:episode>8</itunes:episode>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:explicit>false</itunes:explicit>
+      <podcast:transcript url="https://dgtlinfluence.com/podcast/hockey-factory-catches-the-rain-501-alliance/media/transcript.vtt" type="text/vtt" language="en"/>
+      <podcast:chapters url="https://dgtlinfluence.com/podcast/hockey-factory-catches-the-rain-501-alliance/media/chapters.json" type="application/json+chapters"/>
+    </item>
     <item>
       <title>Release date inside: Drake's ice block, taken apart</title>
       <link>https://dgtlinfluence.com/podcast/release-date-inside-drake-iceman-ice-block/</link>

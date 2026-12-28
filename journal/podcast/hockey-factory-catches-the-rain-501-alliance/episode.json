@@ -1,6 +1,6 @@
 {
   "slug": "hockey-factory-catches-the-rain-501-alliance",
-  "status": "draft",
+  "status": "published",
   "guid": "ce21d81f-75ce-4141-b720-1850fde80a5d",
   "format": {
     "name": "story",
@@ -920,5 +920,28 @@
     "on": "2026-12-27T17:08:41-05:00",
     "hash": "ea429d50db85b7cda78357121d92633a9689fed226da452d22cfb4f073291b31",
     "open": []
+  },
+  "datePublished": "2026-12-27T21:09:23-05:00",
+  "number": 8,
+  "audio": {
+    "file": "media/hockey-factory-catches-the-rain-501-alliance.mp3",
+    "bytes": 8907101,
+    "seconds": 742.14,
+    "sha256": "aa8ae47634ac55b8c5634951edb2b8419c78d1a928e6d83932fbf2bd2ff60e4e",
+    "scriptHash": "280ec819e2cfd819145daf126975fc064b2d26e08a029604256e8846c8cce3fe",
+    "chapters": [
+      0,
+      91.61,
+      171.92,
+      255.8,
+      324.47,
+      447.22,
+      582.58
+    ]
+  },
+  "reviewed": {
+    "by": "Stephen",
+    "on": "2026-12-27T21:09:23-05:00",
+    "hash": "ea429d50db85b7cda78357121d92633a9689fed226da452d22cfb4f073291b31"
   }
 }
