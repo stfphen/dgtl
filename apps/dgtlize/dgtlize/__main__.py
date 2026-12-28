@@ -9,6 +9,9 @@
     python -m dgtlize transition A B --style xray --out OUT.mp4 [--a-out S] [--b-in S]
                                                   one clip into another through a designed move
     python -m dgtlize motion …                    motion graphics projects (see dgtlize/motion/cli.py)
+    python -m dgtlize app …                       the open app's own command line, also bin/dgtlize (see commands.py)
+
+Everything but `app` works on files with the app closed. `app` talks to the window that is open.
 """
 
 from __future__ import annotations
@@ -31,10 +34,17 @@ def main(argv: list[str] | None = None) -> int:
     if argv[:1] == ["motion"]:
         from .motion import cli
         return cli.main(argv[1:])
+    if argv[:1] == ["app"]:
+        from . import terminal
+        return terminal.main(argv[1:])
+    if argv[:1] == ["bridge"]:               # started by Claude, for one chat turn (chat.py)
+        from . import chat
+        return chat.bridge()
     ap = argparse.ArgumentParser(prog="dgtlize")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("serve")
     sub.add_parser("motion")
+    sub.add_parser("app")
     j = sub.add_parser("job")
     j.add_argument("file")
     a = sub.add_parser("audio")
@@ -91,8 +101,10 @@ def main(argv: list[str] | None = None) -> int:
                 from .edit import run_export as fn
             elif job["kind"] == "motion":
                 from .motion.jobs import run_job as fn
+            elif job["kind"] == "footage":
+                from .footage.desk import run_job as fn
             else:
-                fn = {"draft": pipeline.run_draft, "export": pipeline.run_export}[job["kind"]]
+                fn = {"draft": pipeline.run_draft, "export": pipeline.run_export, "make": pipeline.run_make}[job["kind"]]
             _emit({"event": "done", "result": fn(job, _emit)})
             return 0
         except Exception as e:   # the server shows this line to the user

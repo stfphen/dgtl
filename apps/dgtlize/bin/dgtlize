@@ -1,0 +1,12 @@
+#!/bin/bash
+# DGTLize's command line. It drives the open app: `dgtlize` alone is a chat, `dgtlize help` lists the commands.
+set -e
+self="$0"
+while [ -L "$self" ]; do                       # it may be linked from somewhere on the PATH
+  to="$(readlink "$self")"
+  case "$to" in /*) self="$to" ;; *) self="$(dirname "$self")/$to" ;; esac
+done
+root="$(cd "$(dirname "$self")/.." && pwd)"
+py="$root/.venv/bin/python"
+[ -x "$py" ] || { echo "DGTLize isn't set up here yet. Run native/build-app.sh first." >&2; exit 2; }
+PYTHONPATH="$root${PYTHONPATH:+:$PYTHONPATH}" exec "$py" -m dgtlize app "$@"

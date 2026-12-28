@@ -175,6 +175,8 @@ Latest blocks, `sitemap.xml` and `robots.txt`. The contract is `journal/articles
   kit, articles, scripts and audio live in `~/.dgtl-studio/{kits,shows}/`, never in this repo: it is public and they are the client's.
   A format, a check, the stage and a template board name no brand (`tools/tests/test_brandkit.py` holds that). The AI notice is
   the same for every show and is not a kit's to change. Another show has no site here, so its `publish` only records the review.
+  The Culture Engine's Podcast tab is the easy way in: it makes the show from a desk, puts approved articles in it and starts `draft`
+  and `audit`. It copies no episode rule, and it finds this tool through `~/.dgtl-studio/podcast/desk.json`.
 - `tools/culture.py` calls the running Culture Engine (a desk's brand, its scored stories, an approved article, a drawn graphic)
   and `send` puts a finished MP4 in a desk's Review. It never approves, exports or posts. `tools/clipvault.py` finds the owner's
   footage, read-only, and `render.py footage` copies frames of it into `dist/` for a shot.
@@ -257,7 +259,9 @@ is the Culture Engine: a native window (`native/`, built like ClipVault's) aroun
 with a PGlite database in `~/.culture-engine`. It left `platform/` on 2026-12-11. Its Influence Journal
 desk writes articles for `journal/articles/` (it exports `article.json` and JPEG graphics, never HTML),
 and its Post panel sends an approved graphic to the desk's Instagram or Facebook Page from the
-address the journal serves it at. `apps/dgtlize/` is
+address the journal serves it at. Its Podcast tab takes any desk, a client's included, from its own
+stories to a script: a topic, three sources the app read in full, an article a person approves, then
+`tools/podcast.py` with that brand's `--show`. `apps/dgtlize/` is
 DGTLize, the same native-window format around a local Python server (stdlib HTTP, numpy, OpenCV,
 ffmpeg). It cuts up to 50 clips to a song at one of three paces (Driving, Flowing, Slow burn) and
 writes MP4s plus `.otio`/FCP7 XML timelines. The montage is hard cuts only, chosen from in/out points,
@@ -272,13 +276,19 @@ alike (three.js, in a headless Chrome). It never writes drawing code. `python -m
 Universe's 3D cast and one of its places, the Toronto town map included. Those are a local pack, copied
 once from a commit of a DGTL Camera checkout into `~/.dgtlize/universe/` (`motion universe import`, or
 *Bring them in*), and never committed here: the cast are likenesses of real people, whose yes comes
-before a video with them is posted, and this repo is public. Its Sound controls
+before a video with them is posted, and this repo is public. A Motion project is DGTL's unless it names
+another brand's kit, which lives in `~/.dgtl-studio/kits/` (made by `tools/brandkit.py`) and never in a
+repo; a Brand picker (on the simple screen and in a project), `motion kits` and `--kit` choose one. Since 0.4.0 it opens on a simple
+screen with a chat that can only run DGTLize's own commands (the full window is behind **Advanced**), and
+its Footage tab saves clips from open film libraries and YouTube links the owner pastes into ClipVault's
+folder, asking the internet only when a person does. Its Sound controls
 port Sample Forge's master chain to ffmpeg, Sample Forge's exported loops can be the song, and "Send
 this song to Sample Forge" hands a song over with `open -b io.dgtl.sample-forge`; Sample Forge's folders
 are read-only to it. ClipVault, the owner's local
 footage indexer, is its read-only file library: DGTLize browses and imports from it, and ClipVault's
 tags steer the cut. It uses ClipVault's API while ClipVault is open and opens `index.sqlite` read-only
-when it is closed, and never writes to either. Its data lives in `~/.dgtlize` and its exports in
+when it is closed, and never writes to either. The one thing it asks of ClipVault is to add and scan
+`~/Movies/DGTLize/Footage`, as ClipVault's own window would. Its data lives in `~/.dgtlize` and its exports in
 `~/Movies/DGTLize` (in a Project subfolder when one is set; transitions in `Transitions/`, motion
 graphics in `Motion/`).
 `bash native/build-dmg.sh` makes a self-contained DMG for one chip (Apple Silicon by default; its own
@@ -334,13 +344,18 @@ Engine's own `CLAUDE.md` restates the rules below for sessions working in its re
   Captions change only on graphics still in Review, and an article only while it is in Review. The
   owner widened it from web search only on 2026-12-12 and added the two article tools on
   2026-12-21, both logged in the Decision Log, and widening it again is their call.
+  The Podcast tab uses the same sign-in, from the window only: one run finds addresses with WebSearch
+  alone, another writes an article with no tools. The MCP token cannot start either.
 - **Posting is a person's click in the Culture Engine's window.** The owner chose direct posting on
   2026-12-21. No MCP tool, chat tool, timer or pipeline step posts, and `POST /api/posts` is refused
   for the MCP token. Account tokens live in `~/.culture-engine/posting.json`, never in a repo. Slate's chat is the same path with its own addition, also logged there:
   fourteen in-process tools (its own `lib/chatTools.js`) that read and write the one open project.
   Neither chat has a file, shell or fetch tool, and neither uses an outside MCP server.
   DGTLize's *Write with Claude* runs the owner's own `claude` command once per storyboard with no tools,
-  no MCP servers and no API-key variables, and it is off in the self-contained DMG.
+  no MCP servers and no API-key variables, and it is off in the self-contained DMG. Its chat (0.4.0) is the
+  same sign-in with one tool, DGTLize's own commands (`dgtlize/commands.py`): no files, shell or web, no
+  link or file the person did not type, and `forget` and `folder` only for a person. Also off in the DMG,
+  and widening it is the owner's call.
 - An app must not import from `platform/`. If they need shared code, that is a conversation, not a
   relative path. The Culture Engine keeps hand-maintained copies in `lib/vendor/` and `ui/`
   (SSRF guard, zip, brand kit, Core CSS, tokens); its tests pin the tokens to the canonical files.
@@ -431,15 +446,15 @@ Report the exact commands you ran and their output. Do not claim a check passed 
 | Touched | Run |
 |---|---|
 | `platform/` | `cd platform && npm test` (688, 3 of which need `PASSES_PG_TEST_URL`) **and** `npm run build` |
-| `apps/culture-engine/` | A mirror: work and test in the `stfphen/culture-engine` clone first (its CI must be green). After `tools/sync-culture-engine.sh`, run `cd apps/culture-engine && npm ci && npm test` (328, none skipped: the three brand-kit drift tests run here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |
-| `apps/dgtlize/` | A mirror: work and test in the `stfphen/dgtlize` clone first (its CI must be green). After `tools/sync-dgtlize.sh`, run `cd apps/dgtlize && .venv/bin/python -m unittest discover -s tests -t tests` (195, about 5 min, needs ffmpeg, Chrome for the ones that draw motion frames, and a DGTL Camera checkout for the four that draw the DGTL Universe; the two token-drift tests run here, unlike upstream). For a UI or `native/` change, also run `bash native/build-app.sh` in the clone and open the app |
+| `apps/culture-engine/` | A mirror: work and test in the `stfphen/culture-engine` clone first (its CI must be green). After `tools/sync-culture-engine.sh`, run `cd apps/culture-engine && npm ci && npm test` (350, none skipped: the three brand-kit drift tests run here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |
+| `apps/dgtlize/` | A mirror: work and test in the `stfphen/dgtlize` clone first (its CI must be green). After `tools/sync-dgtlize.sh`, run `cd apps/dgtlize && .venv/bin/python -m unittest discover -s tests -t tests` (270, about 7 min, needs ffmpeg, Chrome for the ones that draw motion frames, and a DGTL Camera checkout for the seven that draw the DGTL Universe; the two token-drift tests run here, unlike upstream). For a UI or `native/` change, also run `bash native/build-app.sh` in the clone and open the app |
 | `apps/sample-forge/` | A mirror: work and test in the `stfphen/sample-forge` clone first (its CI must be green). After `tools/sync-sample-forge.sh`, run `cd apps/sample-forge && npm ci && npm test` (48; the token-drift test runs here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |
 | `apps/dgtl-remix/` | A mirror: work and test in the `stfphen/dgtl-remix` clone first (its CI must be green). After `tools/sync-dgtl-remix.sh`, run `cd apps/dgtl-remix && npm ci && npm test` (43, 42 pass and 1 skips, the real Demucs run; needs ffmpeg with rubberband; the token-drift test runs here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |
 | `apps/slate/` | A mirror: work and test in the `stfphen/slate` clone first (its CI must be green). After `tools/sync-slate.sh`, run `cd apps/slate && npm test` (118; the two stylesheet pins run here, unlike upstream). For a UI or `native/` change, `npm run build:app` in the clone and open the app |
 | `journal/`, `pitches/` | `python3 tools/check-links.py` — must report `missing=0` |
 | `journal/articles/` | `python3 tools/build-journal.py`, then `python3 tools/build-journal.py --check` and the link check |
-| `recuts/`, `tools/recut.py` | `python3 -W ignore -m unittest discover -s tools/tests` (84), then `python3 tools/recut.py render <slug>` and look at `dist/recuts/<slug>/contact-sheet.jpg` |
-| `journal/podcast/`, `tools/*podcast*`, `tools/{brandkit,shows,culture,clipvault}.py` | `python3 -W ignore -m unittest discover -s tools/tests` (84), then `python3 tools/build-journal.py --check` and the link check |
+| `recuts/`, `tools/recut.py` | `python3 -W ignore -m unittest discover -s tools/tests` (93), then `python3 tools/recut.py render <slug>` and look at `dist/recuts/<slug>/contact-sheet.jpg` |
+| `journal/podcast/`, `tools/*podcast*`, `tools/{brandkit,shows,culture,clipvault}.py` | `python3 -W ignore -m unittest discover -s tools/tests` (93), then `python3 tools/build-journal.py --check` and the link check |
 | a Journal page added, retitled or its share card changed | `python3 tools/build-share-cards.py`, look at `social/share-cards/dist/contact-sheet.png`, then `python3 tools/build-share-cards.py --check` (see `social/share-cards/README.md`) |
 | `social/` | `python3 social/render.py social/batch-NN` — no `WARN` lines, then look at `dist/contact-sheet.png` |
 | a new pack | the link check, plus confirm `pack.json` exists and the journal index links it |

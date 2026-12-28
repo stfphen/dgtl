@@ -7,7 +7,7 @@
 "use strict";
 
 window.Motion = (() => {
-  const FIELDS = ["name", "page", "format", "length", "brief", "script", "voice", "music", "sound", "scenes", "words"];
+  const FIELDS = ["name", "page", "format", "length", "brief", "script", "voice", "music", "sound", "look", "scenes", "words"];
   let on = false, built = false;
   let info = null;                       // what this Mac can do, and the saved projects
   let cat = null, kit = null;            // the catalogue and the kit's own file
@@ -18,7 +18,8 @@ window.Motion = (() => {
   let undo = [], redo = [], dirty = false, saving = null, saveTimer = 0, drawTimer = 0;
   let peaks = [], peaksFor = "", rev = 0, sceneFor = "";
   let from = "podcast", sources = null, piece = null, range = null, musicWanted = null, draft = { audio: "", script: "", music: "", name: "" };
-  const thumbs = new Map(), objects = new Map();
+  const thumbs = new Map(), objects = new Map(), styles = new Map();
+  let turnOf = Promise.resolve(), showing = false;      // whose turn it is with the small stage; whether a new style should be played once it is drawn
   let thumbRun = 0, closeUniverse = null;
   let settling = 0, shots = [];          // the places and people being built, and what there was to say about them
 
@@ -117,16 +118,30 @@ window.Motion = (() => {
   // -- the picture -------------------------------------------------------------------------------------
 
   async function ready() {
-    if (stage) return;
+    if (stage && kit.id === P.kit) return;                // a stage is built for one brand kit; another kit gets its own
     setHidden($("moSpin"), false);
     try {
       if (!cat) cat = await (await fetch("motion/catalogue.json")).json();
       const { makeStage, closeUniverse: shut } = await import("./motion/stage.js");
       closeUniverse = shut;
-      const made = await makeStage($("moCanvas"), { kit: P.kit, scale: 0.4 });
-      small = await makeStage(document.createElement("canvas"), { kit: P.kit, scale: 0.16 });
-      stage = made; kit = made.kit;
+      const made = await makeStage($("moCanvas"), { kit: P.kit, scale: 0.4 }), little = await makeStage(document.createElement("canvas"), { kit: P.kit, scale: 0.16 });
+      for (const old of [stage, small]) if (old) old.dispose();
+      stage = made; small = little; kit = made.kit;
+      thumbs.clear(); $("moPage").replaceChildren();
     } finally { setHidden($("moSpin"), true); }
+  }
+
+  /** Draw this project in another brand kit. The page and the end card's address become that kit's, on the server. */
+  async function setKit(id) {
+    if (!P || id === P.kit) return;
+    if (locked()) { toast("Wait for this to finish, or cancel it."); renderPanel(); return; }
+    try {
+      play(false);
+      if (dirty) await save();
+      await api("PUT", `/api/motion/projects/${P.id}`, { stamp: V.stamp, kit: id });
+      undo = []; redo = [];
+      await open(P.id);
+    } catch (e) { fail(e); renderPanel(); }
   }
 
   function reload() {
@@ -137,7 +152,7 @@ window.Motion = (() => {
       stage.resize(clamp(Math.round((box / f.h) * 20) / 20, 0.25, 0.7));
       stage.load(P);
       stage.seek(frame);
-      settle();
+      settle().then(() => { if (showing) { showing = false; demo(); } });
       drawThumbs();
     } catch (e) { console.error(e); }                 // a scene halfway through being typed: the check says what it needs
   }
@@ -157,11 +172,28 @@ window.Motion = (() => {
     } catch (e) { console.error(e); } finally { clearTimeout(wait); if (run === settling) setHidden($("moSpin"), true); }
   }
 
-  const thumbKey = (i) => JSON.stringify([scenes()[i], end(i), P.format, P.page, !!(P.voice && P.voice.ai), scenes().length, i, P.words.filter((w) => w.t >= scenes()[i].at - 0.2 && w.t < end(i)).length]);
+  /** Chosen, for the eye and for a screen reader. */
+  const picked = (el, on, say = "aria-pressed") => { el.classList.toggle("is-sel", on); el.setAttribute(say, String(on)); };
+
+  /** What the small stage is showing, kept. */
+  function still(c = null) {
+    c = c || h("canvas", { "aria-hidden": "true" });
+    c.width = small.canvas.width; c.height = small.canvas.height;
+    c.getContext("2d").drawImage(small.canvas, 0, 0);
+    return c;
+  }
+
+  const thumbKey = (i) => JSON.stringify([scenes()[i], end(i), P.format, P.page, P.look, !!(P.voice && P.voice.ai), scenes().length, i, P.words.filter((w) => w.t >= scenes()[i].at - 0.2 && w.t < end(i)).length]);
+  /** The small stage holds one project at a time, so the ones who draw with it take turns. */
+  const alone = (work) => (turnOf = turnOf.then(work).catch((e) => console.error(e)));
+
   /** One frame a scene, drawn a few at a time so typing stays smooth. */
   async function drawThumbs() {
     const run = ++thumbRun;
     await sleep(120);
+    if (run === thumbRun) alone(() => thumbnails(run));
+  }
+  async function thumbnails(run) {
     if (run !== thumbRun || !P || !on) return;
     let loaded = false, built = !universe().here;
     const order = scenes().map((_, i) => i).sort((a, b) => away(scenes()[a]) - away(scenes()[b]) || a - b);       // the quick ones first
@@ -172,10 +204,7 @@ window.Motion = (() => {
         if (!loaded) { small.load(P); loaded = true; }
         if (!built && away(scenes()[i])) { await small.ready(); built = true; if (run !== thumbRun || !P) return; }
         small.seek(small.keyFrame(i));
-        const c = (have && have.c) || h("canvas", { "aria-hidden": "true" }), src = small.canvas;
-        c.width = src.width; c.height = src.height;
-        c.getContext("2d").drawImage(src, 0, 0);
-        thumbs.set(id, { key, c });
+        thumbs.set(id, { key, c: still(have && have.c) });
       } catch (e) { continue; }
       renderBoard();
       await sleep(8);
@@ -189,6 +218,7 @@ window.Motion = (() => {
   const hasSound = () => !!(P.voice || P.music || P.sound.fx);
 
   async function play(go = !playing) {
+    if (go) showing = false;
     if (!go) {
       playing = false;
       cancelAnimationFrame(raf);
@@ -221,6 +251,21 @@ window.Motion = (() => {
       stage.seek(frame);
       follow();
       raf = requestAnimationFrame(turn);
+    };
+    turn();
+  }
+  /** Play the scene in hand once, without its sound, so a new style is seen moving. */
+  function demo() {
+    if (!P || playing || !scenes().length || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const i = sel, from = scenes()[i].at, until = Math.min(end(i) - 0.1, from + 4), started = performance.now(), back = Math.min(stage.keyFrame(i), total() - 1);
+    playing = "demo";
+    renderPlay();
+    const turn = () => {
+      if (playing !== "demo" || !P) return;
+      const t = from + (performance.now() - started) / 1000;
+      frame = t < until ? Math.floor(t * P.fps) : back;
+      stage.seek(frame); follow();
+      if (t < until) raf = requestAnimationFrame(turn); else { playing = false; renderPlay(); }
     };
     turn();
   }
@@ -278,7 +323,7 @@ window.Motion = (() => {
     const box = $("moBlocks");
     box.style.width = `${width()}px`;
     box.replaceChildren(...scenes().map((s, i) => {
-      const b = h("button", { class: `mo-block${i === sel ? " is-sel" : ""}`, "data-i": String(i), "aria-label": `Scene ${i + 1}, ${name(s)}` },
+      const b = h("button", { class: `mo-block${i === sel ? " is-sel" : ""}`, "data-i": String(i), "aria-current": String(i === sel), "aria-label": `Scene ${i + 1}, ${name(s)}` },
         h("strong", {}, String(i + 1)), h("span", {}, says(s)));
       b.style.left = `${px(s.at)}px`; b.style.width = `${Math.max(3, px(end(i) - s.at) - 2)}px`;
       if (wrong(i)) b.classList.add(`is-${wrong(i)}`);
@@ -381,7 +426,7 @@ window.Motion = (() => {
       if (t && img.firstChild !== t.c) img.replaceChildren(t.c);
       setText(el.children[1], `${i + 1}. ${name(s)}`);
       setText(el.children[2], `${fmt(s.at, true)} · ${(end(i) - s.at).toFixed(1)} s`);
-      el.classList.toggle("is-sel", i === sel);
+      picked(el, i === sel, "aria-current");
       el.classList.toggle("is-error", wrong(i) === "error");
       el.classList.toggle("is-warning", wrong(i) === "warning");
       return el;
@@ -409,21 +454,101 @@ window.Motion = (() => {
           else { delete x.asset; delete x.layout; if (x.gold === "asset") x.gold = "none"; }
         });
       });
-      for (const [id, el] of objects) {
-        if (!small) break;
-        small.portrait(id, "gold");
-        const c = h("canvas", { "aria-hidden": "true" }), src = small.canvas;
-        c.width = src.width; c.height = src.height;
-        c.getContext("2d").drawImage(src, 0, 0);
-        el.firstChild.append(c);
-        await sleep(4);
-      }
-      thumbRun += 1;
-      drawThumbs();
+      alone(async () => {
+        for (const [id, el] of objects) {
+          if (!small) break;
+          small.portrait(id, "gold");
+          el.firstChild.append(still());
+          await sleep(4);
+        }
+      });
     }
-    for (const el of box.children) el.classList.toggle("is-sel", !!s && el.dataset.id === ((s.asset && s.asset.id) || ""));
-    box.classList.toggle("is-off", !can);
+    for (const el of box.children) picked(el, !!s && el.dataset.id === ((s.asset && s.asset.id) || ""));
+    box.classList.toggle("is-off", !can); box.inert = !can;
     setText($("moSideHint"), can ? `For scene ${sel + 1}` : s ? `${name(s)} scenes have no object` : "");
+  }
+
+  // -- the look of the whole video ----------------------------------------------------------------------------------
+
+  const LOOKS = { captions: ["Captions", "How the words arrive"], motion: ["Movement", "How everything moves"], picture: ["Picture", "How places and people look"] };
+  const lookOf = (k) => cat.looks[k][P.look[k]];
+  function setLook(k, v) {
+    if (P.look[k] === v) { play(false); demo(); return; }
+    play(false);
+    showing = true;
+    edit((p) => { p.look = { ...p.look, [k]: v }; }, { keep: true });
+  }
+  const goTo = (which) => { side = which; renderSide(); $("moSide").querySelector(`[data-side="${which}"]`).focus({ preventScroll: true }); };
+
+  /** The three choices, always in reach beside the video. The Style tab shows what each looks like. */
+  function renderLook() {
+    const box = $("moLook");
+    if (!cat) return;
+    if (!box.childElementCount) {
+      const all = h("button", { class: "link" }, "See them all");
+      all.addEventListener("click", () => goTo("style"));
+      box.append(h("div", { class: "block-head" }, h("h3", {}, "Style"), all),
+        h("div", { class: "mo-trio" }, ...Object.entries(LOOKS).map(([k, [name]]) => { const el = choice(name, P.look[k], Object.entries(cat.looks[k]).map(([v, x]) => [v, x.name, x.what]), (v) => setLook(k, v)); el.lastChild.dataset.look = k; return el; })));
+    }
+    for (const el of box.querySelectorAll("[data-look]")) { const k = el.dataset.look; el.value = P.look[k]; el.title = lookOf(k).what; }
+  }
+
+  function renderStyle() {
+    const box = $("moStyle"), u = universe();
+    if (!cat || !P) return;
+    if (!box.childElementCount) {
+      const said = h("input", { type: "checkbox", id: "moSaid" });
+      said.addEventListener("change", () => { showing = true; edit((p) => { p.look = { ...p.look, said: said.checked }; }, { keep: true }); });
+      for (const [k, [name, about]] of Object.entries(LOOKS)) {
+        const what = h("p", { class: "muted ed-hint", id: `moWhat-${k}` }), group = h("div", { class: `mo-looks${k === "motion" ? " is-text" : ""}`, role: "radiogroup", "aria-label": `${name}. ${about}`, "aria-describedby": what.id, "data-look": k });
+        const tell = (id) => setText(what, `${cat.looks[k][id].name}: ${cat.looks[k][id].what}`);
+        for (const [id, x] of Object.entries(cat.looks[k])) {
+          const el = h("button", { class: "mo-tile mo-look", role: "radio", "data-id": id, "aria-label": `${x.name}. ${x.what}` }, ...(k === "motion" ? [h("span", { class: "mo-tile-name" }, x.name), h("span", { class: "muted" }, x.what)] : [h("span", { class: "mo-tile-img" }), h("span", { class: "mo-tile-name" }, x.name)]));
+          el.addEventListener("click", () => setLook(k, id));
+          for (const ev of ["pointerenter", "focus"]) el.addEventListener(ev, () => tell(id));
+          group.append(el);
+          styles.set(`${k}.${id}`, el);
+        }
+        group.addEventListener("pointerleave", () => tell(P.look[k]));
+        const parts = [h("h4", {}, name, h("span", { class: "muted" }, ` ${about}`)), group];
+        if (k !== "motion") parts.push(what);
+        if (k === "captions") parts.push(h("label", { class: "switch" }, said, h("span", { class: "switch-track", "aria-hidden": "true" }, h("span", {})), h("span", {}, "Caption what is said over places with no words of their own")));
+        if (k === "picture") parts.push(h("p", { class: "muted ed-hint", id: "moPictureNote" }));
+        box.append(...parts);
+      }
+    }
+    for (const group of box.querySelectorAll("[data-look]")) {
+      const k = group.dataset.look;
+      for (const el of group.children) { const mine = el.dataset.id === P.look[k]; el.setAttribute("aria-checked", String(mine)); el.classList.toggle("is-sel", mine); }
+      const what = $(`moWhat-${k}`);
+      if (what && !group.matches(":hover, :focus-within")) setText(what, `${lookOf(k).name}: ${lookOf(k).what}`);
+    }
+    $("moSaid").checked = !!P.look.said;
+    $("moSaid").disabled = !P.words.length;
+    $("moSaid").parentElement.title = P.words.length ? "" : "This needs a voice with its words timed.";
+    setText($("moPictureNote"), u.here ? (scenes().some(away) ? "" : "No scene has a place or people yet. Add one from Cast or Places and this shows.") : "These change the DGTL Universe's places and people. Bring them in from Cast or Places first.");
+    setText($("moSideHint"), "For the whole video");
+    drawStyles();
+  }
+
+  /** The tiles: a line in each caption style, and somewhere from this video in each picture style. */
+  function drawStyles() {
+    if (!small || !P) return;
+    for (const id of Object.keys(cat.looks.captions)) {
+      const el = styles.get(`captions.${id}`);
+      if (el.dataset.drawn) continue;
+      el.dataset.drawn = "1";
+      alone(async () => { small.sample(id); el.firstChild.replaceChildren(still()); await sleep(4); });
+    }
+    if (!universe().here) return;
+    const own = scenes().find((s) => s.place) || scenes().find((s) => s.cast), first = universe().places.find((p) => p.kind === "town");
+    const at = { place: (own && own.place) || { id: first.id, time: "golden", weather: "clear", light: "bright" }, cast: (own && own.cast) || [], shot: own ? own.shot : "establishing" }, key = JSON.stringify(at);
+    for (const id of Object.keys(cat.looks.picture)) {
+      const el = styles.get(`picture.${id}`);
+      if (el.dataset.drawn === key) continue;
+      el.dataset.drawn = key;
+      alone(async () => { if (el.dataset.drawn !== key) return; await small.pictured(id, at); el.firstChild.replaceChildren(still()); await sleep(4); });
+    }
   }
 
   // -- the cast and the places ------------------------------------------------------------------------------------
@@ -441,7 +566,7 @@ window.Motion = (() => {
     const go = h("button", { class: "btn btn-primary" }, working ? "Bringing them in…" : "Bring them in");
     go.disabled = !!j;
     go.addEventListener("click", () => run("universe"));
-    box.classList.remove("is-off");
+    box.classList.remove("is-off"); box.inert = false;
     box.replaceChildren(h("p", { class: "muted" }, u.from ? "The DGTL Universe's cast and places come from DGTL Camera, which is on this Mac. Copying them takes about a minute, once." : "The DGTL Universe's cast and places come from a DGTL Camera checkout, and there isn't one on this Mac."),
       ...(u.from ? [h("div", {}, go)] : []));
     delete box.dataset.pack;
@@ -474,8 +599,8 @@ window.Motion = (() => {
       };
     }
     const chosen = new Set(((s && s.cast) || []).map((c) => c.who));
-    for (const el of box.querySelectorAll(".mo-obj")) { el.classList.toggle("is-sel", chosen.has(el.dataset.id)); el.setAttribute("aria-pressed", String(chosen.has(el.dataset.id))); }
-    box.classList.toggle("is-off", !can);
+    for (const el of box.querySelectorAll(".mo-obj")) picked(el, chosen.has(el.dataset.id));
+    box.classList.toggle("is-off", !can); box.inert = !can;
     setText($("moSideHint"), can ? `For scene ${sel + 1}` : s ? `${name(s)} scenes have no people` : "");
   }
 
@@ -503,8 +628,8 @@ window.Motion = (() => {
         });
       };
     }
-    for (const el of box.querySelectorAll(".mo-obj")) el.classList.toggle("is-sel", !!s && el.dataset.id === ((s.place && s.place.id) || ""));
-    box.classList.toggle("is-off", !can);
+    for (const el of box.querySelectorAll(".mo-obj")) picked(el, !!s && el.dataset.id === ((s.place && s.place.id) || ""));
+    box.classList.toggle("is-off", !can); box.inert = !can;
     setText($("moSideHint"), can ? `For scene ${sel + 1}` : s ? `${name(s)} scenes have no place` : "");
   }
 
@@ -550,7 +675,7 @@ window.Motion = (() => {
       else n.pick = s.pick ?? 0;
     }
     if (type === "quote") n.name = s.name || "";
-    if (type === "end") n.cta = `${kit.pages[P.page].link} →`;
+    if (type === "end") { const to = kit.pages[P.page].link || kit.pages[P.page].handle; n.cta = to ? `${to} →` : ""; }
     const ok = goldFor(n);
     if (!ok.includes(n.gold)) n.gold = ok.includes("value") ? "value" : ok[0];
     if (n.text) n.text = n.gold === "text" ? star(n.text) : bare(n.text);
@@ -684,11 +809,13 @@ window.Motion = (() => {
   function renderSide() {
     for (const b of $("moSide").children) b.setAttribute("aria-checked", String(b.dataset.side === side));
     setHidden($("moBoard"), side !== "board");
+    setHidden($("moStyle"), side !== "style");
     setHidden($("moObjects"), side !== "objects");
     setHidden($("moCast"), side !== "cast");
     setHidden($("moPlaces"), side !== "places");
     setHidden($("moScript"), side !== "script");
     if (side === "board") { setText($("moSideHint"), ""); renderBoard(); }
+    if (side === "style") renderStyle();
     if (side === "objects") renderObjects();
     if (side === "cast") renderCast();
     if (side === "places") renderPlaces();
@@ -709,6 +836,18 @@ window.Motion = (() => {
     if (!$("moFormat").childElementCount) $("moFormat").append(...[["reel", "Reel or TikTok"], ["story", "Story"], ["feed", "Feed 4:5"], ["square", "Square"]].map(([v, t]) => h("option", { value: v }, t)));
     if (kit && !$("moPage").childElementCount) $("moPage").append(...Object.entries(kit.pages).map(([k, p]) => h("option", { value: k }, p.descriptor[0] + p.descriptor.slice(1).toLowerCase())));
     $("moFormat").value = P.format; $("moPage").value = P.page;
+    const brands = (info && info.kits) || [];           // the picker is only there when there is a choice
+    let pick = $("moKit");
+    if (!pick && brands.length > 1) {
+      pick = h("select", { class: "lib-place", id: "moKit" });
+      pick.addEventListener("change", (e) => setKit(e.target.value));
+      $("moFormat").parentElement.before(h("label", { style: "grid-column: 1 / -1" }, "Brand kit", pick));
+    }
+    if (pick) {
+      if (pick.dataset.kits !== brands.map((k) => k.id).join()) { pick.replaceChildren(...brands.map((k) => h("option", { value: k.id }, k.name))); pick.dataset.kits = brands.map((k) => k.id).join(); }
+      pick.value = P.kit;
+      setHidden(pick.parentElement, brands.length < 2);
+    }
     setText($("moVoiceName"), P.voice ? `${V.names.voice || "Recording"}${P.voice.ai ? " (AI voices, said on screen)" : ""}` : "None");
     setText($("moMusicName"), P.music ? V.names.music || "Music" : "None");
     setText($("moMusicPick"), P.music ? "Change" : "Choose");
@@ -746,7 +885,7 @@ window.Motion = (() => {
     if (!P) { renderStart(); return; }
     const f = kit ? kit.formats[P.format] : { w: 9, h: 16 };
     $("moCanvas").style.aspectRatio = `${f.w} / ${f.h}`;
-    renderPlay(); renderSide(); renderBlocks(); drawLine(); renderScene(); renderPanel(); follow();
+    renderPlay(); renderSide(); renderBlocks(); drawLine(); renderLook(); renderScene(); renderPanel(); follow();
   }
 
   async function loadWave() {
@@ -860,6 +999,7 @@ window.Motion = (() => {
   function keys(e) {
     if (!on || !P || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement ? document.activeElement.tagName : "")) return;
     const cmd = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
+    if (onButton(e)) return;
     if (cmd && k === "z") { if (e.shiftKey) step(redo, undo); else step(undo, redo); }
     else if (cmd) return;
     else if (e.key === " ") play();

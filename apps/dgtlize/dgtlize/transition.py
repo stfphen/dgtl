@@ -33,6 +33,7 @@ import cv2
 import numpy as np
 
 from . import media, paths
+from .footage import library as footage
 
 STYLES = {
     "xray": {"name": "X-ray flash",
@@ -690,5 +691,6 @@ def run_job(job: dict, emit: Callable[[dict], None]) -> dict:
                                    "b": {"path": sides[1].path, "in": res["b_in"]},
                                    "lead": spec.lead, "tail": spec.tail, "format": job.get("format") or "9:16",
                                    "project": job.get("project")}, indent=2))
+    footage.write_credits([s.path for s in sides], out.with_name(f"{out.stem} credits.txt"))
     return {"kind": "transition", "preview": False, **res, "folder": str(folder),
             "files": [str(out), str(sidecar)]}

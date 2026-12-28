@@ -7,14 +7,19 @@
    changes how many real pixels that is.
 
    A scene with a `place` has that place where its ground would be, and a scene with a `cast` has them
-   where its object would be. world.js draws both, on a canvas of its own; `ready` waits for it. */
+   where its object would be. world.js draws both, on a canvas of its own; `ready` waits for it.
+
+   A project's `look` says how its sentences arrive (captions.js), how things move (the kit's `movements`)
+   and what is done to a picture of a place (pictures.js). Left alone, none of the three changes a pixel. */
 import * as THREE from "./vendor/three.module.min.js";
-import { clamp, loadKit, mix, smooth } from "./kit.js";
+import { clamp, loadKit, mix, OWN, smooth } from "./kit.js";
 import { loadGlyphs } from "./glyphs.js";
 import { build, letters, materials } from "./assets.js";
 import { draw, font, layout, measure, run, words } from "./type.js";
 import { cueItems, cueWords, said, sceneEnd } from "./timing.js";
 import { loadPack, makeWorld, turn } from "./world.js";
+import { CAPTIONS, lots, paced } from "./captions.js";
+import { makePictures } from "./pictures.js";
 
 const TAU = Math.PI * 2;
 const UNIT = 1000;                          // canvas pixels to one 3D unit
@@ -42,9 +47,9 @@ export function figure(v, item = {}) {
   return `${item.prefix || ""}${Number(v).toLocaleString("en-CA", { minimumFractionDigits: d, maximumFractionDigits: d })}${item.suffix || ""}`;
 }
 
-export async function makeStage(canvas, { kit: kitId = "dgtl", base = "motion/", universe = "universe/", scale = 1 } = {}) {
+export async function makeStage(canvas, { kit: kitId = OWN, base = "motion/", universe = "universe/", scale = 1 } = {}) {
   const kit = await loadKit(kitId, base);
-  const glyphs = await loadGlyphs(new URL(`${base}../fonts/Manrope_800ExtraBold.ttf`, document.baseURI).href);
+  const glyphs = await loadGlyphs(kit.glyphs);                // outlines for solid figures, from the kit's own display face
   const k = { kit, glyphs, materials: materials(kit) };
   const g = canvas.getContext("2d", { alpha: false });
 
@@ -61,12 +66,13 @@ export async function makeStage(canvas, { kit: kitId = "dgtl", base = "motion/",
   const eye = new THREE.PerspectiveCamera(FOV, 1, 0.1, 20);
 
   let U = null;                                            // the universe, once a scene has needed it
+  let M = kit.motion, look = {}, pictures = null;        // how this project moves, and what else it asked for
   let P = null, F = null, S = [], bufA = null, bufB = null, tmp = null, frames = 0, grain = null, drawnScale = 0;
 
   // -- loading a project ----------------------------------------------------------------------------
 
   function drop() {
-    for (const s of S) if (s.g3) { world.remove(s.g3); s.g3.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
+    for (const s of S) for (const o of [s.g3, ...s.solid]) { world.remove(o); o.traverse((x) => { if (x.geometry) x.geometry.dispose(); }); }
     S = [];
   }
 
@@ -74,6 +80,8 @@ export async function makeStage(canvas, { kit: kitId = "dgtl", base = "motion/",
     const were = new Map(S.map((s) => [s.sc.key, s.shot]));
     drop();
     P = project;
+    look = P.look || {};
+    M = { ...kit.motion, ...((kit.movements || {})[look.motion] || {}) };
     F = kit.formats[P.format || "reel"];
     frames = Math.max(1, Math.round(P.length * P.fps));
     resize(scale);
@@ -115,7 +123,7 @@ export async function makeStage(canvas, { kit: kitId = "dgtl", base = "motion/",
   /** Everything about a scene that doesn't change with time: text laid out, objects built, cues found. */
   function prepare(sc, i) {
     const dur = sceneEnd(P, i) - sc.at, heard = said(P, i);
-    const s = { sc, i, dur, heard, first: i === 0, g3: new THREE.Group(), draw: [], move: [], asset: null };
+    const s = { sc, i, dur, heard, first: i === 0, g3: new THREE.Group(), draw: [], move: [], asset: null, solid: [] };
     s.g3.visible = false;
     world.add(s.g3);
     s.people = !!(sc.cast && sc.cast.length);
@@ -131,7 +139,7 @@ export async function makeStage(canvas, { kit: kitId = "dgtl", base = "motion/",
     if (sc.place || (s.people && s.room)) {
       const p = sc.place || {}, r = s.room || { x: 0, y: 0, w: F.w, h: F.h };
       s.want = { place: p.id || null, time: p.time || "day", weather: p.weather || "clear", light: p.light || "bright", cast: s.room ? sc.cast : [], shot: s.people ? sc.shot || "full" : sc.shot === "aerial" ? "aerial" : "establishing",
-        move: sc.camera, seconds: Math.round(dur * 100) / 100, seed: 616, frame: { w: F.w, h: F.h }, box: { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h) }, white: kit.token("--text"), floor: kit.token("--border"), hue: kit.daylight };
+        move: sc.camera, seconds: Math.round(dur * 100) / 100, seed: 616, frame: { w: F.w, h: F.h }, box: { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h) }, white: kit.token("--text"), floor: kit.token("--border"), hue: kit.daylight, ...(M.travel ? { travel: M.travel } : {}), ...(M.rush ? { rush: M.rush } : {}) };
       s.shot = U && U.have(s.want);                          // nothing to wait for where it hasn't changed
     }
     return s;
@@ -174,12 +182,18 @@ export async function makeStage(canvas, { kit: kitId = "dgtl", base = "motion/",
 
   // -- pieces the scene types share --------------------------------------------------------------------
 
-  const enter = (s, t, cue) => (s.first ? 1 : kit.ease((t - cue) / kit.motion.enter));
+  const enter = (s, t, cue) => (s.first ? 1 : kit.ease((t - cue) / M.enter));
 
   /** Text whose words land as they are said. The first scene is readable from its first frame and lights up instead. */
   function spoken(s, text, style, opt = {}) {
-    const list = words(text), lay = layout(g, kit, opt.style || style, list, opt.w || s.box.w, opt.type);
-    const cues = opt.cue === undefined ? cueWords(list, s.heard, kit, s.dur) : list.map((_, i) => opt.cue + i * (opt.stagger ?? 0));
+    const list = words(text), how = opt.cue === undefined && CAPTIONS[look.captions] ? look.captions : null;
+    if (how) {
+      const slow = opt.cues || s.heard.length ? null : paced(how, list.length, s.dur), cues = opt.cues || (slow ? list.map((_, i) => i * slow) : cueWords(list, s.heard, kit, s.dur));
+      const made = CAPTIONS[how](caption, s, list, opt.style || style, { w: opt.w || s.box.w, cues, type: opt.type, color: opt.color, most: (s.box.bot - s.box.top) * (s.asset || s.people || s.sc.place ? 0.42 : 0.8) });
+      return { ...made, lay: { lines: { length: made.lines } }, last: cues.length ? cues[cues.length - 1] : 0 };
+    }
+    const lay = layout(g, kit, opt.style || style, list, opt.w || s.box.w, opt.type);
+    const cues = opt.cues || (opt.cue === undefined ? cueWords(list, s.heard, kit, s.dur) : list.map((_, i) => opt.cue + i * (opt.stagger ?? 0)));
     const color = kit.token(opt.color || "--text"), gold = s.gold === "text" ? kit.token("--gold") : null, dim = kit.token("--text-dim");
     const flat = [];
     lay.lines.forEach((l) => l.words.forEach((w) => flat.push(w)));
@@ -189,12 +203,38 @@ export async function makeStage(canvas, { kit: kitId = "dgtl", base = "motion/",
         draw(c, kit, lay, x, y, (w, i) => {
           if (s.first && s.heard.length && opt.cue === undefined) { const lit = clamp((t - cues[i]) / 0.12); return { a: 1, color: lit > 0.5 ? color : dim, gold: lit > 0.5 ? gold : null }; }
           const a = enter(s, t, cues[i]);
-          return { a, dy: (1 - a) * kit.motion.rise, color, gold };
+          return { a, dy: (1 - a) * M.rise, grow: 1 + (1 - a) * M.grow, color, gold };
         }, align);
       },
     };
   }
   const plain = (s, text, style, cue = 0, color = "--text", w = null) => spoken(s, text, style, { cue, color, w: w || s.box.w });
+
+  /** What captions.js needs from here. `show` draws solid letters over what is already on the canvas. */
+  const caption = {
+    g, kit, k, unit: UNIT, enter, camera: (s, t) => camera(s, t), at3: (...a) => at3(...a), get M() { return M; },
+    /** A clear canvas to draw on, in the format's pixels, and the way to put it over the frame. */
+    sheet() { const q = tmp.getContext("2d"); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = "source-over"; q.globalAlpha = 1; q.clearRect(0, 0, tmp.width, tmp.height); q.setTransform(scale, 0, 0, scale, 0, 0); return q; },
+    lay(c, sheet) { c.globalAlpha = 1; paste(c, sheet); },
+    show(c, s, t, group) {
+      for (const o of S) o.g3.visible = false;
+      world.add(group);
+      lens(s, t);
+      gl.render(world, eye);
+      world.remove(group);
+      c.globalAlpha = 1;
+      paste(c, gl.domElement);
+    },
+  };
+
+  /** Captions for a scene that has none: what is being said, a few words at a time. */
+  function aloud(s) {
+    const a = s.sc.at, b = a + s.dur, heard = (P.words || []).filter((w) => w.t >= a - 0.12 && w.t < b - 0.02).map((w) => ({ t: w.t - a, d: w.d || 0.2, w: w.w }));
+    const list = lots(heard, kit.motion.lead, s.dur).map((l) => ({ ...l, made: spoken(s, l.text, "headline", { cues: l.cues, type: { lines: 2 } }) }));
+    if (!list.length) return null;
+    const h = Math.max(...list.map((l) => l.made.h));
+    return { h, paint(c, x, y, t) { const l = list.find((q) => t >= q.from && t < q.to); if (l) l.made.paint(c, x, y + h - l.made.h, t); } };
+  }
 
   /** Put the object in the frame, let it arrive, and give it the scene's camera move. */
   function place(s, x, y, size, cue = 0, z = 0) {
@@ -203,8 +243,8 @@ export async function makeStage(canvas, { kit: kitId = "dgtl", base = "motion/",
     a.group.position.z = z / UNIT;
     s.floor = y + a.foot * size;
     s.move.push((t) => {
-      const e = s.first ? 1 : kit.ease((t - cue) / 0.45), c = camera(s, t);
-      at3(a.group, x + c.x, y + c.y + (1 - e) * 60, size * c.s * mix(0.94, 1, e));
+      const e = s.first ? 1 : kit.ease((t - cue) / M.arrive), c = camera(s, t);
+      at3(a.group, x + c.x, y + c.y + (1 - e) * 60, size * c.s * mix(M.from, 1, e));
       a.group.rotation.set(c.rx, c.ry, 0);
       a.group.visible = e > 0.01;
       s.fade = e;
@@ -212,17 +252,36 @@ export async function makeStage(canvas, { kit: kitId = "dgtl", base = "motion/",
     });
   }
 
+  /** How far through its move the camera is. Some movements make most of it at once and creep through the rest. */
+  function travelled(s, t) {
+    const p = clamp(t / Math.max(0.5, s.dur));
+    return M.rush ? mix(p, 1 - (1 - clamp(t / 0.6)) ** 3, M.rush) : p;
+  }
+
   function camera(s, t) {
-    const p = clamp(t / Math.max(0.5, s.dur)), q = mix(p, smooth(p), 0.5), c = { x: 0, y: 0, s: 1, rx: 0, ry: 0 };
+    const p = travelled(s, t), q = mix(p, smooth(p), 0.5), c = { x: 0, y: 0, s: 1, rx: 0, ry: 0 };
     switch (s.sc.camera) {
       case "pull": c.s = mix(1.07, 0.97, q); break;
       case "drift": c.x = mix(-24, 24, q); c.ry = mix(0.1, -0.06, q); break;
       case "orbit": c.ry = mix(-0.2, 0.26, q); break;
       case "rise": c.rx = mix(0.34, 0.02, smooth(p)); c.y = mix(26, -8, q); break;
       case "still": break;
+      case "crane": c.rx = mix(0.5, 0.02, smooth(p)); c.y = mix(-70, 0, smooth(p)); c.s = mix(0.88, 1.04, q); break;
+      case "track": c.x = mix(-90, 90, q); c.ry = mix(0.42, -0.42, q); break;
+      case "vertigo": c.ry = mix(-0.14, 0.14, q); c.fov = mix(12, 66, q); break;
       default: c.s = mix(0.96, 1.06, q); c.ry = mix(-0.04, 0.04, q);
     }
+    if (M.travel) { c.x *= M.travel; c.y *= M.travel; c.rx *= M.travel; c.ry *= M.travel; c.s = 1 + (c.s - 1) * M.travel; }
     return c;
+  }
+
+  /** The lens the 3D layer is seen through. Only one move changes it: things keep their size, and their depth swells. */
+  function lens(s, t) {
+    const fov = camera(s, t).fov || FOV;
+    if (eye.fov === fov) return;
+    eye.fov = fov;
+    eye.position.z = F.h / UNIT / 2 / Math.tan((fov * Math.PI) / 360);
+    eye.updateProjectionMatrix();
   }
 
   /** Where the cast stand: the box they fill, and the floor under them. */
@@ -300,14 +359,14 @@ export async function makeStage(canvas, { kit: kitId = "dgtl", base = "motion/",
     s.g3.add(holder);
     const steps = 16, from = typeof item.from === "number" ? item.from : 0;
     s.move.push((t) => {
-      const p = clamp((t - cue + 0.3) / 0.62), e = kit.ease((t - cue + 0.3) / 0.4), n = Math.round(smooth(p) * steps) / steps;
+      const pace = M.arrive / kit.motion.arrive, p = clamp((t - cue + 0.3) / (0.62 * pace)), e = kit.ease((t - cue + 0.3) / (0.4 * pace)), n = Math.round(smooth(p) * steps) / steps;
       const show = p >= 1 ? full : figure(from + (item.value - from) * n, item);
       const o = cast(show), c = camera(s, t);
       for (const other of made.values()) other.visible = other === o;
       holder.visible = t > cue - 0.3;
       const ox = align === "center" ? -(o.userData.w / 2 + o.userData.x0) : -(last.userData.w / 2 + last.userData.x0);
       o.position.set(ox, -(o.userData.y0 + last.userData.h / 2), 0);
-      at3(holder, left + w / 2, y + h / 2 + (1 - e) * kit.motion.rise * 2, size * mix(0.96, 1, e));
+      at3(holder, left + w / 2, y + h / 2 + (1 - e) * M.rise * 2, size * mix(0.96, 1, e));
       holder.rotation.set(-0.06, -0.16 + c.ry * 0.5 + 0.06 * smooth(t / Math.max(1, s.dur)), 0);
     });
     return { w, h };
@@ -318,7 +377,7 @@ export async function makeStage(canvas, { kit: kitId = "dgtl", base = "motion/",
   const SCENES = {
     /** A place filling the frame. The picture does the talking; the line at the foot is optional. */
     world(s) {
-      const b = s.box, t0 = s.sc.text ? spoken(s, s.sc.text, "headline", { type: { lines: 3 } }) : null, lift = s.sc.label ? 28 * 1.2 + 24 : 0, h = (t0 ? t0.h : 0) + lift, y = b.bot - h;
+      const b = s.box, t0 = s.sc.text ? spoken(s, s.sc.text, "headline", { type: { lines: 3 } }) : look.said ? aloud(s) : null, lift = s.sc.label ? 28 * 1.2 + 24 : 0, h = (t0 ? t0.h : 0) + lift, y = b.bot - h;
       if (s.people) seat(s, b.x, b.top, b.w, b.bot - b.top - (h ? h + 48 : 0));
       if (!h) return;
       s.words = { top: y, bot: b.bot };
@@ -410,7 +469,7 @@ export async function makeStage(canvas, { kit: kitId = "dgtl", base = "motion/",
       capA.position.copy(path.getPoint(0));
       const lay = layout(g, kit, "number", words(s.sc.display || figure(s.sc.value, { suffix: "%", ...s.sc })), R * 1.45, { min: 120 });
       s.move.push((t) => { const p = kit.ease((t - cue + 0.1) / 0.8) * share, c = camera(s, t); at3(ring, cx, cy, 1); ring.scale.setScalar(1 / UNIT); ring.rotation.set(0.12, -0.24 + c.ry * 0.6, 0); arc.geometry.setDrawRange(0, Math.floor(N * p) * 28 * 6); capB.position.copy(path.getPoint(Math.floor(N * p) / N)); arc.visible = capA.visible = capB.visible = p > 0.002; });
-      s.draw.push((c, t) => { const a = enter(s, t, Math.max(0, cue - 0.1)); draw(c, kit, lay, cx, cy - lay.h / 2, () => ({ a, dy: (1 - a) * kit.motion.rise, color: kit.token("--text") }), "center"); t0.paint(c, b.x, b.bot - t0.h, t); });
+      s.draw.push((c, t) => { const a = enter(s, t, Math.max(0, cue - 0.1)); draw(c, kit, lay, cx, cy - lay.h / 2, () => ({ a, dy: (1 - a) * M.rise, color: kit.token("--text") }), "center"); t0.paint(c, b.x, b.bot - t0.h, t); });
       s.look = { x: cx, y: cy, r: R };
     },
 
@@ -425,7 +484,7 @@ export async function makeStage(canvas, { kit: kitId = "dgtl", base = "motion/",
         const val = layout(g, kit, "number", words(it.display || figure(it.value, it)), b.w * 0.62, { size, min: 90 }), lab = plain(s, it.label, "body", i * kit.motion.stagger, "--text-muted", b.w * 0.36);
         s.draw.push((c, t) => {
           const a = enter(s, t, cues[i]), p = kit.ease((t - cues[i]) / 0.7);
-          draw(c, kit, val, b.x, y + rowH * 0.42 - val.h / 2, () => ({ a, dy: (1 - a) * kit.motion.rise, color: kit.token(gold ? "--gold" : "--text") }));
+          draw(c, kit, val, b.x, y + rowH * 0.42 - val.h / 2, () => ({ a, dy: (1 - a) * M.rise, color: kit.token(gold ? "--gold" : "--text") }));
           lab.paint(c, b.x + b.w - lab.w, y + rowH * 0.42 + val.size * 0.3 - lab.h, t);
           c.fillStyle = kit.token("--border"); c.fillRect(b.x, y + rowH * 0.8, b.w, 6);
           c.fillStyle = kit.token(gold ? "--gold" : "--text-dim"); c.fillRect(b.x, y + rowH * 0.8, b.w * (Math.abs(it.value) / max) * p, 6);
@@ -438,7 +497,7 @@ export async function makeStage(canvas, { kit: kitId = "dgtl", base = "motion/",
       const b = s.box, [p, q] = s.sc.items, all = cueItems([p, q, { ...s.sc.result }], s.heard, kit, s.dur), H = b.bot - b.top;
       const line = (it, cue, y) => {
         const val = layout(g, kit, "number", words(it.display || figure(it.value, it)), b.w * 0.66, { size: Math.min(170, H * 0.15), min: 90 }), lab = plain(s, it.label, "body", cue, "--text-muted", b.w * 0.42);
-        s.draw.push((c, t) => { const a = enter(s, t, cue); draw(c, kit, val, b.x, y, () => ({ a, dy: (1 - a) * kit.motion.rise, color: kit.token("--text") })); lab.paint(c, b.x + val.w + 28, y + val.h * 0.93 - lab.h, t); });
+        s.draw.push((c, t) => { const a = enter(s, t, cue); draw(c, kit, val, b.x, y, () => ({ a, dy: (1 - a) * M.rise, color: kit.token("--text") })); lab.paint(c, b.x + val.w + 28, y + val.h * 0.93 - lab.h, t); });
         return val.h;
       };
       const y1 = b.top + H * 0.03, h1 = line(p, all[0], y1), ry = y1 + h1 + 44, h2 = line(q, all[1], ry + 50), opSize = 76;
@@ -467,7 +526,7 @@ export async function makeStage(canvas, { kit: kitId = "dgtl", base = "motion/",
         s.draw.push((c, t) => {
           const a = enter(s, t, cues[i]), pick = s.gold === "value" && i === (s.sc.pick ?? -1);
           c.fillStyle = kit.token("--border"); c.fillRect(b.x, ry, b.w * kit.ease((t - cues[i] + 0.1) / 0.5), 2);
-          c.globalAlpha = a; c.fillStyle = kit.token(pick ? "--gold" : "--text-dim"); c.font = font(kit, { weight: 800 }, 56); c.fillText(String(i + 1), b.x, ry + gap + 56 * 0.93 + (1 - a) * kit.motion.rise); c.globalAlpha = 1;
+          c.globalAlpha = a; c.fillStyle = kit.token(pick ? "--gold" : "--text-dim"); c.font = font(kit, { weight: 800 }, 56); c.fillText(String(i + 1), b.x, ry + gap + 56 * 0.93 + (1 - a) * M.rise); c.globalAlpha = 1;
           r.paint(c, b.x + 96, ry + gap, t);
         });
       });
@@ -480,14 +539,15 @@ export async function makeStage(canvas, { kit: kitId = "dgtl", base = "motion/",
     },
 
     end(s) {
-      const page = kit.pages[P.page] || kit.pages[kit.defaultPage], b = s.box, cx = F.w / 2, name = plain(s, s.sc.name || page.handle, "title", 0.12);
-      const lockH = kit.px("--sc-lockup-h") * 2, chipText = s.sc.cta, size = kit.px("--sc-cta") * 1.35, total = lockH + 56 + name.h + 72 + size * 2.5, y = F.h / 2 - total * 0.55;
+      const page = kit.pages[P.page] || kit.pages[kit.defaultPage], b = s.box, cx = F.w / 2, who = s.sc.name || page.handle, name = plain(s, who, "title", 0.12);
+      const lockH = kit.px("--sc-lockup-h") * 2, chipText = s.sc.cta, size = kit.px("--sc-cta") * 1.35, under = lockH + (who ? 56 + name.h : 0), total = under + (chipText ? 72 + size * 2.5 : 0), y = F.h / 2 - total * 0.55;
       s.bare = true;
       s.draw.push((c, t) => {
         const a = enter(s, t, 0);
-        c.globalAlpha = a; lockup(c, cx, y + (1 - a) * kit.motion.rise, 2, page.descriptor, true); c.globalAlpha = 1;
+        c.globalAlpha = a; lockup(c, cx, y + (1 - a) * M.rise, 2, page.descriptor, true); c.globalAlpha = 1;
         name.paint(c, cx, y + lockH + 56, t, "center");
-        const p = enter(s, t, 0.24), cy = y + lockH + 56 + name.h + 72 + (1 - p) * kit.motion.rise;
+        if (!chipText) return;                                    // a brand with no address yet ends on its logo
+        const p = enter(s, t, 0.24), cy = y + under + 72 + (1 - p) * M.rise;
         c.font = font(kit, { weight: 700 }, size);
         const w = c.measureText(chipText).width + size * 2.5, h = size * 2.4;
         c.globalAlpha = p; c.fillStyle = kit.token("--gold"); c.beginPath(); c.roundRect(cx - w / 2, cy, w, h, h / 2); c.fill();
@@ -577,7 +637,17 @@ export async function makeStage(canvas, { kit: kitId = "dgtl", base = "motion/",
     c.fillRect(-2, -2, F.w + 4, F.h + 4);
   }
 
-  const paste = (c, pic, dy = 0) => { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(pic, 0, dy); c.setTransform(scale, 0, 0, scale, 0, 0); };
+  /** The whole frame, drawn a little large as a scene lands and settling. 1 for every movement but the punchy one. */
+  let hit = 1;
+  const framed = (c, k) => c.setTransform(k * hit, 0, 0, k * hit, (canvas.width * (1 - hit)) / 2, (canvas.height * (1 - hit)) / 2);
+  const paste = (c, pic, dy = 0) => { framed(c, 1); c.drawImage(pic, 0, dy); framed(c, scale); };
+
+  /** A picture of the universe as this project wants its pictures. */
+  function treated(s, t, pic) {
+    if (!look.picture || look.picture === "plain") return pic;
+    pictures ||= makePictures(gl, kit);
+    return pictures.treat(pic, look.picture, { w: F.w, h: F.h, scale, frame: Math.round((s.sc.at + t) * P.fps), focus: s.people && s.room ? s.room.y + s.room.h * 0.45 : F.h * 0.56 });
+  }
 
   /** What stands on the studio floor, again, upside down and fading. */
   function reflect(c, s, pic) {
@@ -587,14 +657,14 @@ export async function makeStage(canvas, { kit: kitId = "dgtl", base = "motion/",
     q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = "destination-in";
     const far = s.under ? clamp(s.under - s.floor - 8, 40, 330) : 330;     // never through the words
     const f = q.createLinearGradient(0, y, 0, y + far * scale); f.addColorStop(0, kit.ink("--bg", 0.34)); f.addColorStop(1, kit.ink("--bg", 0)); q.fillStyle = f; q.fillRect(0, 0, w, h);
-    c.setTransform(1, 0, 0, 1, 0, 0); c.save(); c.beginPath(); c.rect(0, y, w, h - y); c.clip(); c.globalAlpha = s.fade ?? 1; c.drawImage(tmp, 0, 0); c.restore();
-    c.setTransform(scale, 0, 0, scale, 0, 0);
+    framed(c, 1); c.save(); c.beginPath(); c.rect(0, y, w, h - y); c.clip(); c.globalAlpha = s.fade ?? 1; c.drawImage(tmp, 0, 0); c.restore();
+    framed(c, scale);
   }
 
   /** The cast on the kit's own ground. Cut off below the frame of a closer shot, they fade out instead of ending. */
   function people(c, s, t) {
-    let pic = U.draw(s.shot, t, canvas.width, canvas.height);
-    const e = s.first ? 1 : kit.ease(t / 0.45), r = s.room;
+    let pic = treated(s, t, U.draw(s.shot, t, canvas.width, canvas.height));
+    const e = s.first ? 1 : kit.ease(t / M.arrive), r = s.room;
     s.fade = e;
     if (["medium", "close"].includes(s.want.shot)) {
       const q = tmp.getContext("2d"), y = (r.y + r.h) * scale, f = q.createLinearGradient(0, y - 230 * scale, 0, y + 16 * scale);
@@ -614,18 +684,20 @@ export async function makeStage(canvas, { kit: kitId = "dgtl", base = "motion/",
     if (!s.g3.children.length) return false;
     for (const o of S) o.g3.visible = o === s;
     for (const m of s.move) m(t);
+    lens(s, t);
     gl.render(world, eye);
     return true;
   }
 
   function scene(ctx, s, t) {
     const c = ctx;
-    c.setTransform(scale, 0, 0, scale, 0, 0);
+    hit = M.hit && !s.bare ? 1 + M.hit * (1 - kit.ease(t / 0.32)) : 1;
+    framed(c, scale);
     c.globalAlpha = 1;
     if (s.shot && s.sc.place) {
-      paste(c, U.draw(s.shot, t, canvas.width, canvas.height));
+      paste(c, treated(s, t, U.draw(s.shot, t, canvas.width, canvas.height)));
       scrim(c, s);
-      if (s.back) { s.back(c, t); if (s.people) paste(c, U.over(s.shot)); }
+      if (s.back) { s.back(c, t); if (s.people) paste(c, treated(s, t, U.over(s.shot))); }
     } else {
       ground(c, s, t);
       if (s.back) s.back(c, t);
@@ -647,10 +719,11 @@ export async function makeStage(canvas, { kit: kitId = "dgtl", base = "motion/",
     const t = clamp(n, 0, frames - 1) / P.fps + 1e-6;
     let i = 0;
     while (i + 1 < S.length && S[i + 1].sc.at <= t) i++;
-    const s = S[i], lt = t - s.sc.at, kind = s.sc.in || "cut", T = kit.motion.transition;
+    const on = (x) => (M.every ? Math.floor((x * P.fps) / M.every + 1e-6) * (M.every / P.fps) : x);        // held for a few frames at a time, counted from the scene's own start
+    const s = S[i], lt = on(t - s.sc.at), kind = s.sc.in || "cut", T = M.transition;
     if (!i || kind === "cut" || lt >= T) { scene(g, s, lt); return; }
     const A = bufA.getContext("2d", { alpha: false }), B = bufB.getContext("2d", { alpha: false }), prev = S[i - 1], w = canvas.width, h = canvas.height, p = inOut(lt / T);
-    scene(A, prev, t - prev.sc.at);
+    scene(A, prev, on(t - prev.sc.at));
     scene(B, s, lt);
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalAlpha = 1;
@@ -693,6 +766,23 @@ export async function makeStage(canvas, { kit: kitId = "dgtl", base = "motion/",
       await ready(true);
       scene(g, s, 2.2);
     },
+    /** A caption style half way through a line, for the picker. */
+    sample(id) {
+      const words = ["Say", "it", "loud"].map((w, i) => ({ t: i * 0.3, d: 0.25, w }));
+      load({ fps: 30, length: 4, format: "square", page: kit.defaultPage, look: { captions: id }, words, scenes: [{ at: 0, type: "statement", text: id === "stack" ? "Say it | *loud*" : "Say it *loud*", ground: "coal", camera: id === "solid" ? "orbit" : "still", gold: "text" }, { at: 3.9, type: "end", cta: "" }] });
+      const s = S[0]; s.bare = true; s.first = id === "light";
+      scene(g, s, { light: 0.5, plate: 0.5, outline: 0.5, type: 0.72, solid: 0.68 }[id] || 0.8);
+    },
+    /** A picture style, on somewhere (and somebody) from the video itself. */
+    async pictured(id, { place, cast, shot }) {
+      await opened();
+      load({ fps: 30, length: 4, format: "square", page: kit.defaultPage, look: { picture: id }, scenes: [{ at: 0, type: "world", camera: "still", gold: "none", place, cast, shot }, { at: 3.9, type: "end", cta: "" }] });
+      const s = S[0];
+      if (cast && cast.length) { s.want.box = { x: 60, y: 90, w: F.w - 120, h: F.h - 130 }; s.shot = null; }
+      await ready(true);
+      hit = 1;
+      paste(g, treated(s, 1, U.draw(s.shot, 1, canvas.width, canvas.height)));
+    },
     /** One place, empty, for the picker. */
     async view(id, time) {
       await opened();
@@ -701,7 +791,7 @@ export async function makeStage(canvas, { kit: kitId = "dgtl", base = "motion/",
       await ready(true);
       paste(g, U.draw(s.shot, 2, canvas.width, canvas.height));
     },
-    dispose() { drop(); gl.dispose(); },
+    dispose() { drop(); if (pictures) pictures.dispose(); gl.dispose(); },
   };
 }
 

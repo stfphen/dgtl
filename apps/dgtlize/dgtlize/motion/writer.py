@@ -72,7 +72,7 @@ def parse(text: str) -> dict:
 
 
 def apply(p: dict, d: dict) -> dict:
-    """An answer onto a project. A spoken piece keeps the time its voice needs."""
+    """An answer onto a project. A spoken piece keeps the time its voice needs, and the look stays unless the answer names one."""
     length = d.get("length") if isinstance(d.get("length"), (int, float)) else None
     if p["words"]:
         last = p["words"][-1]
@@ -80,7 +80,8 @@ def apply(p: dict, d: dict) -> dict:
     ends = [s.get("at") for s in d["scenes"] if isinstance(s, dict) and isinstance(s.get("at"), (int, float))]
     if ends:
         length = max(length or 0, max(ends) + P.kit(p["kit"])["motion"]["endCard"])
-    return P.clean({**p, "scenes": d["scenes"], "length": length or p["length"]})
+    look = d["look"] if isinstance(d.get("look"), dict) else {}
+    return P.clean({**p, "scenes": d["scenes"], "length": length or p["length"], "look": {**p["look"], **look}})
 
 
 def write(p: dict, note: str = "", say: Callable[[str], None] = lambda _: None) -> tuple[dict, list[dict]]:

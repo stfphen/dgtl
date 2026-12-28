@@ -1,4 +1,4 @@
-"""ClipVault as DGTLize's file library. Read-only, always.
+"""ClipVault as DGTLize's file library. Its library is read-only to DGTLize, always.
 
 ClipVault (a separate local app) indexes footage where it lies, on the Mac and on external
 drives, and tags it: time of day, setting, shot scale, subject, style, lighting and
@@ -15,8 +15,10 @@ It reads ClipVault two ways:
    opened read-only with a fresh connection per query. The index is in WAL mode, so a
    reader never blocks ClipVault's writer.
 
-DGTLize never writes to ClipVault and only calls GET endpoints without side effects.
-Thumbnails are read straight from ClipVault's cache folder.
+DGTLize never writes to ClipVault's index or its files, and browsing only calls GET endpoints
+without side effects. The one thing it asks ClipVault to do is what a person does in ClipVault's own
+window: add DGTLize's found-footage folder and scan it (`add_folder` and `scan`, called by
+footage/library.py and nothing else). Thumbnails are read straight from ClipVault's cache folder.
 """
 
 from __future__ import annotations
@@ -84,6 +86,33 @@ def _get(path: str, params: dict | None = None, timeout: float = 8.0):
     req = urllib.request.Request(url, headers={"Accept": "application/json"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read())
+
+
+def _post(path: str, body: dict, timeout: float = 15.0) -> dict:
+    req = urllib.request.Request(base_url() + path, data=json.dumps(body).encode(), method="POST",
+                                 headers={"Accept": "application/json", "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read())
+
+
+def add_folder(path: str, label: str) -> None:
+    """Connect a folder, as ClipVault's window does. Asking again changes nothing."""
+    _post("/api/folders", {"path": path, "label": label})
+
+
+def scan(path: str) -> str | None:
+    """Start ClipVault reading a folder. Its job id, or None while it is still busy with that folder."""
+    try:
+        return _post("/api/scan/start", {"folder_path": path, "mode": "standard"})["job_id"]
+    except urllib.error.HTTPError as e:
+        e.close()
+        if e.code == 409:
+            return None
+        raise
+
+
+def scanning(job: str) -> bool:
+    return _get(f"/api/scan/jobs/{job}").get("status") in ("queued", "running")
 
 
 def api_up() -> bool:

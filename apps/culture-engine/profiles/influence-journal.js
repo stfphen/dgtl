@@ -53,6 +53,8 @@ export const influenceJournalProfile = Object.freeze({
       url: "https://dgtlinfluence.com/articles/",
       author: "DGTL Influence",
       sections: ["Creator Economy", "Platforms", "Brand Deals", "Culture"]
-    }
+    },
+    // The Journal's podcast is the podcast tool's own first show, in the journal's repository.
+    podcast: { show: "journal" }
   }
 });

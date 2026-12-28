@@ -29,8 +29,12 @@ os.environ["SAMPLE_FORGE_DATA_DIR"] = str(ROOT / "sampleforge")
 os.environ["SAMPLE_FORGE_EXPORT_DIR"] = str(ROOT / "sampleforge-exports")
 # Motion: no journal, no recogniser and no Claude unless a test brings its own.
 os.environ["DGTL_JOURNAL"] = str(ROOT / "journal")
+# Nor the owner's brand kits: test_motion_kits builds its own.
+os.environ["DGTL_KITS"] = str(ROOT / "kits")
 os.environ["DGTLIZE_LISTEN"] = ""
 os.environ["DGTLIZE_CLAUDE"] = ""
+# Found footage: no test asks the internet for anything. test_footage runs a library of its own.
+os.environ["DGTLIZE_FOOTAGE_TEST"] = "http://127.0.0.1:9"
 
 import fixtures  # noqa: E402  (after the environment is set)
 
@@ -55,3 +59,22 @@ def moving(motion: str, seed: int = 3, seconds: float = 4.0) -> Path:
 def clip_set(n: int = 8) -> tuple[Path, ...]:
     """Distinct textures and moves, so every cut between two of them is visible."""
     return tuple(moving(MOTIONS[i % len(MOTIONS)], seed=11 + i, seconds=6.0) for i in range(n))
+
+
+_last = None
+
+
+def session():
+    """The app as it is the first time it opens. The whole run shares one data folder, and the app remembers its board, so
+    without this a file's tests would start with the clips of the file before, or hand its saved footage to ClipVault."""
+    global _last
+    from dgtlize import paths, server
+    if _last:                       # its workers may still be saving: let them, somewhere nobody reads
+        for part in (_last, _last.line, _last.chat):
+            part.file = ROOT / f"over-{part.file.name}"
+    for f in ("session.json", "made.json", "chat.json"):
+        (paths.data_dir() / f).unlink(missing_ok=True)
+    for d in (paths.data_dir() / "edits", paths.data_dir() / "takes", paths.export_dir() / "Footage"):
+        shutil.rmtree(d, ignore_errors=True)
+    _last = server.Session()
+    return _last

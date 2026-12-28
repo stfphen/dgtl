@@ -25,6 +25,7 @@ from pathlib import Path
 
 from . import audio as audio_mod
 from . import director, media, pace as pace_mod, paths, pipeline, render, timeline
+from .footage import library as footage
 
 VERSION = 1
 MIN_FRAMES = 6                       # 0.2 s: under this a shot is a flicker
@@ -381,5 +382,6 @@ def run_export(job: dict, emit: pipeline.Emit) -> dict:
                 "cuts": [{"at": round(s["f0"] / e["fps"], 3), "shot": s["name"], "source": by[str(i)].path,
                           "source_in": s["src"], "rate": s["rate"]} for i, s in enumerate(e["segments"])]}
     (folder / "manifest.json").write_text(json.dumps(manifest, indent=2))
-    files = [str(video), *map(str, tl)] + ([song] if os.path.dirname(song) == str(folder) else [])
+    owed = footage.write_credits([c["source"] for c in manifest["cuts"]], folder / "credits.txt")
+    files = [str(video), *map(str, tl)] + ([song] if os.path.dirname(song) == str(folder) else []) + ([str(owed)] if owed else [])
     return {"kind": "edit", "edit": e["id"], "folder": str(folder), "files": files}

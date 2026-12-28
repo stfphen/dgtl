@@ -19,7 +19,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from .. import paths
-from . import universe
+from . import kits as K, universe
 from .universe import MotionError          # noqa: F401  (said to the user as it is)
 
 VERSION = 1
@@ -34,16 +34,29 @@ def catalogue() -> dict:
     return json.loads((paths.UI_DIR / "motion" / "catalogue.json").read_text())
 
 
-@lru_cache(maxsize=8)
 def kit(name: str) -> dict:
-    f = paths.UI_DIR / "motion" / "kits" / str(name) / "kit.json"
-    if not re.fullmatch(r"[a-z0-9-]+", str(name)) or not f.is_file():
-        raise MotionError(f"There is no motion kit called {name}.")
-    return json.loads(f.read_text())
+    """A brand kit by its id: the app's own, or one kept outside it (kits.py). Read each time, since a kit outside can be rebuilt."""
+    return K.read(str(name))
 
 
-def kits() -> list[str]:
-    return sorted(p.parent.name for p in (paths.UI_DIR / "motion" / "kits").glob("*/kit.json"))
+def kits() -> list[dict]:
+    return K.listing()
+
+
+def rekit(p: dict, name: str) -> dict:
+    """The project in another kit. Its page becomes that kit's, and an end card still carrying the old page's call to action gets the new one."""
+    old, new = kit(p.get("kit") or K.OWN), kit(name)
+    if new["id"] == old["id"]:
+        return p
+    was = call(old["pages"].get(p.get("page")) or old["pages"][old["defaultPage"]])
+    scenes = [{**s, "cta": call(new["pages"][new["defaultPage"]])} if s.get("type") == "end" and (s.get("cta") or "") == was else s for s in p.get("scenes") or []]
+    return {**p, "kit": new["id"], "page": new["defaultPage"], "scenes": scenes}
+
+
+def call(page: dict) -> str:
+    """The end card's call to action for a page: where to go, or who it is when the brand has no address. With neither there is none."""
+    to = page.get("link") or page.get("handle")
+    return f"{to} →" if to else ""
 
 
 # -- where they live ------------------------------------------------------------------------------
@@ -226,6 +239,21 @@ def _scene(d: dict, i: int) -> dict:
     return s
 
 
+LOOK = {"captions": "light", "motion": "calm", "picture": "plain"}
+
+
+def _look(d) -> dict:
+    """How the whole video is set, moved and coloured. One of each for all its scenes, so it reads as one piece."""
+    d = d if isinstance(d, dict) else {}
+    out: dict = {}
+    for k, usual in LOOK.items():
+        v, known = _text(d.get(k), 20).lower() or usual, catalogue()["looks"][k]
+        if v not in known:
+            raise MotionError(f"There is no {'caption style' if k == 'captions' else k + ' style'} called {v}. Use one of {', '.join(known)}.")
+        out[k] = v
+    return {**out, "said": d.get("said") is True}
+
+
 def _sound(d) -> dict:
     d = d if isinstance(d, dict) else {}
     return {"fx": d.get("fx") is not False, "music": _num(d.get("music"), -40, 0), "duck": d.get("duck") is not False}
@@ -244,7 +272,7 @@ def _track(d, extra=()) -> dict | None:
 def clean(d: dict) -> dict:
     if not isinstance(d, dict) or not _ID.fullmatch(str(d.get("id") or "")):
         raise MotionError("That is not a motion project.")
-    k = kit(d.get("kit") or "dgtl")
+    k = kit(d.get("kit") or K.OWN)
     words = [{"t": round(float(w["t"]), 3), "d": round(float(w.get("d") or 0.2), 3), "w": str(w["w"])[:60]}
              for w in d.get("words") or [] if isinstance(w, dict) and _num(w.get("t")) is not None and w.get("w")]
     words.sort(key=lambda w: w["t"])
@@ -270,7 +298,7 @@ def clean(d: dict) -> dict:
             "fps": FPS, "length": round(float(length), 3), "brief": str(d.get("brief") or "")[:6000], "script": str(d.get("script") or "")[:20000],
             "from": {x: _text(src.get(x), 200) for x in ("kind", "ref", "title", "url") if src.get(x)},
             "facts": [_text(f, 500) for f in (d.get("facts") or [])[:60] if _text(f)],
-            "voice": voice, "music": music, "sound": _sound(d.get("sound")), "words": words, "scenes": scenes}
+            "voice": voice, "music": music, "sound": _sound(d.get("sound")), "look": _look(d.get("look")), "words": words, "scenes": scenes}
 
 
 # -- the producer's read --------------------------------------------------------------------------------
@@ -414,12 +442,17 @@ def check(p: dict) -> list[dict]:
     pack = universe.current() if uses_universe(p) else None
     if uses_universe(p) and not pack:
         say("error", None, "This video uses the DGTL Universe, which isn't on this Mac. Bring it in, or take its people and places out.")
+    look = p["look"]
+    if look["picture"] != "plain" and not uses_universe(p):
+        say("warning", None, f"{cat['looks']['picture'][look['picture']]['name']} changes how places and people look, and no scene has any.")
+    if look["said"] and not p["words"]:
+        say("warning", None, "What is said can't be captioned until there is a voice with its words timed.")
     known = figures(p["script"]) | figures(" ".join(w["w"] for w in p["words"])) | figures(" ".join(p["facts"]))
     streak, assets = 1, 0
     for i, s in enumerate(sc):
         n, spec, dur = i + 1, cat["scenes"][s["type"]], end_of(p, i) - s["at"]
         for need in spec["needs"]:
-            if not _has(s, need):
+            if not _has(s, need) and (need != "cta" or call(k["pages"][p["page"]])):      # a brand with no address has none to give
                 say("error", n, f"A {spec['name'].lower()} scene needs {'two or more items' if need == 'items' else need}.")
         for field, most in LIMITS.items():
             if len(s.get(field, "")) > most:

@@ -9,6 +9,8 @@
   <link rel="stylesheet" href="transition.css">
   <link rel="stylesheet" href="edit.css">
   <link rel="stylesheet" href="motion.css">
+  <link rel="stylesheet" href="footage.css">
+  <link rel="stylesheet" href="simple.css">
 </head>
 <body class="core-shell">
   <div class="app">
@@ -17,15 +19,131 @@
         <img src="brand/dgtl-logo.svg" alt="DGTL" class="mark-logo">
         <span class="mark-ize">ize</span>
       </div>
-      <nav class="modes" aria-label="What to make">
+      <nav class="modes" id="modes" aria-label="What to make" hidden>
         <button class="mode is-on" data-mode="montage" aria-pressed="true">Montage</button>
         <button class="mode" data-mode="transition" aria-pressed="false">Transition</button>
         <button class="mode" data-mode="motion" aria-pressed="false">Motion</button>
+        <button class="mode" data-mode="footage" aria-pressed="false">Footage</button>
       </nav>
-      <p class="top-status" id="topStatus">Reels and TikToks cut to the beat</p>
+      <div class="top-end">
+        <p class="top-status" id="topStatus">Reels and TikToks cut to the beat</p>
+        <label class="switch top-advanced" title="Every editing tool, or the simple screen">
+          <span>Advanced</span>
+          <input type="checkbox" id="advanced" role="switch">
+          <span class="switch-track" aria-hidden="true"><span></span></span>
+        </label>
+      </div>
     </header>
 
-    <main class="panel">
+    <!-- the simple screen: what to make from, the videos, and the chat (simple.js) -->
+    <main class="simple" id="simple" hidden>
+      <section class="si-work" id="siWork" aria-label="Videos">
+        <div class="si-home" id="siHome">
+          <div class="si-top">
+            <div class="seg" id="siKind" role="radiogroup" aria-label="What to make">
+              <button role="radio" data-kind="montage" aria-checked="true">Montage</button>
+              <button role="radio" data-kind="motion" aria-checked="false">Motion graphics</button>
+            </div>
+            <p class="si-queue" id="siQueue" role="status"></p>
+            <button class="btn btn-small btn-ghost" id="siPause" hidden>Pause</button>
+            <button class="btn btn-small btn-ghost" id="siCancelAll" hidden>Cancel all</button>
+          </div>
+
+          <div class="si-from" id="siMontage">
+            <div class="si-clips">
+              <ol class="si-strip" id="siStrip" aria-label="Clips"></ol>
+              <span class="si-count muted" id="siClipCount"></span>
+            </div>
+            <button class="btn" data-pick="clips">Add clips</button>
+            <button class="btn" data-view-go="library">ClipVault</button>
+            <div class="si-song">
+              <button class="btn si-song-btn" id="siSong" aria-haspopup="true" aria-expanded="false" aria-controls="siSongPop"></button>
+              <div class="si-pop" id="siSongPop" hidden>
+                <button class="btn" data-pick="audio">Choose a file</button>
+                <p class="muted" id="siForgeNote"></p>
+                <div class="si-forge" id="siForge"></div>
+                <button class="link" id="siSongOff">Remove the song</button>
+              </div>
+            </div>
+          </div>
+          <div class="si-from" id="siMotion" hidden>
+            <select class="lib-place si-source" id="siSource" aria-label="Make it from"></select>
+            <input class="field si-script" id="siScript" placeholder="What the video says" aria-label="The script" autocomplete="off" hidden>
+          </div>
+
+          <div class="si-make">
+            <div class="si-opts si-looks" id="siLooks" hidden>
+              <select class="lib-place" id="siKit" aria-label="Brand kit" hidden></select>
+              <select class="lib-place" id="siCaptions" aria-label="Caption style"></select>
+              <select class="lib-place" id="siMoves" aria-label="Movement"></select>
+            </div>
+            <div class="si-opts" id="siOpts">
+              <div class="stepper">
+                <button class="icon-btn" id="siLess" aria-label="Fewer videos">&minus;</button>
+                <input class="field si-num" id="siCount" inputmode="numeric" maxlength="3" aria-label="How many videos">
+                <button class="icon-btn" id="siMore" aria-label="More videos">+</button>
+              </div>
+              <div class="seg" id="siPace" role="radiogroup" aria-label="Pace"></div>
+              <div class="seg" id="siLength" role="radiogroup" aria-label="Length in seconds"></div>
+              <div class="seg" id="siQuality" role="radiogroup" aria-label="Quick looks or full size">
+                <button role="radio" data-quality="quick" title="Small and fast, to choose from. Finish the ones you like.">Quick</button>
+                <button role="radio" data-quality="full" title="1080×1920, ready to post. Takes longer.">Full size</button>
+              </div>
+            </div>
+            <button class="btn btn-primary si-go" aria-describedby="siQueue" id="siGo">Make</button>
+          </div>
+
+          <div class="si-videos" id="siVideos" hidden>
+            <div class="si-look">
+              <div class="si-screen" id="siScreen">
+                <video id="siVideo" playsinline loop controls preload="metadata" hidden></video>
+                <div class="si-wait" id="siWait" hidden><div class="job-bar"><span id="siFill"></span></div><p id="siWaitText"></p></div>
+              </div>
+              <div class="si-about">
+                <p class="si-name" id="siName"></p>
+                <p class="muted si-facts" id="siFacts"></p>
+                <div class="si-do" id="siDo"></div>
+              </div>
+            </div>
+            <div class="si-shelf">
+              <div class="si-shelf-head">
+                <h2>Videos</h2>
+                <span class="muted" id="siMade"></span>
+                <button class="btn btn-small" id="siFinish" hidden></button>
+              </div>
+              <div class="si-groups" id="siGroups"></div>
+            </div>
+          </div>
+          <div class="si-empty" id="siEmpty">
+            <div class="empty-inner">
+              <h2 id="siEmptyHead"></h2>
+              <p id="siEmptyText"></p>
+            </div>
+          </div>
+        </div>
+        <div class="si-sheet" id="siSheet" hidden>
+          <div class="si-sheet-head">
+            <button class="btn btn-small" id="siBack">Back to videos</button>
+            <p class="si-name" id="siSheetName"></p>
+            <button class="btn btn-small btn-ghost" id="siTools" title="Turns Advanced on">All tools</button>
+            <button class="btn btn-small btn-primary" id="siExport">Export</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="si-chat" aria-label="Chat">
+        <div class="si-chat-head"><h2>Chat</h2><button class="link" id="siClear" hidden>Clear</button></div>
+        <div class="si-log" id="siLog" role="log" aria-live="polite" tabindex="0" aria-label="What was said"></div>
+        <div class="si-ideas" id="siIdeas"></div>
+        <form class="si-say" id="siSay">
+          <textarea id="siText" rows="1" maxlength="8000" aria-label="Say what to make, or type a command" aria-describedby="siHint" spellcheck="false"></textarea>
+          <button class="btn btn-small" id="siSend" type="submit">Send</button>
+        </form>
+        <p class="muted si-hint" id="siHint"></p>
+      </aside>
+    </main>
+
+    <main class="panel" id="panel" hidden>
       <!-- left: the clips, or the drafts once there are some -->
       <section class="stage" aria-label="Clips and drafts">
         <nav class="tabs" role="tablist" id="tabs">
@@ -57,6 +175,7 @@
               <div class="empty-actions">
                 <button class="btn" data-pick="clips">Choose clips</button>
                 <button class="btn" data-view-go="library">Browse ClipVault</button>
+                <button class="btn" data-view-go="footage">Find footage</button>
               </div>
             </div>
           </div>
@@ -71,6 +190,7 @@
             <button class="btn btn-small lib-toggle" id="libConnected" aria-pressed="true"
                     title="Only clips whose files are on this Mac or a connected drive now">On this Mac</button>
             <button class="btn btn-small lib-toggle" id="libFav" aria-pressed="false">Favourites</button>
+            <button class="btn btn-small" data-view-go="footage" title="Free film libraries, and videos from a YouTube link">Find more</button>
           </div>
           <div class="lib-facets" id="libFacets"></div>
           <p class="lib-note muted" id="libNote"></p>
@@ -169,6 +289,7 @@
               <div class="empty-actions">
                 <button class="btn" data-pick="clips">Choose clips</button>
                 <button class="btn" data-view-go="library">Browse ClipVault</button>
+                <button class="btn" data-view-go="footage">Find footage</button>
               </div>
             </div>
             <div class="exports" id="txExports"></div>
@@ -213,6 +334,7 @@
                 <div class="mo-side-head">
                   <div class="seg" id="moSide" role="radiogroup" aria-label="Show">
                     <button role="radio" data-side="board" aria-checked="true">Board</button>
+                    <button role="radio" data-side="style" aria-checked="false">Style</button>
                     <button role="radio" data-side="objects" aria-checked="false">3D objects</button>
                     <button role="radio" data-side="cast" aria-checked="false">Cast</button>
                     <button role="radio" data-side="places" aria-checked="false">Places</button>
@@ -221,6 +343,7 @@
                   <span class="muted ed-hint" id="moSideHint"></span>
                 </div>
                 <div class="mo-board" id="moBoard" aria-label="Scenes"></div>
+                <div class="mo-objects is-wide" id="moStyle" aria-label="Style" hidden></div>
                 <div class="mo-objects" id="moObjects" aria-label="3D objects" hidden></div>
                 <div class="mo-objects" id="moCast" aria-label="Cast" hidden></div>
                 <div class="mo-objects is-wide" id="moPlaces" aria-label="Places" hidden></div>
@@ -255,6 +378,73 @@
           </div>
           <audio id="moSound" preload="auto"></audio>
           <audio id="moVoice" preload="none"></audio>
+        </div>
+
+        <!-- found footage (footage.js): open libraries, one film with its moments, a YouTube link, and what was saved -->
+        <div class="view ft" id="viewFootage" hidden>
+          <nav class="tabs" role="tablist" id="ftTabs" aria-label="Where to look"></nav>
+
+          <div class="ft-pane" id="ftBrowse">
+            <div class="lib-bar">
+              <input class="lib-search" id="ftSearch" type="search" autocomplete="off" spellcheck="false">
+              <button class="btn btn-small lib-toggle" id="ftPd" aria-pressed="false" title="Leave out films that ask for a credit">Public domain only</button>
+            </div>
+            <div class="ft-shelves" id="ftShelves" role="group" aria-label="Shelves"></div>
+            <div class="lib-grid" id="ftGrid" aria-label="Films"></div>
+            <div class="lib-foot"><span class="muted" id="ftCount" role="status"></span><button class="btn btn-ghost" id="ftMore" hidden>Load more</button></div>
+          </div>
+
+          <div class="ft-pane ft-film" id="ftFilm" hidden>
+            <div class="ft-head">
+              <button class="btn btn-small" id="ftBack">Back</button>
+              <h2 id="ftTitle" tabindex="-1"></h2>
+              <select class="lib-place" id="ftReel" aria-label="Which part" hidden></select>
+            </div>
+            <div class="ft-player" id="ftPlayer">
+              <video id="ftVideo" playsinline preload="auto" hidden></video>
+              <div class="ft-wait" id="ftWait"><p id="ftWaitText" role="status"></p><div class="job-bar" id="ftWaitBar" hidden><span id="ftWaitFill"></span></div><button class="btn btn-small" id="ftRetry" hidden>Try again</button></div>
+            </div>
+            <div class="ft-trim" id="ftTrim" hidden>
+              <button class="play" id="ftPlay" aria-label="Play the part you keep"></button>
+              <div class="ft-track" id="ftTrack">
+                <div class="track-dim left" id="ftDimL"></div><div class="track-dim right" id="ftDimR"></div>
+                <div class="ft-keep" id="ftKeepBar"></div>
+                <div class="ft-now" id="ftNow" aria-hidden="true"></div>
+                <button class="ft-grip" id="ftIn" role="slider" aria-label="Start of the clip"></button>
+                <button class="ft-grip" id="ftOut" role="slider" aria-label="End of the clip"></button>
+              </div>
+              <span class="ed-time" id="ftLen"></span>
+              <div class="ft-step"><button class="btn btn-small" id="ftEarlier">Earlier</button><button class="btn btn-small" id="ftLater">Later</button></div>
+            </div>
+            <div class="ft-moments-head"><h3>Moments</h3><p class="muted" id="ftMomentsHint">Pick one to open the film there.</p></div>
+            <div class="ft-moments" id="ftMoments" aria-label="Moments in the film"></div>
+          </div>
+
+          <div class="ft-pane" id="ftLink" hidden>
+            <div class="ft-link">
+              <h2>From a YouTube link</h2>
+              <p class="muted">For videos you made, or that their owner has said you can use. They go to ClipVault.</p>
+              <form class="ft-link-row" id="ftLinkForm">
+                <input class="field" id="ftUrl" type="text" inputmode="url" placeholder="Paste a YouTube link" aria-label="YouTube link" autocomplete="off" spellcheck="false">
+                <button class="btn btn-primary" id="ftLookUp" type="submit">Look it up</button>
+              </form>
+              <p class="job-error" id="ftLinkError" role="alert" hidden></p>
+              <div id="ftFound" aria-live="polite"></div>
+              <p class="muted ft-small" id="ftTool"></p>
+            </div>
+          </div>
+
+          <div class="ft-pane" id="ftSaved" hidden>
+            <div class="lib-grid" id="ftSavedGrid" aria-label="Saved clips"></div>
+            <div class="lib-foot">
+              <span class="muted" id="ftSavedCount"></span>
+              <div class="lib-actions">
+                <button class="btn btn-ghost" id="ftFolder">Show the folder</button>
+                <button class="btn" id="ftCredits" disabled>Copy credits</button>
+                <button class="btn btn-primary" id="ftAdd" disabled>Add to montage</button>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -462,6 +652,8 @@
             </div>
           </section>
 
+          <section class="block" id="moLook"></section>
+
           <section class="block" id="moScene"></section>
 
           <section class="block">
@@ -497,6 +689,40 @@
           </div>
         </div>
       </aside>
+
+      <!-- right, in Footage: the film in hand, and the clips on their way -->
+      <aside class="controls" id="ftControls" aria-label="Footage" hidden>
+        <section class="block" id="ftHow">
+          <h3>How it works</h3>
+          <ol class="ft-how">
+            <li>Open a film and pick a moment.</li>
+            <li>Drag the two ends to the part you want.</li>
+            <li>Save it. The clip goes to ClipVault with its credit.</li>
+          </ol>
+        </section>
+
+        <section class="block" id="ftAbout" hidden>
+          <h3>This film</h3>
+          <p class="ft-name" id="ftName"></p>
+          <p class="muted ft-small" id="ftBy"></p>
+          <p class="ft-lic" id="ftLic"></p>
+          <p class="muted ft-small" id="ftLicNote"></p>
+          <p class="ft-small ft-desc" id="ftDesc"></p>
+          <a class="link" id="ftPage" target="_blank" rel="noreferrer">See its page</a>
+        </section>
+
+        <div class="go" id="ftGo" hidden>
+          <button class="btn btn-primary btn-go" id="ftSave" disabled>Save clip</button>
+          <p class="go-why muted" id="ftWhy"></p>
+        </div>
+
+        <section class="block" id="ftLineBlock" hidden>
+          <h3>Clips</h3>
+          <ul class="ft-line" id="ftLine"></ul>
+        </section>
+
+        <p class="muted ft-small" id="ftVault" role="status"></p>
+      </aside>
     </main>
   </div>
 
@@ -511,5 +737,7 @@
   <script src="transition.js"></script>
   <script src="edit.js"></script>
   <script src="motion.js"></script>
+  <script src="footage.js"></script>
+  <script src="simple.js"></script>
 </body>
 </html>

@@ -47,8 +47,10 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
 from . import __version__, clipvault, media, pace as pace_mod, paths, pipeline, sampleforge, transition
-from . import edit as edit_mod, sound as sound_mod
-from .motion import api as motion, sources as motion_sources, universe
+from . import chat as chat_mod, commands, edit as edit_mod, line as line_mod, render as render_mod, sound as sound_mod, terminal
+from .footage import FootageError, desk as footage_desk, grab as footage_grab, library as footage_library, sources as footage_sources, youtube as footage_youtube
+from .footage.desk import Desk
+from .motion import api as motion, kits as motion_kits, sources as motion_sources, universe
 from .motion.project import MotionError
 
 DEFAULT_PORT = 8793
@@ -97,7 +99,8 @@ class Session:
         self.clips: list[dict] = []
         self.audio: dict | None = None
         self.settings = {"pace": pace_mod.DEFAULT, "length": 15, "variations": 3, "overlay": True,
-                         "audio_start": None, "project": None, "sound": dict(sound_mod.NEUTRAL)}
+                         "audio_start": None, "project": None, "sound": dict(sound_mod.NEUTRAL),
+                         "count": 5, "quality": "quick", "advanced": False}      # the simple screen's own
         self.audio_gen = 0
         self.draft: dict | None = None
         self.exports: list[dict] = []
@@ -105,6 +108,7 @@ class Session:
         self.tx_preview: dict | None = None
         self.tx_exports: list[dict] = []
         self.edits: dict[str, dict] = {}
+        self.pointed = {"seq": 0}                         # where a command last asked the window to go
         self.edit_error: dict | None = None              # the last clip that couldn't be put in
         self.edit_id: str | None = None                  # the edit open in the window
         self.edit_pending: dict[str, dict[str, str]] = {}  # edit id -> shot key -> clip being prepared
@@ -116,7 +120,13 @@ class Session:
         self.idle = threading.Event()
         self.idle.set()
         self._last_bump = 0.0
+        self.found: dict[str, str] = {}                  # ClipVault ids by their first eight letters, as commands show them
+        self.boards: list[list[dict]] = []               # the clips before each one taken off by a command
+        self.line = line_mod.Line(self._start_lined, self._busy, self._line_needs, lambda often=False: self.bump(throttle=often))
         self._load()
+        self.desk = Desk(lambda spec, room, ended: Fetch(self, spec, room, ended), lambda: self.bump())
+        self.chat = chat_mod.Chat(self)
+        self.line.nudge()
 
     # persistence ---------------------------------------------------------------
 
@@ -178,6 +188,12 @@ class Session:
         tmp.write_text(json.dumps(data))
         tmp.replace(self.file)
 
+    def point(self, where: dict) -> None:
+        """Ask the open window to go somewhere: {video: n}, {editor: true} or {view: name}. `seq` says it is a new ask."""
+        with self.lock:
+            self.pointed = {"seq": self.pointed["seq"] + 1, **where}
+        self.bump()
+
     def bump(self, throttle: bool = False, persist: bool = False) -> None:
         with self.lock:
             now = time.monotonic()
@@ -192,6 +208,7 @@ class Session:
     # views ---------------------------------------------------------------------
 
     def state(self) -> dict:
+        made = self.line.view()              # before our own lock: the line takes its lock first, then ours
         with self.lock:
             return {
                 "version": self.version, "app": "DGTLize", "appVersion": __version__,
@@ -207,6 +224,7 @@ class Session:
                 "transition": self._tx_view(),
                 "edits": self._edits_view(), "edit": self._edit_view(),
                 "editError": self.edit_error,
+                "footage": self.desk.view(), "made": made, "chat": self.chat.view(), "show": self.pointed,
             }
 
     def _clip_view(self, c: dict) -> dict:
@@ -334,6 +352,7 @@ class Session:
             with self.lock:
                 c["status"], c["error"] = "error", _message(e)
             self.bump(persist=True)
+            self.line.nudge()
             return
         with self.lock:
             if meta["id"] != cid:   # the file changed since it was added
@@ -348,6 +367,7 @@ class Session:
                 c["start"] = meta["suggested_start"]
             c["start"], _ = pipeline.window_for(meta, c["start"])
         self.bump(persist=True)
+        self.line.nudge()                    # a video in the line may have been waiting for this clip
         self.warm(cid, delay=0.0)
         if c.get("vault") is None:
             self._vault_lookup(cid, path)
@@ -433,6 +453,8 @@ class Session:
             except ApiError:
                 return
             start = c["start"]
+            if start is None:                # taken off and put back: it is being read again
+                return
             c["warm"] = "reading"
         self.bump()
         try:
@@ -490,6 +512,7 @@ class Session:
                 if self._current(source, gen):
                     self.audio.update(status="error", error=_message(e))
             self.bump(persist=True)
+            self.line.nudge()
             return
         with self.lock:
             if not self._current(source, gen):
@@ -500,6 +523,7 @@ class Session:
             if s["audio_start"] is not None:   # keep the chosen section inside the song
                 s["audio_start"] = round(max(0.0, min(s["audio_start"], info["duration"] - s["length"])), 3)
         self.bump(persist=True)
+        self.line.nudge()
 
     def _requeue_audio(self) -> None:
         """Make the song again after the sound changed. Call with the lock held."""
@@ -559,7 +583,13 @@ class Session:
                 if v is not None and self.audio and self.audio.get("duration"):
                     v = max(0.0, min(float(v), max(0.0, self.audio["duration"] - s["length"])))
                 s["audio_start"] = None if v is None else round(float(v), 3)
-            if set(body) - {"project"}:   # the project only decides where exports go
+            if "count" in body:
+                s["count"] = max(1, min(line_mod.MOST, int(body["count"])))
+            if body.get("quality") in ("quick", "full"):
+                s["quality"] = body["quality"]
+            if "advanced" in body:
+                s["advanced"] = bool(body["advanced"])
+            if set(body) - {"project", "count", "quality", "advanced"}:   # these change no draft
                 self._mark_stale()
         self.bump(persist=True)
         return dict(self.settings)
@@ -644,6 +674,14 @@ class Session:
         return json.dumps([a and a["path"], b and b["path"], t["a_out"], t["b_in"], t["style"],
                            t["lead"], t["tail"], t["format"], t["audio"]])
 
+    def tx_job(self, a: dict, b: dict, t: dict) -> dict:
+        def side(c: dict, point: float | None, key: str) -> dict:
+            read = c.get("read") or {}
+            return {"path": c["path"], "name": c["name"], "point": point if point is not None else self._tx_point(c, key),
+                    "cx": read.get("crop_x", 0.5), "cy": read.get("crop_y", 0.5)}
+        return {"kind": "transition", "preview": False, "style": t["style"], "lead": t["lead"], "tail": t["tail"], "format": t["format"], "audio": t["audio"],
+                "a": side(a, t["a_out"], "a"), "b": side(b, t["b_in"], "b"), "project": self.settings.get("project")}
+
     def start_transition(self, preview: bool) -> dict:
         with self.lock:
             self._no_job_running()
@@ -654,19 +692,7 @@ class Session:
             for c in (a, b):
                 if not Path(c["path"]).is_file():
                     raise ApiError(409, f"{c['name']} has moved or been deleted.")
-            t = self.tx
-
-            def side(c: dict, point: float | None, key: str) -> dict:
-                read = c.get("read") or {}
-                return {"path": c["path"], "name": c["name"],
-                        "point": point if point is not None else self._tx_point(c, key),
-                        "cx": read.get("crop_x", 0.5), "cy": read.get("crop_y", 0.5)}
-
-            job = {"kind": "transition", "preview": bool(preview), "style": t["style"], "lead": t["lead"],
-                   "tail": t["tail"], "format": t["format"], "audio": t["audio"],
-                   "a": side(a, t["a_out"], "a"), "b": side(b, t["b_in"], "b"),
-                   "project": self.settings.get("project"), "key": self._tx_key()}
-            self.job = Job(self, job)
+            self.job = Job(self, {**self.tx_job(a, b, self.tx), "preview": bool(preview), "key": self._tx_key()})
         self._prune_jobs()
         self.job.start()
         self.bump()
@@ -683,6 +709,57 @@ class Session:
     def knows_clip(self, cid: str) -> bool:
         """On the board, or in an edit: an edit keeps its clips when the board is cleared."""
         return any(c["id"] == cid for c in self.clips) or any(cid in e["clips"] for e in self.edits.values())
+
+    def keep_board(self) -> None:
+        with self.lock:
+            self.boards = [*self.boards, [dict(c) for c in self.clips]][-10:]
+
+    def restore_board(self) -> int:
+        """Put back what the last removal took. Clips added since then stay."""
+        with self.lock:
+            if not self.boards:
+                return 0
+            have, old = {c["id"] for c in self.clips}, self.boards.pop()
+            back = [c for c in old if c["id"] not in have and Path(c["path"]).is_file()][:max(0, paths.MAX_CLIPS - len(self.clips))]
+            order = {c["id"]: i for i, c in enumerate(old)}
+            for c in back:
+                c.update(status="queued", error=None)
+            self.clips = sorted([*self.clips, *back], key=lambda c: order.get(c["id"], len(order)))
+            for c in back:
+                self.prep.submit(self._prep_clip, c["id"])
+            self._mark_stale()
+        self.bump(persist=True)
+        return len(back)
+
+    def open_made(self, draft: dict, it: dict) -> dict:
+        """Open a montage from the line for editing. Asking again returns to the same edit."""
+        with self.lock:
+            same = [x for x in self.edits.values() if (x.get("from") or {}).get("job") == draft["job"] and x["from"].get("variation") == it["variation"]]
+            if same:
+                e = max(same, key=lambda x: x.get("updated", 0))
+            else:
+                try:
+                    e = edit_mod.from_draft(draft, it["variation"], self.settings.get("project"))
+                except (OSError, KeyError, edit_mod.EditError) as err:
+                    raise ApiError(409, f"Video {it['n']} can't be opened: {_message(err)}")
+                e["name"] = it["name"]
+                self._name_apart(e)
+                self.edits[e["id"]] = e
+                edit_mod.save(e)
+            self.edit_id = e["id"]
+        self.bump(persist=True)
+        return e
+
+    def as_one_step(self, touched: dict) -> None:
+        """What one chat turn did to an edit becomes one undo. `touched` is where each edit's history stood."""
+        with self.lock:
+            for eid, first in touched.items():
+                e = self.edits.get(eid)
+                at = next((i for i, x in enumerate(e["undo"]) if x is first), None) if e else None
+                if at is not None and at < len(e["undo"]) - 1:
+                    e["undo"] = e["undo"][:at + 1]
+                    edit_mod.save(e)
+        self.bump()
 
     def open_edit(self, body: dict) -> dict:
         """Open a saved edit, or start one from a draft variation. Opening the same
@@ -830,19 +907,21 @@ class Session:
         top = float(peaks.max()) if peaks.size else 0.0
         return {"peaks": [round(float(v) / (top or 1.0), 3) for v in peaks]}
 
+    def _edit_job(self, eid: str) -> dict:
+        e = self.edit(eid)
+        if self.edit_pending.get(eid):
+            raise ApiError(409, "A clip is still being prepared for this edit.")
+        gone = edit_mod.missing(e)
+        if gone:
+            raise ApiError(409, f"{gone[0]} has moved or been deleted. Replace that shot first.")
+        if not Path(e["audio"]).is_file():
+            raise ApiError(409, "The song has moved or been deleted.")
+        return {"kind": "edit", "edit": json.loads(json.dumps({k: v for k, v in e.items() if k not in ("undo", "redo")}))}
+
     def start_edit_export(self, eid: str) -> dict:
         with self.lock:
             self._no_job_running()
-            e = self.edit(eid)
-            if self.edit_pending.get(eid):
-                raise ApiError(409, "A clip is still being prepared for this edit.")
-            gone = edit_mod.missing(e)
-            if gone:
-                raise ApiError(409, f"{gone[0]} has moved or been deleted. Replace that shot first.")
-            if not Path(e["audio"]).is_file():
-                raise ApiError(409, "The song has moved or been deleted.")
-            spec = {k: v for k, v in e.items() if k not in ("undo", "redo")}
-            self.job = Job(self, {"kind": "edit", "edit": json.loads(json.dumps(spec))})
+            self.job = Job(self, self._edit_job(eid))
         self.job.start()
         self.bump()
         return self.job.view()
@@ -850,7 +929,7 @@ class Session:
     def motion_busy(self, pid: str) -> None:
         """Words and writing change the project's file when they finish, so nothing else may meanwhile."""
         j = self.job
-        if j and j.state == "running" and j.kind == "motion" and j.spec["project"] == pid and j.spec["task"] in ("words", "write"):
+        if j and j.state == "running" and j.kind == "motion" and j.spec["project"] == pid and j.spec["task"] in ("words", "write", "make"):
             raise ApiError(409, "This project is being worked on. Wait for it to finish, or cancel it.")
 
     def start_motion(self, body: dict) -> dict:
@@ -925,15 +1004,51 @@ class Session:
         self.bump()
         return self.job.view()
 
+    # the line --------------------------------------------------------------------
+
+    def _busy(self) -> bool:
+        return bool(self.job and self.job.state == "running")
+
+    def _line_needs(self, recipe: dict) -> str:
+        """What a recipe is waiting for. Two processes must never prepare the same clip."""
+        with self.lock:
+            ids = {c["id"] for c in recipe["clips"]}
+            n = sum(c["id"] in ids and c.get("status") in ("queued", "preparing") for c in self.clips)
+            if n:
+                return f"Waiting for {n} clip{'s' if n > 1 else ''}"
+            a = self.audio
+            same = a and (a.get("source") or a.get("path")) == recipe["source"]
+            return "Waiting for the song" if same and a.get("status") in ("queued", "preparing") else ""
+
+    def _start_lined(self, spec: dict) -> "Job":
+        with self.lock:
+            self._no_job_running()
+            self.job = job = Job(self, spec)
+        self._prune_jobs()
+        job.start()
+        return job
+
+    def recipe_clips(self) -> list[dict]:
+        """The board as a recipe keeps it. A clip still being read is in it, and the line waits for it."""
+        with self.lock:
+            return [{"id": c["id"], "path": c["path"], "start": c.get("start"), "vault": c.get("vault")} for c in self.clips if c.get("status") in ("ready", "queued", "preparing")]
+
+    def line_edit(self, eid: str) -> dict:
+        """An edit into the line, as it is now."""
+        with self.lock:
+            spec = self._edit_job(eid)
+        return self.line.add("edit", spec["edit"]["name"], spec, spec["edit"].get("project"), length=spec["edit"]["length"])
+
     def _no_job_running(self) -> None:
-        if self.job and self.job.state == "running":
-            raise ApiError(409, "A render is already running.")
+        if self._busy():
+            raise ApiError(409, "A video is being made. Wait for it, or cancel it." if self.job is not self.line.job
+                           else "The line is making a video. Pause the line, or wait for it.")
 
     def job_finished(self, job: "Job") -> None:
         with self.lock:
             if job.state == "done" and job.result:
-                if job.result["kind"] == "motion":
-                    pass                             # it is in the project's own folder
+                if job.result["kind"] in ("motion", "make"):
+                    pass                             # it is in the project's own folder, or the line has it
                 elif job.result["kind"] == "transition":
                     if job.result.get("preview"):
                         self.tx_preview = {"job": job.id, "key": job.spec.get("key"), "result": job.result}
@@ -953,7 +1068,9 @@ class Session:
                                             "made": time.strftime("%H:%M")})
                     self.exports = self.exports[:10]
         self.idle.set()
+        self.line.ended(job)
         self.bump(persist=True)
+        self.line.nudge()
 
     def _prune_jobs(self) -> None:
         """Keep the last few job folders; drafts are cheap to remake."""
@@ -975,8 +1092,11 @@ class Session:
         return f
 
     def shutdown(self) -> None:
+        self.line.closing()
+        self.chat.stop()
         if self.job and self.job.state == "running":
             self.job.cancel()
+        self.desk.stop()
 
 
 def _message(e: Exception) -> str:
@@ -1015,16 +1135,17 @@ STAGE_SPAN = {"edit": {"export": (0.0, 1.0)},
               "draft": {"analyze": (0.0, 0.12), "plan": (0.12, 0.15), "cut": (0.15, 0.35),
                         "render": (0.35, 1.0)},
               "export": {"export": (0.0, 1.0)},
+              "make": {"analyze": (0.0, 0.04), "plan": (0.04, 0.06), "make": (0.06, 1.0)},
               "transition": {"render": (0.0, 1.0)},
               "motion": {"sound": (0.0, 0.03), "draw": (0.03, 0.98), "finish": (0.98, 1.0)}}
 
 
 class Job:
-    def __init__(self, session: Session, spec: dict) -> None:
+    def __init__(self, session: Session, spec: dict, room: Path | None = None) -> None:
         self.session = session
         self.id = uuid.uuid4().hex[:12]
         self.kind = spec["kind"]
-        self.dir = paths.jobs_dir() / self.id
+        self.dir = (room or paths.jobs_dir()) / self.id
         self.dir.mkdir(parents=True)
         spec = {**spec, "out_dir": str(self.dir)} if self.kind in ("draft", "transition") else spec
         self.spec = spec
@@ -1067,7 +1188,7 @@ class Job:
 
     def start(self) -> None:
         (self.dir / "job.json").write_text(json.dumps(self.spec))
-        self.session.idle.clear()
+        self._begin()
         env = {**os.environ, "PYTHONUNBUFFERED": "1"}
         env.pop("DGTLIZE_EXIT_ON_STDIN_CLOSE", None)
         self.log = open(self.dir / "worker.log", "wb")
@@ -1089,7 +1210,10 @@ class Job:
                 self.done, self.total = int(ev.get("done", 0)), max(1, int(ev.get("total", 1)))
                 lo, hi = STAGE_SPAN.get(self.kind, {}).get(self.stage, (self.progress, self.progress))
                 self.progress = max(self.progress, lo + (hi - lo) * self.done / self.total)
+                self.session.line.event(self, ev)
                 self.session.bump(throttle=True)
+            elif kind in ("made", "failed"):
+                self.session.line.event(self, ev)
             elif kind == "variation" and self.kind == "draft":
                 self.variations.append(ev["variation"])
                 self.variations.sort(key=lambda v: v["variation"])
@@ -1114,6 +1238,12 @@ class Job:
             if not self.error:
                 tail = (self.dir / "worker.log").read_text(errors="replace").strip().splitlines()[-3:]
                 self.error = "The render stopped unexpectedly. " + " ".join(tail)[-300:]
+        self._end()
+
+    def _begin(self) -> None:
+        self.session.idle.clear()                    # reading clips waits while a render runs
+
+    def _end(self) -> None:
         self.session.job_finished(self)
 
     def cancel(self) -> None:
@@ -1123,6 +1253,37 @@ class Job:
                 os.killpg(self.proc.pid, signal.SIGTERM)
             except ProcessLookupError:
                 pass
+
+
+class Fetch(Job):
+    """A footage worker. It has its own line (footage/desk.py), so a render never waits for a download."""
+
+    def __init__(self, session: Session, spec: dict, room: Path, ended) -> None:
+        super().__init__(session, spec, room)
+        self.ended = ended
+
+    def view(self) -> dict:
+        v = {"id": self.id, "task": self.spec["task"], "title": self.spec.get("title") or "", "state": self.state, "label": self.label,
+             "progress": round(self.done / self.total, 3), "error": self.error}
+        if self.result:
+            v.update(name=self.result.get("name") or "", file=self.result.get("file") or "")
+        if self.spec["task"] == "stretch":
+            v["film"] = {k: self.spec[k] for k in ("source", "id", "reel")}
+            if self.result:
+                v["stretch"] = {k: self.result[k] for k in ("key", "from", "seconds", "width", "height", "sound")}
+        return v
+
+    def _begin(self) -> None:
+        pass
+
+    def _end(self) -> None:
+        shutil.rmtree(self.dir, ignore_errors=True)
+        self.ended(self)
+
+    def cancel(self) -> None:
+        if self.state == "waiting":
+            self.state = "cancelled"
+        super().cancel()
 
 
 # -- HTTP ----------------------------------------------------------------------------
@@ -1176,6 +1337,8 @@ class Handler(BaseHTTPRequestHandler):
     def _dispatch(self) -> None:
         url = urlparse(self.path)
         self.query = parse_qs(url.query)
+        sent = self.headers.get("Content-Length") or "0"
+        self.unread = int(sent) if sent.isdigit() else 0
         try:
             self._guard()
             if url.path == "/healthz":
@@ -1193,6 +1356,8 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"error": str(e)}, e.status)
         except MotionError as e:
             self._json({"error": str(e)}, 409 if isinstance(e, motion.Stale) else 400)
+        except FootageError as e:
+            self._json({"error": str(e)}, 400)
         except (BrokenPipeError, ConnectionResetError):
             pass
         except Exception as e:   # keep serving; report it
@@ -1201,6 +1366,11 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"error": _message(e)}, 500)
             except (BrokenPipeError, ConnectionResetError):
                 pass
+        finally:
+            if self.unread > 1 << 20:        # a body nobody read would be taken for the next request on this connection
+                self.close_connection = True
+            elif self.unread:
+                self.rfile.read(self.unread)
 
     do_GET = do_HEAD = do_POST = do_PUT = do_PATCH = do_DELETE = _dispatch
 
@@ -1211,6 +1381,7 @@ class Handler(BaseHTTPRequestHandler):
         if "application/json" not in (self.headers.get("Content-Type") or ""):
             raise ApiError(415, "Send JSON.")
         try:
+            self.unread = 0
             data = json.loads(self.rfile.read(n))
         except ValueError:
             raise ApiError(400, "That isn't valid JSON.")
@@ -1277,6 +1448,10 @@ class Handler(BaseHTTPRequestHandler):
             if not got:
                 raise ApiError(404, "Not found.")
             return self._file(*got, cache="no-cache")
+        if path.startswith("/motion/kits/"):                 # another brand's kit lives outside the app
+            got = motion_kits.file(unquote(path[len("/motion/kits/"):]))
+            if got:
+                return self._file(*got, cache="no-cache")
         rel = "index.html" if path in ("", "/") else path.lstrip("/")
         f = (paths.UI_DIR / rel).resolve()
         if paths.UI_DIR.resolve() not in f.parents or not f.is_file():
@@ -1408,6 +1583,91 @@ class Handler(BaseHTTPRequestHandler):
             raise ApiError(400, "Send {ids: [...]}.")
         self._json(self.session.import_from_vault(ids))
 
+    # found footage. The page names a library, a film and a moment, never an address -----------------
+
+    def _ask_one(self, name: str, default: str = "") -> str:
+        return (self.query.get(name) or [default])[0]
+
+    @route("GET", r"/api/footage")
+    def footage_overview(self) -> None:
+        self._json(footage_desk.overview(self.session.desk))
+
+    @route("GET", r"/api/footage/search")
+    def footage_search(self) -> None:
+        self._json(footage_sources.search(self._ask_one("source"), self._ask_one("shelf"), self._ask_one("q"), self._ask_one("after"), self._ask_one("pd") == "1"))
+
+    @route("GET", r"/api/footage/film")
+    def footage_film(self) -> None:
+        film = footage_sources.item(self._ask_one("source"), self._ask_one("id"))
+        for r in film["reels"]:
+            r["seconds"] = footage_grab.length(r)
+        self._json(footage_sources.public(film))
+
+    @route("GET", r"/api/footage/picture")
+    def footage_picture(self) -> None:
+        n = self._ask_one("reel")
+        f = footage_grab.still(self._ask_one("source"), self._ask_one("id"), int(n) if n.isdigit() else None, float(self._ask_one("t", "0")))
+        self._file(f, "image/jpeg", cache="private, max-age=86400")
+
+    @route("GET", r"/api/footage/saved")
+    def footage_saved(self) -> None:
+        try:
+            f = footage_library.ours(self._ask_one("path"))
+        except ValueError as e:
+            raise ApiError(404, str(e))
+        self._file(footage_grab.saved_still(f), "image/jpeg", cache="private, max-age=86400")
+
+    @route("POST", r"/api/footage/stretch")
+    def footage_stretch(self) -> None:
+        b = self._body()
+        self._json(self.session.desk.stretch(str(b.get("source")), str(b.get("id")), int(b.get("reel") or 0), float(b.get("at") or 0)))
+
+    @route("GET", r"/api/footage/stretch/([0-9a-f]{20})\.(mp4|jpg)")
+    def footage_stretch_file(self, key: str, kind: str) -> None:
+        f = footage_grab.stretch_file(key).with_suffix(f".{kind}")
+        if not f.is_file():
+            raise ApiError(404, "Not found.")
+        self._file(f, "video/mp4" if kind == "mp4" else "image/jpeg")
+
+    @route("POST", r"/api/footage/keep")
+    def footage_keep(self) -> None:
+        b = self._body()
+        if not re.fullmatch(r"[0-9a-f]{20}", str(b.get("key"))):
+            raise ApiError(400, "Send the stretch to keep.")
+        self._json(self.session.desk.add({"task": "keep", "source": str(b.get("source")), "id": str(b.get("id")), "reel": int(b.get("reel") or 0), "key": b["key"],
+                                          "in": float(b.get("in") or 0), "out": float(b.get("out") or 0), "title": str(b.get("title") or "")[:120]}))
+
+    @route("POST", r"/api/footage/link")
+    def footage_link(self) -> None:
+        self._json(footage_youtube.look(footage_youtube.video_id(self._body().get("url") or "")))
+
+    @route("POST", r"/api/footage/youtube")
+    def footage_get(self) -> None:
+        b = self._body()
+        footage_youtube.address(str(b.get("id")))
+        self._json(self.session.desk.add({"task": "youtube", "id": str(b["id"]), "title": str(b.get("title") or "")[:120]}))
+
+    @route("POST", r"/api/footage/downloader")
+    def footage_downloader(self) -> None:
+        self._json(self.session.desk.add({"task": "update", "title": "YouTube downloader"}))
+
+    @route("DELETE", r"/api/footage/line/([0-9a-f]{12})")
+    def footage_drop(self, fid: str) -> None:
+        self.session.desk.drop(fid)
+        self._json({"ok": True})
+
+    @route("POST", r"/api/footage/add")
+    def footage_add(self) -> None:
+        """Put saved clips straight into the montage, whether or not ClipVault has them yet."""
+        want = self._body().get("paths")
+        if not isinstance(want, list) or not want:
+            raise ApiError(400, "Send {paths: [...]}.")
+        try:
+            files = [str(footage_library.ours(str(p))) for p in want]
+        except ValueError as e:
+            raise ApiError(404, str(e))
+        self._json(self.session.add_clips(files))
+
     @route("POST", r"/api/audio")
     def post_audio(self) -> None:
         path = self._body().get("path")
@@ -1475,6 +1735,7 @@ class Handler(BaseHTTPRequestHandler):
                     break
                 f.write(chunk)
                 left -= len(chunk)
+                self.unread = left
         if left:
             dst.unlink(missing_ok=True)
             raise ApiError(400, "The upload was cut short.")
@@ -1548,7 +1809,7 @@ class Handler(BaseHTTPRequestHandler):
 
     @route("GET", r"/api/motion/sources")
     def motion_listing(self) -> None:
-        self._json({"sources": motion_sources.listing() if motion_sources.available() else []})
+        self._json({"sources": motion_sources.listing() if motion_sources.available() else [], "kits": motion_kits.listing()})
 
     @route("GET", r"/api/motion/sources/(article|podcast)/([a-z0-9-]{1,120})")
     def motion_source(self, kind: str, ref: str) -> None:
@@ -1612,8 +1873,68 @@ class Handler(BaseHTTPRequestHandler):
         j = self.session.job
         if not j or j.id != jid:
             raise ApiError(404, "No such job.")
-        j.cancel()
+        line = self.session.line
+        if j is line.job:
+            line.cancel(list(line.on))           # or it would go straight back in the line
+        else:
+            j.cancel()
         self._json({"ok": True})
+
+    @route("POST", r"/api/command")
+    def one_command(self) -> None:
+        """One line of the command language, from a button, a typed line or a terminal. What went wrong is an answer, not an error."""
+        try:
+            r = commands.run(self.session, str(self._body().get("line") or "")[:8000])
+        except commands.CommandError as e:
+            return self._json({"ok": False, "text": str(e)})
+        self._json({"ok": True, "text": r.text, "data": r.data, "show": r.show})
+
+    @route("GET", r"/api/chat")
+    def chat_read(self) -> None:
+        """What was said since ?after=. With wait=1 it holds on for more while something is running."""
+        self._json(self.session.chat.since(int(float(self._ask_one("after", "0"))), 25 if self._ask_one("wait") == "1" else 0))
+
+    @route("POST", r"/api/chat")
+    def chat_say(self) -> None:
+        try:
+            self._json(self.session.chat.say(str(self._body().get("text") or "")))
+        except commands.CommandError as e:
+            raise ApiError(409, str(e))
+
+    @route("POST", r"/api/chat/(stop|clear)")
+    def chat_do(self, what: str) -> None:
+        try:
+            self.session.chat.stop() if what == "stop" else self.session.chat.clear()
+        except commands.CommandError as e:
+            raise ApiError(409, str(e))
+        self._json({"ok": True})
+
+    @route("POST", r"/api/chat/run")
+    def chat_run(self) -> None:
+        """Claude's one tool, through the bridge. It answers only the turn that is running."""
+        b = self._body()
+        self._json(self.session.chat.from_claude(str(b.get("key") or ""), str(b.get("line") or "")))
+
+    @route("GET", r"/api/made/([0-9]{1,7})/(video|still)")
+    def made_file(self, n: str, which: str) -> None:
+        """A video from the line, by its number, or a picture of it."""
+        try:
+            it = self.session.line.find(int(n))
+        except line_mod.LineError as e:
+            raise ApiError(404, str(e))
+        f = Path(it.get("file") or "/nowhere")
+        if not f.is_file():
+            raise ApiError(404, "It isn't there any more.")
+        if which == "video":
+            return self._file(f, cache="no-cache")
+        still = Path(it.get("still") or "/nowhere")
+        if not still.is_file():
+            still = paths.cache_dir() / "stills" / f"{pipeline.file_id(str(f))}.jpg"
+            if not still.is_file():
+                still.parent.mkdir(parents=True, exist_ok=True)
+                with FRAMES:
+                    render_mod.poster(f, still, at=0.8)
+        self._file(still, "image/jpeg", cache="no-cache")
 
     @route("GET", r"/api/jobs/([0-9a-f]{12})/files/([A-Za-z0-9.-]+)")
     def job_file(self, jid: str, name: str) -> None:
@@ -1650,6 +1971,7 @@ def main() -> int:
     except OSError as e:
         print(f"DGTLize can't listen on 127.0.0.1:{port}: {e.strerror}", file=sys.stderr)
         return 3
+    terminal.announce(port)
 
     def stop(*_):
         session.shutdown()
@@ -1674,4 +1996,5 @@ def main() -> int:
     finally:
         session.shutdown()
         httpd.server_close()
+        terminal.gone()
     return 0

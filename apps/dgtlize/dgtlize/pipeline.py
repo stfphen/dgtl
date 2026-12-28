@@ -6,6 +6,8 @@
                 540x960 (all-intra, cropped) -> 540x960 previews
     export job  the same plans at 1080x1920, plus .otio, .xml and a manifest, into
                 ~/Movies/DGTLize/[<project>/]<date> <pace>/
+    make job    videos from the line (line.py): planned once, then drawn quick or full size, with no
+                preview in between
 
 Everything derived is cached under the data dir, keyed on the source's path, size and
 modification time, so re-adding a clip or re-running a draft reuses the work.
@@ -16,7 +18,9 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
@@ -24,6 +28,7 @@ from typing import Callable
 
 from . import audio as audio_mod
 from . import director, media, pace as pace_mod, paths, render, sound as sound_mod, timeline, vision
+from .footage import library as footage
 
 PLAN_VERSION = 2   # bump when the plan format changes, so older saved drafts are dropped
 
@@ -255,8 +260,6 @@ def run_draft(job: dict, emit: Emit) -> dict:
 def _render_all(plans: list[dict], one, emit: Emit, stage: str, label) -> list[dict]:
     """Render the variations side by side: the compositing is mostly OpenCV and numpy,
     which release the GIL, and each render has its own ffmpeg decoders and encoder."""
-    import threading
-
     lock = threading.Lock()
     done = {p["variation"]: 0 for p in plans}
     total = sum(p["frames"] for p in plans)
@@ -311,6 +314,123 @@ def song_for_export(audio: str, source: str, folder: Path) -> str:
     return str(song)
 
 
+def _recipe(d: Path, r: dict, emit: Emit) -> dict:
+    """What a recipe comes to, worked out once: its clips read, its song ready and every cut planned."""
+    done = d / "recipe.json"
+    if done.is_file():
+        return json.loads(done.read_text())
+    clips, wrong = [], []
+    for n, c in enumerate(r["clips"]):
+        emit({"event": "stage", "stage": "analyze", "label": "Reading the clips", "done": n, "total": len(r["clips"])})
+        try:
+            meta = prep_clip(c["path"])
+            start, _ = window_for(meta, meta["suggested_start"] if c.get("start") is None else c["start"])
+            clips.append((c, meta, start, analysis_for(meta, start)))
+        except (media.MediaError, OSError) as e:       # one bad clip doesn't stop a batch
+            wrong.append(f"{Path(c['path']).name}: {e}")
+    if len(clips) < 2:
+        raise media.MediaError(f"Only {len(clips)} of its clips could be read. {' '.join(wrong)}"[:300])
+    emit({"event": "stage", "stage": "plan", "label": "Finding the beat", "done": 0, "total": 1})
+    audio = prep_audio(r["source"], sound=r.get("sound"), loop=r.get("loop"))["path"]
+    a, length = load_audio(audio), float(r["length"])
+    start = a.best_window(length) if r.get("start") is None else float(r["start"])
+    emit({"event": "stage", "stage": "plan", "label": "Directing the cuts", "done": 0, "total": 1})
+    plans = director.variations([shot_for(m, s, an, c.get("vault")) for c, m, s, an in clips], a, start, length, pace_mod.get(r["pace"]), int(r["count"]), base_seed=int(r["seed"]))
+    d.mkdir(parents=True, exist_ok=True)
+    for p in plans:
+        _write_json(d / f"plan-{p['variation']}.json", p)
+    out = {**r, "audio": audio, "clips": [{"id": m["id"], "path": m["path"], "start": s, "vault": c.get("vault")} for c, m, s, _ in clips], "left_out": wrong}
+    _write_json(done, out)
+    return out
+
+
+def run_make(job: dict, emit: Emit) -> dict:
+    """Videos from the line (line.py): up to three cuts of one recipe, each quick or full size. One that fails is reported and the
+    others go on."""
+    d, quick = Path(job["dir"]), bool(job["quick"])
+    r = _recipe(d, job["recipe"], emit)
+    a, pace = load_audio(r["audio"]), pace_mod.get(r["pace"])
+    plans = {p["variation"]: json.loads((d / f"plan-{p['variation']}.json").read_text()) for p in job["picks"]}
+    metas, shots = {}, {}
+    by = {c["id"]: c for c in r["clips"]}
+    for sid in sorted({s for p in plans.values() for s in p["shots_used"]}):
+        meta = {**load_clip(sid), "path": by[sid]["path"]}
+        an = analysis_for(meta, by[sid]["start"])
+        metas[sid], shots[sid] = (meta, by[sid]["start"], an), shot_for(meta, by[sid]["start"], an)
+    with ThreadPoolExecutor(max_workers=3) as ex:
+        sources = dict(zip(metas, ex.map(lambda m: source_for(*m, quick), metas.values())))
+    folder = song = None
+    if not quick:
+        b = job["batch"]
+        folder = Path(b["folder"]) if b.get("folder") else export_folder(b.get("project"), re.sub(r'[/:\\\x00-\x1f"*?<>|]', " ", b["name"]).strip(" .")[:80] or "Videos")
+        (folder / "Timelines").mkdir(parents=True, exist_ok=True)
+        song = r["audio"]
+        if os.path.realpath(song) != os.path.realpath(r["source"]):
+            song = str(folder / f"{Path(r['source']).stem} (DGTLize sound).wav")
+            if not Path(song).is_file():
+                shutil.copyfile(r["audio"], song)
+    each, lock, last = {str(p["n"]): 0.0 for p in job["picks"]}, threading.Lock(), [0.0]
+    label = "Making a quick look" if quick else "Making it at 1080x1920"
+
+    def one(pick: dict) -> dict | None:
+        n, v = pick["n"], pick["variation"]
+        p, t0 = plans[v], time.monotonic()
+
+        def prog(k: int, total: int) -> None:
+            with lock:
+                each[str(n)] = round(k / max(1, total), 3)
+                if time.monotonic() - last[0] > 0.25 or k >= total:
+                    last[0] = time.monotonic()
+                    emit({"event": "stage", "stage": "make", "label": label, "done": round(sum(each.values()) * 1000), "total": 1000 * len(each), "each": dict(each)})
+        try:
+            if quick:
+                video = render.render(p, sources, r["audio"], a, d / f"quick-{v}.mp4", width=DRAFT_W, height=DRAFT_H, overlay=r["overlay"], preview=True, progress=prog)
+            else:
+                name = _free(folder, pick["name"])
+                video = render.render(p, sources, r["audio"], a, folder / f"{name}.mp4", overlay=r["overlay"], progress=prog)
+                timeline.write(p, shots, song, a.duration, folder / "Timelines" / name, name)
+            still = d / f"{'quick' if quick else 'full'}-{v}.jpg"
+            render.poster(video, still, at=min(1.0, p["length"] / 3))
+        except Exception as e:                           # noqa: BLE001 - the person is told which one and why
+            with lock:
+                emit({"event": "failed", "n": n, "message": str(e) or e.__class__.__name__})
+            return None
+        got = {"n": n, "file": str(video), "still": str(still), "folder": str(folder) if folder else None, "cuts": len(p["segments"]), "seconds": p["length"]}
+        with lock:
+            emit({"event": "made", **got, "took": round((time.monotonic() - t0) / len(job["picks"]), 1)})
+        return {**got, "seed": p["seed"], "start": p["start"],
+                "cuts": [{"at": round(s["f0"] / p["fps"], 3), "shot": s["name"], "source": shots[s["shot"]].path,
+                          "source_in": round(shots[s["shot"]].window_start + s["src_in"], 3), "rate": s["rate"], "why": s["reasons"]} for s in p["segments"]]}
+
+    with ThreadPoolExecutor(max_workers=len(job["picks"])) as ex:
+        made = [x for x in ex.map(one, job["picks"]) if x]
+    if folder and made:
+        _note(folder, job, r, pace, a, song, made)
+    return {"kind": "make", "folder": str(folder) if folder else None, "files": [x["file"] for x in made]}
+
+
+def _free(folder: Path, name: str) -> str:
+    """A name nothing in the folder has. An export never writes over one."""
+    base, n = re.sub(r'[/:\\\x00-\x1f"*?<>|]', " ", name).strip(" .")[:100] or "Video", 2
+    name = base
+    while (folder / f"{name}.mp4").exists():
+        name, n = f"{base} ({n})", n + 1
+    return name
+
+
+def _note(folder: Path, job: dict, r: dict, pace, a, song: str, made: list[dict]) -> None:
+    """The folder's manifest and credits, over everything finished in it so far."""
+    f = folder / "manifest.json"
+    try:
+        m = json.loads(f.read_text())
+    except (OSError, ValueError):
+        m = {"app": "DGTLize", "name": job["batch"]["name"], "project": job["batch"].get("project"), "videos": []}
+    m["videos"] += [{"file": Path(x["file"]).name, "made": time.strftime("%Y-%m-%d %H%M"), "pace": pace.key, "audio": r["source"], "sound": r.get("sound"), "bpm": round(a.bpm, 2),
+                     **{k: x[k] for k in ("seed", "start", "seconds", "cuts")}} for x in made]
+    f.write_text(json.dumps(m, indent=2))
+    footage.write_credits([c["source"] for v in m["videos"] for c in v["cuts"]], folder / "credits.txt")
+
+
 def run_export(job: dict, emit: Emit) -> dict:
     """Render chosen draft plans at full size, with timelines and a manifest."""
     pace = pace_mod.get(job["pace"])
@@ -357,6 +477,8 @@ def run_export(job: dict, emit: Emit) -> dict:
                        lambda n: f"Exporting {n} at 1080x1920")
     manifest["variations"] = done
     files = [str(folder / f) for d in done for f in [d["file"], *d["timelines"]]]
+    owed = footage.write_credits([c["source"] for d in done for c in d["cuts"]], folder / "credits.txt")
+    files += [str(owed)] if owed else []
     if song != job["audio"]:
         files.append(song)
     (folder / "manifest.json").write_text(json.dumps(manifest, indent=2))

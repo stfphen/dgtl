@@ -1,0 +1,34 @@
+{
+  "archive": [
+    { "id": "picks", "name": "Good places to start", "ids": [
+      "his_girl_friday", "Detour", "TheStranger_0", "ScarletStreet", "doa_1949", "house_on_haunted_hill_ipod", "CarnivalofSouls",
+      "ThePhantomoftheOpera", "DasKabinettdesDoktorCaligariTheCabinetofDrCaligari", "BattleshipPotemkin", "lost_world", "20000LeaguesUndertheSea",
+      "charlie_chaplin_film_fest", "DuckandC1951", "AboutBan1935", "HealthYo1953", "NewOrlea1941", "1958-02-03_First_US_Satellite_Launched" ] },
+    { "id": "features", "name": "Feature films", "in": "feature_films" },
+    { "id": "noir", "name": "Film noir", "in": "Film_Noir" },
+    { "id": "scifi", "name": "Sci-fi and horror", "in": "SciFi_Horror" },
+    { "id": "silent", "name": "Silent films", "in": "silent_films" },
+    { "id": "everyday", "name": "Ads and school films", "in": "prelinger" },
+    { "id": "home", "name": "Home movies", "in": "home_movies" },
+    { "id": "news", "name": "Newsreels", "in": "universal_newsreels" },
+    { "id": "stock", "name": "Stock footage", "in": "stock_footage" }
+  ],
+  "nasa": [
+    { "id": "orbit", "name": "Earth from orbit", "ask": "earth from orbit" },
+    { "id": "night", "name": "Earth at night", "ask": "earth at night" },
+    { "id": "launch", "name": "Launches", "ask": "rocket launch" },
+    { "id": "crew", "name": "Astronauts", "ask": "spacewalk" },
+    { "id": "moon", "name": "The Moon", "ask": "apollo moon" },
+    { "id": "sun", "name": "The Sun", "ask": "solar flare" },
+    { "id": "weather", "name": "Storms", "ask": "hurricane" }
+  ],
+  "commons": [
+    { "id": "timelapse", "name": "Time-lapse", "in": "Time-lapse videos" },
+    { "id": "aerial", "name": "From the air", "in": "Aerial videos" },
+    { "id": "drone", "name": "Drones", "in": "Drone videos" },
+    { "id": "cities", "name": "Cities", "in": "Videos of cities" },
+    { "id": "nature", "name": "Nature", "in": "Videos of nature" },
+    { "id": "clouds", "name": "Clouds", "in": "Videos of clouds" },
+    { "id": "trains", "name": "Trains", "in": "Videos of trains" }
+  ]
+}

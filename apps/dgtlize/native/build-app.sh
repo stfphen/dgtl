@@ -46,9 +46,9 @@ if [ ! -x .venv/bin/python ] || ! .venv/bin/python -c 'import sys; sys.exit(sys.
   rm -rf .venv
   "$PY" -m venv .venv
 fi
-if ! .venv/bin/python -c 'import numpy, cv2' 2>/dev/null \
+if ! .venv/bin/python -c 'import numpy, cv2, yt_dlp' 2>/dev/null \
    || [ requirements.txt -nt .venv/.installed ]; then
-  echo "Installing numpy and OpenCV…"
+  echo "Installing numpy, OpenCV and yt-dlp…"
   .venv/bin/python -m pip install --quiet --disable-pip-version-check --upgrade pip
   .venv/bin/python -m pip install --quiet --disable-pip-version-check -r requirements.txt
   touch .venv/.installed

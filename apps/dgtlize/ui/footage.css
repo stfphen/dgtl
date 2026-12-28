@@ -1,0 +1,67 @@
+/* Footage: open film libraries, a film's moments, a YouTube link. Tokens only, as in app.css. */
+
+.ft { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.ft-pane { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ft .tabs { flex-wrap: wrap; }
+.ft-small { font-size: 12px; }
+
+.ft-shelves { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 18px 10px; }
+.ft-shelves .lib-chip { height: 28px; padding: 0 12px; color: var(--text-secondary); }
+.ft-shelves .lib-chip[aria-pressed="true"] { color: var(--text-primary); }
+.ft .tile-name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.35; }
+.ft .tile-meta { white-space: normal; }
+.ft .tile { display: flex; flex-direction: column; }
+#ftSavedGrid { padding-top: 16px; }
+.ft-ask { grid-column: 1 / -1; display: grid; gap: 10px; justify-items: start; color: var(--text-secondary); padding: 8px 0; }
+
+.ft-head { display: flex; align-items: center; gap: 12px; padding: 12px 18px; }
+.ft-head h2 { flex: 1; min-width: 0; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ft-head h2:focus-visible { outline: none; }
+.ft-film { overflow-y: auto; }
+.ft-player { flex: none; position: relative; margin: 0 18px; height: min(44vh, 460px); border-radius: var(--r-card); overflow: hidden; background: var(--surface); display: grid; place-items: center; }
+.ft-player video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.ft-wait { position: relative; display: grid; gap: 12px; justify-items: center; text-align: center; padding: 20px; max-width: 420px; color: var(--text-secondary); }
+.ft-wait .job-bar { width: 240px; }
+
+.ft-trim { flex: none; display: flex; align-items: center; gap: 14px; padding: 12px 18px 4px; }
+.ft-track { position: relative; flex: 1; min-width: 120px; height: 44px; border-radius: var(--r-control); background: var(--surface-3) center / 100% 100% no-repeat; touch-action: none; cursor: pointer; }
+.ft-track .track-dim { border-radius: var(--r-control); }
+.ft-keep { position: absolute; top: 0; bottom: 0; border-top: 2px solid var(--gold); border-bottom: 2px solid var(--gold); pointer-events: none; }
+.ft-grip { position: absolute; top: 0; bottom: 0; width: 14px; margin: 0; padding: 0; border: 0; border-radius: 4px; background: var(--gold); cursor: ew-resize; touch-action: none; }
+.ft-grip::after { content: ""; position: absolute; left: 6px; top: 14px; bottom: 14px; width: 2px; background: var(--bg); }
+#ftIn { transform: translateX(-14px); }
+.ft-now { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--text-primary); pointer-events: none; }
+.ft-step { display: flex; gap: 6px; }
+
+.ft-moments-head { flex: none; display: flex; align-items: baseline; gap: 12px; padding: 14px 18px 0; }
+.ft-moments-head h3 { margin: 0; }
+.ft-moments { flex: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; padding: 10px 18px 20px; }
+.ft-moment { position: relative; padding: 0; border: 2px solid transparent; border-radius: var(--r-control); overflow: hidden; background: var(--surface-2); cursor: pointer; aspect-ratio: 4 / 3; }
+.ft-moment img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ft-moment span { position: absolute; left: 4px; bottom: 4px; padding: 1px 6px; border-radius: 4px; background: var(--overlay); color: var(--text-primary); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ft-moment:hover { border-color: var(--border-strong); }
+.ft-moment[aria-pressed="true"] { border-color: var(--text-primary); }
+
+.ft-link { width: min(620px, 100%); margin: 0 auto; padding: 48px 24px; display: grid; gap: 14px; align-content: start; }
+.ft-link-row { display: flex; gap: 8px; }
+.ft-link-row .field { flex: 1; height: 40px; user-select: text; -webkit-user-select: text; }
+.ft-link-row .btn { height: 40px; }
+.ft-found { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px; padding: 14px; border: 1px solid var(--border); border-radius: var(--r-card); background: var(--surface); align-items: start; }
+.ft-found img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--r-control); background: var(--surface-2); }
+.ft-found > div { display: grid; gap: 8px; justify-items: start; }
+.ft-found strong { font-size: 15px; line-height: 1.3; }
+.ft-warn { color: var(--warning); font-size: 12px; }
+
+.ft-how { margin: 0; padding: 0 0 0 18px; display: grid; gap: 8px; color: var(--text-secondary); }
+.ft-name { font-weight: 700; font-size: 15px; line-height: 1.3; }
+.ft-lic { margin-top: 10px; font-weight: 700; font-size: 13px; }
+.ft-desc { margin: 10px 0; color: var(--text-secondary); max-height: 130px; overflow-y: auto; overflow-wrap: anywhere; }
+.ft-line { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.ft-line li { display: grid; gap: 6px; font-size: 13px; }
+.ft-line b { font-weight: 700; overflow-wrap: anywhere; }
+.ft-line .job-line { align-items: baseline; }
+.ft-line .ok { color: var(--success); }
+.ft-line .bad { color: var(--error); }
+.ft-line .acts { display: flex; gap: 14px; font-size: 12px; }
+
+@media (max-width: 1080px) { .ft-found { grid-template-columns: 1fr; } }

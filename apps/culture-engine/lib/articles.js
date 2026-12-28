@@ -1,9 +1,11 @@
 // Culture Engine — articles: a story written up long-form for a desk's journal.
 //
-// A desk that names a journal (culture.journal in its profile) can carry one
-// article per story. The article is written by Claude, in the Chat tab or
-// through the MCP server, from its own research; this module only checks what
-// arrives, keeps it for Review and writes the approved one out.
+// Any desk can carry one article per story. A desk that names a journal
+// (culture.journal in its profile) publishes them there; on any other desk they
+// are the desk's own, and what its podcast is made from (articleHome). The
+// article is written by Claude, in the Podcast tab (lib/research.js), in the
+// Chat tab on a desk with a journal, or through the MCP server; this module only
+// checks what arrives, keeps it for Review and writes the approved one out.
 //
 // What goes out is a folder for a static journal:
 //
@@ -134,6 +136,19 @@ export function cleanArticle(input = {}, { item = {}, sections = [] } = {}) {
   };
 }
 
+/**
+ * Where a desk's articles go. With a journal, its public address. Without one,
+ * nowhere public: they have no address, and only the desk's podcast uses them.
+ */
+export function articleHome(settings) {
+  if (settings.journal) return { ...settings.journal, isPublic: true };
+  const name = settings.brand?.name || settings.desk;
+  return { name, url: "", author: name, sections: [], isPublic: false };
+}
+
+/** The address an article will have, or null for a desk with no journal. */
+export const articleUrl = (home, slug) => (home.url ? `${home.url}${slug}/` : null);
+
 /** "2026-12-21T14:03:11+00:00": an ISO date every reader of the manifest parses. */
 const stamp = (value) => new Date(value).toISOString().replace(/\.\d{3}Z$/, "+00:00");
 
@@ -174,7 +189,7 @@ export function socialFiles(assets, { settings, item = {} } = {}) {
 /**
  * The folder a journal publishes: { slug, url, manifest, files } where files
  * maps a path inside the folder to its bytes. `journal` is the desk's journal
- * block; `publishedAt` is the article's first export (kept on a re-export).
+ * block, or articleHome(settings) for a desk with none; `publishedAt` is the article's first export (kept on a re-export).
  */
 export function journalFolder(article, { journal, settings, item = {}, assets = [], publishedAt, now = new Date() } = {}) {
   if (!journal) throw new CultureError("no_journal", "This desk has no journal to publish to.", 409);
@@ -191,9 +206,11 @@ export function journalFolder(article, { journal, settings, item = {}, assets = 
     origin: { engine: "culture-engine", desk: article.tenantId, itemId: article.itemId, articleId: article.id }
   };
   files["article.json"] = Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`);
-  // media: where each graphic will be served once the journal publishes the folder.
-  const media = social.map(({ file, assetId }) => ({ assetId, file, url: `${journal.url}${article.slug}/${file}` }));
-  return { slug: article.slug, url: `${journal.url}${article.slug}/`, manifest, files, media };
+  // media: where each graphic will be served once the journal publishes the folder. A desk with no
+  // journal serves nothing, so nothing of its can be posted from an address (lib/posting.js).
+  const url = articleUrl(journal, article.slug);
+  const media = url ? social.map(({ file, assetId }) => ({ assetId, file, url: `${url}${file}` })) : [];
+  return { slug: article.slug, url, manifest, files, media };
 }
 
 /** The same folder as one ZIP, for the window's download: <slug>/article.json, <slug>/media/… */

@@ -9,6 +9,7 @@ import re
 import stat
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import unittest
@@ -68,6 +69,32 @@ class Format(unittest.TestCase):
         for key in ("grounds", "cameras", "transitions", "layouts"):
             for name in cat[key]:
                 self.assertIn(f'"{name}"', stage + (ui / "timing.js").read_text() + '"push""stack"', name)
+
+    def test_every_look_has_code_behind_it(self) -> None:
+        ui, looks = paths.UI_DIR / "motion", P.catalogue()["looks"]
+        self.assertEqual(set(looks), set(P.LOOK))
+        for k, usual in P.LOOK.items():
+            self.assertEqual(next(iter(looks[k])), usual, "the kit's own is offered first")
+        made = re.search(r"export const CAPTIONS = \{([^}]*)\}", (ui / "captions.js").read_text()).group(1)
+        self.assertEqual({x.strip() for x in made.split(",")} | {"light"}, set(looks["captions"]))
+        self.assertEqual(set(P.kit("dgtl")["movements"]), set(looks["motion"]))
+        pictures = (ui / "pictures.js").read_text()
+        self.assertEqual(set(re.findall(r"(?m)^  (\w+): `$", pictures)) | {"plain"}, set(looks["picture"]))
+        style = (ui / "kits/dgtl/STYLE.md").read_text()
+        for k in looks:
+            for name, x in looks[k].items():
+                self.assertIn(f"{x['name']} (`{name}`)", style)
+
+    def test_a_look_is_kept_or_refused_by_name(self) -> None:
+        self.assertEqual(make()["look"], {"captions": "light", "motion": "calm", "picture": "plain", "said": False}, "an older project looks as it did")
+        got = make(look={"captions": "Tag", "said": True, "extra": 1})["look"]
+        self.assertEqual(got, {"captions": "tag", "motion": "calm", "picture": "plain", "said": True})
+        self.assertEqual(make(look={"said": "yes"})["look"]["said"], False)
+        with self.assertRaisesRegex(P.MotionError, "no caption style called karaoke. Use one of light, tag"):
+            make(look={"captions": "karaoke"})
+        notes = [x["text"] for x in P.check(make(look={"picture": "ink", "said": True})) if x["scene"] is None]
+        self.assertEqual(len(notes), 2, notes)
+        self.assertEqual(P.errors(make(look={"picture": "ink", "said": True})), [])
 
     def test_figures_read_the_same_however_they_are_written(self) -> None:
         self.assertEqual(P.figures("25K, 25,000 and 25000"), {"25000"})
@@ -185,6 +212,9 @@ class Story(unittest.TestCase):
         for part in ("Instagram counts saves.", "Make it calm.", "Shorter hook", "- trophy:", "- formula:", "- orbit:", "How much can that change?", "dgtlinfluence.com →"):
             self.assertIn(part, b)
         self.assertLess(b.index("<material>"), b.index("How much can that change?"))
+        for part in ("- punch: Punchy", "- solid: Solid 3D", '"captions": "light"', "Leave \"look\" out"):
+            self.assertIn(part, b)
+        self.assertNotIn("- miniature:", b, "picture styles need the DGTL Universe")
         P.clean({"id": "x", "name": "x", **storyboard.EXAMPLE, "facts": ["1200 10 120 20 60"]})
 
     def test_the_example_in_the_brief_passes_its_own_check(self) -> None:
@@ -237,6 +267,17 @@ print(open(f"{d}/answer{n}").read())
         p, wrong = writer.write(make(scenes=[]))
         self.assertIn("999 isn't in the script", self.call(1)["prompt"])
         self.assertEqual((p["scenes"][1]["value"], wrong), (300, []))
+
+    def test_the_look_changes_only_when_the_answer_names_one(self) -> None:
+        self.answers(json.dumps({"scenes": SCENES, "length": 10.5}), json.dumps({"scenes": SCENES, "length": 10.5, "look": {"motion": "punch"}}),
+                     json.dumps({"scenes": SCENES, "look": {"motion": "bouncy"}}), json.dumps({"scenes": SCENES, "length": 10.5}))
+        p = make(look={"captions": "plate"})
+        self.assertEqual(writer.write(p)[0]["look"], p["look"])
+        (self.dir / "call1").write_text("{}")                   # each write starts from the next answer
+        os.remove(self.dir / "call1")
+        self.assertEqual(writer.write(p)[0]["look"], {**p["look"], "motion": "punch"})
+        self.assertEqual(writer.write(p)[0]["look"], p["look"])
+        self.assertIn("There is no motion style called bouncy", self.call(3)["prompt"])
 
     def test_an_answer_that_is_not_a_storyboard_is_said_plainly(self) -> None:
         self.answers("I can't", "Sorry", "No")
@@ -362,7 +403,7 @@ class Api(unittest.TestCase):
     def setUpClass(cls) -> None:
         from dgtlize import server
         cls.mod = server
-        cls.session = server.Session()
+        cls.session = common.session()
         handler = type("H", (server.Handler,), {"session": cls.session, "port": 0})
         cls.httpd = server.Server(("127.0.0.1", 0), handler)
         handler.port = cls.httpd.server_address[1]
@@ -452,6 +493,10 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(self.run_it("draft", pid)[0], 0)
         self.assertEqual(self.run_it("check", pid)[0], 0)
         self.assertIn(pid, self.run_it("list")[1])
+        self.assertIn("- glide: Cinematic", self.run_it("looks")[1])
+        self.assertIn("captions: plate\nmotion: steps", self.run_it("look", pid, "--captions", "plate", "--motion", "steps")[1])
+        self.assertEqual(self.run_it("look", pid, "--motion", "wild")[0], 1)
+        self.assertIn("captions: plate\nmotion: steps", self.run_it("look", pid)[1])
         self.assertEqual(self.run_it("set", pid, "/nope.json"), (1, "There is no file at /nope.json.\n"))
 
 
@@ -485,6 +530,32 @@ class Drawing(unittest.TestCase):
             self.assertLess(np.abs(a.astype(int) - b.astype(int)).mean(), 0.2, f"scene {i + 1} changed between two drawings")
             self.assertGreater(a.std(), 8, f"scene {i + 1} is empty")
 
+    def test_every_caption_style_says_the_line_and_keeps_its_gold(self) -> None:
+        text = "Say it out *loud*"
+        scenes = [{"at": 0, "type": "keyword", "text": "*Hi*", "gold": "text"}, {"at": 1.0, "type": "statement", "text": text, "gold": "text", "ground": "black", "camera": "still"}, {**SCENES[3], "at": 4.0}]
+        seen = {}
+        for how in P.catalogue()["looks"]["captions"]:
+            p = make(length=6.0, scenes=scenes, words=said(text, 1.0, 0.4), script=text, look={"captions": how})
+            early, mid, late = self.frames("frames", p, frames=[31, 50, 75])
+            b, g, r = (late[..., i].astype(int) for i in range(3))
+            self.assertGreater(int(((r - b) > 60).sum()), 25, f"{how} lost the gold")
+            self.assertGreater(np.abs(late.astype(int) - early).mean(), 1, f"{how} never arrived")
+            seen[how] = mid.astype(int)                         # part of the way through the line: some of them end up set the same
+        for how in seen:
+            if how != "light":
+                self.assertGreater(int((np.abs(seen[how] - seen["light"]).max(axis=2) > 60).sum()), 8, f"{how} looks like the plain one")
+
+    def test_a_movement_changes_how_things_arrive_and_not_where_they_end(self) -> None:
+        got = {}
+        for how in P.catalogue()["looks"]["motion"]:
+            p = make(look={"motion": how}, scenes=[SCENES[0], {**SCENES[1], "camera": "still"}, SCENES[3]])
+            got[how] = [f.astype(int) for f in self.frames("frames", p, frames=[62, 63, 64, 65, 66, 67, 240])]
+        for how in ("punch", "glide", "steps"):
+            self.assertGreater(max(np.abs(a - b).mean() for a, b in zip(got[how][:6], got["calm"][:6])), 0.3, how)
+            self.assertLess(np.abs(got[how][6] - got["calm"][6]).mean(), 1.5, f"{how} ends somewhere else")
+        self.assertLess(int(np.abs(got["steps"][1] - got["steps"][3]).max()), 8, "stop motion holds each pose for three frames")      # the grain is read back a few levels apart
+        self.assertGreater(int(np.abs(got["steps"][0] - got["steps"][1]).max()), 30, "and then moves")
+
     def test_a_silent_list_arrives_early_and_holds(self) -> None:
         bars = {"type": "bars", "at": 0, "camera": "still", "ground": "black", "text": "Fee by size", "source": "Source: test",
                 "items": [{"label": f"Size {n}", "value": n * 10} for n in range(1, 6)], "pick": 4}
@@ -511,6 +582,32 @@ class Drawing(unittest.TestCase):
 
 
 ORIGINAL = render.video
+
+BACKWARDS = """#!{python}
+import sys, threading, time, urllib.request
+base = sys.argv[-1].split("motion/render.html")[0]
+post = lambda path, body=b"": urllib.request.urlopen(urllib.request.Request(base + path, data=body, method="POST")).read()
+late = []
+for a in (0, 2, 4):                      # each pair arrives the wrong way round
+    first = threading.Thread(target=post, args=(f"frame?n={{a + 1}}&w=1&h=1", bytes([a + 1] * 4)))
+    first.start(); time.sleep(0.15)
+    post(f"frame?n={{a}}&w=1&h=1", bytes([a] * 4)); first.join()
+post("done")
+time.sleep(5)
+"""
+
+
+class Order(unittest.TestCase):
+    def test_frames_that_arrive_the_wrong_way_round_are_put_right(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            browser = Path(d) / "browser"
+            browser.write_text(BACKWARDS.format(python=sys.executable))
+            browser.chmod(0o755)
+            got: list[int] = []
+            with mock.patch.object(render, "find_browser", return_value=str(browser)):
+                n = render.draw({"mode": "video"}, lambda q, w, h, data: got.append(data[0]))
+        self.assertEqual((n, got), (6, [0, 1, 2, 3, 4, 5]))
+
 
 if __name__ == "__main__":
     unittest.main()

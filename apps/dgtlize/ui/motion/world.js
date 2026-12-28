@@ -325,7 +325,7 @@ export async function makeWorld(base, pack) {
 
   async function make(sh) {
     const set = sh.place ? await placeFor(sh.place) : (plain ||= studio(sh));
-    const S = { sh, set, notes: [], group: new THREE.Group(), cam: null };
+    const S = { sh, set, notes: [], group: new THREE.Group(), cam: null, reach: 1 };
     try { held(sh.seed, 0, () => {
       S.group.position.y = set.O.y;
       stand(S);
@@ -468,11 +468,23 @@ export async function makeWorld(base, pack) {
     }
     cands.sort((a, b) => a.cost - b.cost);
     if (set.studio) { S.cam = cands[0]; return; }
+    // A long move needs a long clear way. Where there isn't one, the same move goes less far.
+    const long = !SHORT.has(sh.move) || !!sh.travel;
+    let best = null;
+    for (const reach of long ? [1, 0.55, 0.25] : [1]) { S.reach = reach; best = survey(S, cands, long); if (best) break; }
+    if (!best) throw new Error(`There is no room for the camera at ${pack.places[sh.place].name}. Try another shot or place.`);
+    S.cam = best.c;
+    if (best.score > 0) S.notes.push(`At ${pack.places[sh.place].name}, ${best.why}. Try another shot size or fewer people.`);
+  }
+
+  /** The best of some cameras: the first that sees everybody all the way through its move, else the least bad. */
+  function survey(S, cands, long) {
+    const { sh, set } = S;
     let best = null, tried = 0;
     for (const c of cands) {
       S.cam = c;
       let bad = 0, why = "";
-      const times = S.open ? [0, sh.seconds] : S.go ? [0, sh.seconds / 2, sh.seconds] : [0, sh.seconds];
+      const times = S.go || (long && !(S.open && c.sure)) ? [0, sh.seconds / 2, sh.seconds] : [0, sh.seconds];
       if (times.some((t) => { aim(S, t); return !set.camOK(cam.position.x, cam.position.y, cam.position.z, cam); })) continue;
       if (++tried > 30) break;
       for (const t of S.open && c.sure ? [] : times) {
@@ -489,34 +501,39 @@ export async function makeWorld(base, pack) {
       if (!best || score < best.score) best = { c, score, why };
       if (!bad) break;
     }
-    if (!best) throw new Error(`There is no room for the camera at ${pack.places[sh.place].name}. Try another shot or place.`);
-    S.cam = best.c;
-    if (best.score > 0) S.notes.push(`At ${pack.places[sh.place].name}, ${best.why}. Try another shot size or fewer people.`);
+    return best;
   }
+
+  /** How far through its move it is, 0 to 1. A movement with a rush makes most of it in the first half second. */
+  const way = (sh, t) => { const p = ease(clamp(t / Math.max(0.5, sh.seconds))); return sh.rush ? lerp(p, 1 - (1 - clamp(t / 0.6)) ** 3, sh.rush) : p; };
+  const SHORT = new Set(["push", "pull", "orbit", "rise", "drift", "still"]);
 
   /** The camera at t. It stays level and slides its picture instead of tilting, so walls stay upright and the cast stay in their box. */
   function aim(S, t) {
-    const { sh, set, cam: c } = S, { w: W, h: H } = sh.frame, u = ease(clamp(t / Math.max(0.5, sh.seconds))) * 2 - 1, y0 = set.O.y, far = S.open;
-    let { az, d, y } = c, slide = 0;
-    if (sh.move === "push") d *= 1 - u * (far ? 0.09 : 0.055);
-    else if (sh.move === "pull") d *= 1 + u * (far ? 0.09 : 0.055);
-    else if (sh.move === "orbit") az += u * (far ? 0.16 : 0.13);
-    else if (sh.move === "rise") y += (u + 1) * (far ? 1.6 : 0.16);
-    else if (sh.move === "drift") slide = u * (far ? 0.7 : 0.09);
+    const { sh, set, cam: c } = S, { w: W, h: H } = sh.frame, u = way(sh, t) * 2 - 1, y0 = set.O.y, far = S.open, k = S.reach * (sh.travel || 1);
+    let { az, d, y, fov, aim: up = 0 } = c, slide = 0, hold = 0;
+    if (sh.move === "push") d *= 1 - u * (far ? 0.09 : 0.055) * k;
+    else if (sh.move === "pull") d *= 1 + u * (far ? 0.09 : 0.055) * k;
+    else if (sh.move === "orbit") az += u * (far ? 0.16 : 0.13) * k;
+    else if (sh.move === "rise") y += (u + 1) * (far ? 1.6 : 0.16) * k;
+    else if (sh.move === "drift") slide = u * (far ? 0.7 : 0.09) * k;
+    else if (sh.move === "crane") { const high = (1 - u) / 2; y = Math.min(y + high * (far ? 6 : 1.1) * k, Math.max(y, set.H - 0.3)); d *= 1 + high * 0.16 * k; up = Math.min(up, y * 0.55); }      // it lands looking along the street, not at the sky
+    else if (sh.move === "track") { slide = u * (far ? 2.4 : 0.9) * k; hold = 0.88; }
+    else if (sh.move === "vertigo") { const near = Math.max(0.5, 1.06 - (u + 1) * 0.23 * k); fov = 2 * Math.atan(Math.tan(fov * PI / 360) / near) * 180 / PI; d *= near; }
     cam.aspect = W / H;
-    cam.fov = c.fov;
+    cam.fov = fov;
     const vx = Math.sin(az), vz = -Math.cos(az);
     if (far) {
       const [cx, cz] = c.c;
       cam.position.set(cx + vx * d - vz * slide, y0 + y, cz + vz * d + vx * slide);
-      cam.lookAt(cx - vz * slide, y0 + c.aim, cz + vx * slide);
+      cam.lookAt(cx - vz * slide, y0 + up, cz + vx * slide);
       if (H > W * 1.05 && sh.shot !== "aerial") cam.setViewOffset(W, H, 0, -H * 0.06, W, H); else cam.clearViewOffset();      // a tall frame has the lockup over its top
     } else {
       let cx = S.cast.reduce((a, q) => a + q.at[0], 0) / S.cast.length, cz = S.cast.reduce((a, q) => a + q.at[1], 0) / S.cast.length;
       if (S.go) { const [x, z] = where(S.go, t); cx += x - S.go.at[0]; cz += z - S.go.at[1]; }
       cam.position.set(cx + vx * d - vz * slide, y0 + y, cz + vz * d + vx * slide);
       cam.rotation.set(0, -(az + PI), 0);
-      const px = H / 2 / Math.tan(cam.fov * PI / 360) / d, bx = c.box.x + c.box.w / 2, by = c.box.y + c.box.h / 2 + (c.drop || 0);
+      const px = H / 2 / Math.tan(cam.fov * PI / 360) / d, bx = c.box.x + c.box.w / 2 - slide * hold * px, by = c.box.y + c.box.h / 2 + (c.drop || 0);
       cam.setViewOffset(W, H, -(bx - W / 2) , -(by - (H / 2 + (y - c.mid) * px)), W, H);
     }
     cam.updateProjectionMatrix();

@@ -4,16 +4,21 @@
     sources [podcast|article]            what can be made into one, from the journal
     show SOURCE                          a piece's lines with times, facts and sources (podcast:<ref>, article:<ref>)
     new NAME [--from SOURCE] [--lines A-B] [--voice FILE --start S --end S] [--script FILE] [--music FILE]
-             [--format reel|story|feed|square] [--page PAGE] [--brief TEXT]
+             [--format reel|story|feed|square] [--kit KIT] [--page PAGE] [--brief TEXT]
+    kits                                 the brand kits there are: the app's own, and any in ~/.dgtl-studio/kits
+    kit ID [KIT]                         the kit a project is drawn in, or change it
     words ID                             find when each word is said
     draft ID                             a first storyboard, without AI
     brief ID [--note TEXT]               print everything needed to write the storyboard
     write ID [--note TEXT]               have Claude on this Mac write it
-    set ID SCENES.json                   put a storyboard on it: {"length": …, "scenes": […]}, "-" for stdin
+    set ID SCENES.json                   put a storyboard on it: {"length": …, "scenes": […], "look": {…}}, "-" for stdin
+    looks                                the caption, movement and picture styles there are
+    look ID [--captions STYLE] [--motion STYLE] [--picture STYLE] [--said on|off]
+                                         the look of the whole video; --said captions what is said over places with no words
     check ID                             what is wrong; exits 1 if a render would be refused
     board ID [--out FILE.png]            one frame of every scene on one picture
     render ID [--out FILE.mp4] [--scale 1]
-    assets [--out FILE.png] [--tone gold|plain]
+    assets [--out FILE.png] [--tone gold|plain] [--kit KIT]
     universe                             the cast, the places and what they can do
     universe import [CHECKOUT] [--ref REF]   bring them in from a DGTL Camera checkout (its origin/main unless told)
     universe sheet [--out FILE.png]      a picture of each
@@ -41,7 +46,9 @@ def start(name: str, source: str = "", lines: str = "", **kw) -> dict:
         kind, _, ref = source.partition(":")
         s = sources.read(kind, ref)
         p["from"] = {k: s[k] for k in ("kind", "ref", "title", "url")}
-        p["facts"], p["page"] = s["facts"], "journal"
+        p["facts"] = s["facts"]
+        if not kw.get("kit") or kw["kit"] == P.K.OWN:
+            p["page"] = "journal"
         if s["sources"]:
             p["facts"] = p["facts"] + [f"Source: {x}" for x in s["sources"]]
         if kind == "article" and not kw.get("script"):
@@ -74,6 +81,16 @@ def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(prog="dgtlize motion", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("list")
+    sub.add_parser("looks")
+    sub.add_parser("kits")
+    s = sub.add_parser("kit")
+    s.add_argument("id")
+    s.add_argument("kit", nargs="?")
+    s = sub.add_parser("look")
+    s.add_argument("id")
+    for k in P.LOOK:
+        s.add_argument(f"--{k}")
+    s.add_argument("--said", choices=["on", "off"])
     s = sub.add_parser("sources")
     s.add_argument("kind", nargs="?", choices=list(sources.KINDS))
     s = sub.add_parser("show")
@@ -89,6 +106,7 @@ def main(argv: list[str]) -> int:
     s.add_argument("--script", help="a text file")
     s.add_argument("--music")
     s.add_argument("--format", default="reel", choices=P.FORMATS)
+    s.add_argument("--kit", help="a brand kit's id; the app's own unless told")
     s.add_argument("--page")
     s.add_argument("--brief")
     for n in ("words", "draft", "brief", "write", "set", "check", "board", "render"):
@@ -104,6 +122,7 @@ def main(argv: list[str]) -> int:
     s = sub.add_parser("assets")
     s.add_argument("--out", default="assets.png")
     s.add_argument("--tone", default="gold", choices=["gold", "plain"])
+    s.add_argument("--kit", default=P.K.OWN)
     s = sub.add_parser("universe")
     s.add_argument("what", nargs="?", default="show", choices=["show", "import", "sheet"])
     s.add_argument("checkout", nargs="?")
@@ -124,6 +143,11 @@ def _run(a) -> int:
     if a.cmd == "list":
         for p in P.load_all():
             print(f"{p['id']}\t{p['scenes']} scenes\t{p['length']:.1f} s\t{p['name']}")
+    elif a.cmd == "looks":
+        print("\n".join(storyboard.looks(P.catalogue())))
+    elif a.cmd == "kits":
+        for k in P.kits():
+            print(f"{k['id']}\t{'in the app' if k['own'] else P.K.outside() / k['id']}\t{k['name']}")
     elif a.cmd == "sources":
         for r in sources.listing():
             if not a.kind or r["kind"] == a.kind:
@@ -138,11 +162,11 @@ def _run(a) -> int:
             print(f"  {x}")
         print("\nFacts\n" + "\n".join(f"- {x}" for x in d["facts"]) + "\n\nSources\n" + "\n".join(f"- {x}" for x in d["sources"]))
     elif a.cmd == "new":
-        p = start(a.name, a.source, a.lines, voice=a.voice, start=a.start, end=a.end, ai=a.ai_voice, music=a.music, format=a.format, page=a.page, brief=a.brief,
+        p = start(a.name, a.source, a.lines, voice=a.voice, start=a.start, end=a.end, ai=a.ai_voice, music=a.music, format=a.format, kit=a.kit, page=a.page, brief=a.brief,
                   script=Path(a.script).read_text(encoding="utf-8") if a.script else None)
         print(p["id"])
     elif a.cmd == "assets":
-        print(render.library(list(P.catalogue()["assets"]), Path(a.out).resolve(), "gold" if a.tone == "gold" else "bone"))
+        print(render.library(list(P.catalogue()["assets"]), Path(a.out).resolve(), "gold" if a.tone == "gold" else "bone", P.kit(a.kit)["id"]))
     elif a.cmd == "universe":
         _universe(a)
     else:
@@ -181,6 +205,21 @@ def _on(a, p: dict) -> int:
     elif a.cmd == "draft":
         p = P.save(storyboard.draft(p))
         print(P.report(p))
+    elif a.cmd == "look":
+        want = {k: getattr(a, k) for k in P.LOOK if getattr(a, k)} | ({"said": a.said == "on"} if a.said else {})
+        if want:
+            p = P.save(P.clean({**p, "look": {**p["look"], **want}}))
+        print("\n".join(f"{k}: {('on' if v else 'off') if k == 'said' else v}" for k, v in p["look"].items()))
+        for x in P.check(p):
+            if x["scene"] is None:
+                print(x["text"], file=sys.stderr)
+    elif a.cmd == "kit":
+        if a.kit:
+            p = P.save(P.rekit(p, a.kit))
+        print(f"{p['kit']}\t{p['page']}")
+        for x in P.check(p):
+            if x["level"] == "error":
+                print(x["text"], file=sys.stderr)
     elif a.cmd == "brief":
         print(storyboard.brief(p, a.note))
     elif a.cmd == "write":

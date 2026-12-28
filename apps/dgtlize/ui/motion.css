@@ -37,8 +37,9 @@
 .mo-player canvas { display: block; height: 100%; max-width: 100%; border-radius: var(--r-card); background: var(--surface-2); border: 1px solid var(--border); cursor: pointer; object-fit: contain; }
 .mo-player .spinner { position: absolute; inset: 0; margin: auto; }
 .mo-side { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
-.mo-side-head { display: flex; align-items: center; gap: 12px; }
-.mo-side-head .seg button { height: 28px; font-size: 12px; }
+.mo-side-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.mo-side-head .seg button { height: 28px; min-width: 0; font-size: 12px; white-space: nowrap; }
+@media (max-width: 1120px) { .mo-side-head .seg button { padding: 0 7px; } }
 .mo-board, .mo-objects { flex: 1; min-height: 0; overflow-y: auto; display: grid; gap: 12px 10px; align-content: start; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); padding: 2px; }
 .mo-board > p { grid-column: 1 / -1; }
 .mo-tile { display: grid; gap: 1px; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; min-width: 0; align-content: start; }
@@ -56,6 +57,19 @@
 .mo-objects > h4, .mo-objects > p, .mo-objects > .mo-row-end { grid-column: 1 / -1; margin: 0; }
 .mo-objects > h4 { margin-top: 6px; font-size: 12px; font-weight: 700; color: var(--text-secondary); }
 .mo-objects > h4:first-child { margin-top: 0; }
+.mo-objects > .mo-looks, .mo-objects > .switch { grid-column: 1 / -1; }
+.mo-objects > h4 .muted { font-weight: 500; }
+.mo-objects > .switch { font-size: 12px; }
+.mo-looks { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); }
+.mo-looks .mo-tile-img { aspect-ratio: 8 / 5; }
+.mo-looks .mo-tile-img canvas { object-fit: cover; }
+.mo-looks[data-look="picture"] .mo-tile-img canvas { object-position: 50% 12%; }
+.mo-looks.is-text { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.mo-looks.is-text .mo-tile { padding: 10px 12px; gap: 3px; border: 1px solid var(--border); border-radius: 8px; font-size: 12px; line-height: 1.4; }
+.mo-looks.is-text .mo-tile:hover { border-color: var(--text-secondary); }
+.mo-looks.is-text .mo-tile.is-sel { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+.mo-looks.is-text .mo-tile-name { font-size: 12px; }
+.mo-tile:focus-visible { outline-offset: 3px; border-radius: 8px; }
 .mo-tile-img img { width: 100%; height: 100%; display: block; object-fit: cover; }
 .mo-person { display: grid; gap: 6px; }
 .mo-person-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700; }
@@ -117,3 +131,4 @@
 .job.is-open .job-bar span { width: 40% !important; animation: mo-slide 1.4s ease-in-out infinite alternate; }
 @keyframes mo-slide { from { margin-left: 0; } to { margin-left: 60%; } }
 #moRenders { display: grid; gap: 6px; justify-items: start; font-size: 12px; }
+#moLook .lib-place { padding-left: 9px; padding-right: 22px; }
