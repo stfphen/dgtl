@@ -165,6 +165,9 @@ Latest blocks, `sitemap.xml` and `robots.txt`. The contract is `journal/articles
 - **An episode can have a long-form video**, drawn in code by `tools/podcast_video/` and timed to the finished mix: its README has the
   steps and the rules. It films the pages a story is about, uses DGTLize's DGTL motion kit read-only, and leaves its files in
   `dist/`. A film the owner wants public is copied to the site's server and named in `episode.json` (`journal/podcast/README.md`). Never draw an AI answer or a search result that did not happen, and never feed an artist's photo to a generator.
+- **DGTL Studio and Slate each have a Podcast page over the same tool.** Both work in one checkout, the desk, set by `podcast.py desk`;
+  `state`, `edit`, `redo`, `remove` and `refresh` are theirs. Change the flow in `tools/podcast.py`, never in an app. The apps never
+  run `publish` or make the voices: they copy a request for a person to hand on. Neither gets a cast or voice picker.
 - Volume stays small, like the articles. One episode a week is plenty until Search Console says otherwise.
 - `draft` and `audit` run on the owner's own Claude sign-in, on this Mac. That never moves to a server.
 
@@ -256,7 +259,11 @@ Motion tab makes branded motion graphics from a podcast moment, a Journal articl
 script. An agent (Claude Code, or *Write with Claude* on the owner's own sign-in) writes a storyboard
 as data, `check` holds it to the kit in `ui/motion/kits/dgtl/`, and one page draws preview and export
 alike (three.js, in a headless Chrome). It never writes drawing code. `python -m dgtlize motion` and the
-`dgtlize-motion` skill do the same from a terminal. Its Sound controls
+`dgtlize-motion` skill do the same from a terminal. A scene can also hold up to three of the DGTL
+Universe's 3D cast and one of its places, the Toronto town map included. Those are a local pack, copied
+once from a commit of a DGTL Camera checkout into `~/.dgtlize/universe/` (`motion universe import`, or
+*Bring them in*), and never committed here: the cast are likenesses of real people, whose yes comes
+before a video with them is posted, and this repo is public. Its Sound controls
 port Sample Forge's master chain to ffmpeg, Sample Forge's exported loops can be the song, and "Send
 this song to Sample Forge" hands a song over with `open -b io.dgtl.sample-forge`; Sample Forge's folders
 are read-only to it. ClipVault, the owner's local
@@ -415,14 +422,14 @@ Report the exact commands you ran and their output. Do not claim a check passed 
 |---|---|
 | `platform/` | `cd platform && npm test` (688, 3 of which need `PASSES_PG_TEST_URL`) **and** `npm run build` |
 | `apps/culture-engine/` | A mirror: work and test in the `stfphen/culture-engine` clone first (its CI must be green). After `tools/sync-culture-engine.sh`, run `cd apps/culture-engine && npm ci && npm test` (328, none skipped: the three brand-kit drift tests run here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |
-| `apps/dgtlize/` | A mirror: work and test in the `stfphen/dgtlize` clone first (its CI must be green). After `tools/sync-dgtlize.sh`, run `cd apps/dgtlize && .venv/bin/python -m unittest discover -s tests -t tests` (176, about 5 min, needs ffmpeg, and Chrome for the five that draw motion frames; the two token-drift tests run here, unlike upstream). For a UI or `native/` change, also run `bash native/build-app.sh` in the clone and open the app |
+| `apps/dgtlize/` | A mirror: work and test in the `stfphen/dgtlize` clone first (its CI must be green). After `tools/sync-dgtlize.sh`, run `cd apps/dgtlize && .venv/bin/python -m unittest discover -s tests -t tests` (195, about 5 min, needs ffmpeg, Chrome for the ones that draw motion frames, and a DGTL Camera checkout for the four that draw the DGTL Universe; the two token-drift tests run here, unlike upstream). For a UI or `native/` change, also run `bash native/build-app.sh` in the clone and open the app |
 | `apps/sample-forge/` | A mirror: work and test in the `stfphen/sample-forge` clone first (its CI must be green). After `tools/sync-sample-forge.sh`, run `cd apps/sample-forge && npm ci && npm test` (48; the token-drift test runs here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |
 | `apps/dgtl-remix/` | A mirror: work and test in the `stfphen/dgtl-remix` clone first (its CI must be green). After `tools/sync-dgtl-remix.sh`, run `cd apps/dgtl-remix && npm ci && npm test` (43, 42 pass and 1 skips, the real Demucs run; needs ffmpeg with rubberband; the token-drift test runs here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |
 | `apps/slate/` | A mirror: work and test in the `stfphen/slate` clone first (its CI must be green). After `tools/sync-slate.sh`, run `cd apps/slate && npm test` (94; the two stylesheet pins run here, unlike upstream). For a UI or `native/` change, `npm run build:app` in the clone and open the app |
 | `journal/`, `pitches/` | `python3 tools/check-links.py` — must report `missing=0` |
 | `journal/articles/` | `python3 tools/build-journal.py`, then `python3 tools/build-journal.py --check` and the link check |
-| `recuts/`, `tools/recut.py` | `python3 -W ignore -m unittest discover -s tools/tests` (57), then `python3 tools/recut.py render <slug>` and look at `dist/recuts/<slug>/contact-sheet.jpg` |
-| `journal/podcast/`, `tools/*podcast*` | `python3 -W ignore -m unittest discover -s tools/tests` (57), then `python3 tools/build-journal.py --check` and the link check |
+| `recuts/`, `tools/recut.py` | `python3 -W ignore -m unittest discover -s tools/tests` (68), then `python3 tools/recut.py render <slug>` and look at `dist/recuts/<slug>/contact-sheet.jpg` |
+| `journal/podcast/`, `tools/*podcast*` | `python3 -W ignore -m unittest discover -s tools/tests` (68), then `python3 tools/build-journal.py --check` and the link check |
 | a Journal page added, retitled or its share card changed | `python3 tools/build-share-cards.py`, look at `social/share-cards/dist/contact-sheet.png`, then `python3 tools/build-share-cards.py --check` (see `social/share-cards/README.md`) |
 | `social/` | `python3 social/render.py social/batch-NN` — no `WARN` lines, then look at `dist/contact-sheet.png` |
 | a new pack | the link check, plus confirm `pack.json` exists and the journal index links it |

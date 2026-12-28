@@ -27,6 +27,7 @@ import cv2
 import numpy as np
 
 from .. import media, paths
+from . import universe
 
 TYPES = {".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".css": "text/css",
          ".svg": "image/svg+xml", ".ttf": "font/ttf", ".png": "image/png"}
@@ -59,8 +60,9 @@ def _flags(profile: str) -> list[str]:
     return [*flags, "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--no-sandbox"]
 
 
-def draw(job: dict, on_frame: Callable[[dict, int, int, bytes], None]) -> int:
-    """Run the page for a job ({mode, project, scale, …}) and hand each frame on, in order. Returns the count."""
+def draw(job: dict, on_frame: Callable[[dict, int, int, bytes], None], notes: list | None = None) -> int:
+    """Run the page for a job ({mode, project, scale, …}) and hand each frame on, in order. Returns the count.
+    What the page has to say about its shots ([{scene, text}]) is added to `notes`."""
     browser = find_browser()
     if not browser:
         raise NoBrowser("Motion videos are drawn with Google Chrome. Install it, then try again.")
@@ -93,6 +95,9 @@ def draw(job: dict, on_frame: Callable[[dict, int, int, bytes], None]) -> int:
                 return self._send(404)
             if at[0] == "job.json":
                 return self._send(200, body, "application/json")
+            if at[0].startswith("universe/"):
+                got = universe.file(at[0][len("universe/"):])
+                return self._send(200, got[0].read_bytes(), got[1]) if got else self._send(404)
             f = (paths.UI_DIR / at[0]).resolve()
             if not f.is_relative_to(paths.UI_DIR.resolve()) or not f.is_file() or f.suffix not in TYPES:
                 return self._send(404)
@@ -120,6 +125,11 @@ def draw(job: dict, on_frame: Callable[[dict, int, int, bytes], None]) -> int:
             elif what == "error":
                 state["error"] = state["error"] or data.decode("utf-8", "replace")[:1200]
                 done.set()
+            elif what == "alive":                       # building a street takes a while before there is a frame
+                state["last"] = time.monotonic()
+            elif what == "notes":
+                if notes is not None:
+                    notes += [{"scene": int(x["scene"]), "text": str(x["text"])[:300]} for x in json.loads(data)]
             elif what == "done":
                 done.set()
             else:
@@ -172,10 +182,10 @@ def sheet(frames: list[np.ndarray], out: Path, cols: int, gap: int = 12) -> Path
     return out
 
 
-def board(project: dict, out: Path, scale: float = 0.3, cols: int = 6) -> Path:
+def board(project: dict, out: Path, scale: float = 0.3, cols: int = 6, notes: list | None = None) -> Path:
     """One picture with a frame of every scene, drawn once everything in it has landed."""
     got: list[np.ndarray] = []
-    draw({"mode": "board", "project": project, "scale": scale}, lambda q, w, h, d: got.append(bgr(w, h, d)))
+    draw({"mode": "board", "project": project, "scale": scale}, lambda q, w, h, d: got.append(bgr(w, h, d)), notes)
     return sheet(got, out, min(cols, len(got)))
 
 
@@ -187,8 +197,26 @@ def library(ids: list[str], out: Path, tone: str = "gold", kit: str = "dgtl", sc
     return sheet(got, out, cols)
 
 
+def pictures(pack: dict, progress: Callable[[int, int], None] | None = None, scale: float = 0.2) -> list[Path]:
+    """A small picture of everyone in the cast and every place, beside the pack, for the picker."""
+    into, places = universe.folder() / pack["commit"] / "pictures", universe.shelf(pack)
+    into.mkdir(exist_ok=True)
+    total, out = len(pack["cast"]) + len(places), []
+
+    def take(q: dict, w: int, h: int, data: bytes) -> None:
+        f = into / f"{Path(q['id']).name}.jpg"
+        cv2.imwrite(str(f), bgr(w, h, data), [cv2.IMWRITE_JPEG_QUALITY, 88])
+        out.append(f)
+        if progress:
+            progress(len(out), total)
+
+    draw({"mode": "universe", "project": {"kit": "dgtl"}, "scale": scale, "cast": list(pack["cast"]),
+          "places": [{"id": k, "time": "day" if p["kind"] in ("town", "room", "home") else "dusk"} for k, p in places.items()]}, take)
+    return out
+
+
 def video(project: dict, audio: Path | None, out: Path, scale: float = 1.0,
-          progress: Callable[[float], None] | None = None) -> dict:
+          progress: Callable[[float], None] | None = None, notes: list | None = None) -> dict:
     """The whole project as an H.264 MP4, with its sound."""
     fps, total = project["fps"], max(1, round(project["length"] * project["fps"]))
     tmp = media.part(out)
@@ -214,7 +242,7 @@ def video(project: dict, audio: Path | None, out: Path, scale: float = 1.0,
             progress((int(q["n"]) + 1) / total)
 
     try:
-        n = draw({"mode": "video", "project": project, "scale": scale}, take)
+        n = draw({"mode": "video", "project": project, "scale": scale}, take, notes)
         enc["proc"].stdin.close()
         code = enc["proc"].wait()
         errors.seek(0)

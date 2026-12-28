@@ -14,9 +14,14 @@ const post = (path, body) => fetch(at(path), { method: "POST", body }).then((r) 
     let last = Promise.resolve();
     if (job.mode === "assets") {
       for (const id of job.assets) { stage.portrait(id, job.tone); await send(`id=${id}`); }
+    } else if (job.mode === "universe") {
+      for (const id of job.cast) { await stage.face(id); await send(`id=cast-${id}`); }
+      for (const { id, time } of job.places) { await stage.view(id, time); await send(`id=${id}`); }
     } else {
       stage.load(job.project);
-      const list = job.mode === "board" ? job.project.scenes.map((_, i) => stage.keyFrame(i)) : Array.from({ length: stage.frames }, (_, i) => i);
+      const notes = await stage.ready(true, () => post("alive", ""));
+      if (notes.length) await post("notes", JSON.stringify(notes));
+      const list = job.frames || (job.mode === "board" ? job.project.scenes.map((_, i) => stage.keyFrame(i)) : Array.from({ length: stage.frames }, (_, i) => i));
       for (let i = 0; i < list.length; i++) { stage.seek(list[i]); const sent = send(`n=${i}`); await last; last = sent; }
     }
     await last;

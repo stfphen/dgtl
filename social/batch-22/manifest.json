@@ -1,6 +1,6 @@
 {
   "batch": "batch-22",
-  "status": "sample, waiting for the owner",
+  "status": "sample until the owner approves the pull request that adds it",
   "created": "2026-12-27",
   "source": "index.html",
   "render": "python3 social/render.py social/batch-22",

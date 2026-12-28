@@ -10,7 +10,7 @@ import threading
 from pathlib import Path
 
 from .. import media
-from . import cli, project as P, render, sound, sources, storyboard, words, writer
+from . import cli, project as P, render, sound, sources, storyboard, universe, words, writer
 
 _sound = threading.Lock()
 _save = threading.Lock()
@@ -23,7 +23,8 @@ class Stale(P.MotionError):
 
 def overview() -> dict:
     return {"projects": P.load_all(), "kits": P.kits(), "formats": list(P.FORMATS),
-            "can": {"write": bool(writer.find()), "draw": bool(render.find_browser()), "listen": bool(words.listener()), "journal": sources.available()}}
+            "can": {"write": bool(writer.find()), "draw": bool(render.find_browser()), "listen": bool(words.listener()), "journal": sources.available()},
+            "universe": universe.view()}
 
 
 def renders(pid: str) -> list[dict]:

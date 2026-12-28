@@ -19,6 +19,9 @@ python3 tools/podcast.py proof <slug>
 python3 tools/podcast.py preview <slug>
 ```
 
+**Or make it in an app.** DGTL Studio and Slate both have a Podcast page that runs these same steps: pick articles, let Claude
+write and audit, edit the lines, then mix and listen. See "The Podcast page" below.
+
 | template | for |
 |---|---|
 | `story` | a real person's career, project, trip or campaign, told as a reported story |
@@ -55,6 +58,36 @@ can read a draft once it is pushed.
 `.venv-studio`, or set `DGTL_WHISPER`); Kokoro (`node universe/tools/get-voices.mjs` in a DGTL Camera checkout puts it in
 `~/.dgtl-studio/kokoro`, once), whose Python also runs the mixer; ffmpeg; and Playwright with Pillow for the share cards. No Claude? `brief` prints the request to paste into any chat; save the answer's
 fields into `episode.json`. `PODCAST_MODEL` picks another Claude model.
+
+## The Podcast page in DGTL Studio and Slate
+
+Both apps show the same episodes, because both run this tool in the same folder, called **the desk**. DGTL Studio starts the
+tool (`universe/studio/podcast.mjs` in `stfphen/dgtl-camera`), and Slate asks DGTL Studio. No rule, price or next step is
+decided in either app.
+
+Set it up once, in a checkout of this repo kept for the podcast:
+
+```bash
+python3.12 tools/podcast.py desk
+```
+
+It writes `~/.dgtl-studio/podcast/desk.json`: that folder and the Python that ran it. `desk` refuses a Python without
+Pillow and Playwright, because `publish` needs them. Use a folder that stays: a temporary worktree takes its drafts with it when it goes.
+Drafts live in the desk until somebody commits them. *Get new articles* is `refresh`, a fast-forward pull of `main`, so keep
+the desk on a branch with no commits of its own.
+
+| command | what the page uses it for |
+|---|---|
+| `state [<slug>]` | everything on the page, as JSON. `next` is the step an episode is waiting for: `script`, `audit`, `voices`, `mix`, `listen` or `published` |
+| `edit <slug>` | save the words, from JSON on standard input. An edit made to an older version is refused |
+| `redo <slug> <key>` | put one take aside so it is asked for again. The old one is kept in `takes/aside/` |
+| `remove <slug>` | move a draft to `dist/podcast/.removed/`. Nothing is erased |
+| `refresh` | bring in the articles published since |
+
+Two steps stay with a person on purpose. **The voices** come from the Higgsfield connector, which answers in a Claude session
+and spends credits, so the page copies a request to paste there. **Publishing** needs somebody who listened: after a tick and a
+name, the page copies a request that carries both. Neither app runs `publish`, and neither offers a character from the DGTL
+Universe as a host.
 
 ## What each step guards
 

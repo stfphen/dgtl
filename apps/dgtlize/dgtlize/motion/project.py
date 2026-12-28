@@ -3,7 +3,7 @@
 A project is data. `clean` turns whatever an agent, the window or a person wrote into that data:
 unknown keys go, names that aren't in the catalogue are refused, scenes are put in order and cover
 the whole length. `check` then reads it the way a producer would, against the kit's own rules, and
-says what to fix. An "error" stops a render; a "warning" doesn't.
+says what to fix. An "error" stops a render; a "warning" doesn't, and a "note" is for whoever posts the video.
 """
 
 from __future__ import annotations
@@ -19,16 +19,14 @@ from functools import lru_cache
 from pathlib import Path
 
 from .. import paths
+from . import universe
+from .universe import MotionError          # noqa: F401  (said to the user as it is)
 
 VERSION = 1
 FPS = 30
 FORMATS = ("reel", "story", "feed", "square")
 MAX_SECONDS, MAX_SCENES = 180.0, 60
 _ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,79}$")
-
-
-class MotionError(ValueError):
-    """Said to the user as it is."""
 
 
 @lru_cache(maxsize=1)
@@ -159,6 +157,32 @@ def _one_of(v, allowed, default):
     return v if v in allowed else default
 
 
+def _name(v) -> str:
+    """A name as it was given, if it could be one. What it names is `check`'s business: the DGTL Universe
+    isn't on every Mac, and a project that uses it still has to open on the others."""
+    v = str(v or "").strip().lower()
+    return v if _ID.fullmatch(v) else ""
+
+
+def _world(d: dict) -> dict:
+    """Where a scene is, and who is in it."""
+    out: dict = {}
+    p = d.get("place")
+    p = p if isinstance(p, dict) else {"id": p}
+    if _name(p.get("id")):
+        out["place"] = {"id": _name(p["id"]), "time": _name(p.get("time")) or "day", "weather": _name(p.get("weather")) or "clear", "light": _name(p.get("light")) or "bright"}
+    cast = d.get("cast")
+    cast = [cast] if isinstance(cast, (dict, str)) else cast if isinstance(cast, list) else []
+    people = []
+    for c in cast[:8]:
+        c = c if isinstance(c, dict) else {"who": c}
+        if _name(c.get("who")):
+            people.append({"who": _name(c["who"]), "do": _name(c.get("do")) or "stand", "mood": _name(c.get("mood")) or "calm", "face": _name(c.get("face")) or "camera"})
+    if people:
+        out["cast"] = people
+    return out
+
+
 LIMITS = {"label": 48, "source": 100, "name": 60, "role": 60, "cta": 40}
 
 
@@ -181,6 +205,12 @@ def _scene(d: dict, i: int) -> dict:
             near = difflib.get_close_matches(str(a["id"]), cat["assets"], 3, 0.5)
             raise MotionError(f"Scene {i + 1}: there is no 3D asset called {a['id']}." + (f" Closest: {', '.join(near)}." if near else ""))
         s["asset"] = {"id": a["id"]}
+        s["layout"] = _one_of(d.get("layout"), cat["layouts"], "stack")
+    if _name(d.get("shot")) and (d.get("place") or d.get("cast")):
+        s["shot"] = _name(d["shot"])
+    if kind != "end":
+        s.update(_world(d))
+    if s.get("cast") and cat["scenes"][kind].get("asset") and kind != "number":
         s["layout"] = _one_of(d.get("layout"), cat["layouts"], "stack")
     if kind in ("number", "gauge"):
         s.update({k: v for k, v in _figure(d).items() if v is not None})
@@ -264,6 +294,14 @@ def shown(s: dict) -> str:
     return " ".join(plain(x) for x in parts if x)
 
 
+def _to_see(s: dict) -> bool:
+    return bool(s.get("asset") or s.get("place") or s.get("cast"))
+
+
+def _and(names: list[str]) -> str:
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+
+
 def _has(s: dict, need: str) -> bool:
     if need == "items":
         n = len(s.get("items", []))
@@ -271,6 +309,78 @@ def _has(s: dict, need: str) -> bool:
     if need == "result":
         return "value" in s.get("result", {})
     return s.get(need) not in (None, "")
+
+
+def _nearest(name: str, known) -> str:
+    near = difflib.get_close_matches(name, list(known), 3, 0.5)
+    return f" Closest: {', '.join(near)}." if near else ""
+
+
+def _check_world(n: int, s: dict, pack: dict, say) -> None:
+    """The people and the place of one scene, against what the pack holds and what each can do."""
+    cat, spec = catalogue(), catalogue()["scenes"][s["type"]]
+    place, cast = s.get("place"), s.get("cast", [])
+    P, shot = None, s.get("shot")
+    if cast and not spec.get("cast"):
+        say("error", n, "Nobody from the cast stands beside someone's words: people would read them as theirs." if s["type"] == "quote" else f"A {spec['name'].lower()} scene has no room for people. Give them a scene of their own.")
+    if place:
+        P = pack["places"].get(place["id"])
+        if not spec.get("place"):
+            say("error", n, f"A {spec['name'].lower()} scene has no place behind it.")
+        if not P:
+            say("error", n, f"There is no place called {place['id']}.{_nearest(place['id'], pack['places'])}")
+        for k, all_ in (("time", cat["place"]["times"]), ("weather", cat["place"]["weathers"]), ("light", cat["place"]["lights"])):
+            if place[k] not in all_:
+                say("error", n, f"There is no {k} called {place[k]}. Use {', '.join(all_)}.")
+        if P and not P["sky"] and place["weather"] != "clear":
+            say("warning", n, f"The weather doesn't show at {P['name']}.")
+        if P and P["open"] and place["light"] != "bright" and P["kind"] == "town":
+            say("warning", n, "The light is for rooms. Outside, change the time.")
+    if shot and shot not in cat["shots"]:
+        say("error", n, f"There is no shot called {shot}. Use {', '.join(cat['shots'])}.")
+    if shot == "aerial" and P and not (P["kind"] == "town" and P["open"]):
+        say("error", n, "Only the town can be seen from above.")
+    if cast and shot in ("establishing", "aerial"):
+        say("error", n, f"Nobody can be made out in an {shot} shot. Leave the people out, or use wide.")
+    if s.get("asset") and cast:
+        say("error", n, "People or an object, not both in one scene.")
+    if len(cast) > cat["cast"]["most"]:
+        say("error", n, f"{len(cast)} people are too many for one frame. Keep it to {cat['cast']['most']}.")
+    elif shot == "close" and len(cast) > 2:
+        say("error", n, "A close shot holds two people at most.")
+    if len({c["who"] for c in cast}) < len(cast):
+        say("error", n, "The same person is in this scene twice.")
+    for c in cast:
+        who = pack["cast"].get(c["who"])
+        if not who:
+            say("error", n, f"Nobody in the cast is called {c['who']}.{_nearest(c['who'], pack['cast'])}")
+            continue
+        can = cat["cast"]["monsters" if who["kind"] == "monster" else "people"]
+        if c["do"] not in can:
+            say("error", n, f"{who['name']} can't {c['do']}. Use {', '.join(can)}.")
+        if c["mood"] not in cat["cast"]["moods"]:
+            say("error", n, f"There is no mood called {c['mood']}. Use {', '.join(cat['cast']['moods'])}.")
+        if c["face"] not in cat["cast"]["faces"]:
+            say("error", n, f"Nobody can face {c['face']}. Use {', '.join(cat['cast']['faces'])}.")
+        if c["face"] == "each-other" and len(cast) < 2:
+            say("warning", n, f"{who['name']} is alone, so there's nobody to look at.")
+    if cast and re.search(r"[\u201c\u201d\"]", " ".join(str(s.get(k, "")) for k in ("text", "label"))):
+        say("error", n, "The cast are drawn from real people, so nothing on their scene is in quotation marks. Use a quote scene, with nobody in it.")
+
+
+def uses_universe(p: dict) -> bool:
+    return any(s.get("place") or s.get("cast") for s in p["scenes"])
+
+
+def credits(p: dict) -> dict:
+    """What a video that uses the universe has to say, and to whom: {map: [...], people: [...]}."""
+    pack = universe.current() if uses_universe(p) else None
+    if not pack:
+        return {"map": [], "people": []}
+    kinds = {pack["places"].get(s["place"]["id"], {}).get("credit") for s in p["scenes"] if s.get("place")}
+    who = dict.fromkeys(c["who"] for s in p["scenes"] for c in s.get("cast", []))
+    return {"map": [pack["credits"][k]["full"] for k in sorted(k for k in kinds if k)],
+            "people": [pack["cast"][w]["name"] for w in who if pack["cast"].get(w, {}).get("kind") == "person"]}
 
 
 _NUMBER = re.compile(r"(\d[\d,]*(?:\.\d+)?)\s?(K|M|k|million|thousand)?\b")
@@ -299,8 +409,11 @@ def check(p: dict) -> list[dict]:
         say("error", None, "The end card belongs at the end, once.")
     if sc[0]["type"] == "end":
         say("error", 1, "Open with a hook, not the end card.")
-    elif sc[0]["type"] in ("statement", "keyword") and not sc[0].get("asset"):
+    elif sc[0]["type"] in ("statement", "keyword") and not _to_see(sc[0]):
         say("warning", 1, "The hook has nothing to look at. Give it an object.")
+    pack = universe.current() if uses_universe(p) else None
+    if uses_universe(p) and not pack:
+        say("error", None, "This video uses the DGTL Universe, which isn't on this Mac. Bring it in, or take its people and places out.")
     known = figures(p["script"]) | figures(" ".join(w["w"] for w in p["words"])) | figures(" ".join(p["facts"]))
     streak, assets = 1, 0
     for i, s in enumerate(sc):
@@ -364,13 +477,19 @@ def check(p: dict) -> list[dict]:
             say("error", n, "No exclamation marks, hashtags or emoji on screen.")
         if re.search(r"\b[A-Z]{4,}\b", plain(text)) and plain(text).upper() == plain(text) and len(words) > 1:
             say("warning", n, "Sentence case, not capitals.")
-        if s.get("asset"):
+        if pack:
+            _check_world(n, s, pack, say)
+        if s.get("place") or s.get("cast"):
+            assets += 1
+            if i and all(s.get(k) == sc[i - 1].get(k) for k in ("place", "cast", "shot")):
+                say("warning", n, "The same shot twice in a row. Change the shot, or what they do.")
+        elif s.get("asset"):
             assets += 1
             if i and sc[i - 1].get("asset", {}).get("id") == s["asset"]["id"]:
                 say("warning", n, "The same object twice in a row. Change one.")
         # rhythm
         if i:
-            same = s["ground"] == sc[i - 1]["ground"]
+            same = s["ground"] == sc[i - 1]["ground"] and not s.get("place") and not sc[i - 1].get("place")      # a place has no ground
             streak = streak + 1 if same else 1
             if streak == 3:
                 say("warning", n, f"Three scenes in a row on the {s['ground']} ground. Change one.")
@@ -380,9 +499,12 @@ def check(p: dict) -> list[dict]:
             say("warning", None, "More than half the scenes arrive with a transition. Most should cut.")
         if assets < len(sc) / 3 and not sum(s["type"] in ("number", "bars", "dots", "gauge", "formula") for s in sc) > len(sc) / 3:
             say("warning", None, "Few scenes have an object or a figure. Give more of them something to look at.")
+    real = credits(p)["people"] if pack else []
+    if real:
+        say("note", None, f"{_and(real)} {'is a real person' if len(real) == 1 else 'are real people'}. Get their yes before this is posted.")
     if p["words"] and p["words"][-1]["t"] > sc[-1]["at"] + 0.4:
         say("warning", len(sc), "Someone is still talking over the end card.")
-    order = {"error": 0, "warning": 1}
+    order = {"error": 0, "warning": 1, "note": 2}
     return sorted(out, key=lambda x: (order[x["level"]], x["scene"] or 0))
 
 

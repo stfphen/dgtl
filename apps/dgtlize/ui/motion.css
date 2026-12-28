@@ -52,6 +52,14 @@
 .mo-tile.is-error .mo-tile-name::after { background: var(--error); }
 .mo-objects { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); }
 .mo-objects.is-off { opacity: .35; pointer-events: none; }
+.mo-objects.is-wide { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+.mo-objects > h4, .mo-objects > p, .mo-objects > .mo-row-end { grid-column: 1 / -1; margin: 0; }
+.mo-objects > h4 { margin-top: 6px; font-size: 12px; font-weight: 700; color: var(--text-secondary); }
+.mo-objects > h4:first-child { margin-top: 0; }
+.mo-tile-img img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.mo-person { display: grid; gap: 6px; }
+.mo-person-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700; }
+.mo-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .mo-script { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
 .mo-script textarea { flex: 1; min-height: 0; resize: none; }
 .mo.is-locked .mo-top, .mo.is-locked .mo-blocks { opacity: .6; pointer-events: none; }
@@ -75,8 +83,8 @@
 /* the panel */
 .mo-panel { display: flex; flex-direction: column; gap: 22px; }
 .mo-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.mo-pair label, .mo-field { display: grid; gap: 5px; font-size: 12px; color: var(--text-dim); align-content: start; min-width: 0; }
-.mo-pair select, .mo-pair .field, .mo-pair .btn { width: 100%; max-width: none; }
+.mo-pair label, .mo-trio label, .mo-field { display: grid; gap: 5px; font-size: 12px; color: var(--text-dim); align-content: start; min-width: 0; }
+.mo-pair select, .mo-trio select, .mo-pair .field, .mo-pair .btn { width: 100%; max-width: none; }
 .mo-panel .field { font-size: 13px; }
 .mo-panel textarea.field { height: auto; padding: 8px 10px; line-height: 1.45; resize: vertical; user-select: text; -webkit-user-select: text; }
 #moScene { display: grid; gap: 12px; }
@@ -103,6 +111,7 @@
 .mo-check li::before { content: ""; position: absolute; left: 0; top: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--warning); }
 .mo-check li.is-error::before { background: var(--error); }
 .mo-check li.is-ok::before { background: var(--success); }
+.mo-check li.is-note::before { background: var(--info); }
 .mo-check li.is-link { cursor: pointer; }
 .mo-check li.is-link:hover { color: var(--text-primary); }
 .job.is-open .job-bar span { width: 40% !important; animation: mo-slide 1.4s ease-in-out infinite alternate; }

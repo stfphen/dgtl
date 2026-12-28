@@ -14,6 +14,9 @@
     board ID [--out FILE.png]            one frame of every scene on one picture
     render ID [--out FILE.mp4] [--scale 1]
     assets [--out FILE.png] [--tone gold|plain]
+    universe                             the cast, the places and what they can do
+    universe import [CHECKOUT] [--ref REF]   bring them in from a DGTL Camera checkout (its origin/main unless told)
+    universe sheet [--out FILE.png]      a picture of each
 """
 
 from __future__ import annotations
@@ -24,7 +27,7 @@ import sys
 from pathlib import Path
 
 from .. import media, paths
-from . import jobs, project as P, render, sources, storyboard, words, writer
+from . import jobs, project as P, render, sources, storyboard, universe, words, writer
 
 
 def start(name: str, source: str = "", lines: str = "", **kw) -> dict:
@@ -101,6 +104,11 @@ def main(argv: list[str]) -> int:
     s = sub.add_parser("assets")
     s.add_argument("--out", default="assets.png")
     s.add_argument("--tone", default="gold", choices=["gold", "plain"])
+    s = sub.add_parser("universe")
+    s.add_argument("what", nargs="?", default="show", choices=["show", "import", "sheet"])
+    s.add_argument("checkout", nargs="?")
+    s.add_argument("--ref")
+    s.add_argument("--out", default="universe.png")
     a = ap.parse_args(argv)
     try:
         return _run(a)
@@ -135,9 +143,33 @@ def _run(a) -> int:
         print(p["id"])
     elif a.cmd == "assets":
         print(render.library(list(P.catalogue()["assets"]), Path(a.out).resolve(), "gold" if a.tone == "gold" else "bone"))
+    elif a.cmd == "universe":
+        _universe(a)
     else:
         return _on(a, P.load(a.id))
     return 0
+
+
+def _universe(a) -> None:
+    if a.what == "import":
+        src = a.checkout or universe.guess()
+        if not src:
+            raise P.MotionError("Say where the DGTL Camera checkout is: motion universe import FOLDER")
+        pack = jobs.bring(src, a.ref, lambda stage, label, done, total: print(label, file=sys.stderr) if not done else None)
+        print(f"{len(pack['cast'])} in the cast and {len(universe.shelf(pack))} places, from {pack['ref']} at {pack['commit']} ({pack['dated']})")
+        return
+    pack = universe.current()
+    if not pack:
+        raise P.MotionError("The DGTL Universe isn't on this Mac yet: motion universe import FOLDER")
+    if a.what == "sheet":
+        names = [f"cast-{k}" for k in pack["cast"]] + list(universe.shelf(pack))
+        files = [universe.folder() / pack["commit"] / "pictures" / f"{n}.jpg" for n in names]
+        if not all(f.is_file() for f in files):
+            render.pictures(pack)
+        print(render.sheet([render.cv2.imread(str(f)) for f in files], Path(a.out).resolve(), 10))
+        return
+    print(f"From {pack['ref']} at {pack['commit']} ({pack['dated']})")
+    print("\n".join(storyboard.cast_and_places(P.catalogue(), pack)))
 
 
 def _on(a, p: dict) -> int:
@@ -163,7 +195,10 @@ def _on(a, p: dict) -> int:
         print(P.report(p))
         return 1 if P.errors(p) else 0
     elif a.cmd == "board":
-        print(render.board(p, Path(a.out).resolve() if a.out else P.folder(p["id"]) / "board.png", a.scale or 0.3))
+        notes: list = []
+        print(render.board(p, Path(a.out).resolve() if a.out else P.folder(p["id"]) / "board.png", a.scale or 0.3, notes=notes))
+        for x in notes:
+            print(f"scene {x['scene']}: {x['text']}", file=sys.stderr)
     elif a.cmd == "render":
         out = Path(a.out).resolve() if a.out else jobs.out_name(p)
         shown = [""]
