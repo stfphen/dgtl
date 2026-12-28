@@ -811,6 +811,64 @@ export async function markArticleExported({ teamId, tenantId, id, at = new Date(
 }
 
 // ---------------------------------------------------------------------------
+// Research: the pages a story was read from (lib/research.js)
+// ---------------------------------------------------------------------------
+
+function mapResearch(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    teamId: row.team_id,
+    tenantId: row.tenant_id,
+    itemId: row.item_id,
+    title: row.title || "",
+    angle: row.angle || "",
+    format: row.format || "",
+    links: row.links || [],
+    sites: row.sites || [],
+    ...(row.pages !== undefined ? { pages: row.pages || [] } : {}),
+    createdAt: iso(row.created_at),
+    updatedAt: iso(row.updated_at)
+  };
+}
+
+export async function getResearch({ teamId, tenantId, itemId }) {
+  const { rows } = await query(`select * from culture_research where team_id = $1 and tenant_id = $2 and item_id = $3`, [...scope(teamId, tenantId), String(itemId)]);
+  return mapResearch(rows[0]);
+}
+
+/** Every researched story on the desk, without the pages' text. */
+export async function listResearch({ teamId, tenantId }) {
+  const { rows } = await query(
+    `select id, team_id, tenant_id, item_id, title, angle, format, links, sites, created_at, updated_at from culture_research where team_id = $1 and tenant_id = $2 order by updated_at desc limit 200`,
+    scope(teamId, tenantId)
+  );
+  return rows.map(mapResearch);
+}
+
+export async function saveResearch({ teamId, tenantId, itemId, title = "", angle = "", format = "", links = [], pages = [], sites = [] }) {
+  await query(
+    `insert into culture_research (id, team_id, tenant_id, item_id, title, angle, format, links, pages, sites)
+       values ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9::jsonb, $10::jsonb)
+     on conflict (team_id, tenant_id, item_id) do update set title = excluded.title, angle = excluded.angle, format = excluded.format,
+       links = excluded.links, pages = excluded.pages, sites = excluded.sites, updated_at = now()`,
+    [newId("crsh"), ...scope(teamId, tenantId), String(itemId), title || null, angle || null, format || null, json(links), json(pages), json(sites)]
+  );
+  return getResearch({ teamId, tenantId, itemId });
+}
+
+/** Headlines and links from every desk's feeds: a second outlet for a story is often on another desk. */
+export async function recentHeadlines({ teamId, days = 30, limit = 3000 }) {
+  const { rows } = await query(
+    `select id, tenant_id, title, source_name, coalesce(canonical_url, original_url) as url, published_at, discovered_at from culture_items
+      where team_id = $1 and status <> 'archived' and coalesce(published_at, discovered_at) > now() - make_interval(days => $2::int)
+      order by coalesce(published_at, discovered_at) desc limit $3`,
+    [String(teamId), days, limit]
+  );
+  return rows.map((r) => ({ id: r.id, tenantId: r.tenant_id, title: r.title, source_name: r.source_name, url: r.url, published_at: iso(r.published_at || r.discovered_at) }));
+}
+
+// ---------------------------------------------------------------------------
 // Posts: a graphic sent to a social account (lib/posting.js)
 // ---------------------------------------------------------------------------
 

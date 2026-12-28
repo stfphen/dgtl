@@ -437,6 +437,10 @@ async function fakeApp() {
     if (req.method === "GET" && url.pathname === "/api/desks") {
       return send(200, { desks: [{ id: "dgtl-group", name: "DGTL Group", enabled: true }, { id: "dmtv", name: "DMTV", enabled: true }] });
     }
+    if (url.pathname === "/api/articles") {
+      if (req.method === "GET") return send(200, { journal: tenant === "dgtl-group" ? { name: "The Journal", url: "https://j.example/", sections: [] } : null, articles: [] });
+      return send(201, { created: true, url: "https://j.example/a/", check: null, article: { id: "r1", slug: "a", status: "needs_review", title: "A", payload: { words: 400, sources: [{}] } } });
+    }
     if (req.method === "GET" && url.pathname === "/api/assets") return send(200, { assets: assets[tenant] || [] });
     if (req.method === "POST" && url.pathname === "/api/items") {
       return send(201, { recommendation: "package", item: { id: "i2", title: "Imported", status: "draft_ready" }, packaged: { franchise: "Signal", assets: [{ id: "n1", status: "needs_review", assetType: "post" }, { id: "n2", status: "needs_review", assetType: "carousel" }] } });
@@ -471,6 +475,21 @@ test("desk tools are pinned: every call goes to the chat's desk, whatever desk C
     assert.equal(post.body.url, "https://example.com/story");
     assert.ok(app.calls.every((c) => c.auth === `Bearer ${"t".repeat(40)}`), "through the app's API with its token");
     assert.ok(!app.calls.some((c) => c.tenantId === "dmtv"), "never the other desk");
+  } finally {
+    await app.close();
+  }
+});
+
+test("every desk can hold articles, but the chat still writes them only on a desk with a journal", async () => {
+  const app = await fakeApp();
+  try {
+    const refused = await callDeskTool(byName("dmtv").culture_write_article, { item_id: "i9", title: "x" });
+    assert.equal(refused.isError, true);
+    assert.match(refused.content[0].text, /no journal.*Podcast tab/);
+    assert.ok(!app.calls.some((c) => c.method === "POST"), "nothing was written");
+    const saved = await callDeskTool(byName("dgtl-group").culture_write_article, { item_id: "i1", title: "x" });
+    assert.ok(!saved.isError, saved.content[0].text);
+    assert.equal(app.calls.find((c) => c.method === "POST").body.writtenBy, "chat");
   } finally {
     await app.close();
   }

@@ -549,11 +549,13 @@ named `…-cover` beside a video is that video's poster. The caller may also set
   files in the ZIP and marks them `"template": "finished"` in the manifest.
 - They arrive as `needs_review` like everything else. Approving is still the human gate.
 
-## Articles: a story written up for the desk's journal
+## Articles: a story written up long-form
 
 A desk that names a journal in its profile (`culture.journal`: a name, the address its articles
 live under, an author and its sections) can carry one long-form article per story. Today that is
-the Influence Journal desk, which writes for `https://dgtlinfluence.com/articles/`.
+the Influence Journal desk, which writes for `https://dgtlinfluence.com/articles/`. A desk with no
+journal can hold articles too: they have no public address, and are what its podcast is made from
+(see Podcast).
 
 - **Claude writes it, from research.** Ask in the **Chat** tab ("write this one up for the
   Journal"), or from Claude Code through the MCP server. Claude reads the story, searches the web,
@@ -583,6 +585,47 @@ the Influence Journal desk, which writes for `https://dgtlinfluence.com/articles
   `journal/articles/README.md` is the format), and the article is live when that change is merged.
   Approve the story's graphics before exporting if they should travel with it: the journal hosts
   them beside the article, which gives each a public address.
+
+## Podcast: from a desk's stories to a script
+
+Any desk can have a podcast: a DGTL brand, a client or a brand you imported this morning. The
+**Podcast** tab starts from the stories the desk already pulls and ends at a script.
+
+1. **Topics** (`lib/topics.js`). The desk's stories, best first, with every outlet that carried each
+   one (on this desk or another), a first guess at the template and the next thing to do. It uses no
+   model, so it works with no key.
+2. **Its pages, read in full** (`lib/readPage.js`). The app opens the story's page, the other outlets'
+   and any link you add, and keeps the words. It says which count: read whole, one per site, not
+   another outlet's report printed again. A paywalled, social or video page never counts. **Find more
+   sources** has Claude search the web for addresses; the app then reads them itself.
+3. **The article** (`lib/research.js`). With three sources, **Write the article** has Claude write from
+   those pages alone. Every figure, month and quotation is then looked up in them
+   (`lib/factCheck.js`); what is not found goes back to be fixed, twice at most, and anything still
+   open is listed beside the article in Review. The check finds an invented number. It cannot tell
+   whether a sentence is fair: that is what reading it is for.
+4. **Your yes.** Approve it in Review, then **Add to the podcast** in Approved. Send it back later
+   and the show stops using it until you approve it and add it again. On the Influence Journal desk
+   the show reads its articles from the journal, once they are published there.
+5. **The script.** Pick one article or a pair and a template. The podcast tool writes it from those
+   articles, runs its own checks and reads every line against them.
+
+**The show** is set up once per desk, from what the desk already says about itself: name, lane,
+voice, audience, hard rules and disclaimer. You can change it and add rules; the desk's own always
+apply. A voice is a tone: the hosts never speak as a real person, and a view is the show's, never
+put in a person's mouth. A script that leaves out the disclaimer, or reads out a web address that is
+not the show's, says so on its row. The hosts are AI voices and every episode says so. Voices, the
+mix and publishing stay with Slate, DGTL Studio or the `podcast-episode` skill, where a person
+listens first. For a client, get their yes before making a show in their name, and before naming or
+quoting people in it.
+
+Shows live in `~/.dgtl-studio/shows/<show>/` (`DGTL_SHOWS`), on this Mac only. The tool is found
+through `~/.dgtl-studio/podcast/desk.json`, which `python3.12 tools/podcast.py desk` writes in the
+DGTL folder; without it, topics and articles still work. It needs a DGTL checkout whose
+`tools/podcast.py` takes `--show`. The Influence Journal's show works with an older one.
+
+From Claude Code: `culture_podcast` (topics, show, episodes), `culture_podcast_show`,
+`culture_research_topic` (reads pages and returns their words), `culture_write_article` and
+`culture_add_to_show`. Those never start Claude themselves: the session calling them is the writer.
 
 ## Posting: an approved graphic to the desk's own accounts
 
@@ -881,8 +924,10 @@ the sizes each graphic is written in; feed alone by default), `culture_sources`,
 `culture_source_packs`, `culture_add_sources`, `culture_update_source`, `culture_design_systems`,
 `culture_preview_design_system`, `culture_import_design_system`, `culture_design_system_draft`,
 `culture_remove_design_system`, `culture_refresh_fonts`, `culture_edit_copy` (rewrite the words drawn on a
-graphic that is still in Review; not a chat tool), and for a desk with a journal `culture_articles`,
-`culture_write_article`, `culture_review_article` and `culture_publish_article` (see Articles). Desks can be named by id or name.
+graphic that is still in Review; not a chat tool), `culture_articles`, `culture_write_article` and
+`culture_review_article`, `culture_publish_article` for a desk with a journal (see Articles), and
+`culture_podcast`, `culture_podcast_show`, `culture_research_topic` and `culture_add_to_show` (see
+Podcast). Desks can be named by id or name.
 
 Nothing is posted from the MCP either: approving is still the human gate, and export writes a ZIP
 to a folder (`~/Downloads` by default).
@@ -971,6 +1016,7 @@ More in `extension/README.md`.
 | `~/.culture-engine/capture-token.txt` | the browser extension's pairing token (0600; kept across launches, replaced by Settings > Browser extension > New code) |
 | `~/.culture-engine/server.log` | the server log for the current launch (app menu > Show Server Log) |
 | `~/.culture-engine/chat` | the empty folder chats run in (their Claude Code sessions sit under it in `~/.claude/projects`) |
+| `~/.dgtl-studio/shows` | each brand's podcast: its show, its articles and its scripts (shared with the podcast tool) |
 | `~/Downloads` | PNG and ZIP downloads from the app window |
 | `~/.culture-engine/posting.json` | the social accounts each desk posts to (`npm run posting:connect` writes it; see Posting) |
 | `lib/` | the engine: sources, video links, normalise, analyse, package, render, sizes, export, posting, store |
@@ -1046,6 +1092,9 @@ pairing codes and its page readers' helpers.
 
 `tests/culture-posting-scripts.test.js` covers connecting and checking an account against a fake Meta:
 the check cannot publish, and a token never reaches an address, the screen or an error.
+
+`tests/culture-podcast.test.js` covers topics, reading and weighing pages, the fact check, research with
+a fake Claude, shows against a stand-in for the podcast tool, jobs, and what the MCP token may start.
 
 `tests/culture-video.test.js` covers video links against canned platform answers (no network):
 - which links are one video, and which are left to the ordinary reader;

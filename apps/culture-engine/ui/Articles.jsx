@@ -1,17 +1,21 @@
 "use client";
 
-// Culture Engine — a desk's journal articles, above the graphics in Review and
-// Approved. Only a desk with a journal shows this (lib/articles.js).
+// Culture Engine — a desk's articles, above the graphics in Review and Approved.
+// Shown when it has any (lib/articles.js).
 //
 //   Review    an article Claude wrote waits here: read it, then approve or reject
-//   Approved  download the journal folder (article.json + the story's approved
-//             graphics) for the journal's repository; it is then marked exported
+//   Approved  a desk with a journal downloads the journal folder (article.json +
+//             the story's approved graphics) for the journal's repository; a desk
+//             without one adds it to its podcast. Either way it is then marked exported
+//
+// An article written from a researched topic also lists anything in it that its
+// pages do not bear out (lib/factCheck.js), for the person deciding.
 //
 // Words are drawn as text, never as markup: the three marks an article may
 // carry (**bold**, *italic*, [text](link)) are shown as written.
 
 import { useCallback, useEffect, useState } from "react";
-import { Download, FileText } from "lucide-react";
+import { Download, FileText, Mic } from "lucide-react";
 import { api, q } from "./api.js";
 
 const STATUS = { needs_review: ["In review", "warning"], approved: ["Approved", "success"], exported: ["Exported", "info"], rejected: ["Rejected", "neutral"] };
@@ -33,6 +37,17 @@ function Block({ block }) {
   return <p>{block.text}</p>;
 }
 
+function Check({ check }) {
+  if (!check) return null;
+  if (!check.faults.length) return <p className="core-notice is-success">Every figure, month and quotation was found in the {check.pages} pages that were read. Whether it is fair is yours to judge.</p>;
+  return (
+    <div className="core-notice is-warning culture-article__check">
+      <strong>{check.faults.length} point{check.faults.length === 1 ? "" : "s"} to settle before you approve it</strong>
+      <ul>{check.faults.map((fault, i) => <li key={i}>{fault}</li>)}</ul>
+    </div>
+  );
+}
+
 function ArticleBody({ tenantId, id }) {
   const [state, setState] = useState(null);
   useEffect(() => {
@@ -45,7 +60,8 @@ function ArticleBody({ tenantId, id }) {
   const a = state.article.payload;
   return (
     <div className="culture-article__read">
-      <p className="culture-dim">Will publish at {state.url}</p>
+      <p className="culture-dim">{state.url ? `Will publish at ${state.url}` : `For ${state.home.name}'s podcast. It has no public page.`}</p>
+      <Check check={state.check} />
       <p className="culture-article__dek">{a.dek}</p>
       {a.body.map((block, i) => <Block key={i} block={block} />)}
       {a.faq?.length ? (
@@ -70,7 +86,7 @@ export function Articles({ tenantId, status, caps, setNotice, onChanged, arrival
     try {
       setData(await api(`/api/articles?${q({ tenantId, status: review ? "needs_review" : "approved,exported" })}`));
     } catch {
-      setData({ journal: null, articles: [] });
+      setData({ journal: null, home: null, articles: [] });
     }
   }, [tenantId, review]);
   useEffect(() => { load(); }, [load, arrivals]);
@@ -79,7 +95,7 @@ export function Articles({ tenantId, status, caps, setNotice, onChanged, arrival
     setBusy(true);
     try {
       await api(`/api/articles/${encodeURIComponent(article.id)}?${q({ tenantId })}`, { method: "PATCH", body: JSON.stringify({ status: next }) });
-      setNotice({ tone: "success", text: next === "approved" ? `Approved "${article.title}". Download it for the journal from Approved.` : next === "rejected" ? "Article rejected." : "Article sent back to Review." });
+      setNotice({ tone: "success", text: next === "approved" ? `Approved "${article.title}". ${data.journal ? "Download it for the journal from Approved." : "Add it to the podcast from Approved."}` : next === "rejected" ? "Article rejected." : "Article sent back to Review." });
       await Promise.all([load(), onChanged?.()]);
     } catch (error) {
       setNotice({ tone: "error", text: error.message });
@@ -109,26 +125,39 @@ export function Articles({ tenantId, status, caps, setNotice, onChanged, arrival
     }
   }
 
-  if (!data?.journal || !data.articles.length) return null;
+  async function addToShow(article) {
+    setBusy(true);
+    try {
+      await api(`/api/podcast/articles/${encodeURIComponent(article.id)}/add?${q({ tenantId })}`, { method: "POST" });
+      setNotice({ tone: "success", text: `"${article.title}" is in the podcast. Write its script from the Podcast tab.` });
+      await load();
+    } catch (error) {
+      setNotice({ tone: "error", text: error.message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!data?.home || !data.articles.length) return null;
   return (
     <section className="core-card culture-articles" aria-label="Articles">
       <div className="core-card__header">
         <div>
           <h2>Articles</h2>
-          <p>{review ? `Written for ${data.journal.name}. Read each one before you approve it.` : `Approved for ${data.journal.name}. Nothing is published from here: download the folder for the journal's repository.`}</p>
+          <p>{review ? `Written for ${data.home.name}${data.journal ? "" : "'s podcast"}. Read each one before you approve it.` : data.journal ? `Approved for ${data.journal.name}. Nothing is published from here: download the folder for the journal's repository.` : `Approved for ${data.home.name}'s podcast. An episode is written only from the articles you add to it.`}</p>
         </div>
         <span className="core-count">{data.articles.length}</span>
       </div>
       <ul className="culture-articles__list">
         {data.articles.map((article) => {
-          const [label, tone] = STATUS[article.status] || [article.status, "neutral"];
+          const [label, tone] = article.status === "exported" && !data.journal ? ["In the podcast", "success"] : STATUS[article.status] || [article.status, "neutral"];
           return (
             <li key={article.id}>
               <div className="culture-articles__row">
                 <FileText size={18} aria-hidden />
                 <div className="culture-articles__text">
                   <strong>{article.title}</strong>
-                  <p className="culture-dim">{[article.section, `${article.words} words`, `${article.sources} source${article.sources === 1 ? "" : "s"}`, article.writtenBy ? `written in ${article.writtenBy === "chat" ? "Chat" : "Claude Code"}` : null].filter(Boolean).join(" · ")}</p>
+                  <p className="culture-dim">{[article.section, `${article.words} words`, `${article.sources} source${article.sources === 1 ? "" : "s"}`, article.writtenBy ? `written in ${{ chat: "Chat", research: "Podcast" }[article.writtenBy] || "Claude Code"}` : null].filter(Boolean).join(" · ")}</p>
                   <p className="culture-dim">Story: {article.story}</p>
                 </div>
                 <span className={`core-status is-${tone}`}>{label}</span>
@@ -142,7 +171,11 @@ export function Articles({ tenantId, status, caps, setNotice, onChanged, arrival
                   ) : (
                     <>
                       {caps.write ? <button type="button" className="core-button is-ghost" disabled={busy} onClick={() => decide(article, "needs_review")}>Back to review</button> : null}
-                      {caps.write ? <button type="button" className="core-button" disabled={busy} onClick={() => download(article)}><Download size={15} /> For the journal (ZIP)</button> : null}
+                      {!caps.write ? null : data.journal ? (
+                        <button type="button" className="core-button" disabled={busy} onClick={() => download(article)}><Download size={15} /> For the journal (ZIP)</button>
+                      ) : (
+                        <button type="button" className="core-button" disabled={busy} onClick={() => addToShow(article)}><Mic size={15} /> {article.status === "exported" ? "Add again" : "Add to the podcast"}</button>
+                      )}
                     </>
                   )}
                 </div>
