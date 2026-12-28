@@ -1809,7 +1809,7 @@ class Handler(BaseHTTPRequestHandler):
 
     @route("GET", r"/api/motion/sources")
     def motion_listing(self) -> None:
-        self._json({"sources": motion_sources.listing() if motion_sources.available() else []})
+        self._json({"sources": motion_sources.listing() if motion_sources.available() else [], "kits": motion_kits.listing()})
 
     @route("GET", r"/api/motion/sources/(article|podcast)/([a-z0-9-]{1,120})")
     def motion_source(self, kind: str, ref: str) -> None:

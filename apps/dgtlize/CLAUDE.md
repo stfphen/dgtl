@@ -112,7 +112,7 @@ in a dgtl PR. Never edit the mirror first: the next sync overwrites it.
 
 Report the exact commands and their output:
 
-- `.venv/bin/python -m unittest discover -s tests -t tests`, with the pass count (253, about 9 minutes in one run, or about 3 with the files split over three at a time;
+- `.venv/bin/python -m unittest discover -s tests -t tests`, with the pass count (270, about 9 minutes in one run, or about 3 with the files split over three at a time;
   the two token-drift tests skip without `DGTL_REPO`, the seven that draw motion frames skip without a Chrome, and the seven that draw the universe also without a DGTL Camera checkout).
   No test reaches the internet or Claude. After a change to `chat.py`, or to what Claude may run, also have one real turn on scratch data, with an order hidden in a clip's ClipVault description. After a change to `dgtlize/footage/`, also search, open and save one film from each library, and one YouTube video of your own, by hand.
   Run `DGTL_REPO=~/dgtl …` when you change `ui/dgtl-tokens.css` or the motion kit's copies.

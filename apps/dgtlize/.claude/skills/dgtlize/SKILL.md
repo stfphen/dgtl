@@ -47,7 +47,7 @@ $D footage find "city traffic" --from archive
 $D footage save ID --at 62 --seconds 6
 ```
 
-`motion make` has Claude write the storyboard. To write it yourself, use the `dgtlize-motion` skill.
+`motion kits` lists the brand kits, and `motion make … --kit KIT` draws in one; without it the video is DGTL's. `motion make` has Claude write the storyboard. To write it yourself, use the `dgtlize-motion` skill.
 
 ## Care
 

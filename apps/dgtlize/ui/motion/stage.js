@@ -539,14 +539,15 @@ export async function makeStage(canvas, { kit: kitId = OWN, base = "motion/", un
     },
 
     end(s) {
-      const page = kit.pages[P.page] || kit.pages[kit.defaultPage], b = s.box, cx = F.w / 2, name = plain(s, s.sc.name || page.handle, "title", 0.12);
-      const lockH = kit.px("--sc-lockup-h") * 2, chipText = s.sc.cta, size = kit.px("--sc-cta") * 1.35, total = lockH + 56 + name.h + 72 + size * 2.5, y = F.h / 2 - total * 0.55;
+      const page = kit.pages[P.page] || kit.pages[kit.defaultPage], b = s.box, cx = F.w / 2, who = s.sc.name || page.handle, name = plain(s, who, "title", 0.12);
+      const lockH = kit.px("--sc-lockup-h") * 2, chipText = s.sc.cta, size = kit.px("--sc-cta") * 1.35, under = lockH + (who ? 56 + name.h : 0), total = under + (chipText ? 72 + size * 2.5 : 0), y = F.h / 2 - total * 0.55;
       s.bare = true;
       s.draw.push((c, t) => {
         const a = enter(s, t, 0);
         c.globalAlpha = a; lockup(c, cx, y + (1 - a) * M.rise, 2, page.descriptor, true); c.globalAlpha = 1;
         name.paint(c, cx, y + lockH + 56, t, "center");
-        const p = enter(s, t, 0.24), cy = y + lockH + 56 + name.h + 72 + (1 - p) * M.rise;
+        if (!chipText) return;                                    // a brand with no address yet ends on its logo
+        const p = enter(s, t, 0.24), cy = y + under + 72 + (1 - p) * M.rise;
         c.font = font(kit, { weight: 700 }, size);
         const w = c.measureText(chipText).width + size * 2.5, h = size * 2.4;
         c.globalAlpha = p; c.fillStyle = kit.token("--gold"); c.beginPath(); c.roundRect(cx - w / 2, cy, w, h, h / 2); c.fill();

@@ -49,13 +49,14 @@ def rekit(p: dict, name: str) -> dict:
     if new["id"] == old["id"]:
         return p
     was = call(old["pages"].get(p.get("page")) or old["pages"][old["defaultPage"]])
-    scenes = [{**s, "cta": call(new["pages"][new["defaultPage"]])} if s.get("type") == "end" and s.get("cta") == was else s for s in p.get("scenes") or []]
+    scenes = [{**s, "cta": call(new["pages"][new["defaultPage"]])} if s.get("type") == "end" and (s.get("cta") or "") == was else s for s in p.get("scenes") or []]
     return {**p, "kit": new["id"], "page": new["defaultPage"], "scenes": scenes}
 
 
 def call(page: dict) -> str:
-    """The end card's call to action for a page: where to go, or who it is when the brand has no address."""
-    return f"{page.get('link') or page.get('handle') or ''} →".strip()
+    """The end card's call to action for a page: where to go, or who it is when the brand has no address. With neither there is none."""
+    to = page.get("link") or page.get("handle")
+    return f"{to} →" if to else ""
 
 
 # -- where they live ------------------------------------------------------------------------------
@@ -451,7 +452,7 @@ def check(p: dict) -> list[dict]:
     for i, s in enumerate(sc):
         n, spec, dur = i + 1, cat["scenes"][s["type"]], end_of(p, i) - s["at"]
         for need in spec["needs"]:
-            if not _has(s, need):
+            if not _has(s, need) and (need != "cta" or call(k["pages"][p["page"]])):      # a brand with no address has none to give
                 say("error", n, f"A {spec['name'].lower()} scene needs {'two or more items' if need == 'items' else need}.")
         for field, most in LIMITS.items():
             if len(s.get(field, "")) > most:

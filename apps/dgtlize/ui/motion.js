@@ -675,7 +675,7 @@ window.Motion = (() => {
       else n.pick = s.pick ?? 0;
     }
     if (type === "quote") n.name = s.name || "";
-    if (type === "end") n.cta = `${kit.pages[P.page].link || kit.pages[P.page].handle} →`;
+    if (type === "end") { const to = kit.pages[P.page].link || kit.pages[P.page].handle; n.cta = to ? `${to} →` : ""; }
     const ok = goldFor(n);
     if (!ok.includes(n.gold)) n.gold = ok.includes("value") ? "value" : ok[0];
     if (n.text) n.text = n.gold === "text" ? star(n.text) : bare(n.text);

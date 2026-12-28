@@ -281,7 +281,8 @@ def brief(p: dict, note: str = "") -> str:
         out += ["What they want changed now:", note, ""]
         if p["scenes"]:
             out += ["The storyboard as it stands. Keep what the change doesn't touch:", json.dumps({"length": p["length"], "scenes": p["scenes"]}, ensure_ascii=False), ""]
-    out += [f"The end card's call to action is \"{P.call(page)}\" unless they asked for another.", "",
+    out += [f"The end card's call to action is \"{P.call(page)}\" unless they asked for another." if P.call(page) else
+            "This brand has no address yet: leave the end card's call to action empty unless they asked for one.", "",
             "Answer with one JSON object shaped like this one, with a \"look\" beside \"scenes\" only if it changes. The example's subject and figures are made up; use none of them.",
             json.dumps(example(k, page), ensure_ascii=False)]
     if pack:
