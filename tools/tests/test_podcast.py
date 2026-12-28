@@ -105,6 +105,128 @@ class Script(unittest.TestCase):
         self.assertIn("not a published article", self.faults())
 
 
+class Disclaimer(unittest.TestCase):
+    """A show can owe its listeners a legal line (show.json `disclaimer`). A script without it goes no further."""
+
+    LINE = "Not financial advice. Trading involves risk of loss."
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.addCleanup(cli.use_show)
+        self.root = self.tmp / "shows" / "a-brand"
+        shutil.copytree(cli.JOURNAL / "articles" / ARTICLE, self.root / "articles" / ARTICLE)
+        (self.root / "podcast").mkdir()
+        self.owes(self.LINE)
+        for where, name, value in ((cli.shows, "HOME", self.tmp / "shows"), (cli, "STUDIO", self.tmp / "studio"), (cli, "WORK", self.tmp / "work")):
+            if name == "WORK":
+                cli.use_show("a-brand")          # it sets WORK, so the scratch one goes on top
+            patch = mock.patch.object(where, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.ep = episode()
+
+    def owes(self, disclaimer):
+        (self.root / "podcast" / "show.json").write_text(json.dumps({**SHOW, "publisher": "A Brand", "site": "", "disclaimer": disclaimer}))
+
+    def says(self, text, cites=()):
+        """The faults when the last line of the script is this."""
+        ep = copy.deepcopy(self.ep)
+        ep["chapters"][-1]["lines"].append({"who": "host", "text": text, "from": list(cites)})
+        return cli.faults_in(ep, "a-test", cli.articles())
+
+    def missing(self, disclaimer=LINE):
+        return f'no line says this show\'s disclaimer, word for word: "{disclaimer}"'
+
+    def test_a_script_without_it_is_faulted(self):
+        self.assertEqual(cli.faults_in(self.ep, "a-test", cli.articles()), [self.missing()])
+        for near in ("This is not financial advice, and trading involves risk of loss.", "Not financial advice.", self.LINE.lower()):
+            self.assertEqual(self.says(near), [self.missing()], near)
+
+    def test_a_script_that_says_it_passes(self):
+        self.assertEqual(self.says(self.LINE), [])
+        self.assertEqual(self.says(f"One more thing before we go. {self.LINE} Thanks for listening."), [])
+
+    def test_line_breaks_and_double_spaces_do_not_count(self):
+        self.assertEqual(self.says("Not financial  advice.\nTrading involves risk of loss."), [])
+        self.owes("  Not financial advice.\n Trading involves risk of loss. ")
+        self.assertEqual(self.says(self.LINE), [])
+
+    def test_its_own_figure_needs_no_article(self):
+        for legal in ("18+ only.", "Rates are as of December 2025.", "You must be 18"):
+            self.owes(legal)
+            self.assertEqual(self.says(legal), [], legal)
+            self.assertEqual(self.says(f"The middle is 3.1% there. {legal}", [ARTICLE]), [], legal)
+            self.assertEqual(cli.faults_in(self.ep, "a-test", cli.articles()), [self.missing(legal)])
+
+    def test_no_other_figure_is_let_off(self):
+        self.owes("You must be 18")
+        self.assertIn("no `from`", " ".join(self.says("You must be 18, and 61% lose money.")))
+        self.assertIn("no `from`", " ".join(self.says("You must be 18. It takes 18 days.")))            # the same figure, as a claim
+        self.assertIn("no `from`", " ".join(self.says("You must be 18 million strong.")))
+        self.assertIn("61% is not in the article", " ".join(self.says("You must be 18, and 61% lose money.", [ARTICLE])))
+        self.assertIn("18 is not in the article", " ".join(self.says("You must be 18. It takes 18 days.", [ARTICLE])))
+        self.ep["chapters"][1]["lines"].append({"who": "host", "text": "It takes 18 days.", "from": []})
+        self.assertEqual(self.says("You must be 18"), ["chapter 2 line 2: has a figure or date but no `from`: 'It takes 18 days.'"])
+
+    def test_part_of_a_bigger_figure_is_not_it(self):
+        self.owes("5% fee")
+        for near in ("There is a 15% fee", "There is a 1.5% fee", "There is a 5% feeling"):
+            self.assertIn(self.missing("5% fee"), self.says(near), near)
+
+    def test_the_journal_has_none_and_is_checked_as_before(self):
+        cli.use_show()
+        self.assertNotIn("disclaimer", SHOW)
+        self.assertEqual(cli.faults_in(self.ep, "a-test", cli.articles()), [])
+        published = [ep for ep in cli.every_episode() if ep["status"] == "published"]
+        self.assertGreaterEqual(len(published), 7)
+        contract = ["chapter 1 line 1: has a figure or date but no `from`: '18+ only.'"]      # whatever it finds is what comes back
+        with mock.patch.object(jp, "problems", return_value=contract):
+            for ep in published:
+                self.assertEqual(cli.faults_in(ep, ep["slug"], {}), contract, ep["slug"])
+
+    # ---- the commands
+
+    def run_(self, what, **more):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            getattr(cli, what)(argparse.Namespace(slug="a-test", **more))
+        return out.getvalue()
+
+    def test_nothing_is_voiced_mixed_or_published_without_it(self):
+        # Audited and mixed already, as an episode made before this check could be: the missing line is all that is left to stop it.
+        self.ep["audit"] = {"on": "2026-12-27", "hash": jp.review_hash(self.ep), "open": []}
+        cli.save(self.ep)
+        media = self.tmp / "work" / "a-test" / "media"
+        media.mkdir(parents=True)
+        for name in ("a-test.mp3", "transcript.vtt", "chapters.json"):
+            (media / name).write_bytes(b"x")
+        (media.parent / "audio.json").write_text(json.dumps({"file": "media/a-test.mp3", "scriptHash": jp.script_hash(self.ep), "seconds": 9, "sha256": "0" * 64, "chapters": []}))
+        was = cli.manifest("a-test").read_bytes()
+        for what, more in (("check", {}), ("voice", {}), ("takes", {}), ("collect", {"files": []}), ("mix", {}), ("publish", {"reviewed_by": "A person"})):
+            with self.assertRaises(SystemExit, msg=what) as stopped:
+                self.run_(what, **more)
+            self.assertIn(self.missing(), str(stopped.exception), what)
+        self.assertEqual(cli.manifest("a-test").read_bytes(), was)
+        self.assertFalse((self.root / "podcast" / "a-test" / "media").exists())
+        got = json.loads(self.run_("state"))
+        self.assertEqual((got["next"], got["faults"]), ("script", [self.missing()]))
+
+    def test_a_draft_is_sent_back_for_it(self):
+        without = {k: self.ep[k] for k in cli.WRITTEN if k in self.ep}
+        with_it = copy.deepcopy(without)
+        with_it["chapters"][-1]["lines"].append({"who": "host", "text": self.LINE, "from": []})
+        asked = {"sources": [ARTICLE], "format": "story", "angle": "", "force": True}
+        with mock.patch.object(cli, "ask", side_effect=[without, without, without]) as ask, self.assertRaises(SystemExit) as stopped:
+            self.run_("draft", **asked)
+        self.assertEqual(ask.call_count, 3)
+        self.assertIn(self.missing(), str(stopped.exception))
+        self.assertIn(self.missing(), ask.call_args.args[0])
+        with mock.patch.object(cli, "ask", side_effect=[without, with_it]):
+            self.assertIn("fixing 1 fault(s)", self.run_("draft", **asked))
+        self.assertIn("check passed", self.run_("check"))
+
+
 class Publishing(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
