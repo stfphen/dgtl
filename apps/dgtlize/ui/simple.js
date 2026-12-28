@@ -143,6 +143,7 @@ window.Simple = (() => {
     for (const b of $("siKind").children) b.setAttribute("aria-checked", String(b.dataset.kind === kind));
     setHidden($("siMontage"), !montage);
     setHidden($("siMotion"), montage);
+    setHidden($("siLooks"), montage);
     setHidden($("siOpts"), !montage);
     const st = S.settings, strip = $("siStrip");
     const now = new Set();
@@ -208,15 +209,18 @@ window.Simple = (() => {
     if (n !== S.settings.count) setting({ count: n });
   }
 
+  /** What a motion video can be made from and in. Asked for each time, so a new episode or a kit made since is there; what was chosen stays. */
   async function loadMotion() {
-    if (sources) return;
     try {
       const [a, cat] = await Promise.all([api("GET", "/api/motion/sources"), fetch("motion/catalogue.json").then((r) => r.json())]);
+      const options = (el, ...rows) => { const was = el.value; el.replaceChildren(...rows); if ([...el.options].some((o) => o.value === was)) el.value = was; };
       sources = a.sources; looks = cat.looks;
       const group = (k, label) => { const rows = sources.filter((x) => x.kind === k); return rows.length ? [h("optgroup", { label }, ...rows.map((x) => h("option", { value: `${k}:${x.ref}` }, x.title)))] : []; };
-      $("siSource").replaceChildren(h("option", { value: "" }, "Choose a podcast or article"), h("option", { value: "script" }, "A script of my own"), ...group("podcast", "Podcast episodes"), ...group("article", "Journal articles"));
-      const fill = (el, what, set) => el.replaceChildren(...Object.entries(set).map(([k, v]) => h("option", { value: k, title: v.what }, `${what}: ${v.name}`)));
+      options($("siSource"), h("option", { value: "" }, "Choose a podcast or article"), h("option", { value: "script" }, "A script of my own"), ...group("podcast", "Podcast episodes"), ...group("article", "Journal articles"));
+      const fill = (el, what, set) => options(el, ...Object.entries(set).map(([k, v]) => h("option", { value: k, title: v.what }, `${what}: ${v.name}`)));
       fill($("siCaptions"), "Captions", looks.captions); fill($("siMoves"), "Movement", looks.motion);
+      options($("siKit"), ...a.kits.map((k) => h("option", { value: k.id }, `Brand: ${k.name}`)));     // the app's own is first
+      setHidden($("siKit"), a.kits.length < 2);
     } catch (e) { fail(e); }
     if (S) draw();
   }
@@ -226,8 +230,8 @@ window.Simple = (() => {
   function make() {
     const st = S.settings;
     if (kind === "montage") return say(`make ${st.count} --pace ${mix ? "all" : st.pace} --length ${st.length} --${st.quality}`);
-    const src = $("siSource").value, text = $("siScript").value.trim();
-    return say(`motion make ${src === "script" ? `--script ${quote(text)}` : src} --captions ${$("siCaptions").value} --motion ${$("siMoves").value}`);
+    const src = $("siSource").value, text = $("siScript").value.trim(), brand = $("siKit").selectedIndex > 0 ? ` --kit ${$("siKit").value}` : "";
+    return say(`motion make ${src === "script" ? `--script ${quote(text)}` : src}${brand} --captions ${$("siCaptions").value} --motion ${$("siMoves").value}`);
   }
 
   /** A command whose result shows on the screen by itself, so it isn't worth a line in the chat. */

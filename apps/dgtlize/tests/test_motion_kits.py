@@ -120,6 +120,18 @@ class Projects(unittest.TestCase):
         build(pages={"main": {"descriptor": "NORTH ROOM", "handle": "@northroom", "link": ""}})
         self.assertEqual(P.rekit(make(), "north-room")["scenes"][-1]["cta"], "@northroom →")
 
+    def test_a_brand_with_neither_ends_on_its_logo(self) -> None:
+        build(pages={"main": {"descriptor": "NORTH ROOM", "handle": "", "link": ""}})
+        p = P.clean(P.rekit(make(), "north-room"))
+        self.assertFalse(p["scenes"][-1].get("cta"), "no button with only an arrow in it")
+        self.assertEqual(P.errors(p), [])
+        bare = make(scenes=[*SCENES[:3], {**SCENES[3], "cta": ""}])
+        self.assertIn("needs cta", " ".join(e["text"] for e in P.errors(bare)), "a brand with an address still has to give it")
+        self.assertEqual(P.rekit(p, "dgtl")["scenes"][-1]["cta"], "dgtlinfluence.com →")
+        text = make(kit="north-room", script="They post.", scenes=[])
+        self.assertFalse(storyboard.draft(text)["scenes"][-1].get("cta"))
+        self.assertIn("no address yet", storyboard.brief(text))
+
     def test_the_brief_and_the_draft_name_the_projects_own_brand(self) -> None:
         text = "300 interactions on 10,000 followers is 3%."
         p = make(kit="north-room", script=text, scenes=[])
@@ -163,6 +175,7 @@ class Window(unittest.TestCase):
         self.assertEqual(json.loads(get("/motion/kits/north-room/kit.json"))["name"], "North Room")
         self.assertEqual(json.loads(get("/motion/kits/dgtl/kit.json"))["name"], "DGTL")
         self.assertIn(b"#2f7dff", get("/motion/kits/north-room/tokens.css"))
+        self.assertEqual([k["id"] for k in json.loads(get("/api/motion/sources"))["kits"]], ["dgtl", "north-room"], "the simple screen's picker, the app's own first")
         for path in ("/motion/kits/north-room/%2e%2e/secret.json", "/motion/kits/secret.json", "/motion/kits/missing/kit.json"):
             with self.assertRaises(urllib.error.HTTPError, msg=path) as e:
                 get(path)
@@ -194,6 +207,14 @@ class Drawing(unittest.TestCase):
         if sys.platform == "darwin":                           # where videos are really made, none at all
             self.assertLess(cold(ours[1]), 5)
         self.assertLess(warm(theirs[1]), warm(ours[1]) // 2, "only the borrowed logo is still gold")
+
+    def test_no_button_is_drawn_for_a_brand_with_nowhere_to_send_people(self) -> None:
+        blue = lambda f: int(((f[..., 0].astype(int) - f[..., 2]) > 60).sum())  # noqa: E731
+        with_one = self.frames(P.clean(P.rekit(make(), "north-room")))[-1]
+        build(pages={"main": {"descriptor": "NORTH ROOM", "handle": "", "link": ""}})
+        without = self.frames(P.clean(P.rekit(make(), "north-room")))[-1]
+        self.assertGreater(blue(with_one), 100)
+        self.assertLess(blue(without), blue(with_one) // 10)
 
     def test_a_kit_that_cannot_be_read_is_reported_not_waited_for(self) -> None:
         (OUTSIDE / "north-room" / "tokens.css").unlink()

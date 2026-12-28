@@ -32,10 +32,11 @@
 .si-source { flex: 1 1 220px; min-width: 0; }
 .si-script { flex: 2 1 220px; min-width: 0; }
 #siMotion { min-height: 68px; }
-#siMotion .lib-place:not(.si-source) { flex: 0 1 190px; min-width: 0; }
 
 .si-make { padding-top: 10px; padding-bottom: 16px; border-bottom: 1px solid var(--row-line); }
 .si-opts { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.si-looks { flex-wrap: nowrap; }
+.si-looks .lib-place { flex: 0 1 auto; min-width: 0; }
 .si-opts .seg button { min-width: 0; padding: 0 9px; font-size: 13px; }
 .si-opts .stepper { gap: 5px; }
 .si-num { width: 46px; padding: 0 4px; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; }

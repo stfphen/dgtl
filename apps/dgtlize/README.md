@@ -216,11 +216,12 @@ open window follows along; `.claude/skills/dgtlize-motion/` tells it how.
 **Another brand's kit.** A video is DGTL's unless its project names another kit. A kit for another brand is a folder
 of the same shape kept outside this repository, in `~/.dgtl-studio/kits/<id>/` (or wherever `DGTL_KITS` points),
 because a client's logo and fonts are theirs. `tools/brandkit.py` in the dgtl repository makes one from a Culture
-Engine desk. Once there is a second kit, a project's panel has a **Brand kit** picker; `motion kits` lists them, and
+Engine desk. Once there is a second kit, the simple screen's Motion graphics row has a **Brand** picker and a project's
+panel a **Brand kit** one; `motion kits` lists them, and
 `motion kit ID KIT`, `motion new … --kit KIT` and `motion make … --kit KIT` choose one. Changing the kit changes the
 page and the address on the end card. The colours, logo, fonts and pages are the kit's own, and what it leaves out
-about movement, type, materials, light and sound is DGTL's. A new project starts in DGTL's kit, and the simple
-screen has no picker yet.
+about movement, type, materials, light and sound is DGTL's. A new project starts in DGTL's kit unless you
+choose another.
 
 #### People and places
 
@@ -439,7 +440,7 @@ tests/         synthetic fixtures made on the fly; nothing downloaded
 .venv/bin/python -m unittest discover -s tests -t tests
 ```
 
-268 tests, about nine minutes in one run (`-p test_motion.py` runs one file, and three files at a time is comfortable): beat tracking on known drum loops, camera moves on
+270 tests, about nine minutes in one run (`-p test_motion.py` runs one file, and three files at a time is comfortable): beat tracking on known drum loops, camera moves on
 synthetic footage, the director's guarantees (cuts on the beat grid, exact length, no lazy
 repeats, distinct variations), a full draft and export with frame-exact checks and timeline
 parsing, the ClipVault library against a fixture index, every Sound control run through
@@ -455,7 +456,7 @@ long camera move), every caption style and movement, found footage (licences, ad
 stand-ins, never the internet), the queue, every rule about what a typed line means and what Claude may not do, the chat with a stand-in Claude, the terminal, the server's request guard and Range handling, and the brand rules (tokens pinned to
 dgtl's `platform/app/dgtl-tokens.css`, no hex in the app's CSS).
 
-The two token-drift tests need a dgtl checkout. In a plain clone they skip, and so do the seven that draw the DGTL Universe without a DGTL Camera checkout (259 pass, 9 skip); point
+The two token-drift tests need a dgtl checkout. In a plain clone they skip, and so do the seven that draw the DGTL Universe without a DGTL Camera checkout (261 pass, 9 skip); point
 `DGTL_REPO` at dgtl to run them, which you should whenever `ui/dgtl-tokens.css` or `ui/motion/kits/dgtl/`'s copies change:
 
 ```bash

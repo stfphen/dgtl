@@ -278,7 +278,7 @@ once from a commit of a DGTL Camera checkout into `~/.dgtlize/universe/` (`motio
 *Bring them in*), and never committed here: the cast are likenesses of real people, whose yes comes
 before a video with them is posted, and this repo is public. A Motion project is DGTL's unless it names
 another brand's kit, which lives in `~/.dgtl-studio/kits/` (made by `tools/brandkit.py`) and never in a
-repo; a **Brand kit** picker, `motion kits` and `--kit` choose one. Since 0.4.0 it opens on a simple
+repo; a Brand picker (on the simple screen and in a project), `motion kits` and `--kit` choose one. Since 0.4.0 it opens on a simple
 screen with a chat that can only run DGTLize's own commands (the full window is behind **Advanced**), and
 its Footage tab saves clips from open film libraries and YouTube links the owner pastes into ClipVault's
 folder, asking the internet only when a person does. Its Sound controls
@@ -287,7 +287,8 @@ this song to Sample Forge" hands a song over with `open -b io.dgtl.sample-forge`
 are read-only to it. ClipVault, the owner's local
 footage indexer, is its read-only file library: DGTLize browses and imports from it, and ClipVault's
 tags steer the cut. It uses ClipVault's API while ClipVault is open and opens `index.sqlite` read-only
-when it is closed, and never writes to either. Its data lives in `~/.dgtlize` and its exports in
+when it is closed, and never writes to either. The one thing it asks of ClipVault is to add and scan
+`~/Movies/DGTLize/Footage`, as ClipVault's own window would. Its data lives in `~/.dgtlize` and its exports in
 `~/Movies/DGTLize` (in a Project subfolder when one is set; transitions in `Transitions/`, motion
 graphics in `Motion/`).
 `bash native/build-dmg.sh` makes a self-contained DMG for one chip (Apple Silicon by default; its own
@@ -351,7 +352,10 @@ Engine's own `CLAUDE.md` restates the rules below for sessions working in its re
   fourteen in-process tools (its own `lib/chatTools.js`) that read and write the one open project.
   Neither chat has a file, shell or fetch tool, and neither uses an outside MCP server.
   DGTLize's *Write with Claude* runs the owner's own `claude` command once per storyboard with no tools,
-  no MCP servers and no API-key variables, and it is off in the self-contained DMG.
+  no MCP servers and no API-key variables, and it is off in the self-contained DMG. Its chat (0.4.0) is the
+  same sign-in with one tool, DGTLize's own commands (`dgtlize/commands.py`): no files, shell or web, no
+  link or file the person did not type, and `forget` and `folder` only for a person. Also off in the DMG,
+  and widening it is the owner's call.
 - An app must not import from `platform/`. If they need shared code, that is a conversation, not a
   relative path. The Culture Engine keeps hand-maintained copies in `lib/vendor/` and `ui/`
   (SSRF guard, zip, brand kit, Core CSS, tokens); its tests pin the tokens to the canonical files.
@@ -443,7 +447,7 @@ Report the exact commands you ran and their output. Do not claim a check passed 
 |---|---|
 | `platform/` | `cd platform && npm test` (688, 3 of which need `PASSES_PG_TEST_URL`) **and** `npm run build` |
 | `apps/culture-engine/` | A mirror: work and test in the `stfphen/culture-engine` clone first (its CI must be green). After `tools/sync-culture-engine.sh`, run `cd apps/culture-engine && npm ci && npm test` (350, none skipped: the three brand-kit drift tests run here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |
-| `apps/dgtlize/` | A mirror: work and test in the `stfphen/dgtlize` clone first (its CI must be green). After `tools/sync-dgtlize.sh`, run `cd apps/dgtlize && .venv/bin/python -m unittest discover -s tests -t tests` (268, about 7 min, needs ffmpeg, Chrome for the ones that draw motion frames, and a DGTL Camera checkout for the seven that draw the DGTL Universe; the two token-drift tests run here, unlike upstream). For a UI or `native/` change, also run `bash native/build-app.sh` in the clone and open the app |
+| `apps/dgtlize/` | A mirror: work and test in the `stfphen/dgtlize` clone first (its CI must be green). After `tools/sync-dgtlize.sh`, run `cd apps/dgtlize && .venv/bin/python -m unittest discover -s tests -t tests` (270, about 7 min, needs ffmpeg, Chrome for the ones that draw motion frames, and a DGTL Camera checkout for the seven that draw the DGTL Universe; the two token-drift tests run here, unlike upstream). For a UI or `native/` change, also run `bash native/build-app.sh` in the clone and open the app |
 | `apps/sample-forge/` | A mirror: work and test in the `stfphen/sample-forge` clone first (its CI must be green). After `tools/sync-sample-forge.sh`, run `cd apps/sample-forge && npm ci && npm test` (48; the token-drift test runs here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |
 | `apps/dgtl-remix/` | A mirror: work and test in the `stfphen/dgtl-remix` clone first (its CI must be green). After `tools/sync-dgtl-remix.sh`, run `cd apps/dgtl-remix && npm ci && npm test` (43, 42 pass and 1 skips, the real Demucs run; needs ffmpeg with rubberband; the token-drift test runs here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |
 | `apps/slate/` | A mirror: work and test in the `stfphen/slate` clone first (its CI must be green). After `tools/sync-slate.sh`, run `cd apps/slate && npm test` (118; the two stylesheet pins run here, unlike upstream). For a UI or `native/` change, `npm run build:app` in the clone and open the app |
