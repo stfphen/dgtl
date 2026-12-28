@@ -1,0 +1,31 @@
+{
+  "batch": "batch-22",
+  "status": "sample until the owner approves the pull request that adds it",
+  "created": "2026-12-27",
+  "source": "index.html",
+  "render": "python3 social/render.py social/batch-22",
+  "rules": [
+    "Every figure on a graphic is in the article it belongs to, with the source linked there.",
+    "Nothing under 34px on a square, except the source line, which the page repeats in the caption.",
+    "Main images are drawings with no headline and no platform logo.",
+    "No photography in the artboards.",
+    "Brand values come only from the kit."
+  ],
+  "use": "Each rendered PNG is saved as a JPEG (quality 88) at `file`. A changed graphic needs a new file name: the site caches images for a week.",
+  "assets": [
+    {
+      "id": "01-roof-down",
+      "format": "square",
+      "article": "501-alliance-strashin-cooper-factory-toronto",
+      "file": "journal/articles/501-alliance-strashin-cooper-factory-toronto/media/graphic.jpg",
+      "fact": "Rain and geothermal: Construction Links Network, June 22, 2018. Solar: Business View, February 25, 2022. The tenant's idea: Green Building and Architecture, June 16, 2015 and September 19, 2022. 22 listings: the 501 Alliance directory, read December 27, 2026. All linked in the article."
+    },
+    {
+      "id": "01-building-main",
+      "format": "x",
+      "article": "501-alliance-strashin-cooper-factory-toronto",
+      "file": "journal/articles/501-alliance-strashin-cooper-factory-toronto/media/main.jpg",
+      "fact": "A drawing, not to scale and not the real facade: a low wing beside a four-storey block, solar on the roof, pipes in the ground. No claim beyond the article's."
+    }
+  ]
+}

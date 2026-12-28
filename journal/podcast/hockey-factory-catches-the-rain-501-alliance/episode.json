@@ -1,0 +1,947 @@
+{
+  "slug": "hockey-factory-catches-the-rain-501-alliance",
+  "status": "published",
+  "guid": "ce21d81f-75ce-4141-b720-1850fde80a5d",
+  "format": {
+    "name": "story",
+    "label": "Creator story"
+  },
+  "basedOn": [
+    "501-alliance-strashin-cooper-factory-toronto"
+  ],
+  "hosts": {
+    "host": {
+      "label": "Host",
+      "voice": "af_heart",
+      "speed": 1.0,
+      "performer": {
+        "engine": "elevenlabs_v4",
+        "voice_id": "b0f766b7-8703-4bd1-b973-f857c36837b6",
+        "name": "Maya"
+      }
+    },
+    "reporter": {
+      "label": "Reporter",
+      "voice": "am_michael",
+      "speed": 1.0,
+      "performer": {
+        "engine": "elevenlabs_v4",
+        "voice_id": "95429266-c0ac-4137-a209-63b8812b0f23",
+        "name": "Julian"
+      }
+    }
+  },
+  "title": "The hockey factory that catches the rain",
+  "titleAccent": "catches the rain",
+  "description": "A Toronto hockey factory leaked, then flooded three times. The renovation that's still going, the tenant's idea that heats it, and one list of its space.",
+  "summary": "Cooper Canada made hockey equipment at 501 Alliance Avenue in Toronto. Elliot Strashin bought the building in 2012, when it was leaking, and three floods later it is heated and cooled by pipes in the ground, an idea that came from one of its own tenants. The episode follows the building from the factory floor to the leasing software DGTL built for it and the studio DGTL is building inside. Strashin Developments is a DGTL client, and the episode says so at the start.",
+  "angle": "A story about a building whose most useful idea came from somebody already inside it, told by a company that is now inside it too.",
+  "tags": [
+    "501 Alliance",
+    "Strashin Developments",
+    "commercial real estate",
+    "Cooper Canada",
+    "geothermal",
+    "leasing software",
+    "creator story"
+  ],
+  "takeaways": [
+    "Keep one record of what you have to offer and let every page read from it. In DGTL's view, two lists will disagree within a week.",
+    "Mark where every enquiry came from, so you can tell what is working.",
+    "Ask the people already in the building. The idea that heats 501 Alliance came from a tenant.",
+    "You can show a place before it is finished, as long as you say it is not finished."
+  ],
+  "faq": [
+    {
+      "q": "What did Cooper Canada make at 501 Alliance Avenue?",
+      "a": "Hockey equipment. The Hockey News says production moved to a new plant on Alliance Avenue after the company took the name Cooper Canada in 1968, and that gloves and goalie equipment were made at its Toronto factory."
+    },
+    {
+      "q": "How is 501 Alliance heated and cooled?",
+      "a": "By geothermal heat pumps connected to pipes that go deep into the ground. The idea came from Dennis Campbell, who was a tenant in the building and ran a heat pump company. The solar panels on the roof do not directly supply the building."
+    },
+    {
+      "q": "What did DGTL build for Strashin Developments?",
+      "a": "DGTL's team built its leasing system and website, and the online directory of businesses at 501 Alliance, and looks after the hosting, database, backups and email. Each unit is one record that both Strashin's site and dgtl.rent read."
+    },
+    {
+      "q": "Is DGTL Rent a real studio you can book?",
+      "a": "The 14,000 square foot floor is real and is DGTL's own studio inside 501 Alliance, but it is still being built. The site shows a rendered preview, says so, and confirms any dates by email."
+    }
+  ],
+  "chapters": [
+    {
+      "title": "The drinking fountain",
+      "lines": [
+        {
+          "who": "reporter",
+          "text": "There's an old factory in the northwest of Toronto, and it leaks. It leaks so badly that the water's being sent into a drinking fountain.",
+          "say": "[quietly] There's an old factory in the northwest of Toronto, and it leaks. It leaks so badly that the water's being sent into a drinking fountain.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ],
+          "cue": {
+            "sound": "leak"
+          }
+        },
+        {
+          "who": "reporter",
+          "text": "With plastic wrap.",
+          "say": "[quietly] With plastic wrap.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ],
+          "pause": 1.0
+        },
+        {
+          "who": "host",
+          "text": "Plastic wrap. Like, for leftovers.",
+          "say": "[amused] Plastic wrap. Like, for leftovers.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "This is the Influence Journal podcast, from DGTL. We're both AI voices, and the music and background sound are made with AI too. Today: a hockey factory, three floods, and an idea that came from the tenant down the hall.",
+          "say": "[warmly] This is the Influence Journal podcast, from DGTL. We're both AI voices, and the music and background sound are made with AI too. Today: a hockey factory, three floods, and an idea that came from the tenant down the hall.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ],
+          "cue": {
+            "break": "theme",
+            "bed": "drive"
+          }
+        },
+        {
+          "who": "reporter",
+          "text": "The plastic wrap is from the Toronto Star. The building is 501 Alliance Avenue. And in 2012, with the water coming in, a man named Elliot Strashin buys it.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "On purpose.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "On purpose. Now, before we go any further. He's a client of DGTL's, and DGTL makes this show.",
+          "say": "[laughs softly] On purpose. Now, before we go any further. He's a client of DGTL's, and DGTL makes this show.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So we're not outsiders here.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "No. DGTL's team built the software he leases his space with, and DGTL's building a studio on one of the floors. We didn't interview him for this. So the history comes from newspapers and trade magazines, and when it's DGTL's own account, I'll say so.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Okay. Then start with the factory. What did they make?",
+          "say": "[thoughtful] Okay. Then start with the factory. What did they make?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Gloves.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ],
+          "pause": 1.3
+        }
+      ]
+    },
+    {
+      "title": "The World Plays Hockey",
+      "lines": [
+        {
+          "who": "reporter",
+          "text": "It's 1968. A sporting goods company called Cooper takes a new name, Cooper Canada, and then production moves into a new plant on Alliance Avenue. The motto is, The World Plays Hockey with Cooper.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ],
+          "cue": {
+            "bed": "origin",
+            "sound": "sewing"
+          }
+        },
+        {
+          "who": "host",
+          "text": "The world. Very shy company.",
+          "say": "[deadpan] The world. Very shy company.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Well, The Hockey News says they grew into the biggest maker of hockey equipment anywhere. You know the movie Slap Shot? There are Cooper gloves in that. Cooper pads.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "There's a man named Ross Johnston. He starts at the Toronto factory in 1977, and he's got about 150 people in his area. And early on, he gets a talk from the boss, Jack Cooper.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ],
+          "cue": {
+            "bed": "none"
+          }
+        },
+        {
+          "who": "host",
+          "text": "I'm guessing it's about speed.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "It's about going home. He says these people go home every night, and he wants them to go home feeling good about where they work.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ],
+          "pause": 1.0
+        },
+        {
+          "who": "reporter",
+          "text": "Then in April 1987, a company from Montreal announces it's buying Cooper Canada, for $36 million.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ],
+          "cue": {
+            "bed": "origin"
+          }
+        },
+        {
+          "who": "host",
+          "text": "So the factory goes dark, and it just sits there and—",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "You'd think. We couldn't find anybody who says when the last glove was sewn there. But the building's directory, which DGTL built, has an event hall in there since the 1990s, and a painter with a studio since around 2011. So it wasn't dead.",
+          "say": "[jumping in] You'd think. We couldn't find anybody who says when the last glove was sewn there. But the building's directory, which DGTL built, has an event hall in there since the 1990s, and a painter with a studio since around 2011. So it wasn't dead.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ],
+          "over": 0.3
+        },
+        {
+          "who": "reporter",
+          "text": "It was just getting wet.",
+          "say": "[quietly] It was just getting wet.",
+          "from": [],
+          "pause": 1.2
+        }
+      ]
+    },
+    {
+      "title": "The greenest building",
+      "lines": [
+        {
+          "who": "reporter",
+          "text": "So who buys that? Strashin runs a family company that did small building jobs in the 1950s. He takes it over in the early 1990s, right after the real estate market's collapsed.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ],
+          "cue": {
+            "break": "turn",
+            "bed": "drive"
+          }
+        },
+        {
+          "who": "host",
+          "text": "Lovely timing.",
+          "say": "[dryly] Lovely timing.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "But that's when he starts buying old factories and turning them into offices. One of them, on Richmond Street, gets him a plaque from the city. So he's done this before. But the Star says most landlords would have torn this one down.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Which I understand, honestly. There's plastic wrap.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "So he told the Star, quote: The greenest building is one that already exists.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "That sounds good on a mug. What does it mean?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Think about what's standing there. All that concrete, all that steel. Making it already put carbon in the air. And his argument is, if you knock it down and start again, you never earn that back.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So in carbon terms, the old factory's already paid for.",
+          "say": "[thoughtful] So in carbon terms, the old factory's already paid for.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "That's the idea. And there's a lot of it. One trade magazine says it went up in two stages, a one-storey part in 1965, then four storeys and underground parking in 1975. It's more than 300,000 square feet.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "That's a lot of building to throw away.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "So he keeps it. And he starts renovating.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "And the water comes back.",
+          "say": "[quietly] And the water comes back.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ],
+          "pause": 1.5
+        }
+      ]
+    },
+    {
+      "title": "Once in a hundred years",
+      "lines": [
+        {
+          "who": "reporter",
+          "text": "The building's on a floodplain. And while the work is going on, there's a flood.",
+          "say": "[quietly] The building's on a floodplain. And while the work is going on, there's a flood.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ],
+          "cue": {
+            "bed": "none",
+            "sound": "thunder"
+          }
+        },
+        {
+          "who": "reporter",
+          "text": "Then there's another one. Then there's a third.",
+          "say": "[quietly] Then there's another one. Then there's a third.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ],
+          "cue": {
+            "sound": "rain"
+          }
+        },
+        {
+          "who": "host",
+          "text": "Three of them.",
+          "say": "[quietly] Three of them.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ],
+          "pause": 0.8
+        },
+        {
+          "who": "reporter",
+          "text": "And each one is the kind that's supposed to come once in a hundred years. Two magazines report that. Neither one gives the dates, or what it cost him. The building gets flood-proofed, and the work carries on.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Carried on until when? Is it done?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "So. In June 2018, he says two to three more years. In September 2022, it's two-thirds renovated, with tenants in, and it's three more years.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ],
+          "cue": {
+            "bed": "quiet"
+          }
+        },
+        {
+          "who": "host",
+          "text": "And now?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "As of December 27, 2026, the building's own page still says it is undergoing a complete green renovation.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Every kitchen renovation in history. Just with four floors.",
+          "say": "[amused] Every kitchen renovation in history. Just with four floors.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "But that's the thing about doing it slowly. The tenants are already in there. They hear things.",
+          "say": "[laughs softly] But that's the thing about doing it slowly. The tenants are already in there. They hear things.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "What kind of things?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Like what the landlord's about to spend on air conditioning.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ],
+          "pause": 0.9
+        }
+      ]
+    },
+    {
+      "title": "The tenant down the hall",
+      "lines": [
+        {
+          "who": "reporter",
+          "text": "This part's from a trade magazine, in 2015. Dennis Campbell is a tenant at 501, and he runs a company called Polar Bear, that makes heat pumps. And he hears that somebody's put in a quote for a different kind of air conditioning.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ],
+          "cue": {
+            "break": "turn",
+            "bed": "night"
+          }
+        },
+        {
+          "who": "host",
+          "text": "The heat pump guy. Finds out his own landlord might buy somebody else's—",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "Might. And he doesn't like it. He tells the magazine he was worried about all the refrigerant that would be running through the ceilings.",
+          "say": "[jumping in] Might. And he doesn't like it. He tells the magazine he was worried about all the refrigerant that would be running through the ceilings.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ],
+          "over": 0.3
+        },
+        {
+          "who": "host",
+          "text": "So he complains.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "He gets asked to bid. And his pitch has nothing to do with the ceiling. It goes down.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Down to the basement?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "630 feet down.",
+          "say": "[quietly] 630 feet down.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ],
+          "cue": {
+            "bed": "none",
+            "sound": "pumps"
+          },
+          "pause": 0.7
+        },
+        {
+          "who": "host",
+          "text": "Feet?",
+          "say": "[surprised] Feet?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "Loops of pipe, into the ground. It stays at a steadier temperature down there than the air does. So in the winter you take heat out of it, and in the summer you put heat back.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "And that's what runs the place now?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "That's the heating and the cooling. It does the hot water. It even warms the sidewalks.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "Okay, but there are solar panels up on that roof. Isn't that—",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "That's the part you'd put on the brochure. And it doesn't directly power the building.",
+          "say": "[jumping in] That's the part you'd put on the brochure. And it doesn't directly power the building.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ],
+          "over": 0.3
+        },
+        {
+          "who": "host",
+          "text": "What?",
+          "say": "[surprised] What?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "They're on a contract from an Ontario government program. Strashin explained it himself, in 2022. So the thing you'd take a picture of isn't the thing keeping you warm.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "It's the thing nobody's ever going to see.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "And it was the tenant's idea.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ],
+          "cue": {
+            "bed": "horizon"
+          },
+          "pause": 1.2
+        },
+        {
+          "who": "host",
+          "text": "Does it pay, though?",
+          "say": "[thoughtful] Does it pay, though?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "He says you can earn it back in as little as seven years. That's his own number, and he has a stake in it, because he and Campbell became business partners.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "The landlord and the tenant.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ],
+          "pause": 0.8
+        },
+        {
+          "who": "host",
+          "text": "And the rain? Because that's how we got here.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "They collect it. It comes off the roof, and it flushes the toilets.",
+          "say": "[warmly] They collect it. It comes off the roof, and it flushes the toilets.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ],
+          "cue": {
+            "sound": "rain"
+          }
+        },
+        {
+          "who": "host",
+          "text": "From plastic wrap to plumbing.",
+          "say": "[laughs softly] From plastic wrap to plumbing.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "The other kind of leak",
+      "lines": [
+        {
+          "who": "reporter",
+          "text": "So who's in there? There are 22 listings in the directory, and one of those is still on its way. Somebody plants trees with drones. There's a lighting maker, and an indoor golf range that never closes. And there's empty space.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ],
+          "cue": {
+            "break": "break",
+            "bed": "origin",
+            "sound": "lobby"
+          }
+        },
+        {
+          "who": "host",
+          "text": "Which is where DGTL comes in.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "And from here it's DGTL's own account, so hear it that way. A building this size can leak without any water. A suite's empty, and the website says it's taken. Or somebody asks about a floor, and a month later nobody can tell you where they came from. Or if anybody called them back.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So that's money, going down the drinking fountain.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ],
+          "pause": 0.6
+        },
+        {
+          "who": "reporter",
+          "text": "That's it. So DGTL's team built him a leasing system. That's the part of a property management system that fills empty space. And it starts with one record for every unit. How big, which floor, what it costs, when it's free. His staff change it in one place, and the website changes.",
+          "say": "[laughs softly] That's it. So DGTL's team built him a leasing system. That's the part of a property management system that fills empty space. And it starts with one record for every unit. How big, which floor, what it costs, when it's free. His staff change it in one place, and the website changes.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ],
+          "cue": {
+            "bed": "none",
+            "sound": "servers"
+          }
+        },
+        {
+          "who": "host",
+          "text": "One list.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "And then it works in the other direction. You ask about a unit, and that becomes a lead, with the unit on it, and where you came from. Nobody types it in. If you want to see the place, you pick from the times that are open. And what happens next goes on your timeline.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So if the person who took my call is off on Friday—",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "The next person can see it. You don't start over.",
+          "say": "[jumping in] The next person can see it. You don't start over.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ],
+          "over": 0.3
+        },
+        {
+          "who": "host",
+          "text": "Is that software renting out a building by itself?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "No. It takes away the retyping and the guessing. It's still two people having a conversation.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "And the 22 businesses, do they get anything out of this?",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "They each get a page, written so a search engine can read it. So you go looking for a lighting maker, and you find the lighting maker. And now you've found the building.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ],
+          "cue": {
+            "bed": "drive"
+          }
+        },
+        {
+          "who": "host",
+          "text": "Which is Dennis Campbell again. The people inside are the way in.",
+          "say": "[thoughtful] Which is Dennis Campbell again. The people inside are the way in.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "And under all that there's the part you'd never see. The hosting, the database, the backups, the email. DGTL looks after that.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "That's the pipes.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ],
+          "pause": 0.6
+        },
+        {
+          "who": "reporter",
+          "text": "That's the pipes. And no, it isn't finished either. You can sign up for an alert when a unit comes free, and the page itself says those emails aren't switched on yet.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Going up",
+      "lines": [
+        {
+          "who": "reporter",
+          "text": "Okay. Get in the elevator.",
+          "say": "[quietly] Okay. Get in the elevator.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ],
+          "cue": {
+            "break": "swell",
+            "bed": "horizon",
+            "sound": "elevator"
+          }
+        },
+        {
+          "who": "reporter",
+          "text": "You're on a website now. It's called DGTL Rent. You scroll, and you come up to 501 from the street. In the front door. Into the freight elevator. And the doors open, and it's 14,000 square feet.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ],
+          "pause": 1.4
+        },
+        {
+          "who": "host",
+          "text": "And is that real?",
+          "say": "[softly] And is that real?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "The floor's real. It's the studio DGTL's building in there. The pictures are a rendered preview, and the page says so plainly.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So they're showing people a room that isn't finished.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "Set up three ways. A film shoot, a launch, a brand with stands. You ask for your dates, and they get confirmed by email. And if you keep scrolling, you're looking at Strashin's empty space.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ],
+          "cue": {
+            "sound": "set"
+          }
+        },
+        {
+          "who": "host",
+          "text": "From the same list.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "The same list, live. On December 27, 2026, that was 18 units, across five addresses.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "So that's three doors into the same building.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "Three doors, for three different people. His website's for somebody who wants space. The directory's for somebody looking for a business that's in there. And DGTL Rent is for somebody who needs a room for a shoot. So you can come in for a studio, and end up asking about an office.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        },
+        {
+          "who": "host",
+          "text": "And it lands with his team already marked DGTL Rent. So the marketing's doing its own filing.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "Exactly. So here's DGTL's view, if you've got anything to rent, or book, or sell. Keep one list. Two lists will disagree within a week. Mark where every enquiry came from. And you can show it before it's finished, as long as you say so.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ],
+          "cue": {
+            "bed": "quiet"
+          }
+        },
+        {
+          "who": "host",
+          "text": "And ask the people already in the building.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ]
+        },
+        {
+          "who": "reporter",
+          "text": "That's the big one.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ],
+          "pause": 1.2
+        },
+        {
+          "who": "host",
+          "text": "What didn't we get?",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "We didn't talk to Elliot Strashin. We could only read the opening of the Star's story. We don't know when the floods were or what they cost. And I can't give you a date when it's done, because the two dates we found, from 2018 and 2022, have already gone by.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ],
+          "cue": {
+            "bed": "none"
+          },
+          "pause": 1.2
+        },
+        {
+          "who": "host",
+          "text": "The transcript and every source are at dgtlinfluence.com. We're AI voices, and a person at DGTL checks each episode before it goes out.",
+          "say": "[warmly] The transcript and every source are at dgtlinfluence.com. We're AI voices, and a person at DGTL checks each episode before it goes out.",
+          "from": []
+        },
+        {
+          "who": "reporter",
+          "text": "So the next time it rains in Toronto, some of it's landing on 501 Alliance.",
+          "say": "[quietly] So the next time it rains in Toronto, some of it's landing on 501 Alliance.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ],
+          "cue": {
+            "sound": "leak"
+          },
+          "pause": 1.2
+        },
+        {
+          "who": "host",
+          "text": "And nobody needs the plastic wrap.",
+          "say": "[softly] And nobody needs the plastic wrap.",
+          "from": [
+            "501-alliance-strashin-cooper-factory-toronto"
+          ],
+          "cue": {
+            "out": "theme"
+          }
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "on": "2026-12-27T17:08:41-05:00",
+    "hash": "ea429d50db85b7cda78357121d92633a9689fed226da452d22cfb4f073291b31",
+    "open": []
+  },
+  "datePublished": "2026-12-27T21:09:23-05:00",
+  "number": 8,
+  "audio": {
+    "file": "media/hockey-factory-catches-the-rain-501-alliance.mp3",
+    "bytes": 8907101,
+    "seconds": 742.14,
+    "sha256": "aa8ae47634ac55b8c5634951edb2b8419c78d1a928e6d83932fbf2bd2ff60e4e",
+    "scriptHash": "280ec819e2cfd819145daf126975fc064b2d26e08a029604256e8846c8cce3fe",
+    "chapters": [
+      0,
+      91.61,
+      171.92,
+      255.8,
+      324.47,
+      447.22,
+      582.58
+    ]
+  },
+  "reviewed": {
+    "by": "Stephen",
+    "on": "2026-12-27T21:09:23-05:00",
+    "hash": "ea429d50db85b7cda78357121d92633a9689fed226da452d22cfb4f073291b31"
+  }
+}

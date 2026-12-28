@@ -407,6 +407,75 @@
    "model": "mirelo_text_to_sfx_2",
    "job": "a5cb52d2-e9a4-4811-bd3d-62d5fdaf83b6",
    "sha256": "7bcb7dece35b941caf26bf0e88cab3bceb48c50fbc6790fc0041a1dd2ca54ea6"
+  },
+  "leak": {
+   "kind": "sound",
+   "file": "leak.wav",
+   "mood": "single water drops in a huge empty hall, heard alone first",
+   "lead": 4.5,
+   "alone": -31,
+   "under": -39,
+   "wide": 0.6,
+   "in": 0.8,
+   "prompt": "Single water drops falling one at a time, about one per second, into a metal sink in a huge empty concrete hall, each drop rings out with a long echo, silence between drops",
+   "model": "mirelo_text_to_sfx_2",
+   "job": "e9c9c1f8-6df0-4b51-8645-bc1c81ee5507",
+   "sha256": "3eace79db5534188df04e2c0bc1b27bd9e2d0062e62468543bbecc7a7f08ed5a"
+  },
+  "sewing": {
+   "kind": "sound",
+   "file": "sewing.wav",
+   "mood": "a factory room full of industrial sewing machines",
+   "lead": 3,
+   "alone": -25,
+   "under": -36,
+   "wide": 0.5,
+   "in": 0.6,
+   "prompt": "Factory workshop full of industrial sewing machines all running at once, rapid mechanical stitching rattle in overlapping bursts, constant and busy, wooden bench knocks, big concrete room",
+   "model": "mirelo_text_to_sfx_2",
+   "job": "040a89f6-22a7-4912-bf69-67be428cc736",
+   "sha256": "bb4d0cf0be9515b08efcaa9ac56b3e81e89cfc87d3d3919cd4904fd22493c87c"
+  },
+  "pumps": {
+   "kind": "sound",
+   "file": "pumps.wav",
+   "mood": "a deep warm hum of pumps and water in big pipes",
+   "lead": 2.8,
+   "alone": -25,
+   "under": -36,
+   "wide": 0.4,
+   "in": 1.2,
+   "prompt": "Underground mechanical room: water circulating steadily through big pipes, a deep warm electric pump hum starting up, one valve wheel turning, a heavy metal click, low and resonant, no voices, no music",
+   "model": "mirelo_text_to_sfx_2",
+   "job": "29db0cf9-a1d1-40e1-a331-06d847ec543b",
+   "sha256": "1c2a1f2947bb3c676db9c310bf4acfc222ad05d5329e4fe41195d44f48476781"
+  },
+  "servers": {
+   "kind": "sound",
+   "file": "servers.wav",
+   "mood": "a small server room: fans and two relay clicks",
+   "lead": 2.4,
+   "alone": -29,
+   "under": -39,
+   "in": 0.6,
+   "prompt": "Small server room: steady cooling fans, soft hard drive ticks, a few quick relay clicks and one quiet confirmation beep, close and clean, no voices, no music",
+   "model": "mirelo_text_to_sfx_2",
+   "job": "40ac43aa-2d9e-4069-9fe2-358d5409eff5",
+   "sha256": "b862b2ec2f782d9501446552537b6eab4cb942833578d48d19e6bc63fb11b6c1"
+  },
+  "elevator": {
+   "kind": "sound",
+   "file": "elevator.wav",
+   "mood": "a freight elevator: the gate, the ride, a hard stop, doors onto a big empty room",
+   "lead": 4.5,
+   "alone": -23,
+   "under": -34,
+   "wide": 0.4,
+   "in": 0.2,
+   "prompt": "Old freight elevator: metal gate sliding shut, a heavy motor winding up, the car rising with a low rattle, a solid stop, then wide steel doors rolling open onto a very large empty room with long echo, no voices, no music",
+   "model": "mirelo_text_to_sfx_2",
+   "job": "c82b8817-af4a-4f53-b019-b80d440e322e",
+   "sha256": "cf91cd8320d3bed649497e8bf4430e3ac7a470b7b1b9a1e38ed686f6db0f9665"
   }
  }
 }

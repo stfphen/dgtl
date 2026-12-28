@@ -501,6 +501,18 @@
    "lede": "He films for Polaroid, Canada Goose, Samsung and Ray-Ban Meta. The weather keeps getting into the picture, and he keeps it."
   },
   {
+   "page": "journal/articles/501-alliance-strashin-cooper-factory-toronto/index.html",
+   "file": "journal/articles/501-alliance-strashin-cooper-factory-toronto/media/og.jpg",
+   "kind": "article",
+   "kicker": "Creator stories",
+   "title": [
+    "The factory that",
+    "*catches the rain:*",
+    "how 501 Alliance came back"
+   ],
+   "lede": "Cooper Canada made hockey gear here. The idea that now heats it came from a tenant."
+  },
+  {
    "page": "journal/articles/5alive-custom-g-shocks-celebrity-watches-case-study/index.html",
    "file": "journal/articles/5alive-custom-g-shocks-celebrity-watches-case-study/media/og.jpg",
    "kind": "article",
@@ -921,6 +933,17 @@
     "*30 without*"
    ],
    "lede": "Three years under Columbia's name, then about a year under his own."
+  },
+  {
+   "page": "journal/podcast/hockey-factory-catches-the-rain-501-alliance/index.html",
+   "file": "journal/podcast/hockey-factory-catches-the-rain-501-alliance/media/og.jpg",
+   "kind": "article",
+   "kicker": "Podcast",
+   "title": [
+    "The hockey factory that",
+    "*catches the rain*"
+   ],
+   "lede": "A Toronto hockey factory leaked, then flooded three times. The renovation that's still going, the tenant's idea that heats it, and one list of its space."
   }
  ]
 }
