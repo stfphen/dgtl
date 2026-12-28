@@ -21,6 +21,7 @@ import {
   PROJECT_KINDS,
   PROJECT_VERSION,
   STATUSES,
+  cleanCover,
   cleanData,
   cleanShot,
   isAssetId,
@@ -30,6 +31,7 @@ import {
   pruneReferences,
   text
 } from "./shared/model.js";
+import { tidyPositions } from "./shared/layout.js";
 import { seedFor } from "./templates.js";
 
 export const MAX_UNDO = 20;
@@ -243,6 +245,7 @@ function buildNode(project, input) {
     status: STATUSES.includes(input.status) ? input.status : "idea",
     x: number(input.x, spot.x),
     y: number(input.y, spot.y),
+    ...(typeof input.group === "string" ? { group: line(input.group, LIMITS.group) } : {}),
     data: cleanData(type, input.data, null, newId),
     createdAt: stamp,
     updatedAt: stamp
@@ -288,6 +291,14 @@ export async function updateNode(id, nodeId, patch = {}) {
     }
     if (patch.x !== undefined) node.x = number(patch.x, node.x);
     if (patch.y !== undefined) node.y = number(patch.y, node.y);
+    // The board sorts itself: `group` names this card's group ("" keeps it out of any, null goes back to working it out).
+    if (patch.group === null) delete node.group;
+    else if (patch.group !== undefined) node.group = line(patch.group, LIMITS.group);
+    if (patch.cover !== undefined) {
+      const cover = cleanCover(patch.cover);
+      if (cover) node.cover = cover;
+      else delete node.cover;
+    }
     if (patch.data !== undefined) node.data = cleanData(node.type, patch.data, node.data, newId);
     // Moving a card is not an edit to what it says.
     if (patch.title !== undefined || patch.status !== undefined || patch.data !== undefined) node.updatedAt = now();
@@ -316,17 +327,31 @@ export async function removeEdge(id, { edgeId, from, to } = {}) {
   });
 }
 
-/** Put every node back in its stage column, in the order they sit now. */
+/**
+ * Group cards and put them in order on the board. Each set is { ids, group? }:
+ * the cards take that order, and that group when one is named. Cards left out keep
+ * what they have. Nothing here is a position: the board works those out.
+ */
+export async function arrange(id, sets) {
+  return mutate(id, (project) => {
+    const list = (Array.isArray(sets) ? sets : []).slice(0, 100);
+    if (!list.some((set) => Array.isArray(set?.ids) && set.ids.length)) throw new SlateError("arrange_empty", "Say which cards to arrange.");
+    for (const set of list) {
+      const nodes = [...new Set(Array.isArray(set?.ids) ? set.ids : [])].map((nodeId) => find(project, nodeId));
+      nodes.forEach((node, i) => {
+        node.order = i;
+        if (typeof set.group === "string") node.group = line(set.group, LIMITS.group);
+      });
+    }
+    return project;
+  });
+}
+
+/** Freeform: put every card back on the grid, in its stage's columns, groups together. */
 export async function tidy(id) {
   return mutate(id, (project) => {
-    const ordered = [...project.nodes].sort((a, b) => a.y - b.y || a.x - b.x);
-    const laid = { ...project, nodes: [] };
-    for (const node of ordered) {
-      const spot = nextPosition(laid, node.type);
-      node.x = spot.x;
-      node.y = spot.y;
-      laid.nodes.push(node);
-    }
+    const spots = tidyPositions(project);
+    for (const node of project.nodes) Object.assign(node, spots.get(node.id));
     return project;
   });
 }

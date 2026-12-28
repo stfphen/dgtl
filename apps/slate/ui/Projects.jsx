@@ -1,7 +1,7 @@
 // The projects list: everything in progress, and the way to start something new.
 
 import { useState } from "react";
-import { FolderOpen, Plus, Trash2 } from "lucide-react";
+import { Clapperboard, FolderOpen, Mic, Plus, Trash2 } from "lucide-react";
 import { api, assetUrl } from "./api.js";
 import { HAS_CHAT } from "./portable.js";
 
@@ -10,7 +10,7 @@ const when = (iso) => {
   return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString([], { month: "short", day: "numeric", year: date.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
 };
 
-export default function Projects({ boot, onOpen, onChanged }) {
+export default function Projects({ boot, onOpen, onUniverse, onPodcast, onChanged }) {
   const [title, setTitle] = useState("");
   const [kind, setKind] = useState("music-video");
   const [busy, setBusy] = useState(false);
@@ -55,6 +55,29 @@ export default function Projects({ boot, onOpen, onChanged }) {
         </header>
 
         {error ? <p className="core-notice is-error">{error}</p> : null}
+
+        {boot.universe ? (
+          <section className="core-card sl-new sl-uni-door">
+            <div className="core-card__header">
+              <div>
+                <h2>DGTL Universe</h2>
+                <p>Plan a season of animated reels, write them in bulk, and make them, all from one table.</p>
+              </div>
+              <button type="button" className="core-button" onClick={onUniverse}>
+                <Clapperboard size={16} /> Open Universe
+              </button>
+            </div>
+            <div className="core-card__header">
+              <div>
+                <h2>Podcast</h2>
+                <p>Turn published Journal articles into an episode: script, fact check, voices, mix, and a last listen.</p>
+              </div>
+              <button type="button" className="core-button" onClick={onPodcast}>
+                <Mic size={16} /> Open Podcast
+              </button>
+            </div>
+          </section>
+        ) : null}
 
         <form className="core-card sl-new" onSubmit={create}>
           <div className="core-card__header">

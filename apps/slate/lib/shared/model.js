@@ -55,7 +55,8 @@ export const LIMITS = {
   board: 400,
   minShotSeconds: 0.5,
   maxShotSeconds: 600,
-  defaultShotSeconds: 3
+  defaultShotSeconds: 3,
+  group: 80
 };
 
 // ---------------------------------------------------------------------------
@@ -144,6 +145,13 @@ export function cleanData(type, input, previous, newId) {
   return data;
 }
 
+/** Which picture a card shows and which part of it: x, y and w are fractions of the picture. Null if it is not one. */
+export function cleanCover(cover) {
+  if (!cover || typeof cover !== "object" || !isAssetId(cover.assetId)) return null;
+  const part = (value, min, fallback) => (Number.isFinite(Number(value ?? NaN)) ? Math.round(clamp(Number(value), min, 1) * 1000) / 1000 : fallback);
+  return { assetId: cover.assetId, x: part(cover.x, 0, 0), y: part(cover.y, 0, 0), w: part(cover.w, 0.05, 1) };
+}
+
 /**
  * Drop references to things that are not there: a shot's character that was
  * deleted, a frame whose image left the library. Returns true if it changed anything.
@@ -160,6 +168,10 @@ export function pruneReferences(project, assetIds) {
   };
   for (const node of project.nodes) {
     const d = node.data;
+    if (node.cover && !hasAsset(node.cover.assetId)) {
+      delete node.cover;
+      changed = true;
+    }
     if (d.refAssetIds) d.refAssetIds = keep(d.refAssetIds, hasAsset);
     if (d.assetIds) d.assetIds = keep(d.assetIds, hasAsset);
     if (node.type !== "storyboard") continue;
@@ -207,6 +219,19 @@ export function firstLine(body, max = 140) {
   const found = lines.map((l) => (l.startsWith("#") ? "" : strip(l))).find(Boolean) || lines.map(strip).find(Boolean);
   if (!found) return "";
   return found.length > max ? `${found.slice(0, max - 1)}…` : found;
+}
+
+/** A document's sections, in order, and whether anything is written under each: what its card shows. */
+export function outline(body) {
+  const out = [];
+  for (const raw of String(body || "").split("\n")) {
+    const text = raw.trim();
+    const heading = text.match(/^#{1,6}\s+(.+)$/);
+    if (heading) out.push({ title: heading[1].replace(/[*_`]/g, "").trim(), written: false });
+    // An empty list marker is a template's, not something someone wrote.
+    else if (out.length && text.replace(/^([-*+>]|\d+[.)])(\s+|$)/, "").trim()) out[out.length - 1].written = true;
+  }
+  return out;
 }
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;

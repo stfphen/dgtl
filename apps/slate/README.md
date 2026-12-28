@@ -51,7 +51,10 @@ the disk image's "Open me first.txt" says what to click.
 | | |
 |---|---|
 | **Projects** | One per campaign, proposal, creator strategy, music video or film. The kind you pick seeds the canvas with the right starting nodes. |
-| **Canvas** | Every node is a card in one of four columns: **Plan** (brief, strategy, note), **Write** (treatment, script), **Bible** (character, location, style), **Board** (moodboard, storyboard). Drag from a card's edge to another card to say "this feeds that". Dashed lines are drawn for you: they show which bible entries a storyboard's shots use. |
+| **Board** | The canvas arranges itself. Cards sit in five areas: **Idea** (brief, strategy, note), **Story** (treatment, and each script beside its storyboard), **Look** (style, moodboard), **Cast** and **Places**. Each kind of card looks like what it is: a portrait, a place, a strip of film, a page of scenes. Three or more that belong together, by name, role or parent style, share a named group. Drag a card to reorder it or move it to another group; click a group's name to fold it. "Lobby, daytime" and "Lobby, after hours" are one card with a switch. Pick a card to see its links; drag from its edge to another card to say "this feeds that". |
+| **Flow** | The same project as a tree, left to right: what feeds what. Cards with the same links share one box. Follow one card, or everything that leads to one storyboard. Dashed lines are drawn for you: the bible entries a storyboard's shots use. |
+| **Freeform** | Every card where you put it, with a button to tidy them into columns. |
+| **Contents** | The list on the left: every card by area and group, with a search over everything written (⌘F). |
 | **Open a card** | Its editor slides over the canvas. Documents are Markdown with a Read view; a script is a list of scenes; a storyboard has a Board view and a Timeline view with running time. Edits save as you type. |
 | **Status** | Idea, Draft, Review, Locked, on every card. |
 | **Chat** | Paste a brain dump or say what to build. Claude writes straight into the project (new nodes, rewritten drafts, shot lists) and the canvas updates while it answers. Each answer lists what it changed, with **Undo this turn**. Select a card first to point Claude at it. |
@@ -81,6 +84,38 @@ being made twice.
 A real image or video generator would plug in at `lib/generate.js`. Today it is an empty seam: no
 provider, no keys, no network.
 
+## Universe: animated reels in bulk
+
+When DGTL Studio (`universe/studio` in the dgtl-camera repository) has been opened on this Mac at
+least once, the projects page shows **DGTL Universe**. It is a table of episodes over the studio:
+
+1. **Plan episodes**: paste one a line (`Title | idea | characters | place | shape | date`), draft a
+   batch with Claude, or copy a planning brief to use in any chat.
+2. Tick rows, then **write** them (Claude on this Mac's sign-in, a built-in shape with no AI, or a
+   brief you paste elsewhere and bring back), make **storyboards**, then **reels**.
+3. **Schedule** dates and platforms, **package** each reel into a folder with its video, subtitles,
+   cover and post text, post it yourself, and mark it posted. Slate never posts anything.
+
+The studio owns every script, plan and reel; Slate stores none of it. `lib/universe.js` is the only
+file in Slate that opens a connection: to 127.0.0.1, for a fixed list of calls. Slate starts the
+studio when you open the page, and the studio closes itself after 30 minutes with nothing to do.
+
+## Podcast: an episode from published articles
+
+The projects page also shows **Podcast**, when DGTL Studio has been opened on this Mac at least once. It makes episodes of
+the Influence Journal podcast:
+
+1. **Start**: tick one to four published articles, pick a template, and say what the episode should add. Claude writes the
+   script and checks it against the articles. That runs in DGTL Studio, on this Mac's sign-in.
+2. **Edit** the lines, who says them, the pauses, the music and the background sound. A fault shows on its line.
+3. **Fact check**, and hear a free **plain read** before any credits are spent.
+4. **Voices**: Slate copies a request to paste into a Claude session that has the Higgsfield connector. It shows the cost first.
+   When the takes are back, Slate listens to each one and says which came out wrong.
+5. **Mix**, then listen. Publishing is a request too, and it can be copied only after you tick that you listened and type your name.
+
+The work is done by `tools/podcast.py` in a dgtl checkout, which DGTL Studio runs; its Podcast page shows the same episodes.
+Slate stores none of it, makes no voices and publishes nothing. The two hosts are AI and always say so. They are not a choice here.
+
 ## How the chat is locked down
 
 `lib/chat.js` runs Claude through the Claude Agent SDK on this Mac's Claude Code sign-in.
@@ -90,7 +125,7 @@ provider, no keys, no network.
   is stripped before it starts, and a turn that reports an API-key source is stopped before it
   answers.
 - **Two kinds of tool only.** Web search (which runs on Anthropic's side), and Slate's own project
-  tools (`lib/chatTools.js`): thirteen functions inside this process that read and write the one
+  tools (`lib/chatTools.js`): fourteen functions inside this process that read and write the one
   open project through the same validation as the page. No file, shell or fetch tool; no outside
   MCP servers; no settings files, CLAUDE.md, skills or hooks. Anything not on the list is denied
   without asking.
@@ -126,7 +161,7 @@ server/        server.mjs (guards, static files), api.mjs (routes, the chat turn
 lib/           store.js (projects, undo, chats), assets.js (the image library), export.js,
                chat.js (the Agent SDK turn and its lockdown), chatTools.js (the project tools),
                templates.js (starter canvases), generate.js (the generator seam), paths.js
-lib/shared/    model.js, prompts.js, hash.js, markdown.js: pure, used by the server and the page
+lib/shared/    model.js, layout.js (where every card goes), prompts.js, hash.js, markdown.js: pure, used by the server and the page
 ui/            React page: Projects, Workspace, Canvas (React Flow), NodeSheet and the editors,
                PromptPack, Library, ChatDock; slate.css; dgtl-tokens.css and core.css are pinned
                copies of platform/app/dgtl-tokens.css and platform/app/(core)/core.css
@@ -137,7 +172,7 @@ tests/         node --test
 ## Checks
 
 ```bash
-npm test          # 92 tests: model, prompt packs, store and undo, library, export, chat lockdown, server, brand
+npm test          # 118 tests: model, layout, prompt packs, store and undo, library, export, chat lockdown, server, brand
 npm run build:app # then open the app for any UI or native/ change
 ```
 
