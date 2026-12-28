@@ -137,6 +137,16 @@ added to it when an episode has cues, and `sayAs`, how a word is read aloud (the
 the tool does not notice a `sayAs` change by itself. The cover is `cover.jpg`, made by
 `python3 tools/podcast.py cover` from `social/podcast-cover/`.
 
+Four more fields say whose show it is, and are the Journal's when left out: `publisher` ("DGTL"), `site`
+("dgtlinfluence.com"), `welcome` (how the welcome line names the show) and `about` (what the writer is told the show is).
+`kit` names the motion kit its film is drawn in and `desk` the Culture Engine desk it belongs to. `audience`, `voice`, `rules` (a list) and
+`disclaimer` reach the writer and the auditor as the show's own rules; the disclaimer is asked for word for word in the last chapter, and
+no check counts it yet, so read for it. `tools/shows.py new` writes a
+show for another brand into `~/.dgtl-studio/shows/<id>/`, a folder shaped like `journal/` (`articles/`, `podcast/`), and
+`python3 tools/podcast.py --show <id> ...` runs every step there. The contract, the checks and the AI notice are the same. Such a
+show has no site in this repo: its `publish` records who reviewed it and builds nothing. It shares the Journal's hosts and
+music kit until it is given its own.
+
 ## The music and background sound
 
 `tools/podcast_sound.json` lists the show's own kit: a theme, an intermission, a turn, a swell, five beds and a set of places, each with its

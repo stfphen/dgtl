@@ -105,5 +105,7 @@ To put the listener somewhere, stage the place: let it be heard before the voice
 
 ## A video from the episode
 
+For a show that is not the Journal's, add `--show <id>` after `podcast.py` on every step (`tools/shows.py`, `tools/brandkit.py`). The rules above do not change.
+
 `tools/recut.py` cuts one scene of a mixed episode to a creator's own films (`recuts/README.md`). Only with the creator's yes, and
 nobody posts it until the brands in the shots have said yes too.

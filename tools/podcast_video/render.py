@@ -5,6 +5,11 @@
     python3 tools/podcast_video/render.py sheet <slug> [--shots 3,7-9] [--per 1]    look at frames without a render
     python3 tools/podcast_video/render.py draw  <slug> [--shots 3,7-9]              draw the shots not drawn yet, or these again
     python3 tools/podcast_video/render.py join  <slug>              shots and sound into one MP4, with captions beside it
+    python3 tools/podcast_video/render.py footage <slug> <name> --clipvault <id> | --file <path> [--in 12] [--seconds 8]
+                                                                    a stretch of the owner's own footage as a clip a shot can show
+
+Every command takes --show <id> (tools/shows.py) and --kit <id> (tools/brandkit.py). Left out, the show is the Influence
+Journal's and the kit is the one the show names. An episode with no board of its own is drawn with templates/audiogram.js.
 
 A shot is drawn once and kept in dist/podcast/<slug>/video/shots, so changing one shot does not mean drawing the rest
 again. The browser draws and encodes on the graphics card. Nothing here publishes anything.
@@ -26,9 +31,14 @@ from urllib.parse import unquote, urlsplit
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 podcast = importlib.import_module("podcast")
+brandkit, shows = importlib.import_module("brandkit"), importlib.import_module("shows")
 jp = podcast.jp
 FPS = 30
 OPEN = ("apps/dgtlize/ui/", "tools/podcast_video/", "journal/articles/", "journal/podcast/")
+SHOW_OPEN = ("video/", "articles/", "podcast/")        # what a show outside this repo lets the page read, at /show/
+NOTICE = "The voices, music and background sound are AI"   # in every shot's header, for every show and kit
+HERE = Path(__file__).resolve().parent
+KIT = None                                             # --kit: draw in this kit instead of the show's own
 
 
 def home(slug):
@@ -99,8 +109,28 @@ def job(slug):
     if not (folder / "times.json").is_file():
         sys.exit("there are no timings: run times")
     t = json.loads((folder / "times.json").read_text(encoding="utf-8"))
-    t["clips"] = {p.name: len(list(p.glob("*.jpg"))) for p in sorted((folder / "clips").iterdir()) if p.is_dir()}
-    return {**t, "slug": slug, "board": slug}
+    t["clips"] = {p.name: len(list(p.glob("*.jpg"))) for p in sorted((folder / "clips").iterdir()) if p.is_dir()} if (folder / "clips").is_dir() else {}
+    show = jp.load_show(str(podcast.JOURNAL))
+    return {**t, "slug": slug, "board": slug, "boardUrl": board_of(slug), "kit": kit_of(show),
+            "show": {"title": show["title"], "notice": NOTICE, "hosts": [[k, v["label"]] for k, v in show["hosts"].items()], **shows.facts(show)}}
+
+
+def kit_of(show):
+    kit = KIT or shows.facts(show)["kit"]
+    try:
+        folder = brandkit.find(kit)
+    except brandkit.KitError as err:
+        sys.exit(f"podcast video: {err}")
+    if errors := brandkit.check(folder)[0]:
+        sys.exit(f"podcast video: the {kit} kit cannot be drawn:\n- " + "\n- ".join(errors))
+    return kit
+
+
+def board_of(slug):
+    """The episode's own storyboard, or the template every show can use. A show outside this repo keeps its boards with it."""
+    if podcast.SHOW == shows.DEFAULT:
+        return None if (HERE / "boards" / f"{slug}.js").is_file() else "/tools/podcast_video/templates/audiogram.js"
+    return f"/show/video/boards/{slug}.js" if (podcast.JOURNAL / "video" / "boards" / f"{slug}.js").is_file() else "/tools/podcast_video/templates/audiogram.js"
 
 
 # -- drawing -----------------------------------------------------------------------------------------------------
@@ -116,9 +146,18 @@ def serve(slug):
 
         def translate_path(self, path):
             p = unquote(urlsplit(path).path).lstrip("/")
-            base, rest = (media, p[6:]) if p.startswith("media/") else (ROOT, p)
+            base, rest, fine = ROOT, p, p.startswith(OPEN)
+            if p.startswith("media/"):
+                base, rest, fine = media, p[6:], True
+            elif p.startswith("kits/") and brandkit.ID.match(p.split("/")[1]):       # a kit, wherever it lives
+                try:
+                    base, rest, fine = brandkit.find(p.split("/")[1]), p.split("/", 2)[2] if p.count("/") > 1 else "", True
+                except brandkit.KitError:
+                    fine = False
+            elif p.startswith("show/"):
+                base, rest, fine = podcast.JOURNAL, p[5:], p[5:].startswith(SHOW_OPEN)
             f = (base / rest).resolve()
-            fine = f.is_relative_to(base.resolve()) and (base is media or p.startswith(OPEN))
+            fine = fine and f.is_relative_to(base.resolve())
             return str(f) if fine and f.is_file() else str(media / "none")
 
         def do_POST(self):
@@ -159,7 +198,7 @@ async def browse(slug, work, tabs):
                 page = await (await browser.new_context(viewport={"width": 1920, "height": 1080})).new_page()
                 page.on("pageerror", lambda e: print("page:", str(e)[:400], file=sys.stderr))
                 page.on("console", lambda m: print("page:", m.text[:300], file=sys.stderr) if m.type == "error" else None)
-                await page.goto(f"http://127.0.0.1:{httpd.server_address[1]}/tools/podcast_video/stage.html")
+                await page.goto(f"http://127.0.0.1:{httpd.server_address[1]}/tools/podcast_video/stage.html?kit={data['kit']}")
                 await page.wait_for_function("window.ready === true", timeout=60000)
                 return page, await page.evaluate("(j) => stage.load(j)", data)
             pages = await asyncio.gather(*[tab() for _ in range(tabs)])
@@ -257,16 +296,43 @@ def join(args):
     print(out, f"{out.stat().st_size / 1e6:.0f} MB", facts)
 
 
+def footage(args):
+    """Frames of a video on this Mac as a clip: 1600x900, 30 a second, no sound. The file itself is only read."""
+    if bool(args.clipvault) == bool(args.file):
+        sys.exit("podcast video: give --clipvault <asset id> or --file <path>")
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", args.name):
+        sys.exit("podcast video: a clip's name is lowercase words with hyphens")
+    src = {"path": args.file, "id": ""}
+    if args.clipvault:
+        src = importlib.import_module("clipvault").asset(args.clipvault)
+    path = Path(src["path"]).expanduser()
+    if not path.is_file():
+        sys.exit(f"podcast video: {path} is not on this Mac now (a drive that is not connected?)")
+    out = home(args.slug) / "video" / "clips" / args.name
+    out.mkdir(parents=True, exist_ok=True)
+    for old in out.glob("*.jpg"):
+        old.unlink()
+    run("ffmpeg", "-y", "-v", "error", "-ss", args.start, "-t", args.seconds, "-i", path, "-an",
+        "-vf", f"fps={FPS},scale=1600:900:force_original_aspect_ratio=increase,crop=1600:900", "-q:v", 3, "-start_number", 0, out / "%04d.jpg")
+    (out / "source.json").write_text(json.dumps({"file": str(path), "clipvault": src.get("id") or None, "in": args.start, "seconds": args.seconds}, indent=1) + "\n", encoding="utf-8")
+    print(f"{len(list(out.glob('*.jpg')))} frames in {out}\nA shot shows it with clip: \"{args.name}\". Who is in it, and whose brands, is for a person to clear before the film is posted.")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name, fn in (("times", times), ("list", listing), ("sheet", sheet), ("draw", draw), ("join", join)):
-        p = sub.add_parser(name); p.add_argument("slug"); p.set_defaults(go=fn)
+        p = sub.add_parser(name); p.add_argument("slug"); p.set_defaults(go=fn); p.add_argument("--show"); p.add_argument("--kit")
         if name in ("sheet", "draw"):
             p.add_argument("--shots"); p.add_argument("--tabs", type=int, default=2)
         if name == "sheet":
             p.add_argument("--per", type=int, default=1); p.add_argument("--cols", type=int, default=5); p.add_argument("--width", type=int, default=480); p.add_argument("--out", default="sheet.jpg")
+    p = sub.add_parser("footage"); p.add_argument("slug"); p.add_argument("name"); p.set_defaults(go=footage); p.add_argument("--show"); p.add_argument("--kit")
+    p.add_argument("--clipvault", metavar="ID"); p.add_argument("--file"); p.add_argument("--in", dest="start", type=float, default=0); p.add_argument("--seconds", type=float, default=8)
     args = ap.parse_args()
+    global KIT
+    KIT = args.kit
+    podcast.use_show(args.show)
     args.go(args)
 
 

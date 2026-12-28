@@ -1,8 +1,10 @@
 /* The long-form video's stage: draws any frame of an episode at 1920x1080. A frame depends only on its number,
    so frames can be drawn in any order and in several browsers at once.
 
-   It borrows the motion kit's tokens, type, 3D lettering and objects from the DGTLize mirror and adds what a
-   16:9 podcast video needs: a floor that reflects, recorded web pages on a screen, and the show's own furniture.
+   It borrows the kit loader, 3D lettering and objects from the DGTLize mirror and adds what a 16:9 podcast video
+   needs: a floor that reflects, recorded web pages on a screen, and the show's own furniture. The brand is a kit
+   (tools/brandkit.py) named in the page's address, and the show's name, notice and speakers come with the job, so
+   nothing here names a brand.
    An episode is a module in boards/ that lists shots. Each shot is { at, type, ... } or { at, make(stage) }. */
 import * as THREE from "/apps/dgtlize/ui/motion/vendor/three.module.min.js";
 import { clamp, loadKit, mix, smooth } from "/apps/dgtlize/ui/motion/kit.js";
@@ -13,9 +15,14 @@ export { THREE, clamp, mix, smooth };
 export const W = 1920, H = 1080, FPS = 30, M = 96, FLOOR = -1.02, TAU = Math.PI * 2;
 const LIB = "/apps/dgtlize/ui/motion/";
 
-export const kit = await loadKit("dgtl", LIB);
-const glyphs = await loadGlyphs("/apps/dgtlize/ui/fonts/Manrope_800ExtraBold.ttf");
-await Promise.all([500, 700, 800].map((w) => document.fonts.load(`${w} 40px Manrope`)));
+const KIT = new URLSearchParams(location.search).get("kit") || "dgtl";
+// A kit that brings its own faces lists them in fonts.css. The kit that ships has none: its face is the page's.
+if ((await (await fetch(`/kits/${KIT}/kit.json`)).json()).fonts) await new Promise((ok) => document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: `/kits/${KIT}/fonts.css`, onload: ok, onerror: ok })));
+export const kit = await loadKit(KIT, "/");
+const BODY = kit.bodyFont || kit.font;
+// Solid 3D figures need TrueType outlines. A kit without them keeps the stage's own face for those.
+const glyphs = await loadGlyphs(kit.glyphs ? kit.root + kit.glyphs : `${LIB}../fonts/Manrope_800ExtraBold.ttf`);
+await Promise.all([[500, kit.font], [700, kit.font], [800, kit.font], [500, BODY], [700, BODY]].map(([w, f]) => document.fonts.load(`${w} 40px "${f}"`)));
 export const C = (name, a = 1) => kit.ink(name, a);
 export const color = (name) => new THREE.Color(kit.token(name));
 export const mats = materials(kit);
@@ -136,7 +143,8 @@ export function beam(height = 3.1) {
 
 // -- type ----------------------------------------------------------------------------------------------------
 
-export const face = (size, weight = 500) => `${weight} ${size}px Manrope`;
+/** Headings in the kit's display face, reading sizes in its body face. One face when a kit has one. */
+export const face = (size, weight = 500) => `${weight} ${size}px "${size >= 44 ? kit.font : BODY}"`;
 /** Lines of text that fit a width. */
 export function wrap(x, text, size, weight, max, track = 0) {
   x.font = face(size, weight); x.letterSpacing = `${track * size}px`;
@@ -169,7 +177,7 @@ const clips = {};
 
 export async function load(job) {
   show = job; Object.assign(clips, job.clips);
-  const board = await import(`./boards/${job.board}.js`);
+  const board = await import(job.boardUrl || `./boards/${job.board}.js`);
   shots = board.default(job).map((s, i, all) => ({ ...s, i, start: when(s.at), end: i + 1 < all.length ? when(all[i + 1].at) : job.seconds }));
   shots.forEach((s) => { if (s.end - s.start < 0.7) throw new Error(`Shot ${s.i} (${s.at}) lasts ${(s.end - s.start).toFixed(2)} s`); });
   return shots.map((s) => ({ at: s.at, name: s.name || s.type || "", start: s.start, end: s.end }));
@@ -246,12 +254,12 @@ function furniture(T, s) {
   const bot = g.createLinearGradient(0, H - 190, 0, H); bot.addColorStop(0, C("--bg", 0)); bot.addColorStop(1, C("--bg", 0.86)); g.fillStyle = bot; g.fillRect(0, H - 190, W, 190);
   const lw = 112, lh = lw * mark.height / mark.width;
   g.drawImage(mark, M, 40, lw, lh);
-  type(g, "The Influence Journal Podcast", M + lw + 24, 40 + lh / 2 - 13, { size: 24, weight: 700, ink: "--text-muted" });
-  type(g, "The voices, music and background sound are AI", W - M, 40 + lh / 2 - 13, { size: 24, weight: 500, ink: "--text-muted", align: "right" });
+  type(g, show.show.title, M + lw + 24, 40 + lh / 2 - 13, { size: 24, weight: 700, ink: "--text-muted" });
+  type(g, show.show.notice, W - M, 40 + lh / 2 - 13, { size: 24, weight: 500, ink: "--text-muted", align: "right" });
   const c = [...show.chapters].reverse().find((k) => T >= k.start) || show.chapters[0];
   if (!s.card) type(g, c.title, M, H - 84, { size: 26, weight: 700, ink: "--text" });
   // Who is talking, and how loudly.
-  const n = Math.round(T * FPS), line = show.lines.find((l) => T >= l.start - 0.05 && T < l.end + 0.05), who = [["host", "Host"], ["reporter", "Reporter"]];
+  const n = Math.round(T * FPS), line = show.lines.find((l) => T >= l.start - 0.05 && T < l.end + 0.05), who = show.show.hosts.map((h) => [...h]);
   let x = W - M;
   for (const [id, name] of who.reverse()) {
     const on = line && line.who === id;
