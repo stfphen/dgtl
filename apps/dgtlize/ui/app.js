@@ -11,6 +11,7 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 let S = null;                 // the server's last state
 let view = "clips";
+let advanced = null;          // every tool, or the simple screen (simple.js); null until the first state
 let song = null;              // beat map for the current song
 let songLoading = null;
 const rows = new Map();       // clip id -> row
@@ -100,6 +101,7 @@ async function poll() {
 function apply(s) {
   const prev = S;
   S = s;
+  if (advanced === null || (prev && prev.settings.advanced !== s.settings.advanced && advanced !== s.settings.advanced)) setAdvanced(s.settings.advanced);
   const jobStarted = s.job && s.job.kind === "draft" && s.job.state === "running" && (!prev || !prev.job || prev.job.id !== s.job.id);
   renderHeader();
   renderClips();
@@ -112,7 +114,9 @@ function apply(s) {
   if (window.Transition) window.Transition.render(prev, s);
   if (window.Edit) window.Edit.render(prev, s);
   if (window.Motion) window.Motion.render(prev, s);
-  if (jobStarted) setView("drafts");
+  if (window.Footage) window.Footage.render(prev, s);
+  window.Simple.render(prev, s);
+  if (jobStarted && advanced) setView("drafts");
   if (prev && prev.job && s.job && prev.job.id === s.job.id && prev.job.state === "running" && s.job.state !== "running") {
     if (s.job.state === "done" && (s.job.kind === "export" || s.job.kind === "edit")) toast(`Exported to ${s.job.folder.split("/").pop()}`);
     if (s.job.state === "cancelled") toast("Cancelled.");
@@ -126,7 +130,7 @@ function renderHeader() {
   const parts = [];
   if (S.clips.length) parts.push(`${ready} clip${ready === 1 ? "" : "s"} ready`);
   if (S.audio && S.audio.status === "ready") parts.push(`${S.audio.bpm} BPM`);
-  setText($("topStatus"), MODE[view] === "motion" ? "Motion graphics from the brand kit" : parts.length ? parts.join(" · ") : "Reels and TikToks cut to the beat");
+  setText($("topStatus"), MODE[view] === "motion" ? "Motion graphics from the brand kit" : MODE[view] === "footage" ? "Films and clips that are free to use" : parts.length ? parts.join(" · ") : "Reels and TikToks cut to the beat");
 }
 
 // -- clips -----------------------------------------------------------------------------
@@ -1141,21 +1145,40 @@ function bindLibrary() {
 
 // -- views -----------------------------------------------------------------------------
 
-const MODE = { transition: "transition", motion: "motion" };   // every other view belongs to the montage
+const MODE = { transition: "transition", motion: "motion", footage: "footage" };   // every other view belongs to the montage
 let montageView = "clips";
 
 function setMode(m) { setView(m === "montage" ? montageView : m); }
 
+/** The two screens share the ClipVault and Edit views: whichever is showing holds them. */
+function setAdvanced(on) {
+  advanced = on;
+  $("advanced").checked = on;
+  setHidden($("panel"), !on);
+  setHidden($("modes"), !on);
+  setHidden($("topStatus"), !on);
+  setHidden($("simple"), on);
+  const stage = document.querySelector(".stage");
+  if (on) { stage.insertBefore($("viewLibrary"), $("viewDrafts")); stage.insertBefore($("viewEdit"), $("viewTransition")); } else $("siSheet").append($("viewLibrary"), $("viewEdit"));
+  setView(on ? (view === "simple" ? montageView : view) : view === "edit" ? "edit" : "simple");
+}
+
+const SIMPLE = { simple: "simple", clips: "simple", drafts: "simple", library: "library", edit: "edit" };     // the rest need every tool
+
 function setView(v) {
+  if (!advanced) {
+    if (!SIMPLE[v]) { setAdvanced(true); api("PATCH", "/api/settings", { advanced: true }).catch(fail); return setView(v); }
+    v = SIMPLE[v];
+  } else if (v === "simple") v = "clips";
   view = v;
   const mode = MODE[v] || "montage";
-  if (mode === "montage") montageView = v;
+  if (mode === "montage" && v !== "simple") montageView = v;
   for (const b of document.querySelectorAll(".mode")) {
     b.classList.toggle("is-on", b.dataset.mode === mode);
     b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
   }
   setHidden($("tabs"), mode !== "montage");
-  for (const t of document.querySelectorAll(".tab")) {
+  for (const t of $("tabs").querySelectorAll(".tab")) {
     const on = t.dataset.view === v;
     t.classList.toggle("is-on", on);
     t.setAttribute("aria-selected", String(on));
@@ -1166,15 +1189,19 @@ function setView(v) {
   setHidden($("viewTransition"), v !== "transition");
   setHidden($("viewEdit"), v !== "edit");
   setHidden($("viewMotion"), v !== "motion");
-  setHidden($("montageControls"), v === "transition" || v === "edit" || v === "motion");
+  setHidden($("viewFootage"), v !== "footage");
+  setHidden($("montageControls"), v === "edit" || mode !== "montage");
   setHidden($("editControls"), v !== "edit");
   setHidden($("txControls"), v !== "transition");
   setHidden($("moControls"), v !== "motion");
+  setHidden($("ftControls"), v !== "footage");
   if (window.Transition) window.Transition.shown(v === "transition");
   if (window.Edit) window.Edit.shown(v === "edit");
   if (window.Motion) window.Motion.shown(v === "motion");
+  if (window.Footage) window.Footage.shown(v === "footage");
   if (v !== "drafts") for (const c of cards.values()) c.video.pause();
   if (v === "library") openLibrary();
+  window.Simple.shown(advanced ? "" : v);
   if (S) { renderHeader(); renderControls(); renderClips(); }
 }
 
@@ -1191,7 +1218,7 @@ async function addPaths(paths) {
     for (const s of r.skipped || []) why[s.why] = (why[s.why] || 0) + 1;
     for (const [w, n] of Object.entries(why)) bits.push(`${n} skipped (${w})`);
     if (bits.length) toast(bits.join(" · "));
-    if (r.added && view !== "transition" && view !== "motion") setView("clips");
+    if (r.added && (MODE[view] || "montage") === "montage") setView("clips");
   } catch (e) { fail(e); }
 }
 
@@ -1245,6 +1272,36 @@ function bindDrops() {
   });
 }
 
+// -- the keyboard ------------------------------------------------------------------------
+
+/** Space presses the button somebody has tabbed to. It only plays when no button is waiting for it. */
+function onButton(e) { return e.key === " " && !!document.activeElement && document.activeElement.matches("button:focus-visible, a:focus-visible, summary:focus-visible"); }
+
+/** Every row of choices and tabs works one way: Tab reaches the row, the arrows move along it. */
+const CHOICE = '[role="radio"], [role="tab"]', ROW = '[role="radiogroup"], [role="tablist"]';
+const choicesIn = (row) => Array.from(row.querySelectorAll(CHOICE)).filter((el) => !el.disabled && !el.hidden && el.closest(ROW) === row);
+function tidyChoices() {
+  for (const row of document.querySelectorAll(ROW)) {
+    const all = choicesIn(row), on = all.find((el) => el.getAttribute("aria-checked") === "true" || el.getAttribute("aria-selected") === "true") || all[0];
+    for (const el of all) { const want = el === on ? 0 : -1; if (el.tabIndex !== want || !el.hasAttribute("tabindex")) el.tabIndex = want; }
+  }
+}
+function bindChoices() {
+  let due = 0;
+  new MutationObserver(() => { if (!due) due = requestAnimationFrame(() => { due = 0; tidyChoices(); }); }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-checked", "aria-selected", "disabled", "hidden"] });
+  tidyChoices();
+  document.addEventListener("keydown", (e) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1, Home: "first", End: "last" }[e.key], el = e.target.closest && e.target.closest(CHOICE), row = el && el.closest(ROW);
+    if (!step || !row || e.metaKey || e.ctrlKey || e.altKey) return;
+    const all = choicesIn(row), i = all.indexOf(el), to = step === "first" ? all[0] : step === "last" ? all[all.length - 1] : all[(i + step + all.length) % all.length];
+    e.preventDefault(); e.stopPropagation();                // the arrows also move the playhead, when nothing here has them
+    if (!to || to === el) return;
+    const key = Array.from(to.attributes).find((a) => a.name.startsWith("data-")), id = row.id;
+    to.focus(); to.click();
+    if (!to.isConnected && key && id) { const again = $(id) && $(id).querySelector(`[${key.name}="${CSS.escape(key.value)}"]`); if (again) again.focus(); }      // some rows are drawn again on a click
+  }, true);
+}
+
 // -- wiring ----------------------------------------------------------------------------
 
 function bind() {
@@ -1265,13 +1322,14 @@ function bind() {
   $("shuffle").addEventListener("click", startDraft);
   $("exportBtn").addEventListener("click", exportChosen);
   $("jobCancel").addEventListener("click", () => S.job && api("POST", `/api/jobs/${S.job.id}/cancel`).catch(fail));
-  for (const t of document.querySelectorAll(".tab")) t.addEventListener("click", () => setView(t.dataset.view));
+  for (const t of $("tabs").querySelectorAll(".tab")) t.addEventListener("click", () => setView(t.dataset.view));
   for (const b of document.querySelectorAll(".mode")) b.addEventListener("click", () => setMode(b.dataset.mode));
+  $("advanced").addEventListener("change", (e) => { setAdvanced(e.target.checked); setting({ advanced: e.target.checked }); });
   bindSong();
   bindSound();
   bindDrops();
   bindLibrary();
+  bindChoices();
 }
 
-bind();
-poll();
+window.addEventListener("DOMContentLoaded", () => { bind(); poll(); });

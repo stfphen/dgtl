@@ -3,3 +3,6 @@
 # replacement detector needs a model file downloaded at runtime.
 numpy==2.5.5
 opencv-python-headless==4.14.0.94
+# For YouTube links (dgtlize/footage/youtube.py). A floor, not a pin: YouTube changes often, and the
+# window's "Update the downloader" installs a newer one that a rebuild shouldn't take back.
+yt-dlp[default]>=2026.12.12

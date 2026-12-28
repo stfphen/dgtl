@@ -144,7 +144,7 @@ class Flow(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls) -> None:
-        cls.session = server.Session()
+        cls.session = common.session()
         cls.httpd = server.Server(("127.0.0.1", 0), server.Handler)
         cls.port = cls.httpd.server_address[1]
         server.Handler.session, server.Handler.port = cls.session, cls.port

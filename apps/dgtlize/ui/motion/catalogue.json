@@ -24,11 +24,39 @@
   },
   "cameras": {
     "push": "Moves in slowly.", "pull": "Moves back slowly.", "drift": "Slides sideways a little.",
-    "orbit": "Swings around the object by a few degrees.", "rise": "Lifts from low to level.", "still": "Holds."
+    "orbit": "Swings around the object by a few degrees.", "rise": "Lifts from low to level.", "still": "Holds.",
+    "crane": "Comes down from above to eye level.", "track": "Travels sideways, so near things pass far ones.",
+    "vertigo": "Closes in while the lens widens: the subject keeps its size and the world behind it falls away."
   },
   "transitions": {
     "cut": "A hard cut on the word. The usual choice.", "push": "The next scene pushes this one up and out.",
     "panel": "A dark panel crosses the frame.", "disc": "The next scene opens from a circle."
+  },
+  "looks": {
+    "captions": {
+      "light": { "name": "Light up", "what": "The sentence is set, and each word lights as it is said." },
+      "tag": { "name": "Highlighter", "what": "A block of light moves from word to word with the voice." },
+      "plate": { "name": "Plates", "what": "Each line on a dark plate. The easiest to read over a busy picture." },
+      "big": { "name": "One at a time", "what": "A few words fill the width, each lot replacing the last." },
+      "stack": { "name": "Poster", "what": "Every line as wide as the frame, words coming up from under it." },
+      "type": { "name": "Typed", "what": "Typed on letter by letter, with a cursor." },
+      "outline": { "name": "Outline", "what": "Hollow letters that fill as they are said." },
+      "solid": { "name": "Solid 3D", "what": "Solid letters, lit like the objects, that swing up and turn with the camera." }
+    },
+    "motion": {
+      "calm": { "name": "Calm", "what": "Things rise a little and settle. One slow camera move a scene." },
+      "punch": { "name": "Punchy", "what": "Words land large and fast, each cut lands with a push, the camera rushes in and then creeps." },
+      "glide": { "name": "Cinematic", "what": "Slow, long arrivals and camera moves that travel twice as far." },
+      "steps": { "name": "Stop motion", "what": "Everything moves ten times a second, like models moved by hand." }
+    },
+    "picture": {
+      "plain": { "name": "As it is", "what": "The place and the people in their own colours." },
+      "mono": { "name": "Black and white", "what": "High contrast with a fine grain." },
+      "print": { "name": "Halftone", "what": "Printed in dots, black and bone." },
+      "ink": { "name": "Comic", "what": "Flat colour inside ink lines." },
+      "film": { "name": "Old film", "what": "Warm and faded, with grain, scratches and flicker." },
+      "miniature": { "name": "Miniature", "what": "Sharp in the middle, soft above and below, so a street looks like a model." }
+    }
   },
   "layouts": {
     "stack": "Object above, words below.", "under": "Words above, object below.",

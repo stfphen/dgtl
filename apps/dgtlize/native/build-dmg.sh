@@ -247,10 +247,10 @@ fi
 MIN_MACOS="$min_macos"
 echo "${#MACHOS[@]} binaries, all $ARCH, nothing linked from outside macOS or the app. Needs macOS $MIN_MACOS."
 
-# What DGTLize asks of ffmpeg (dgtlize/media.py, sound.py, transition.py, pipeline.py).
+# What DGTLize asks of ffmpeg (dgtlize/media.py, sound.py, transition.py, pipeline.py, footage/grab.py).
 FF="$RES/ffmpeg/ffmpeg"
 ENCODERS="libx264 aac mjpeg pcm_s24le"
-FILTERS="adelay aeval afade afir aformat alimiter amix anullsrc aresample asetpts asetrate asplit atrim blend crop curves fps highpass highshelf lowpass lowshelf overlay pan scale setsar volume"
+FILTERS="adelay aeval afade afir aformat alimiter amix anullsrc aresample asetpts asetrate asplit atrim blend crop curves fps highpass highshelf lowpass lowshelf overlay pan scale setsar thumbnail tile volume yadif"
 HOST_ARCH="$(uname -m)"
 if [ "$ARCH" = "$HOST_ARCH" ]; then
   have_enc="$("$FF" -hide_banner -encoders 2>/dev/null | awk '{print $2}')"
@@ -259,6 +259,10 @@ else
   # Can't run it here: look for the names in the binary instead.
   have_enc="$(strings -a -n 3 "$FF")"
   have_flt="$have_enc"
+fi
+# Found footage is read straight from the libraries, so this ffmpeg has to speak https.
+if [ "$ARCH" = "$HOST_ARCH" ]; then
+  "$FF" -hide_banner -protocols 2>/dev/null | awk '{print $1}' | grep -qx https || problems+="  ffmpeg can't read https"$'\n'
 fi
 for e in $ENCODERS; do grep -qx "$e" <<<"$have_enc" || problems+="  ffmpeg has no $e encoder"$'\n'; done
 for x in $FILTERS; do grep -qx "$x" <<<"$have_flt" || problems+="  ffmpeg has no $x filter"$'\n'; done

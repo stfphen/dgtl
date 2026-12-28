@@ -601,11 +601,13 @@ window.Edit = (() => {
   function keys(e) {
     if (!on || !E || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== "range") return;
     const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
+    if (onButton(e)) return;
     const s = seg(), i = s ? segs().indexOf(s) : 0;
     let hit = true;
     if (mod && k === "z") op({ op: e.shiftKey ? "redo" : "undo" });
     else if (mod) return;
     else if (k === " ") play();
+    else if (!advanced && "vsbn".includes(k)) return;
     else if (k === "v") setTool("move");
     else if (k === "s") setTool("slip");
     else if (k === "b") setTool("split");
@@ -695,7 +697,8 @@ window.Edit = (() => {
       if (!yes) { if (built) play(false); return; }
       build();
       if (!E && S.edits.length) { open({ id: S.edits[0].id }); return; }
-      setTool(tool);
+      if (!advanced && !snap) $("edSnap").click();
+      setTool(advanced ? tool : "move");          // the simple screen has no tool buttons, so it is always the same one
       if (E) requestAnimationFrame(draw);
     },
     /** A file picked while a shot was waiting for one: true when it was for the edit. */

@@ -27,10 +27,10 @@ import cv2
 import numpy as np
 
 from .. import media, paths
-from . import universe
+from . import kits, universe
 
 TYPES = {".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".css": "text/css",
-         ".svg": "image/svg+xml", ".ttf": "font/ttf", ".png": "image/png"}
+         ".svg": "image/svg+xml", ".ttf": "font/ttf", ".otf": "font/otf", ".woff2": "font/woff2", ".png": "image/png"}
 STALL = 150.0          # seconds without a frame before giving up; a busy Mac can be slow to start
 
 
@@ -68,7 +68,7 @@ def draw(job: dict, on_frame: Callable[[dict, int, int, bytes], None], notes: li
         raise NoBrowser("Motion videos are drawn with Google Chrome. Install it, then try again.")
     token, body = secrets.token_urlsafe(18), json.dumps(job).encode()
     state = {"n": 0, "error": None, "last": time.monotonic()}
-    done, lock = threading.Event(), threading.Lock()
+    done, turn = threading.Event(), threading.Condition()
 
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
@@ -98,6 +98,10 @@ def draw(job: dict, on_frame: Callable[[dict, int, int, bytes], None], notes: li
             if at[0].startswith("universe/"):
                 got = universe.file(at[0][len("universe/"):])
                 return self._send(200, got[0].read_bytes(), got[1]) if got else self._send(404)
+            if at[0].startswith("motion/kits/"):               # another brand's kit lives outside the app
+                got = kits.file(at[0][len("motion/kits/"):])
+                if got:
+                    return self._send(200, got[0].read_bytes(), got[1])
             f = (paths.UI_DIR / at[0]).resolve()
             if not f.is_relative_to(paths.UI_DIR.resolve()) or not f.is_file() or f.suffix not in TYPES:
                 return self._send(404)
@@ -114,13 +118,20 @@ def draw(job: dict, on_frame: Callable[[dict, int, int, bytes], None], notes: li
                     w, h = int(q["w"][0]), int(q["h"][0])
                     if len(data) != w * h * 4:
                         raise ValueError("a frame of the wrong size")
-                    with lock:
+                    with turn:
+                        # The page sends a frame while the one before is still on its way, so on a busy Mac they can land the wrong way round.
+                        n = int(q["n"][0]) if "n" in q else state["n"]
+                        if not turn.wait_for(lambda: done.is_set() or state["n"] >= n, STALL) or state["n"] != n:
+                            raise ValueError("a frame went missing")
                         on_frame({k: v[0] for k, v in q.items()}, w, h, data)
                         state["n"] += 1
                         state["last"] = time.monotonic()
+                        turn.notify_all()
                 except Exception as e:  # noqa: BLE001  (reported by draw)
                     state["error"] = state["error"] or str(e) or e.__class__.__name__
                     done.set()
+                    with turn:
+                        turn.notify_all()
                     return self._send(500)
             elif what == "error":
                 state["error"] = state["error"] or data.decode("utf-8", "replace")[:1200]

@@ -139,7 +139,7 @@ def draft(p: dict) -> dict:
     page = P.kit(p["kit"])["pages"][p["page"]]
     last = joined[-1]["end"] if joined else 2.0
     end = max(last + 0.45, scenes[-1]["at"] + 1.2 if scenes else 1.2)
-    scenes.append({"at": round(end, 2), "type": "end", "cta": f"{page['link']} →", "gold": "chip"})
+    scenes.append({"at": round(end, 2), "type": "end", "cta": P.call(page), "gold": "chip"})
     return P.clean({**p, "scenes": scenes, "length": round(end + 2.2, 2)})
 
 
@@ -174,10 +174,28 @@ def rules(p: dict) -> str:
 
 What the check refuses
 - More than one gold thing in a scene. "gold" says which: text, asset, value, chip (end card only) or none. With "text", mark the phrase in the text *like this*, once.
-- A figure that is not in the material below, or a figure or quote with no "source" line. Write the source as "Source: Name, year", or "Worked example: Influence Journal" when the figures are an example, in {P.LIMITS['source']} characters at most.
+- A figure that is not in the material below, or a figure or quote with no "source" line. Write the source as "Source: Name, year", or "{_worked(k)}" when the figures are an example, in {P.LIMITS['source']} characters at most.
 - More than 3 words in a keyword, 22 in a statement, 14 beside a figure.
 - Exclamation marks, hashtags, emoji, or a line all in capitals. Write in sentence case. No hype words.
 - An end card with no call to action. It ends with an arrow →."""
+
+
+def looks(cat: dict, pack: dict | None = None, whole: bool = True) -> list[str]:
+    """The styles a video can have, one of each kind for all of it."""
+    names = {"captions": "How the words are set (\"captions\")", "motion": "How everything moves (\"motion\")", "picture": "How places and people are drawn (\"picture\")"}
+    out: list[str] = []
+    for key, title in names.items():
+        if whole or pack or key != "picture":
+            out += [title] + [f"- {k}: {v['name']}. {v['what']}" for k, v in cat["looks"][key].items()] + [""]
+    return out[:-1]
+
+
+def _look(p: dict, pack: dict | None) -> str:
+    now = p["look"]
+    said = "" if not p["words"] else ', and "said": true to caption what is said over scenes that are only a place or people'
+    return "\n".join([f"The look, one of each for the whole video{said}",
+                      f"It is now {json.dumps(now)}. Leave \"look\" out of your answer to keep it. Change it only when the person making it asks for a style or a feel, and then name only what changes.",
+                      *looks(P.catalogue(), pack, False)])
 
 
 def _compact(cat: dict, pack: dict | None) -> str:
@@ -213,6 +231,16 @@ def _first(about: str) -> str:
     return about if len(about) <= 110 else re.split(r"[,.:;]\s", about[:110][::-1], maxsplit=1)[-1][::-1].rstrip(" ,.:;") + "."
 
 
+def _worked(k: dict) -> str:
+    """How a made-up sum is credited: to the brand whose video it is."""
+    return f"Worked example: {k.get('credit') or k['name']}"
+
+
+def example(k: dict, page: dict) -> dict:
+    """The shape of an answer, in the kit's own name."""
+    return json.loads(json.dumps(EXAMPLE, ensure_ascii=False).replace("Worked example: Influence Journal", _worked(k)).replace("dgtlinfluence.com →", P.call(page)))
+
+
 EXAMPLE = {"length": 14.2, "scenes": [
     {"at": 0, "type": "statement", "text": "What did that post *really* earn?", "gold": "text", "asset": "wallet", "layout": "stack", "ground": "stage", "camera": "push", "in": "cut"},
     {"at": 2.4, "type": "number", "value": 1200, "prefix": "$", "text": "was the fee", "gold": "value", "ground": "coal", "camera": "drift", "in": "cut", "source": "Worked example: Influence Journal"},
@@ -230,13 +258,14 @@ def world_example(pack: dict) -> dict:
 
 def brief(p: dict, note: str = "") -> str:
     """Everything a writer needs, in one text."""
-    page, pack = P.kit(p["kit"])["pages"][p["page"]], universe.current()
+    k, pack = P.kit(p["kit"]), universe.current()
+    page = k["pages"][p["page"]]
     out = [f"Write the storyboard for a {p['format']} video called \"{p['name']}\".", ""]
     if p["words"]:
         out += [f"There is a recorded voice, {p['words'][-1]['t'] + p['words'][-1]['d']:.1f} seconds long. The scenes follow it.", ""]
     else:
         out += ["Nobody speaks. Music carries it, and the words on screen have to tell the whole story on their own, in 15 to 30 seconds.", ""]
-    out += [rules(p), "", _compact(P.catalogue(), pack), "", "<material>"]
+    out += [rules(p), "", _compact(P.catalogue(), pack), "", _look(p, pack), "", "<material>"]
     if p["from"].get("title"):
         out += [f"From: {p['from'].get('kind', 'piece')}, \"{p['from']['title']}\""]
     if p["words"]:
@@ -252,9 +281,9 @@ def brief(p: dict, note: str = "") -> str:
         out += ["What they want changed now:", note, ""]
         if p["scenes"]:
             out += ["The storyboard as it stands. Keep what the change doesn't touch:", json.dumps({"length": p["length"], "scenes": p["scenes"]}, ensure_ascii=False), ""]
-    out += [f"The end card's call to action is \"{page['link']} →\" unless they asked for another.", "",
-            "Answer with one JSON object shaped like this one. The example's subject and figures are made up; use none of them.",
-            json.dumps(EXAMPLE, ensure_ascii=False)]
+    out += [f"The end card's call to action is \"{P.call(page)}\" unless they asked for another.", "",
+            "Answer with one JSON object shaped like this one, with a \"look\" beside \"scenes\" only if it changes. The example's subject and figures are made up; use none of them.",
+            json.dumps(example(k, page), ensure_ascii=False)]
     if pack:
         out += ["", "And a scene in a place, with somebody in it:", json.dumps(world_example(pack), ensure_ascii=False)]
     return "\n".join(out)

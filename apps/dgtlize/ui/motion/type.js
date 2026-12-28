@@ -21,7 +21,7 @@ export function words(text) {
   return out;
 }
 
-export const font = (kit, style, size) => `${style.weight} ${size}px ${kit.font}, sans-serif`;
+export const font = (kit, style, size) => `${style.weight} ${size}px "${style.family || kit.font}", sans-serif`;
 
 export function measure(g, text, size, track) { return g.measureText(text).width + track * size * text.length; }
 
@@ -31,7 +31,7 @@ export function layout(g, kit, styleName, list, width, opt = {}) {
   const src = style.upper ? list.map((w) => ({ ...w, text: w.text.toUpperCase(), runs: w.runs.map((r) => ({ ...r, text: r.text.toUpperCase() })) })) : list;
   const wrap = (size, max) => {
     g.font = font(kit, style, size);
-    const space = measure(g, " ", size, style.track);
+    const space = measure(g, " ", size, style.track) + (style.gap || 0) * size;
     const lines = [];
     let line = null;
     for (const w of src) {
@@ -61,15 +61,17 @@ export function layout(g, kit, styleName, list, width, opt = {}) {
 }
 
 /** One run of text with tracking, kerning kept. */
-export function run(g, text, x, y, size, track) {
-  if (!track) { g.fillText(text, x, y); return; }
+export function run(g, text, x, y, size, track, how = "fillText") {
+  if (!track) { g[how](text, x, y); return; }
   for (let i = 0; i < text.length; i++) {
     if (text[i] === " ") continue;
-    g.fillText(text[i], x + g.measureText(text.slice(0, i + 1)).width - g.measureText(text[i]).width + track * size * i, y);
+    g[how](text[i], x + g.measureText(text.slice(0, i + 1)).width - g.measureText(text[i]).width + track * size * i, y);
   }
 }
 
-/** Draw a layout with its top left at x, y. `state(word, index)` gives {a, dy, color} for each word. */
+/** Draw a layout with its top left at x, y. `state(word, index)` gives {a, dy, color} for each word, and for the
+    captions that need them: `grow` (its size, 1 as laid out), `upto` (how many of its letters), `part` (how much of it,
+    from the left), `stroke` (its edge alone, in this colour), and `after`, called where its last letter ends. */
 export function draw(g, kit, lay, x, y, state, align = "left") {
   const { size, style } = lay;
   g.font = font(kit, style, size);
@@ -82,12 +84,21 @@ export function draw(g, kit, lay, x, y, state, align = "left") {
       const s = state(w, i++);
       if (!s || s.a <= 0.001) continue;
       g.globalAlpha = clamp(s.a);
-      let rx = x0 + w.x;
+      let rx = x0 + w.x, some = s.upto ?? Infinity;
+      const by = base + (s.dy || 0), grown = s.grow && s.grow !== 1;
+      if (s.part < 1) { g.save(); g.beginPath(); g.rect(rx - size * 0.05, by - size * 1.1, (w.w + size * 0.1) * s.part, size * 1.6); g.clip(); }
+      if (grown) { const gx = rx + w.w / 2, gy = by - size * 0.36; g.save(); g.translate(gx, gy); g.scale(s.grow, s.grow); g.translate(-gx, -gy); }
       for (const r of w.runs) {
+        const text = some < r.text.length ? r.text.slice(0, Math.max(0, some)) : r.text;
+        some -= r.text.length;
         g.fillStyle = r.gold && s.gold ? s.gold : s.color;
-        run(g, r.text, rx, base + (s.dy || 0), size, style.track);
-        rx += measure(g, r.text, size, style.track);
+        if (s.stroke) { g.strokeStyle = s.stroke; g.lineWidth = size * 0.045; g.lineJoin = "round"; }
+        run(g, text, rx, by, size, style.track, s.stroke ? "strokeText" : "fillText");
+        rx += measure(g, text, size, style.track);
       }
+      if (s.after) s.after(g, rx, by);
+      if (grown) g.restore();
+      if (s.part < 1) g.restore();
     }
   });
   g.globalAlpha = 1;

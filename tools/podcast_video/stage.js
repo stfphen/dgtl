@@ -16,12 +16,11 @@ export const W = 1920, H = 1080, FPS = 30, M = 96, FLOOR = -1.02, TAU = Math.PI 
 const LIB = "/apps/dgtlize/ui/motion/";
 
 const KIT = new URLSearchParams(location.search).get("kit") || "dgtl";
-// A kit that brings its own faces lists them in fonts.css. The kit that ships has none: its face is the page's.
-if ((await (await fetch(`/kits/${KIT}/kit.json`)).json()).fonts) await new Promise((ok) => document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: `/kits/${KIT}/fonts.css`, onload: ok, onerror: ok })));
+// loadKit brings a kit's own faces and fills in what it leaves to the kit that ships. Its file says which face has the outlines.
 export const kit = await loadKit(KIT, "/");
 const BODY = kit.bodyFont || kit.font;
-// Solid 3D figures need TrueType outlines. A kit without them keeps the stage's own face for those.
-const glyphs = await loadGlyphs(kit.glyphs ? kit.root + kit.glyphs : `${LIB}../fonts/Manrope_800ExtraBold.ttf`);
+const OWN = (await (await fetch(`/kits/${KIT}/kit.json`)).json()).glyphs;      // loadKit's own answer assumes DGTLize's folders
+const glyphs = await loadGlyphs(OWN ? kit.root + OWN : `${LIB}../fonts/Manrope_800ExtraBold.ttf`);
 await Promise.all([[500, kit.font], [700, kit.font], [800, kit.font], [500, BODY], [700, BODY]].map(([w, f]) => document.fonts.load(`${w} 40px "${f}"`)));
 export const C = (name, a = 1) => kit.ink(name, a);
 export const color = (name) => new THREE.Color(kit.token(name));
