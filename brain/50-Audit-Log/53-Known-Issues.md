@@ -3,7 +3,7 @@ title: 53 · Known Issues, Risks & Tech Debt
 type: log
 tags: [audit, security]
 status: living
-updated: 2026-12-27
+updated: 2026-12-28
 source: docs/SECURITY_REVIEW.md, docs/audits/2026-07-02-codebase-audit.md, status docs
 ---
 
@@ -688,7 +688,7 @@ Slate issues there.
 - **Only run on the Intel Mac** (macOS 15, Node 22.23). `build-app.sh` looks in `/opt/homebrew` too,
   but Apple Silicon hasn't been run. The app is ad-hoc signed and runs its folder's code in place.
 
-## DGTLize — open items (2026-12-13, updated 2026-12-27)
+## DGTLize — open items (2026-12-13, updated 2026-12-28)
 
 Since 2026-12-13 DGTLize lives in `stfphen/dgtlize`, and `apps/dgtlize/` is a mirror of it (see the
 Decision Log). File new DGTLize issues there.
@@ -745,8 +745,15 @@ Decision Log). File new DGTLize issues there.
 - **The first time a motion project goes somewhere, the wait is long.** Ten scenes across the town, the
   tower and DGTL Rent took about 30 seconds to get ready on the owner's Intel Mac, with one freeze of about
   7 seconds. After that an edit takes under a second.
-- **The whole-Toronto map isn't in DGTLize yet.** On 2026-12-27 it was not in DGTL Camera's `main`. Once it
-  is, bring the universe in again.
+- 🔴 **DGTLize can't draw places from DGTL Camera's newest `main`, so don't bring the universe in again yet.**
+  The whole-Toronto map landed there on 2026-12-28 (its #28, `7e05eb6`). With it, any scene in a place stops with
+  "Cannot read properties of undefined (reading 'forEach')", and four of DGTLize's tests fail wherever there is
+  an up-to-date DGTL Camera checkout. `c5e88af` and earlier still draw. The owner's app holds its own copy
+  (`97a4773`) and is unaffected until someone brings the universe in. The fix belongs in `stfphen/dgtlize`.
+- 🟡 **A motion export can stop with "TypeError: Failed to fetch".** Three in a row did in the owner's app on
+  2026-12-28 between 03:29 and 03:33, while the Mac was badly overloaded (load near 100, swap almost full).
+  The next one, with the same cast, worked. The likely cause is one frame's upload failing with no second try;
+  not reproduced yet.
 - **DGTLize's window buttons overlap its logo.** Seen on 2026-12-27, not fixed.
 - **Word timing needs a speech recogniser that is already on the Mac.** DGTLize finds one and downloads
   nothing. Without one, a recording's storyboard is written by hand against the timeline.

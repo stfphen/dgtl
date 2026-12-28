@@ -3,7 +3,7 @@ title: 52 · Decision Log
 type: log
 tags: [audit]
 status: living
-updated: 2026-12-27
+updated: 2026-12-28
 ---
 
 # Decision Log
@@ -12,6 +12,8 @@ The "why" behind how things are built. Append new decisions at the top with a da
 
 | Date | Decision | Rationale |
 |---|---|---|
+| 2026-12-28 | **DGTLize opens on a simple screen run by a chat, and the chat's Claude has one tool: DGTLize's own commands.** The full window is behind Advanced. | The owner asked for the default screen to be simplified and "fired by a CLI chat" so output can be scaled, with the advanced options behind a toggle. One command table (`dgtlize/commands.py`) serves the chat, the buttons and the terminal, so Claude can do what a button does and nothing else: no files, shell or web, no link or file the person did not type, at most 100 videos a message, and removing things stays with a person. It runs on the owner's own sign-in and is off in the DMG. |
+| 2026-12-28 | **DGTLize takes found footage only from open film libraries, with the licence written down, and YouTube only for videos the owner made or may use.** | The owner asked for both. Each film keeps its source, licence and credit beside it, and the window says what a YouTube link is for. No cookies, no sign-in and no way round a video YouTube won't show. The clips go in DGTLize's own folder, which ClipVault is asked to scan, so ClipVault's library is still never written to. |
 | 2026-12-27 | **Any Culture Engine desk can make a podcast, and the order is fixed for all of them: a topic, three separate sources the app read in full, an article a person approves, the show, the script.** A desk with no journal keeps its articles for its podcast and can never publish them to another brand's journal. The Culture Engine runs `tools/podcast.py` and copies none of its rules. The chat's tools were not widened. | The owner asked for the podcast's research logic and the Culture Engine to be built into each other, "allowing any desk to generate podcasts for, any client or brand IP". A client's episode has to be as well sourced as DGTL's, so the source count, the figure check and the approval do not vary by desk. One engine means a check added once covers every show. Sending an article back withdraws it from its show, so a script is never written from something no longer approved. Adding these tools to the chat is the owner's call, as before. A show in a client's name needs that client's yes first. |
 | 2026-12-27 | **A brand kit for video is the folder DGTLize's loader already reads, built from a Culture Engine desk, and it lives outside this repo.** A show is a folder shaped like `journal/`. | One reader of brand tokens (the Culture Engine's parser) and one kit format (DGTLize's) means a brand is set up once and the graphics, the motion and the film agree. The repo is public and a client's logo, licensed fonts, articles and scripts are theirs, so they stay in `~/.dgtl-studio/`, like the creators' films. The role names stay DGTL's (`--gold` is the accent) because renaming them means changing the mirror's drawing code. |
 | 2026-12-27 | **The AI notice, the checks and the review gate are the same for every show; only the Journal has a site here.** | The disclosure is Apple's rule and ours, not a brand choice, so it is in the tools and not in a kit or a show. Another show's `publish` records the reviewer and stops, because where a client's episode is hosted is not this repo's to decide. |
