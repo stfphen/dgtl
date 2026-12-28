@@ -655,6 +655,16 @@ function cleanDisclaimer(raw, franchises) {
   return { text, franchises: keys };
 }
 
+/**
+ * A desk whose podcast already exists in the podcast tool names it (culture.podcast.show). Every
+ * other desk needs nothing here: its show is made from the Podcast tab and found by its desk id
+ * (lib/shows.js).
+ */
+function cleanPodcast(raw) {
+  const show = String(raw?.show || "").trim();
+  return /^[a-z0-9][a-z0-9-]{1,40}$/.test(show) ? { show } : null;
+}
+
 /** The desk's hard rules, for any system prompt ("" when the desk has none). */
 export function deskRulesBlock(settings) {
   if (!settings.rules?.length) return "";
@@ -789,6 +799,7 @@ export function cultureSettingsForTenant(tenant = {}) {
     signoff: String(block.signoff || d.signoff).trim(),
     disclaimer: cleanDisclaimer(block.disclaimer, franchises),
     journal: cleanJournal(block.journal, tenant?.brand?.name),
+    podcast: cleanPodcast(block.podcast),
     maxItemsPerSource: intBetween(block.maxItemsPerSource, d.maxItemsPerSource, 1, 50),
     maxAnalysedPerRun: intBetween(block.maxAnalysedPerRun, d.maxAnalysedPerRun, 0, 500),
     maxPackagesPerRun: intBetween(block.maxPackagesPerRun, d.maxPackagesPerRun, 0, 50),

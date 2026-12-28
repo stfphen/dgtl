@@ -68,6 +68,12 @@ async function graphicOnDesk(tenantId, id) {
 }
 
 const GUARDS = {
+  // Every desk can hold articles now, for its podcast. The chat writes them only where it always
+  // could: widening what it does is the owner's call, not a side effect of the Podcast tab.
+  async culture_write_article(tenantId) {
+    const { journal } = await request("GET", "/articles", { query: { tenantId } });
+    if (!journal) throw new ToolError("This desk has no journal, so the chat does not write articles for it. Its articles are written from the Podcast tab.");
+  },
   async culture_view_graphic(tenantId, args) {
     if (!(await graphicOnDesk(tenantId, args.id))) throw new ToolError("That graphic is not on this desk (or is older than its latest 200). Use culture_graphics to find one.");
   },

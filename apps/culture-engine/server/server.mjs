@@ -24,11 +24,12 @@ import { EXTENSION_ORIGIN, captureInput, captureResult, captureToken, isCaptureR
 import { CHAT_MAX_PROMPT, chatStatus, runChatTurn } from "../lib/chat.js";
 import { closeCultureDb, openCultureDb } from "../lib/db.js";
 import { autoPickFramePhotos, autoPickPhoto, photoQueries } from "../lib/autoPhoto.js";
-import { ARTICLE_STATUSES, articleSummary, cleanArticle, journalFolder, journalZip, slugify } from "../lib/articles.js";
+import { ARTICLE_STATUSES, articleHome, articleSummary, articleUrl, cleanArticle, journalFolder, journalZip, slugify } from "../lib/articles.js";
 import { buildExportZip, draftDownload, sizeSuffix } from "../lib/export.js";
 import { finishedFilePath, finishedFrames, importFinished, isFinished } from "../lib/finished.js";
 import { APP_ROOT, dataDir, isTestCopy, isPortable } from "../lib/paths.js";
 import { auditSource, keepItem } from "../lib/advisor.js";
+import { listJobs, startJob, stopAllJobs, stopJob } from "../lib/jobs.js";
 import { importLink, packageItem, regateItems, rightsNotesFor, runPull, videoCoverFor } from "../lib/pipeline.js";
 import { followSources } from "../lib/follow.js";
 import { instagramStatus } from "../lib/instagram.js";
@@ -42,6 +43,10 @@ import { shortDate } from "../lib/templates/common.js";
 import { assetPhotos, ensurePhotoFile, fetchPhoto, fetchVideoCover, libraryThumb, mediaProviders, openverseThumb, previewedCover, searchPhotos } from "../lib/media.js";
 import { canonicalizeUrl } from "../lib/normalize.js";
 import { SOURCE_IMAGE_HOSTS } from "../lib/photoSources.js";
+import { MIN_SOURCES } from "../lib/factCheck.js";
+import { checkArticle, findLinks, gather, writeArticle } from "../lib/research.js";
+import { SLUG, addArticle, alwaysRules, auditScript, cannotWrite, episodeState, podcastTool, refreshRules, saveShow, showFor, showState, showView, suggestShow, withdrawArticle, writeScript } from "../lib/shows.js";
+import { FORMATS, findTopics } from "../lib/topics.js";
 import { VIDEO_PLATFORMS, clock, readVideo, recogniseVideo, shortNumber, videoNoun } from "../lib/video.js";
 import { CultureConfigError, cultureSettingsForTenant } from "../lib/settings.js";
 import * as store from "../lib/store.js";
@@ -183,6 +188,9 @@ const UNPAIRED = "The extension is not paired with this app. Copy the pairing co
  * Host, Origin and (for /api) the session cookie, the MCP token or the
  * extension's token. Returns a refusal reason, or null.
  */
+/** Podcast steps that start a Claude run: finding sources, writing an article, writing or auditing a script. */
+const isClaudeWork = (method, url) => method === "POST" && /^\/api\/podcast\/(topics\/[^/?]+\/(find|write)|episodes(\/[^/?]+\/audit)?)\/?(\?|$)/.test(url);
+
 export function refuse(req, port = PORT, session = SESSION, token = MCP_TOKEN, capture = captureToken()) {
   const hosts = allowedHosts(port);
   if (!hosts.has(String(req.headers.host || "").toLowerCase())) return [421, "Unknown host."];
@@ -209,6 +217,8 @@ export function refuse(req, port = PORT, session = SESSION, token = MCP_TOKEN, c
       if (chat) return [403, "The chat is for the app window only."];
       // Posting to a social account is a person's click in the window, never a tool's call.
       if (isPostingRoute(req.method, url)) return [403, "Posting is for the app window only."];
+      // Neither is work that runs on the owner's Claude sign-in: a Claude Code session is one already.
+      if (isClaudeWork(req.method, url)) return [403, "Claude writes from the app window only. From here, write it yourself and save it with the article tool."];
       return isPairingRoute(url) ? [403, "The pairing code is shown in the app window only."] : null;
     }
     if (sameSecret(bearer, capture)) return isCaptureRoute(req.method, url) ? null : [403, "The extension's token opens the capture routes only."];
@@ -402,6 +412,7 @@ async function api(req, res, url) {
 
   if (resource === "chat") return chatApi(req, res, url, body, tenantId, parts.slice(1));
   if (resource === "capture") return captureApi(req, res, body, tenantId, parts.slice(1));
+  if (resource === "podcast") return podcastApi(req, res, url, body, tenantId, parts.slice(1));
 
   if (resource === "desks" && method === "GET") {
     return json(res, 200, { desks: await deskList(), database: store.cultureDatabaseAvailable(), aiMode: aiLabel() });
@@ -763,32 +774,35 @@ async function api(req, res, url) {
     }
   }
 
-  // /api/articles · a story written up for the desk's journal (lib/articles.js). Saved into
-  // Review by the chat or the MCP server; approved, and then exported as a journal folder, by a
-  // person. `writtenBy` is the caller's own word for itself, kept for the record.
+  // /api/articles · a story written up long-form (lib/articles.js), for the desk's journal or, on a
+  // desk with none, for its podcast. Saved into Review by the Podcast tab, the chat or the MCP
+  // server; approved, and then exported as a journal folder, by a person. `writtenBy` is the caller's own word for itself, kept for the record.
   if (resource === "articles") {
     const ctx = await deskFor(tenantId, { allowDisabled: true });
     const scope = { teamId: ctx.teamId, tenantId: ctx.tenantId };
-    const journal = ctx.settings.journal;
+    const { journal } = ctx.settings;
+    const home = articleHome(ctx.settings);
+    const check = async (article) => checkArticle(scope, article, await store.getItem({ ...scope, id: article.itemId }), { disclaimer: showFor(ctx.tenantId, ctx.settings)?.show.disclaimer || ctx.settings.disclaimer?.text || "" });
     if (!id && method === "GET") {
       const status = url.searchParams.get("status") || undefined;
       const wanted = status ? status.split(",") : undefined;
       if (wanted?.some((s) => !ARTICLE_STATUSES.includes(s))) throw new CultureError("invalid_status", `Status must be one of ${ARTICLE_STATUSES.join(", ")}.`, 400, "status");
-      return json(res, 200, { journal: journal ? { name: journal.name, url: journal.url, sections: journal.sections } : null, articles: (await store.listArticles({ ...scope, status: wanted })).map(articleSummary) });
+      return json(res, 200, { journal: journal ? { name: journal.name, url: journal.url, sections: journal.sections } : null, home: { name: home.name, isPublic: home.isPublic }, articles: (await store.listArticles({ ...scope, status: wanted })).map(articleSummary) });
     }
-    if (!journal) throw new CultureError("no_journal", `${ctx.tenant.brand?.name || "This desk"} has no journal, so it has no articles.`, 409);
     if (!id && method === "POST") {
       const item = await store.getItem({ ...scope, id: String(body.itemId || "") });
       if (!item) throw new CultureError("item_not_found", "That story is not on this desk.", 404, "itemId");
-      const payload = cleanArticle(body.article, { item, sections: journal.sections });
+      const payload = cleanArticle(body.article, { item, sections: home.sections });
       const { article, created } = await store.saveArticle({ ...scope, itemId: item.id, slug: slugify(body.article?.slug || payload.title), payload, writtenBy: String(body.writtenBy || "").slice(0, 60) || null });
-      return json(res, created ? 201 : 200, { article, created, url: `${journal.url}${article.slug}/` });
+      return json(res, created ? 201 : 200, { article, created, url: articleUrl(home, article.slug), check: await check(article) });
     }
     const article = id ? await store.getArticle({ ...scope, id }) : null;
     if (!article) throw new CultureError("article_not_found", "Article not found.", 404);
-    if (!sub && method === "GET") return json(res, 200, { article, url: `${journal.url}${article.slug}/` });
+    if (!sub && method === "GET") return json(res, 200, { article, url: articleUrl(home, article.slug), home: { name: home.name, isPublic: home.isPublic }, check: await check(article) });
     if (!sub && method === "PATCH") {
       if (!SETTABLE.includes(body.status)) throw new CultureError("invalid_status", `Status must be one of ${SETTABLE.join(", ")}.`, 400, "status");
+      // First, so an article is never back in Review while its show can still be written from it.
+      if (body.status !== "approved" && !isPortable()) withdrawArticle(showFor(ctx.tenantId, ctx.settings), article);
       return json(res, 200, { article: await store.setArticleStatus({ ...scope, id, status: body.status, userId: "local" }) });
     }
     // POST /api/articles/:id/export · the journal folder: article.json and the story's approved
@@ -796,11 +810,8 @@ async function api(req, res, url) {
     // which writes them into a journal checkout. Either way the article is marked exported.
     if (sub === "export" && method === "POST") {
       if (article.status !== "approved" && article.status !== "exported") throw new CultureError("article_not_approved", "Approve the article before exporting it.", 409);
-      const item = await store.getItem({ ...scope, id: article.itemId });
-      const assets = (await store.listAssets({ ...scope, itemId: article.itemId })).reverse(); // oldest first
-      for (const asset of assets) await ensureAssetPhotos(asset, { library: ctx.settings.mediaLibrary });
       const now = new Date();
-      const folder = journalFolder(article, { journal, settings: ctx.settings, item: item || {}, assets, publishedAt: article.publishedAt, now });
+      const folder = await articleFolder(ctx, article, now);
       await store.markArticleExported({ ...scope, id, at: now, media: folder.media });
       const graphics = Object.keys(folder.files).length - 1;
       if (url.searchParams.get("format") === "zip") {
@@ -808,7 +819,7 @@ async function api(req, res, url) {
           "content-type": "application/zip",
           "content-disposition": `attachment; filename="${folder.slug}.zip"`,
           "cache-control": "no-store",
-          "x-article-url": folder.url,
+          "x-article-url": folder.url || "",
           "x-article-graphics": String(graphics)
         });
         return res.end(journalZip(folder));
@@ -905,6 +916,148 @@ async function api(req, res, url) {
       const ctx = await deskFor(tenantId, { allowDisabled: true });
       if (!(await store.deleteSource({ teamId: ctx.teamId, tenantId: ctx.tenantId, id }))) throw new CultureError("source_not_found", "Source not found.", 404);
       return json(res, 200, { deleted: true });
+    }
+  }
+
+  throw new CultureError("not_found", "No such endpoint.", 404);
+}
+
+/** An approved article as the folder it leaves in: article.json and the story's approved graphics. */
+async function articleFolder(ctx, article, now) {
+  const scope = { teamId: ctx.teamId, tenantId: ctx.tenantId };
+  const item = await store.getItem({ ...scope, id: article.itemId });
+  const assets = (await store.listAssets({ ...scope, itemId: article.itemId })).reverse(); // oldest first
+  for (const asset of assets) await ensureAssetPhotos(asset, { library: ctx.settings.mediaLibrary });
+  return journalFolder(article, { journal: articleHome(ctx.settings), settings: ctx.settings, item: item || {}, assets, publishedAt: article.publishedAt, now });
+}
+
+// ---------------------------------------------------------------------------
+// Podcast: a desk's stories as topics, topics as articles, articles as scripts.
+// lib/topics.js, lib/research.js, lib/shows.js; long work runs as a job (lib/jobs.js).
+//
+//   GET  /api/podcast                          the desk's show, topics, episodes and jobs
+//   POST /api/podcast/show                     set up the desk's show, or change it
+//   GET  /api/podcast/topics/:story            one topic: its pages, with the words read
+//   POST /api/podcast/topics/:story/read       read its pages { links, drop, title, angle, format, again }
+//   POST /api/podcast/topics/:story/find       Claude looks for more sources (a job)
+//   POST /api/podcast/topics/:story/write      Claude writes the article, into Review (a job)
+//   POST /api/podcast/articles/:id/add         an approved article into the show
+//   POST /api/podcast/episodes                 a script { slug, from, format, angle } (a job)
+//   GET  /api/podcast/episodes/:slug           one episode in full
+//   POST /api/podcast/episodes/:slug/audit     read a script against its articles again (a job)
+//   GET  /api/podcast/jobs                     what is running and what finished
+//   POST /api/podcast/jobs/:id/stop
+//
+// It ends at a script. Voices, mixing and `publish` stay with the podcast tool, where a person
+// listens first.
+// ---------------------------------------------------------------------------
+
+async function podcastApi(req, res, url, body, tenantId, [resource, id, action]) {
+  if (isPortable()) throw new CultureError("not_included", "Podcasts are not part of this copy of the Culture Engine.", 404);
+  const method = req.method;
+  const ctx = await deskFor(tenantId, { allowDisabled: true });
+  const scope = { teamId: ctx.teamId, tenantId: ctx.tenantId };
+  const mustHaveShow = () => {
+    const found = showFor(ctx.tenantId, ctx.settings);
+    if (!found) throw new CultureError("no_show", podcastTool().ready ? "This desk has no show yet. Set one up first." : podcastTool().why, 409);
+    return found;
+  };
+  // A topic's pages carry their words only when asked for (?text=1): twelve long reads are half a megabyte.
+  const pagesOut = (research) => (research && url.searchParams.get("text") !== "1" ? { ...research, pages: undefined } : research);
+  const strings = (value, max) => (Array.isArray(value) ? value.map(String).filter(Boolean).slice(0, max) : []);
+
+  if (!resource && method === "GET") {
+    const tool = podcastTool();
+    const found = showFor(ctx.tenantId, ctx.settings);
+    const [items, headlines, research, articles, state] = await Promise.all([
+      store.listItems({ ...scope, limit: 500 }),
+      store.recentHeadlines({ teamId: ctx.teamId }),
+      store.listResearch(scope),
+      store.listArticles(scope),
+      found ? showState(found) : { articles: [], episodes: [], pairs: [], formats: {}, can: {}, note: "" }
+    ]);
+    const usedIn = Object.fromEntries(state.articles.map((a) => [a.slug, a.usedIn || []]));
+    const topics = findTopics({ items, headlines, research, articles, usedIn, inShow: new Set(state.articles.map((a) => a.slug)), viaJournal: found?.own === true || Boolean(ctx.settings.podcast?.show) });
+    return json(res, 200, {
+      desk: ctx.tenantId,
+      tool: { ready: tool.ready, why: tool.ready ? "" : tool.why },
+      show: showView(found),
+      suggested: found || ctx.settings.podcast?.show ? null : suggestShow(ctx.tenantId, ctx.settings),
+      deskRules: alwaysRules(ctx.settings),
+      cannotWrite: cannotWrite(found, tool),
+      minSources: MIN_SOURCES,
+      topics,
+      articles: state.articles,
+      pairs: state.pairs,
+      episodes: state.episodes,
+      formats: state.formats,
+      note: state.note,
+      jobs: listJobs(ctx.tenantId)
+    });
+  }
+
+  if (resource === "show" && method === "POST") return json(res, 200, { show: showView(await saveShow(ctx.tenantId, ctx.settings, body)) });
+
+  if (resource === "jobs") {
+    if (!id && method === "GET") return json(res, 200, { jobs: listJobs(ctx.tenantId) });
+    if (id && action === "stop" && method === "POST") return json(res, 200, { stopped: stopJob(ctx.tenantId, id) });
+  }
+
+  if (resource === "topics" && id) {
+    if (!action && method === "GET") {
+      const item = await store.getItem({ ...scope, id });
+      if (!item) throw new CultureError("item_not_found", "That story is not on this desk.", 404);
+      return json(res, 200, { item, research: pagesOut(await store.getResearch({ ...scope, itemId: id })) });
+    }
+    if (method === "POST" && action === "read") {
+      const { title, angle, format } = body;
+      return json(res, 200, { research: pagesOut(await gather(scope, { itemId: id, links: strings(body.links, 20), drop: strings(body.drop, 20), title, angle, format, again: body.again === true })) });
+    }
+    if (method === "POST" && action === "find") {
+      const job = startJob({ kind: "find", tenantId: ctx.tenantId, about: `topic:${id}`, label: "Looking for more sources", run: (hooks) => findLinks(scope, id, hooks).then(({ found, sources }) => ({ found, sources })) });
+      return json(res, 202, { job: job.id });
+    }
+    if (method === "POST" && action === "write") {
+      const show = showFor(ctx.tenantId, ctx.settings)?.show;
+      const brand = { settings: ctx.settings, sections: articleHome(ctx.settings).sections, rules: [...new Set([...(ctx.settings.rules || []), ...(show?.rules || [])])], disclaimer: (show?.disclaimer || ctx.settings.disclaimer?.text || "").replace(/\s+/g, " ").trim() };
+      const job = startJob({ kind: "article", tenantId: ctx.tenantId, about: `topic:${id}`, label: "Writing the article", run: (hooks) => writeArticle(scope, id, brand, hooks) });
+      return json(res, 202, { job: job.id });
+    }
+  }
+
+  if (resource === "articles" && id && action === "add" && method === "POST") {
+    const found = mustHaveShow();
+    const article = await store.getArticle({ ...scope, id });
+    if (!article) throw new CultureError("article_not_found", "Article not found.", 404);
+    if (article.status !== "approved" && article.status !== "exported") throw new CultureError("article_not_approved", "Approve the article in Review before adding it to the show.", 409);
+    const now = new Date();
+    const folder = await articleFolder(ctx, article, now);
+    const dir = addArticle(found, folder);
+    await store.markArticleExported({ ...scope, id, at: now, media: folder.media });
+    return json(res, 200, { slug: folder.slug, folder: dir, show: found.id });
+  }
+
+  if (resource === "episodes") {
+    const found = mustHaveShow();
+    if (id && !action && method === "GET") return json(res, 200, { episode: await episodeState(found, id) });
+    if (method === "POST" && (!id || action === "audit")) {
+      const ready = refreshRules(found, ctx.settings);
+      const why = cannotWrite(ready, podcastTool());
+      if (why) throw new CultureError("podcast_not_ready", why, 409);
+      if (id) {
+        if (!SLUG.test(id)) throw new CultureError("invalid_slug", "That is not an episode.", 400);
+        const job = startJob({ kind: "audit", tenantId: ctx.tenantId, about: `episode:${id}`, label: "Reading every line against its article", run: async (hooks) => { await auditScript(ready, id, hooks); return { slug: id }; } });
+        return json(res, 202, { job: job.id });
+      }
+      const { articles } = await showState(ready);
+      const from = strings(body.from, 4);
+      const missing = from.filter((slug) => !articles.some((a) => a.slug === slug));
+      if (!from.length || missing.length) throw new CultureError("invalid_articles", missing.length ? `Not in this show yet: ${missing.join(", ")}.` : "Pick at least one of the show's articles.", 400, "from");
+      if (!FORMATS.includes(body.format)) throw new CultureError("invalid_format", `The template must be one of ${FORMATS.join(", ")}.`, 400, "format");
+      const slug = body.slug ? String(body.slug) : slugify(articles.find((a) => a.slug === from[0]).title);
+      if (!SLUG.test(slug)) throw new CultureError("invalid_slug", "The episode's address must be lowercase words with hyphens.", 400, "slug");
+      const job = startJob({ kind: "script", tenantId: ctx.tenantId, about: `episode:${slug}`, label: "Writing the script", run: async (hooks) => { await writeScript(ready, { slug, from, format: body.format, angle: String(body.angle || "").replace(/\s+/g, " ").trim().slice(0, 1500) }, hooks); return { slug }; } });
+      return json(res, 202, { job: job.id, slug });
     }
   }
 
@@ -1339,6 +1492,7 @@ async function main() {
     if (closing) return;
     closing = true;
     stopActiveChat();
+    stopAllJobs();
     server.close();
     // Only our own file: another copy may have written it since.
     try {

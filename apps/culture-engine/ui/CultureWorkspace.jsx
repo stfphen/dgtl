@@ -4,8 +4,9 @@
 //
 //   Desk      pull now, import one link, what the last runs did
 //   Feed      everything pulled, best score first, with why it scored that way
-//   Review    the queue: every graphic waits here for a person (and, on a desk with a journal, every article: Articles.jsx)
+//   Review    the queue: every graphic and every article (Articles.jsx) waits here for a person
 //   Approved  ready to post: export a ZIP of PNGs + captions
+//   Podcast   the desk's stories as topics, researched into articles, and scripts for its own show (Podcast.jsx)
 //   Sources   where the desk reads from
 //   Settings  the desk's lane, scoring and look; switch the engine on/off
 //   Chat      Claude on this Mac's Claude sign-in, briefed on the desk; can make graphics for Review (ChatPanel.jsx)
@@ -17,6 +18,7 @@ import ChatPanel from "./ChatPanel.jsx";
 import { Check, ChevronLeft, ChevronRight, Download, ExternalLink, Film, Image as ImageIcon, Newspaper, RefreshCw, Search, Sparkles, X } from "lucide-react";
 import { api, q } from "./api.js";
 import { Articles } from "./Articles.jsx";
+import { Podcast } from "./Podcast.jsx";
 import { Posting } from "./Posting.jsx";
 import { CaptureSettings } from "./CaptureSettings.jsx";
 import { DesignSystems, SourcePacks } from "./DesignSystems.jsx";
@@ -27,6 +29,7 @@ const TABS = [
   ["feed", "Feed"],
   ["review", "Review"],
   ["approved", "Approved"],
+  ...(HAS_CHAT ? [["podcast", "Podcast"]] : []),
   ["sources", "Sources"],
   ["settings", "Settings"],
   ...(HAS_CHAT ? [["chat", "Chat"]] : [])
@@ -1896,15 +1899,17 @@ export default function CultureWorkspace({ tenants: initialTenants, caps, status
         <Feed key={`${tenantId}:${revision}`} tenantId={tenantId} settings={settings} caps={caps} enabled={enabled} setNotice={setNotice} onChanged={onChanged} arrivals={arrivals} />
       ) : tab === "review" ? (
         <div className="culture-stack">
-          {settings.journal ? <Articles key={`${tenantId}:articles:review:${revision}`} tenantId={tenantId} status="needs_review" caps={caps} setNotice={setNotice} onChanged={onChanged} arrivals={arrivals} /> : null}
+          <Articles key={`${tenantId}:articles:review:${revision}`} tenantId={tenantId} status="needs_review" caps={caps} setNotice={setNotice} onChanged={onChanged} arrivals={arrivals} />
           <Queue key={`${tenantId}:review:${revision}`} tenantId={tenantId} status="needs_review" settings={settings} caps={caps} setNotice={setNotice} onChanged={onChanged} onOpen={setView} arrivals={arrivals} />
         </div>
       ) : tab === "approved" ? (
         <div className="culture-stack">
-          {settings.journal ? <Articles key={`${tenantId}:articles:approved`} tenantId={tenantId} status="approved" caps={caps} setNotice={setNotice} onChanged={onChanged} /> : null}
+          <Articles key={`${tenantId}:articles:approved`} tenantId={tenantId} status="approved" caps={caps} setNotice={setNotice} onChanged={onChanged} />
           <Posting key={`${tenantId}:posting:${revision}`} tenantId={tenantId} caps={caps} setNotice={setNotice} />
           <Queue key={`${tenantId}:approved`} tenantId={tenantId} status="approved" settings={settings} caps={caps} setNotice={setNotice} onChanged={onChanged} onOpen={setView} />
         </div>
+      ) : tab === "podcast" ? (
+        <Podcast key={tenantId} tenantId={tenantId} deskName={tenant?.name || settings.brand?.name || "this desk"} setNotice={setNotice} onChanged={onChanged} onReview={() => setTab("review")} onApproved={() => setTab("approved")} />
       ) : tab === "sources" ? (
         <Sources key={tenantId} tenantId={tenantId} settings={settings} caps={caps} enabled={enabled} setNotice={setNotice} onChanged={onChanged} />
       ) : tab === "chat" ? (

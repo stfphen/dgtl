@@ -305,6 +305,29 @@
 .culture-article__dek { color: var(--core-muted); font-size: 15px; }
 .culture-article__read .culture-dim { overflow-wrap: anywhere; }
 
+.culture-article__check { margin: 0; }
+.culture-article__check ul { margin-top: 6px; }
+
+/* Podcast (ui/Podcast.jsx): the desk's show, its topics and its scripts. */
+.culture-podcast__why { margin: 16px 20px; }
+.culture-podcast__jobs { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; color: var(--core-muted); font-size: 13px; }
+.culture-podcast__jobs > li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.culture-podcast__topic { display: grid; gap: 14px; max-width: 860px; margin: 16px 0 6px; color: var(--core-muted); font-size: 13px; }
+.culture-podcast__topic > p, .culture-podcast__topic h4 { margin: 0; }
+.culture-podcast__topic h4 { color: var(--core-text); font-size: 13px; font-weight: 700; }
+.culture-podcast__topic .core-form textarea { min-height: 0; }
+.culture-podcast__pages { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+.culture-podcast__pages > li { display: flex; align-items: center; gap: 10px; }
+.culture-podcast__pages > li > span:nth-last-of-type(1) { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.culture-podcast__pages .core-status { flex: none; }
+.culture-podcast__pages a { color: var(--core-text); }
+.culture-podcast__more { padding: 12px 20px; }
+.culture-podcast__pairs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.culture-podcast__pairs .core-button { max-width: 100%; height: auto; padding: 8px 12px; text-align: left; white-space: normal; }
+.culture-podcast__pick { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
+.culture-podcast__pick legend { margin-bottom: 8px; padding: 0; color: var(--core-muted); font-size: 12px; font-weight: 600; }
+.culture-podcast__chapter { display: grid; gap: 6px; }
+
 /* Posting (ui/Posting.jsx): approved graphics and where each has gone. */
 .culture-posting__thumb { width: 44px; height: 55px; object-fit: cover; border-radius: var(--r-control); border: 1px solid var(--core-line); background: var(--surface-3); }
 .culture-posting__link { gap: 5px; align-items: center; text-decoration: none; }
