@@ -649,6 +649,19 @@ Plan: `docs/architecture/distribution-system-plan.md`. D1 (who posts), D2 (both 
   to Media kit as `dgtl-brand-kit`. Remove the pitch copy afterwards with `oction-publish rm
   dgtl-brand-kit-page --to pitch --yes`. Only the owner's token can do either step.
 
+## The podcast in DGTL Studio and Slate — open items (2026-12-27)
+
+The page is `universe/studio/podcast.js` in `stfphen/dgtl-camera` and `ui/Podcast.jsx` in `stfphen/slate`. The flow is
+`tools/podcast.py` here.
+
+- 🟡 **OPEN — no permanent desk yet.** The apps work in the checkout named in `~/.dgtl-studio/podcast/desk.json`. None is set. It needs
+  a dgtl checkout that stays, on a branch with no commits of its own, and `python3.12 tools/podcast.py desk` run in it.
+- 🟡 **OPEN — the voices are not one click.** The Higgsfield connector is not signed in for the `claude` command the apps can start, so the
+  page copies a request. A button would spend credits without a person reading the request. The owner's call.
+- 🟡 **OPEN — DGTL Studio and DGTL Remix both use port 8799.** They cannot be open at once. The Decision Log's port row
+  (2026-12-21) does not list DGTL Studio. Not caused by the podcast, but Slate's two pages need DGTL Studio open.
+- **A draft made in an app is on one Mac only** until somebody commits it from the desk.
+
 ## Slate — open items (2026-12-14)
 
 Slate lives in `stfphen/slate`, and `apps/slate/` is a mirror of it (see the Decision Log). File new

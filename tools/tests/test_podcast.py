@@ -1,5 +1,8 @@
 """python3 -m unittest discover -s tools/tests   (standard library only; no voices, ffmpeg or network)"""
+import argparse
+import contextlib
 import copy
+import io
 import json
 import os
 import shutil
@@ -8,6 +11,7 @@ import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import journal_podcast as jp  # noqa: E402
@@ -256,7 +260,135 @@ class Takes(unittest.TestCase):
         self.assertTrue(odd)
 
 
+class Desk(unittest.TestCase):
+    """What the Podcast page in Slate and DGTL Studio reads and changes."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp)
+        for name, value in (("PODCAST", self.tmp / "podcast"), ("WORK", self.tmp / "work"), ("STUDIO", self.tmp / "studio")):
+            patch = mock.patch.object(cli, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+        cli.save(episode())
+
+    def run_(self, what, *rest, said=None):
+        args = argparse.Namespace(slug="a-test", key=rest[0] if rest else None)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), mock.patch.object(sys, "stdin", io.StringIO(json.dumps(said))):
+            getattr(cli, what)(args)
+        return json.loads(out.getvalue())
+
+    def refused(self, what, *rest, **kw):
+        with self.assertRaises(SystemExit) as stopped:
+            self.run_(what, *rest, **kw)
+        return str(stopped.exception)
+
+    def takes_made(self, said=lambda t: t):
+        """Pretend every take was made and heard, word for word unless `said` changes it."""
+        (self.tmp / "studio" / "takes").mkdir(parents=True, exist_ok=True)
+        for t in cli.take_list(cli.load("a-test"), SHOW):
+            words = [[w, n * 0.3, n * 0.3 + 0.2] for n, w in enumerate(said(" ".join(row[3] for row in t["lines"])).split())]
+            cli.take_file(t["key"]).write_bytes(b"sound")
+            cli.take_file(t["key"]).with_suffix(".json").write_text(json.dumps(words))
+
+    def audited(self, **more):
+        ep = cli.load("a-test")
+        cli.save({**ep, "audit": {"on": "2026-12-27", "hash": jp.review_hash(ep), "open": [], **more}})
+
+    def test_the_next_step_follows_the_work(self):
+        self.assertEqual(self.run_("state")["next"], "audit")
+        self.audited()
+        got = self.run_("state")
+        self.assertEqual((got["next"], got["takes"]["missing"]), ("voices", got["takes"]["all"]))
+        self.assertIn("collect a-test", got["takes"]["ask"])
+        self.takes_made()
+        self.assertEqual(self.run_("state")["next"], "mix")
+
+    def test_a_take_that_changed_the_words_is_named_and_can_be_put_aside(self):
+        self.audited()
+        self.takes_made(lambda t: " ".join(t.split()[: len(t.split()) // 3]))
+        got = self.run_("state")
+        self.assertEqual((got["next"], got["takes"]["bad"]), ("voices", got["takes"]["all"]))
+        key = got["takes"]["list"][0]["key"]
+        self.assertEqual(self.run_("redo", key)["takes"]["missing"], 1)
+        self.assertEqual(len(list((self.tmp / "studio" / "takes" / "aside").glob("*.mp3"))), 1)
+        self.assertIn("not a take", self.refused("redo", "0" * 12))
+
+    def test_faults_are_told_in_the_pages_words(self):
+        was = self.run_("state")
+        lines = was["script"]["chapters"][0]["lines"]
+        lines[0].update(text="It cost 47 dollars.", say="It cost plenty.")
+        lines[0].pop("from", None)
+        got = self.run_("edit", said={"rev": was["rev"], "script": was["script"]})
+        said = " ".join(got["faults"])
+        self.assertEqual(got["next"], "script")
+        self.assertIn("chapter 1 line 1: has a figure or a date, so tick the article it came from", got["faults"])
+        self.assertIn("chapter 1 line 1: the delivery has to say the same words", said)
+        self.assertNotRegex(said, r"`from`|basedOn|say must")
+
+    def test_an_edit_is_saved_and_needs_a_new_audit(self):
+        self.audited()
+        was = self.run_("state")
+        was["script"]["chapters"][0]["lines"][0].update(text="Someone sent you a number, and you decide tonight.", colour="red")
+        got = self.run_("edit", said={"rev": was["rev"], "script": {"chapters": was["script"]["chapters"], "status": "published", "guid": "x"}})
+        self.assertEqual((got["next"], got["status"]), ("audit", "draft"))
+        ep = cli.load("a-test")
+        self.assertEqual(ep["guid"], "g-1")
+        self.assertEqual(ep["chapters"][0]["lines"][0], {"who": "host", "text": "Someone sent you a number, and you decide tonight.", "from": []})
+
+    def test_an_edit_that_breaks_a_rule_is_kept_and_named(self):
+        was = self.run_("state")
+        was["script"]["chapters"][0]["lines"][2]["text"] = "The middle is 3.9% there."
+        got = self.run_("edit", said={"rev": was["rev"], "script": was["script"]})
+        self.assertEqual(got["next"], "script")
+        self.assertIn("3.9%", " ".join(got["faults"]))
+
+    def test_an_edit_to_an_older_version_is_refused(self):
+        self.assertIn("somewhere else", self.refused("edit", said={"rev": "0" * 16, "script": {"title": "New"}}))
+        for bad in ({}, {"script": {"chapters": "none"}}, {"script": {"chapters": [1]}}, []):
+            self.assertIn("not an edit", self.refused("edit", said=bad))
+
+    def test_a_published_episode_is_not_edited_or_removed(self):
+        cli.save({**episode(), "status": "published"})
+        self.assertIn("published", self.refused("edit", said={}))
+        self.assertIn("published", self.refused("remove"))
+
+    def test_a_removed_draft_is_kept(self):
+        with contextlib.redirect_stdout(io.StringIO()), mock.patch.object(cli, "ROOT", self.tmp):
+            cli.remove(argparse.Namespace(slug="a-test"))
+        self.assertFalse(cli.manifest("a-test").exists())
+        self.assertEqual(len(list((self.tmp / "work" / ".removed").glob("a-test-*/episode.json"))), 1)
+
+    def test_the_desk_is_set_only_with_a_python_that_can_publish(self):
+        with mock.patch.object(cli.importlib.util, "find_spec", lambda name: None if name == "PIL" else object()):
+            self.assertIn("no Pillow, which publishing needs", self.refused("desk"))
+        self.assertFalse((self.tmp / "studio" / "desk.json").exists())
+        with mock.patch.object(cli.importlib.util, "find_spec", lambda name: object()), contextlib.redirect_stdout(io.StringIO()):
+            cli.desk(None)
+        self.assertEqual(json.loads((self.tmp / "studio" / "desk.json").read_text()), {"repo": str(cli.ROOT), "python": sys.executable})
+
+    def test_the_desk_lists_what_there_is_to_work_from(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            cli.state(argparse.Namespace(slug=None))
+        got = json.loads(out.getvalue())
+        self.assertEqual([e["slug"] for e in got["episodes"]], ["a-test"])
+        self.assertEqual(next(a for a in got["articles"] if a["slug"] == ARTICLE)["usedIn"], ["a-test"])
+        self.assertEqual(set(got["sounds"]), {"break", "bed", "sound"})
+
+
 class Speech(unittest.TestCase):
+    def test_the_loudness_is_tried_until_it_settles_and_never_let_off(self):
+        def master(*heard):
+            tries = iter([{"input_i": i, "input_tp": tp} for i, tp in [("-22", "-6"), *heard]])
+            with mock.patch.object(cli, "run"), mock.patch.object(cli, "measure", lambda _: next(tries)):
+                return cli.master(mock.Mock(), Path("a.mp3"), episode(), SHOW, 1)
+        rising = [("-17.4", "-1.3"), ("-16.5", "-0.9"), ("-16.5", "-0.4"), ("-16.8", "-1.2")]      # what a real plain read did
+        self.assertEqual(master(*rising, ("-16.7", "-1.9"))["input_i"], "-16.7")
+        with self.assertRaises(SystemExit):
+            master(*rising, *rising)
+
     def test_read_forms(self):
         for text, want in (("DGTL says 3.1% in 2026.", "digital says 3 point 1 percent in twenty 26."),
                            ("It cost $1,500.", "It cost 1500 dollars."), ("about $2 million", "about 2 million dollars"),
