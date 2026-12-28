@@ -140,7 +140,8 @@ the tool does not notice a `sayAs` change by itself. The cover is `cover.jpg`, m
 Four more fields say whose show it is, and are the Journal's when left out: `publisher` ("DGTL"), `site`
 ("dgtlinfluence.com"), `welcome` (how the welcome line names the show) and `about` (what the writer is told the show is).
 `kit` names the motion kit its film is drawn in and `desk` the Culture Engine desk it belongs to. `audience`, `voice`, `rules` (a list) and
-`disclaimer` reach the writer and the auditor as the show's own rules; the disclaimer is asked for word for word in the last chapter, and
+`disclaimer` reach the writer and the auditor as the show's own rules (the voice as a tone, never a character, and an opinion as
+"this show's view", since a show can be named for a real person); the disclaimer is asked for word for word in the last chapter, and
 no check counts it yet, so read for it. `tools/shows.py new` writes a
 show for another brand into `~/.dgtl-studio/shows/<id>/`, a folder shaped like `journal/` (`articles/`, `podcast/`), and
 `python3 tools/podcast.py --show <id> ...` runs every step there. The contract, the checks and the AI notice are the same. Such a

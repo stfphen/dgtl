@@ -110,14 +110,15 @@ class Shows(unittest.TestCase):
         show = podcast.jp.load_show(str(podcast.JOURNAL))
         text = podcast.request([], show, "story")
         self.assertIn("this is The North Room Podcast from North Room, that both hosts are AI voices", text)
-        self.assertIn("North Room's view", text)
+        self.assertIn("this show's view", text)
+        self.assertNotIn("North Room's view", text)                  # a show can be named for a person, and the hosts never speak for one
         self.assertNotIn("DGTL", text.replace("DGTL_", ""))
         self.assertNotIn("dgtlinfluence", text)
         self.assertIn("AI-generated voices, not real people", show["aiNotice"])
         self.assertEqual(podcast.articles(), {})                     # its own articles folder, not the Journal's
         self.assertNotIn("This show's own rules", text)
         full = podcast.request([], {**show, "audience": "owners", "voice": "Plain.", "rules": ["Never give tax advice."], "disclaimer": "This is not advice."}, "story")
-        self.assertIn("This show's own rules\n- It is for owners.\n- Its voice: Plain.\n- Never give tax advice.\n- One line of the last chapter says this, word for word", full)
+        self.assertIn("This show's own rules\n- It is for owners.\n- Its tone: Plain. That is a tone and never a character: the hosts are AI voices, they never speak as a real person, and an opinion is this show's view, never a named person's, unless an article quotes that person saying it.\n- Never give tax advice.\n- One line of the last chapter says this, word for word", full)
         self.assertIn('"This is not advice."', full)
         self.assertEqual(podcast.WORK, ROOT / "dist" / "shows" / "north-room" / "podcast")
         self.assertEqual(shows.facts(show)["kit"], "north-room")

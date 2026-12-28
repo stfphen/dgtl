@@ -241,9 +241,14 @@ def article_brief(a) -> str:
     return "\n".join(body)
 
 
+def view_of(show) -> str:
+    """Whose opinion an opinion is said to be. A show can be named for a real person, and the hosts never speak for one."""
+    return "DGTL's view" if "publisher" not in show else "this show's view"
+
+
 def own_rules(show) -> str:
     """What a show adds to everyone's rules (show.json): who it is for, how it sounds, what it may never say, what it must say."""
-    out = [f"- It is for {show['audience']}." if show.get("audience") else "", f"- Its voice: {show['voice']}" if show.get("voice") else ""]
+    out = [f"- It is for {show['audience']}." if show.get("audience") else "", f"- Its tone: {show['voice']} That is a tone and never a character: the hosts are AI voices, they never speak as a real person, and an opinion is this show's view, never a named person's, unless an article quotes that person saying it." if show.get("voice") else ""]
     out += [f"- {r}" for r in show.get("rules") or []]
     if show.get("disclaimer"):
         out.append(f'- One line of the last chapter says this, word for word, with an empty "from": "{show["disclaimer"]}"')
@@ -254,7 +259,7 @@ def own_rules(show) -> str:
 def request(arts, show, name, angle="") -> str:
     who = shows.facts(show)
     address = f"no web addresses except {who['site']}" if who["site"] else "no web addresses at all. This show has no website: when a line says where the transcript and sources are, it says they are with this episode"
-    rules = STYLE_RULES.replace("no web addresses except dgtlinfluence.com", address).replace("DGTL's view", f"{who['publisher']}'s view") + own_rules(show)
+    rules = STYLE_RULES.replace("no web addresses except dgtlinfluence.com", address).replace("DGTL's view", view_of(show)) + own_rules(show)
     hosts = "\n".join(f'- "{k}" ({v["label"]})' for k, v in show["hosts"].items())
     f, step = FORMATS[name], "\n".join
     return f"""Write one episode of {show['title']}. {show['description']}
@@ -264,7 +269,7 @@ Speakers
 
 Template: {f['label']}. {f['for']}
 Length: {f['words']} spoken words in {f['chapters']} chapters. Two to four FAQ entries. {f['titles']}
-{step(f"{i}. {s}" for i, s in enumerate(f['shape'], 1)).replace("DGTL's view", f"{who['publisher']}'s view")}
+{step(f"{i}. {s}" for i, s in enumerate(f['shape'], 1)).replace("DGTL's view", view_of(show))}
 The welcome line is one of the first four lines. It says this is {who['welcome']} from {who['publisher']}, that both hosts are AI voices (use the words "AI voices"), and that the music and background sound are made with AI too.
 {f"Angle asked for: {angle}" if angle else ""}
 {rules}
@@ -408,7 +413,7 @@ def find_overstatements(ep, arts):
 - it states a fact the articles do not support, or cites nothing for a fact
 - it is stronger, wider or more certain than the article (a lost "may", "about", date, sample, country, platform or measurer)
 - it joins two facts into a conclusion neither article supports
-- it gives an opinion of {show_facts()['publisher']} as a fact, or gives the AI hosts an experience or a client
+- it gives an opinion of {show_facts()['publisher']} as a fact, gives a named person an opinion no article quotes them saying, or gives the AI hosts an experience or a client
 - it breaks one of the show's own rules, if any are listed here{own_rules(jp.load_show(str(JOURNAL))).replace("This show's own rules", "").rstrip() or ": none"}. The disclaimer, when there is one, is not a fault
 Plain advice that follows from the articles is fine. An empty list is a good answer.
 
