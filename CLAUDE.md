@@ -297,7 +297,11 @@ graphics in `Motion/`).
 Python, numpy, OpenCV and static ffmpeg, each pinned by SHA-256; not notarized) to give to another
 Mac, in its gitignored `dist/`.
 `apps/sample-forge/` is Sample Forge, built like the Culture Engine: a native window around a local Node server,
-with the audio engine in `lib/engine/` running as Web Audio in the page. Its library is
+with the audio engine in `lib/engine/` running as Web Audio in the page. It has two generators: Classic,
+and Forge 2, which builds a sample in key, on chords and on a groove from rules in `lib/theory/`, shows
+each decision to lock or re-roll, and has a step editor (Arrange) with undo. Spotify's Basic Pitch model,
+bundled with TF.js into the page, reads each reference's notes on the Mac. Below 720px wide the page has
+a phone layout, which the Mac window (980px at its narrowest) never gets. Its library is
 `~/.sample-forge` and its exports go to `~/Music/Sample Forge`. It has no keys and no network calls.
 `npm run build:dmg` makes a self-contained DMG (its own universal node, not notarized) to give to
 another Mac, in its gitignored `dist/`.
@@ -453,7 +457,7 @@ Report the exact commands you ran and their output. Do not claim a check passed 
 | `platform/` | `cd platform && npm test` (688, 3 of which need `PASSES_PG_TEST_URL`) **and** `npm run build` |
 | `apps/culture-engine/` | A mirror: work and test in the `stfphen/culture-engine` clone first (its CI must be green). After `tools/sync-culture-engine.sh`, run `cd apps/culture-engine && npm ci && npm test` (363, none skipped: the three brand-kit drift tests run here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |
 | `apps/dgtlize/` | A mirror: work and test in the `stfphen/dgtlize` clone first (its CI must be green). After `tools/sync-dgtlize.sh`, run `cd apps/dgtlize && .venv/bin/python -m unittest discover -s tests -t tests` (270, about 7 min, needs ffmpeg, Chrome for the ones that draw motion frames, and a DGTL Camera checkout for the seven that draw the DGTL Universe; the two token-drift tests run here, unlike upstream). For a UI or `native/` change, also run `bash native/build-app.sh` in the clone and open the app |
-| `apps/sample-forge/` | A mirror: work and test in the `stfphen/sample-forge` clone first (its CI must be green). After `tools/sync-sample-forge.sh`, run `cd apps/sample-forge && npm ci && npm test` (48; the token-drift test runs here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |
+| `apps/sample-forge/` | A mirror: work and test in the `stfphen/sample-forge` clone first (its CI must be green). After `tools/sync-sample-forge.sh`, run `cd apps/sample-forge && npm ci && npm test` (114, 113 pass and 1 skips, the Basic Pitch model run, which needs `SAMPLE_FORGE_MODEL_TEST=1`; the token-drift test runs here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |
 | `apps/dgtl-remix/` | A mirror: work and test in the `stfphen/dgtl-remix` clone first (its CI must be green). After `tools/sync-dgtl-remix.sh`, run `cd apps/dgtl-remix && npm ci && npm test` (43, 42 pass and 1 skips, the real Demucs run; needs ffmpeg with rubberband; the token-drift test runs here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |
 | `apps/slate/` | A mirror: work and test in the `stfphen/slate` clone first (its CI must be green). After `tools/sync-slate.sh`, run `cd apps/slate && npm test` (127; the two stylesheet pins run here, unlike upstream). For a UI or `native/` change, `npm run build:app` in the clone and open the app |
 | `journal/`, `pitches/` | `python3 tools/check-links.py` — must report `missing=0` |

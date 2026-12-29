@@ -14,7 +14,7 @@ function App() {
             <p className="core-eyebrow">DGTL · Sample Forge</p>
             <h1>Sample Forge</h1>
             <p className="core-page-header__description">
-              Load up to three reference tracks and press Generate. Each press cuts, pitches and re-sequences them through a random chain of EQ and effects into a new loopable sample. Keep what sparks something.
+              Load up to three reference tracks and press Generate. Forge 2 cuts them into a loopable sample in key, on chords and on a groove, and shows every choice it made: lock what you like and re-roll the rest. Keep what sparks something.
             </p>
           </header>
           <Forge />

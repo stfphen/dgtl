@@ -11,6 +11,11 @@
 //   master: low cut -> tone shelves -> tone low-pass -> glue compressor
 //           -> drive -> crush -> width (M/S) -> out
 //
+// v2 recipes (forge.js) plan their events with plan2.js and may add two
+// effects: "tape" in a layer chain (a delay line wobbled by wow and flutter
+// LFOs into a soft saturation) and the master's seeded vinyl "noise" bed,
+// a buffer exactly one sample long played once per pass like a layer.
+//
 // Seamless loops: the sample is rendered twice back to back and the second
 // pass is kept. Reverb and delay tails from the end of the first pass spill
 // into the start of the second, the compressor is already settled, and every
@@ -18,6 +23,9 @@
 // flows straight into its start.
 
 import { planLayer } from "./plan.js";
+import { planLayer2 } from "./plan2.js";
+import { cleanFx } from "./fx.js";
+import { makeRng } from "./rng.js";
 import { renderEvents } from "./sampler.js";
 import { crushBits, crushCurve, dbToGain, driveCurve, makeImpulse, normalize, reverseInPlace } from "./dsp.js";
 
@@ -64,7 +72,10 @@ function buildLayerChain(ctx, layer, recipe) {
     node.connect(next);
     node = next;
   };
-  for (const fx of layer.chain || []) {
+  // A Forge 2 chain can be edited by hand, so its values are held to the
+  // effect schema; a v1 chain renders exactly as it always has.
+  const chain = recipe.v === 2 ? (layer.chain || []).map(cleanFx).filter(Boolean) : layer.chain || [];
+  for (const fx of chain) {
     switch (fx.type) {
       case "highpass":
       case "lowpass":
@@ -112,6 +123,24 @@ function buildLayerChain(ctx, layer, recipe) {
         }
         merger.connect(out);
         node = out;
+        break;
+      }
+      case "tape": {
+        // Wow (slow) and flutter (fast) wobble a short delay: pitch drifts
+        // like a worn tape transport. Both LFOs run whole cycles per pass.
+        const delay = ctx.createDelay(0.1);
+        delay.delayTime.value = 0.012;
+        const wow = gainNode(ctx, (fx.wow || 0) / 1000);
+        lfo(ctx, fx.wowCycles || 1, D).connect(wow);
+        wow.connect(delay.delayTime);
+        const flutter = gainNode(ctx, (fx.flutter || 0) / 1000);
+        lfo(ctx, fx.flutterCycles || 1, D).connect(flutter);
+        flutter.connect(delay.delayTime);
+        then(delay);
+        if (fx.drive > 0) {
+          then(gainNode(ctx, 0.85));
+          then(shaper(ctx, driveCurve(fx.drive), "2x"));
+        }
         break;
       }
       default:
@@ -212,6 +241,38 @@ function buildMaster(ctx, recipe) {
 }
 
 /**
+ * Vinyl noise, exactly `frames` long so it loops with the sample: hiss
+ * (white noise through a one-pole low-pass) and sparse crackle (short
+ * decaying clicks), seeded so a recipe always sounds the same.
+ */
+export function vinylNoise(frames, sampleRate, { level, seed }) {
+  const rng = makeRng(seed >>> 0);
+  const channels = [new Float32Array(frames), new Float32Array(frames)];
+  const a = Math.exp((-2 * Math.PI * 5000) / sampleRate);
+  for (const ch of channels) {
+    let y = 0;
+    for (let i = 0; i < frames; i++) {
+      y = a * y + (1 - a) * rng.float(-1, 1);
+      ch[i] = y * 2.2 * level;
+    }
+  }
+  const clicks = Math.round((frames / sampleRate) * 9);
+  for (let k = 0; k < clicks; k++) {
+    const at = rng.int(0, frames - 1);
+    const amp = level * rng.float(4, 14) * (rng.chance(0.5) ? 1 : -1);
+    const len = Math.round(sampleRate * rng.float(0.0004, 0.002));
+    const side = rng.int(0, 2);
+    for (let i = 0; i < len; i++) {
+      const v = amp * Math.exp(-i / (len / 4));
+      const j = (at + i) % frames;
+      if (side !== 1) channels[0][j] += v;
+      if (side !== 0) channels[1][j] += v;
+    }
+  }
+  return channels;
+}
+
+/**
  * Render a recipe (already passed through applyAdjust) to Float32 channels.
  * sources: { [refId]: { buffer: AudioBuffer, analysis } }.
  */
@@ -227,7 +288,7 @@ export async function renderRecipe(recipe, sources, { OfflineAudioContext: Offli
     const source = sources[layer.ref];
     if (!source?.buffer) continue;
     const buffer = source.buffer;
-    const events = planLayer(layer, recipe, { duration: buffer.duration, analysis: source.analysis });
+    const events = recipe.v === 2 ? planLayer2(layer, recipe, { duration: buffer.duration }) : planLayer(layer, recipe, { duration: buffer.duration, analysis: source.analysis });
     if (!events.length) continue;
     const channels = [];
     for (let c = 0; c < Math.min(2, buffer.numberOfChannels); c++) channels.push(buffer.getChannelData(c));
@@ -247,6 +308,18 @@ export async function renderRecipe(recipe, sources, { OfflineAudioContext: Offli
       src.start(pass * D);
     }
     scheduled += events.length;
+  }
+  if (scheduled && recipe.master.noise?.level > 0) {
+    const [L, R] = vinylNoise(frames, sampleRate, recipe.master.noise);
+    const bed = ctx.createBuffer(2, frames, sampleRate);
+    bed.copyToChannel(L, 0);
+    bed.copyToChannel(R, 1);
+    for (const pass of [0, 1]) {
+      const src = ctx.createBufferSource();
+      src.buffer = bed;
+      src.connect(master.dry);
+      src.start(pass * D);
+    }
   }
   const rendered = await ctx.startRendering();
   const left = rendered.getChannelData(0).slice(frames, frames * 2);

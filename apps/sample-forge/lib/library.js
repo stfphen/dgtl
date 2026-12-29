@@ -8,7 +8,10 @@ import crypto from "node:crypto";
 import { createWriteStream } from "node:fs";
 import { mkdir, open, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { MAX_REFERENCES, RECIPE_VERSION, sanitizeAdjust } from "./engine/recipe.js";
+import { CHORD_QUALITIES } from "./engine/chords.js";
+import { MAX_CHAIN, validFx } from "./engine/fx.js";
+import { cleanNotes } from "./engine/notes.js";
+import { MAX_REFERENCES, MAX_SECONDS, RECIPE_V2, RECIPE_VERSION, sanitizeAdjust } from "./engine/recipe.js";
 import { readWavHeader } from "./engine/wav.js";
 import { dataDir, exportDir } from "./paths.js";
 
@@ -95,12 +98,54 @@ const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 const num = (v, min, max, fallback = min) => (Number.isFinite(Number(v)) ? clamp(Number(v), min, max) : fallback);
 const nums = (list, min, max, maxLength) => (Array.isArray(list) ? list.slice(0, maxLength).map((v) => num(v, min, max, 0)) : []);
 
+const int = (v, min, max, fallback = min) => Math.round(num(v, min, max, fallback));
+const MAX_BEATS = 2000;
+const cleanKey = (k) => {
+  const key = k && typeof k === "object" ? k : {};
+  return {
+    tonic: int(key.tonic, 0, 11),
+    mode: key.mode === "minor" ? "minor" : "major",
+    label: String(key.label || "").slice(0, 12),
+    confidence: num(key.confidence, 0, 1)
+  };
+};
+
+/** Analysis v2's harmony and form fields (beat chroma, chords, downbeat, tonality, sections). */
+function cleanHarmony(a) {
+  const chroma = Array.isArray(a.beatChroma) ? a.beatChroma.slice(0, MAX_BEATS).map((c) => (typeof c === "string" && /^[0-9]{12}$/.test(c) ? c : "000000000000")) : [];
+  const beats = chroma.length;
+  return {
+    beatChroma: chroma,
+    beatBass: typeof a.beatBass === "string" ? a.beatBass.slice(0, beats).replace(/[^0-9ab-]/g, "-") : "",
+    chords: (Array.isArray(a.chords) ? a.chords : [])
+      .filter((c) => Array.isArray(c) && CHORD_QUALITIES.includes(c[3]))
+      .slice(0, MAX_BEATS)
+      .map(([start, length, root, quality, conf]) => [int(start, 0, MAX_BEATS), int(length, 1, MAX_BEATS, 1), int(root, 0, 11), quality, num(conf, 0, 1)]),
+    barOffset: int(a.barOffset, 0, 3),
+    barConfidence: num(a.barConfidence, 0, 1),
+    tonality: cleanKey(a.tonality || a.key),
+    segments: (Array.isArray(a.segments) ? a.segments : [])
+      .filter((g) => g && typeof g === "object")
+      .slice(0, 64)
+      .map((g) => ({
+        startBeat: int(g.startBeat, 0, MAX_BEATS),
+        endBeat: int(g.endBeat, 0, MAX_BEATS),
+        start: num(g.start, 0, 24 * 3600),
+        end: num(g.end, 0, 24 * 3600),
+        label: /^[A-H]$/.test(g.label) ? g.label : "A",
+        energy: ["low", "mid", "high"].includes(g.energy) ? g.energy : "mid"
+      }))
+  };
+}
+
 /** The analysis the page computed, reduced to known fields of the right types and sizes. */
 export function cleanAnalysis(a) {
   if (!a || typeof a !== "object" || !Number.isFinite(Number(a.tempo))) throw new ForgeError("analysis_invalid", "That analysis is not valid.");
   const key = a.key && typeof a.key === "object" ? a.key : {};
+  const version = Math.round(num(a.version, 0, 1000));
   return {
-    version: Math.round(num(a.version, 0, 1000)),
+    ...(version >= 2 ? cleanHarmony(a) : {}),
+    version,
     duration: num(a.duration, 0, 24 * 3600),
     analyzedSeconds: num(a.analyzedSeconds, 0, 24 * 3600),
     tempo: num(a.tempo, 30, 300, 120),
@@ -122,22 +167,115 @@ export function cleanAnalysis(a) {
   };
 }
 
-/** A recipe is stored as the page built it, after a shape check and a size cap. */
+export const MAX_RECIPE_BYTES = 256_000;
+
+/**
+ * A recipe is stored as the page built it, after a shape check and a size
+ * cap. Version 1 is the original generator's; version 2 is Forge 2's
+ * (whole bars, explicit steps), whose shape is checked a little further.
+ */
 export function checkRecipe(recipe) {
   const ok =
     recipe &&
     typeof recipe === "object" &&
-    recipe.v === RECIPE_VERSION &&
+    (recipe.v === RECIPE_VERSION || recipe.v === RECIPE_V2) &&
     Number.isFinite(recipe.duration) &&
+    recipe.duration > 0 &&
     Number.isFinite(recipe.tempo) &&
     Array.isArray(recipe.layers) &&
     recipe.layers.length >= 1 &&
     recipe.layers.length <= 3 &&
     recipe.master &&
-    typeof recipe.master === "object";
+    typeof recipe.master === "object" &&
+    (recipe.v !== RECIPE_V2 || checkV2(recipe));
   if (!ok) throw new ForgeError("recipe_invalid", "That recipe is not valid.");
-  if (JSON.stringify(recipe).length > 64_000) throw new ForgeError("recipe_too_large", "That recipe is too large.", 413);
+  if (JSON.stringify(recipe).length > MAX_RECIPE_BYTES) throw new ForgeError("recipe_too_large", "That recipe is too large.", 413);
   return recipe;
+}
+
+const TECHNIQUES = new Set(["chop", "flip", "stutter", "texture", "stab", "loop"]);
+
+// A Forge 2 recipe can now come back edited by hand (Arrange, Sound), so
+// every value the renderer reads is held to a range: a NaN, a 99-semitone
+// jump or an effect the renderer doesn't know is refused, not rendered.
+const inRange = (v, lo, hi) => typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi;
+const isInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+const opt = (v, test) => v === undefined || test(v);
+const isObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+const finiteTree = (v, depth = 0) =>
+  depth < 4 && (typeof v === "number" ? Number.isFinite(v) : Array.isArray(v) || isObject(v) ? Object.values(v).every((x) => finiteTree(x, depth + 1)) : true);
+const notesOk = (v) => Array.isArray(v) && v.length >= 1 && v.length <= 6 && v.every((n) => isInt(n, 0, 127));
+
+function checkStep(s, slices) {
+  if (s === null) return true;
+  return (
+    isObject(s) &&
+    opt(s.slice, (v) => isInt(v, 0, slices - 1)) &&
+    opt(s.semis, (v) => inRange(v, -24, 24)) &&
+    opt(s.vel, (v) => inRange(v, 0, 1.5)) &&
+    opt(s.roll, (v) => isInt(v, 1, 8)) &&
+    opt(s.len, (v) => isInt(v, 1, 128)) &&
+    opt(s.reverse, (v) => typeof v === "boolean") &&
+    opt(s.drop, (v) => typeof v === "boolean") &&
+    opt(s.notes, notesOk)
+  );
+}
+
+const checkSlice = (s) => isObject(s) && inRange(s.offset, 0, 36_000) && inRange(s.length, 0.001, 60) && opt(s.note, (v) => v === null || isInt(v, 0, 127));
+
+function checkTexture(t) {
+  return (
+    isObject(t) &&
+    inRange(t.density, 0.1, 100) &&
+    inRange(t.grainLength, 0.005, 2) &&
+    ["scan", "jitter", "spread", "reverseChance", "octaveChance"].every((k) => inRange(t[k], 0, 1)) &&
+    inRange(t.detune, 0, 100) &&
+    opt(t.shifts, (v) => Array.isArray(v) && v.length <= 64 && v.every((x) => isObject(x) && isInt(x.startStep, 0, 128) && isInt(x.steps, 1, 128) && inRange(x.semis, -24, 24)))
+  );
+}
+
+function checkLayer(l, steps) {
+  return (
+    isObject(l) &&
+    TECHNIQUES.has(l.technique) &&
+    typeof l.ref === "string" &&
+    Array.isArray(l.slices) &&
+    l.slices.length >= 1 &&
+    l.slices.length <= 128 &&
+    l.slices.every(checkSlice) &&
+    Array.isArray(l.steps) &&
+    l.steps.length <= steps &&
+    l.steps.every((s) => checkStep(s, l.slices.length)) &&
+    opt(l.gain, (v) => inRange(v, -60, 12)) &&
+    opt(l.pan, (v) => inRange(v, -1, 1)) &&
+    opt(l.transpose, (v) => isInt(v, -24, 24)) &&
+    opt(l.octave, (v) => isInt(v, -2, 2)) &&
+    opt(l.sends, (v) => isObject(v) && opt(v.reverb, (x) => inRange(x, 0, 1)) && opt(v.delay, (x) => inRange(x, 0, 1))) &&
+    opt(l.chain, (v) => Array.isArray(v) && v.length <= MAX_CHAIN && v.every(validFx)) &&
+    opt(l.chainEdited, (v) => typeof v === "boolean") &&
+    opt(l.texture, checkTexture) &&
+    opt(l.voicings, (v) => Array.isArray(v) && v.length <= 64 && v.every(notesOk)) &&
+    (l.technique !== "texture" || checkTexture(l.texture))
+  );
+}
+
+function checkV2(recipe) {
+  const steps = (recipe.bars || 0) * 16;
+  return (
+    [1, 2, 4, 8].includes(recipe.bars) &&
+    recipe.duration <= MAX_SECONDS + 0.01 &&
+    recipe.tempo >= 30 &&
+    recipe.tempo <= 300 &&
+    isObject(recipe.key) &&
+    isInt(recipe.key.tonic, 0, 11) &&
+    Array.isArray(recipe.progression) &&
+    recipe.progression.length >= 1 &&
+    recipe.progression.length <= 64 &&
+    recipe.progression.every((p) => isObject(p) && inRange(p.startBeat, 0, steps) && inRange(p.beats, 0.25, steps) && isInt(p.root, 0, 11)) &&
+    opt(recipe.groove, (g) => isObject(g) && opt(g.swing, (v) => inRange(v, 0.5, 0.8)) && opt(g.humanize, (v) => inRange(v, 0, 1))) &&
+    finiteTree(recipe.master) &&
+    recipe.layers.every((l) => checkLayer(l, steps))
+  );
 }
 
 const cleanName = (value, fallback) => {
@@ -217,9 +355,16 @@ export async function addReference(body, filename) {
   }
 }
 
-export async function updateReference(id, { analysis, tempoOverride, name } = {}) {
+export async function updateReference(id, { analysis, notes, tempoOverride, name } = {}) {
   const ref = await findReference(id);
   if (analysis !== undefined) ref.analysis = cleanAnalysis(analysis);
+  if (notes !== undefined) {
+    // Notes read by Basic Pitch in the page: seconds from the file's start,
+    // kept apart from the analysis so a new analysis keeps them.
+    const clean = notes === null ? null : cleanNotes(notes);
+    if (notes !== null && !clean) throw new ForgeError("bad_notes", "Those notes are not in the expected form.", 400);
+    ref.notes = clean;
+  }
   if (tempoOverride !== undefined) {
     ref.tempoOverride = tempoOverride === null || tempoOverride === "" ? null : Math.round(num(tempoOverride, 40, 240) * 100) / 100;
   }
@@ -271,8 +416,10 @@ export async function addSample({ recipe, adjust, parent } = {}) {
   return sample;
 }
 
-export async function updateSample(id, { adjust, starred, name } = {}) {
+export async function updateSample(id, { adjust, starred, name, recipe } = {}) {
   const sample = await findSample(id);
+  // An edited recipe replaces the stored one (Forge 2's editor saves this way).
+  if (recipe !== undefined) sample.recipe = checkRecipe(recipe);
   if (adjust !== undefined) sample.adjust = sanitizeAdjust(adjust);
   if (starred !== undefined) sample.starred = starred === true;
   if (name !== undefined) sample.name = cleanName(name, sample.name);

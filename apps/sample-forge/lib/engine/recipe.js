@@ -11,6 +11,10 @@ import { hashSeed, makeRng, seedLabel } from "./rng.js";
 import { keyLabel } from "./analysis.js";
 
 export const RECIPE_VERSION = 1;
+/** Forge 2 recipes (forge.js): explicit decisions, rendered by plan2.js. */
+export const RECIPE_V2 = 2;
+/** The longest a Forge 2 sample may be, in seconds. */
+export const MAX_SECONDS = 32;
 export const MIN_DURATION = 5;
 export const MAX_DURATION = 20;
 export const MAX_REFERENCES = 3;
@@ -168,7 +172,7 @@ export const MOODS = {
 };
 export const MOOD_IDS = Object.keys(MOODS);
 
-const ADJECTIVES = {
+export const ADJECTIVES = {
   dusty: ["Dusty", "Faded", "Worn", "Velvet", "Smoked", "Amber", "Tape", "Sunday"],
   haze: ["Hazy", "Drifting", "Glass", "Misty", "Slow", "Hollow", "Floating", "Pale"],
   chop: ["Chopped", "Clipped", "Snapped", "Cut", "Punch", "Hard", "Flipped", "Tight"],
@@ -176,7 +180,7 @@ const ADJECTIVES = {
   air: ["Bright", "Lifted", "Silver", "Open", "Halo", "Sky", "Gleam", "Weightless"],
   dark: ["Low", "Deep", "Shadow", "Night", "Heavy", "Murk", "Iron", "Smoke"]
 };
-const NOUNS = [
+export const NOUNS = [
   "Loop", "Flip", "Halo", "Ritual", "Signal", "Bloom", "Ghost", "Engine", "Prism", "Ember",
   "Tide", "Pulse", "Relic", "Mirage", "Circuit", "Orbit", "Echo", "Monolith", "Lantern", "Thread",
   "Atlas", "Cinder", "Harbor", "Vessel", "Spire", "Drift", "Static", "Garden", "Mirror", "Hymn"
@@ -627,6 +631,7 @@ export function sanitizeAdjust(adjust) {
       if (!/^L[1-9]$/.test(id) || !value || typeof value !== "object") continue;
       const entry = {};
       if (Number.isFinite(Number(value.gain))) entry.gain = round(clamp(Number(value.gain), 0, 1.5), 3);
+      if (value.pan !== undefined && value.pan !== null && Number.isFinite(Number(value.pan))) entry.pan = round(clamp(Number(value.pan), -1, 1), 3);
       if (value.mute === true) entry.mute = true;
       if (Object.keys(entry).length) layers[id] = entry;
     }
@@ -646,6 +651,7 @@ export function applyAdjust(recipe, adjust = {}) {
     if (layer.beat && a.chop !== undefined) layer.beat.chaos = a.chop;
     layer.mute = la.mute === true;
     layer.level = la.gain ?? 1;
+    if (la.pan !== undefined) layer.pan = la.pan;
     return layer;
   });
   if (a.tone !== undefined) r.master.tone = a.tone;
