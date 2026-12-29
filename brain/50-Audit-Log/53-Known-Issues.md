@@ -575,7 +575,7 @@ of it (see the Decision Log). File new Sample Forge issues there.
   owner's. Test builds should use another bundle id, as upstream's `CLAUDE.md` says. Never build or
   launch the mirror's copy.
 - **Adding files has no automated test above the upload endpoint.** The Add a track panel opens (as a sheet, filtered to audio), but it runs in a separate macOS process that background automation can't drive. The automated run added its tracks through the same upload endpoint. In a fresh library on 2026-12-13 a real AAC track was added by hand and analysed (116 BPM), but the run didn't record whether that went through the panel or a drop. Try a multi-file pick once.
-- 🟡 **No CI checks the vendored tokens against dgtl's canonical file.** dgtl's `core-release-gate.yml` doesn't run `apps/sample-forge` tests (nor the Culture Engine's or DGTLize's). `stfphen/sample-forge`'s own CI runs `npm test` on Ubuntu, but its token-drift test skips there because there is no dgtl checkout. Until one gate runs it, run the mirror's tests after every sync (nothing skipped), and run `DGTL_REPO=~/dgtl-main npm test` upstream when `ui/dgtl-tokens.css` changes.
+- 🟡 **No CI checks the vendored tokens against dgtl's canonical file.** dgtl's `core-release-gate.yml` doesn't run `apps/sample-forge` tests (nor the Culture Engine's or DGTLize's). `stfphen/sample-forge`'s own CI runs `npm test` on Ubuntu, but its token-drift test skips there because there is no dgtl checkout. Until one gate runs it, run the mirror's tests after every sync (the token-drift test must run; since Forge 2 one other test skips, the Basic Pitch model run, unless `SAMPLE_FORGE_MODEL_TEST=1` is set), and run `DGTL_REPO=~/dgtl-main npm test` upstream when `ui/dgtl-tokens.css` changes.
 - **Key detection can land a fifth off** on bass-heavy mixes (a synthetic F minor track read as C minor). It only affects how layers are pitched against each other.
 - **Render time not measured on an unloaded machine.** Every timing so far was taken with a load average of 12–25. In the browser pane a 10 s sample took about 2 s.
 - **Window full screen not checked in the built app.** The full-screen view works as an overlay; it depends on `isElementFullscreenEnabled` (macOS 12.3+) to take the window full screen, and the app hasn't been rebuilt and opened since that change.
@@ -658,8 +658,9 @@ The page is `universe/studio/podcast.js` in `stfphen/dgtl-camera` and `ui/Podcas
   free of commits of its own, and don't delete it: drafts live there until somebody commits them.
 - 🟡 **OPEN — the voices are not one click.** The Higgsfield connector is not signed in for the `claude` command the apps can start, so the
   page copies a request. A button would spend credits without a person reading the request. The owner's call.
-- 🟡 **OPEN — DGTL Studio and DGTL Remix both use port 8799.** They cannot be open at once. The Decision Log's port row
-  (2026-12-21) does not list DGTL Studio. Not caused by the podcast, but Slate's two pages need DGTL Studio open.
+- ✅ **Fixed 2026-12-28 (stfphen/dgtl-remix#4, in the mirror since `00b8b76`): DGTL Studio and DGTL Remix both used port 8799.** They could not be open at once. The Decision Log's port row
+  (2026-12-21) did not list DGTL Studio. Not caused by the podcast, but Slate's two pages need DGTL Studio open.
+  DGTL Remix now runs on 8803 (8804 for `npm run dev`). An installed copy built before `00b8b76` still asks for 8799.
 - **A draft made in an app is on one Mac only** until somebody commits it from the desk.
 
 ## Slate — open items (2026-12-14)

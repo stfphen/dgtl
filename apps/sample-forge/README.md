@@ -70,7 +70,9 @@ It's too big for most email. AirDrop it, or share it from Drive or Dropbox.
 | **Loop** (`L`), **Play/Stop** (`Space`) | The loop is gapless: the render's reverb and echo tails wrap round to the start. |
 | **Visualizer** | A live spectrum of whatever is playing (a sample or a reference preview), with peak caps. It only animates while there is sound. |
 | **Full screen** (`F`) | The visualizer fills the screen, with an oscilloscope trace, the waveform, and Play, Loop, Vary and Generate. In the app the window goes full screen too. `Esc` leaves it. |
-| **Adjust** | Pitch, tone, chop (how scrambled the beat is), space, echo, drive, crush, width, reverse, and a level and mute per layer. Changes re-render under the playhead. Double-click a slider to put it back. |
+| **Arrange** (Forge 2) | The bar grid and chords over the waveform, and per layer its pads (up to 16 slices it can play; click one to hear it) and its steps. Click a rest to place the selected pad there, fitted to that step's chord; click a hit to open it (pad, pitch, velocity, roll, length, reverse); Shift-click clears, Alt-click reverses, drag a hit up or down to move it along the key's scale (a stab moves by inversion, so it stays the chord). Each layer has an octave, mute, solo, and its own dice for a new **Pattern** or new **Cuts**; a texture has its grains instead of steps. An edit locks the rows it stands on (layers, key, chords, length, pattern, cuts), so Generate keeps it and re-rolls only what's left. |
+| **Undo / Redo** (`⌘Z` / `⇧⌘Z`), **Save as new** | Every edit and adjustment is an undo step (a run of changes to one control is one). Edits save to the sample as you go; **Save as new** keeps the current version as a separate sample. |
+| **Adjust** | Pitch, tone, chop (how scrambled the beat is; Classic only), space, echo, drive, crush, width, reverse, and a level, pan and mute per layer. Changes re-render under the playhead. Double-click a slider to put it back. |
 | **Export WAV** (`E`) | 24-bit 44.1 kHz stereo into `~/Music/Sample Forge`, never overwriting. |
 | **Library** | Every sample is kept as a recipe, not audio, so it costs nothing to keep. Star the keepers; **Clear unstarred** clears the rest. |
 
@@ -80,6 +82,20 @@ It's too big for most email. AirDrop it, or share it from Drive or Dropbox.
    tempo from an autocorrelation weighted toward 110 BPM; a beat grid fitted to the onsets; key
    from chroma against Krumhansl–Kessler profiles; energy and flux every quarter second. It runs
    in a worker and scans the first eight minutes of a track.
+   **Then the notes** (`lib/engine/pitch.js`, `notes.js`, `ui/pitch.js`). Spotify's Basic Pitch
+   model transcribes the first five minutes into notes, in the background, one reference at a
+   time. The model and TF.js are bundled into `ui/dist/pitch.js`, which the page loads only when
+   a reference needs reading. Nothing is downloaded and no audio leaves the Mac. Audio is
+   resampled to the model's 22.05 kHz first. The notes are stored on the reference in seconds, so
+   a new analysis or tempo keeps them. When Forge 2 generates, it folds them into the analysis:
+   - per-beat pitch classes of the notes from C3 up are blended into the audio chroma, and chords
+     are read again from the blend;
+   - the bass is the lowest note held through a beat. Notes below C3 count only there: a bass
+     note names a root, not a chord, so a track where the model hears only an 808 keeps its
+     audio reading;
+   - a slice gets its real MIDI note when one pitch class dominates what sounds from C3 up at
+     its start. Flip and single-note stabs play from that note. Where nothing sounds from C3 up,
+     the chroma decides, since the model misses quiet lines.
 2. **Write a recipe** (`lib/engine/recipe.js`). From a 32-bit seed, the mood and the analyses: one
    to three layers, each with a role and a reference:
    - **Chop**: a stretch of beats sliced on the grid and re-sequenced, with rests, repeats,
@@ -144,10 +160,15 @@ native/        SampleForgeApp.swift (the window), build-app.sh (runs this folder
                document-types.xml (the audio files it opens; both builds put it in Info.plist)
 server/        server.mjs (HTTP + library API), build-ui.mjs (esbuild)
 lib/           library.js (references, samples, exports), paths.js
-lib/engine/    analysis, recipe, plan, sampler, graph, dsp, fft, rng, wav, spectrum: no DOM, no Node
-ui/            React page: Forge.jsx, Waveform.jsx, Visualizer.jsx, FullScreen.jsx, audio.js,
-               the analysis worker, forge.css, dgtl-tokens.css (a pinned copy of dgtl's
-               platform/app/dgtl-tokens.css)
+lib/engine/    analysis, recipe, plan, sampler, graph, dsp, fft, rng, wav, spectrum, forge, plan2,
+               notes (the note reduction), pitch (Basic Pitch's windowing), edit (hand edits to a
+               Forge 2 recipe), fx (the effect schema): no DOM, no Node
+ui/            React page: Forge.jsx (state and actions) and its panels Design, Classic, Sources,
+               Arrange with Editor (the step editor), Sound and Library; Waveform.jsx,
+               Visualizer.jsx, FullScreen.jsx, PhoneBar.jsx (the
+               phone layout's actions and tabs), audio.js,
+               the analysis worker, pitch.js (the note reader, bundled on its own), forge.css,
+               dgtl-tokens.css (a pinned copy of dgtl's platform/app/dgtl-tokens.css)
 assets/        Manrope (OFL) and the app icon
 tests/         node --test; the render test runs Web Audio in Node via node-web-audio-api
 ```
@@ -155,9 +176,11 @@ tests/         node --test; the render test runs Web Audio in Node via node-web-
 ## Checks
 
 ```bash
-npm test          # 48 tests: engine, visualizer bands, Web Audio render, server, brand, native
+npm test          # 114 tests: engine, theory, notes, editing, visualizer bands, Web Audio render, server, brand, native
 npm run build:app # then open the app for any UI or native/ change
 npm run build:dmg # then mount it and open the app inside, for a change to what the server loads
+SAMPLE_FORGE_MODEL_TEST=1 node --test tests/notes.test.js  # also runs Basic Pitch on the CPU (about a minute)
+node tests/fixtures/make-notes.mjs --check                 # remakes the notes fixture (a few minutes)
 ```
 
 The brand test pins `ui/dgtl-tokens.css` to dgtl's `platform/app/dgtl-tokens.css`. It runs when
@@ -172,5 +195,19 @@ same reason.
   mix. It only decides how layers are pitched against each other; the Pitch slider moves the lot.
 - Tempo detection can pick half or double time. The grid folds to whichever fits the duration and
   mood, and a BPM override always wins.
+- Note reading needs WebGL. It runs on the page's main thread in short steps: in WKWebView a
+  worker's WebGL stalled, and TF.js on the CPU reads about a fifth of real time. Without WebGL,
+  the card says so and chords come from the audio alone. The first read after launch spends about
+  two seconds compiling shaders; after that, a three-minute track reads in about ten seconds.
 - Decoding is WebKit's: anything Safari plays, the app reads. A file it can't decode stays in the
   slot with an error and can be removed.
+
+## Credits
+
+- [Basic Pitch](https://github.com/spotify/basic-pitch-ts) by Spotify, note transcription model and
+  decoder, Apache-2.0.
+- [TensorFlow.js](https://github.com/tensorflow/tfjs), Apache-2.0.
+- [Tonal](https://github.com/tonaljs/tonal), music theory, MIT.
+- Manrope, SIL Open Font License.
+
+Each package's licence is in `node_modules/`, and the bundles keep their licence comments.

@@ -16,10 +16,13 @@
     "test": "node --test \"tests/*.test.js\""
   },
   "dependencies": {
+    "@spotify/basic-pitch": "^1.0.1",
+    "@tensorflow/tfjs": "^3.21.0",
     "esbuild": "^0.28.2",
     "lucide-react": "^1.90.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "tonal": "^6.19.1"
   },
   "devDependencies": {
     "node-web-audio-api": "^2.3.0"

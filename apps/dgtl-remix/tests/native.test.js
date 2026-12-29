@@ -30,10 +30,12 @@ test("the window and the server agree on the port, the health string and the fol
   const swift = await read("native/DGTLRemixApp.swift");
   const server = await read("server/server.mjs");
   const paths = await read("lib/paths.js");
-  assert.match(swift, /\?\? "8799"/);
-  assert.match(server, /DGTL_REMIX_PORT \|\| 8799/);
-  // Slate holds 8797 and 8798; the dev server stays off both.
-  assert.match(await read("package.json"), /DGTL_REMIX_PORT=8800 /);
+  assert.match(swift, /\?\? "8803"/);
+  assert.match(server, /DGTL_REMIX_PORT \|\| 8803/);
+  // Slate holds 8797 and 8798, DGTL Studio 8799 and DGTL Foundry 8801; this app and its dev
+  // server stay off all four.
+  assert.match(await read("package.json"), /DGTL_REMIX_PORT=8804 /);
+  assert.match(await read("start.command"), /DGTL_REMIX_PORT:-8803\}/);
   assert.match(swift, /== "dgtl-remix"/);
   assert.match(server, /res\.end\("dgtl-remix"\)/);
   assert.match(swift, /\.dgtl-remix/);

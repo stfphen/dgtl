@@ -39,10 +39,10 @@ export default function FullScreen({ current, summary, isPlaying, loop, busy, ca
         <div className="sf-full__title">
           <p className="core-eyebrow">DGTL · Sample Forge</p>
           <h2>{current ? current.sample.name : "No sample yet"}</h2>
-          <p>{current ? summary : canGenerate ? "Press Generate (or G) to forge one." : "Add a reference track to start."}</p>
+          <p>{current ? summary : canGenerate ? <>Press Generate<span className="sf-keys"> (or G)</span> to forge one.</> : "Add a reference track to start."}</p>
         </div>
         <button type="button" className="core-button is-ghost" onClick={onClose}>
-          <Minimize2 size={16} /> Exit full screen <kbd>Esc</kbd>
+          <Minimize2 size={16} /> Exit<span className="sf-keys"> full screen</span> <kbd>Esc</kbd>
         </button>
       </header>
 

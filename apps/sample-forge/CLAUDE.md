@@ -51,7 +51,9 @@ the mirror in a dgtl PR. Never edit the mirror first: the next sync overwrites i
 
 Report the exact commands and their output:
 
-- `npm test`, with the pass count (48; the token-drift test skips without `DGTL_REPO`). Run
+- `npm test`, with the pass count (114: 112 pass, and two skip: the token drift without `DGTL_REPO`,
+  and the Basic Pitch model run without `SAMPLE_FORGE_MODEL_TEST=1`). Run the model test when you
+  touch `lib/engine/pitch.js` or `notes.js`. Run
   `DGTL_REPO=~/dgtl-main npm test` when you change `ui/dgtl-tokens.css`.
 - For a UI or `native/` change, also run `npm run build:app` and open the built app (the safe way,
   above). For a change to what the server loads, also run `npm run build:dmg` and open the app

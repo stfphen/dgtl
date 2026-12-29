@@ -9,12 +9,22 @@
 //   brightness           -> so the master EQ can lean against a dark or a bright source
 //   peaks                -> the waveform the reference card draws
 //
+// Version 2 adds, without changing any version 1 field (old samples are
+// rendered from those):
+//   beatChroma + beatBass -> each beat's pitch classes and bass note
+//   chords               -> the chords, beat by beat (lib/engine/chords.js)
+//   barOffset            -> which beat of the grid is the first downbeat
+//   tonality             -> the key from three key profiles, not one
+//   segments             -> the song's sections (lib/engine/segments.js)
+//
 // Input is a mono Float32Array, normally downsampled to 22.05 kHz by the page.
 // Pure JS: the page runs it in a Web Worker, the tests run it in Node.
 
+import { findBarOffset, keyFromChroma, recognizeChords, sumChroma, bassChar, encodeChroma } from "./chords.js";
 import { stft } from "./fft.js";
+import { findSegments } from "./segments.js";
 
-export const ANALYSIS_VERSION = 1;
+export const ANALYSIS_VERSION = 2;
 export const ENERGY_HOP = 0.25; // seconds per energy / flux window
 export const MAX_ANALYSIS_SECONDS = 480;
 
@@ -22,6 +32,9 @@ const ONSET_N = 1024;
 const ONSET_HOP = 256;
 const CHROMA_N = 4096; // at half the input rate: ~2.7 Hz per bin
 const PEAK_BUCKETS = 480;
+const BEAT_N = 4096; // beat chroma, at half the input rate
+const BEAT_HOP = 2048;
+const MAX_BEATS = 2000;
 
 const NOTE_NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
 // Krumhansl–Kessler key profiles.
@@ -328,6 +341,69 @@ function peaksOf(x) {
 }
 
 /**
+ * Per-beat chroma (130 Hz - 2.5 kHz), bass note (50 - 260 Hz), low-end
+ * strength (40 - 150 Hz) and loudness, on the beat grid the analysis stores.
+ */
+function beatFeatures(input, inputRate, beat, offset, seconds) {
+  const count = Math.max(0, Math.min(MAX_BEATS, Math.floor((seconds - offset) / beat)));
+  const x = new Float32Array(Math.floor(input.length / 2));
+  for (let i = 0; i < x.length; i++) x[i] = 0.5 * (input[2 * i] + input[2 * i + 1]);
+  const sampleRate = inputRate / 2;
+  const bins = BEAT_N / 2 + 1;
+  const binHz = sampleRate / BEAT_N;
+  const treblePc = new Int8Array(bins).fill(-1);
+  const bassPc = new Int8Array(bins).fill(-1);
+  const isLow = new Uint8Array(bins);
+  for (let k = 1; k < bins; k++) {
+    const f = k * binHz;
+    const midi = 69 + 12 * Math.log2(f / 440);
+    const near = Math.abs(midi - Math.round(midi));
+    const p = ((Math.round(midi) % 12) + 12) % 12;
+    if (f >= 130 && f <= 2500 && near <= 0.35) treblePc[k] = p;
+    if (f >= 50 && f <= 260) bassPc[k] = p;
+    if (f >= 40 && f <= 150) isLow[k] = 1;
+  }
+  const chroma = Array.from({ length: count }, () => new Float64Array(12));
+  const bass = Array.from({ length: count }, () => new Float64Array(12));
+  const low = new Float64Array(count);
+  stft(x, BEAT_N, BEAT_HOP, (f, mags) => {
+    const b = Math.floor(((f * BEAT_HOP + BEAT_N / 2) / sampleRate - offset) / beat);
+    if (b < 0 || b >= count) return;
+    for (let k = 1; k < bins; k++) {
+      const m = mags[k];
+      if (treblePc[k] >= 0) chroma[b][treblePc[k]] += m;
+      if (bassPc[k] >= 0) bass[b][bassPc[k]] += m;
+      if (isLow[k]) low[b] += m;
+    }
+  });
+  const bassTotals = bass.map((c) => c.reduce((s, v) => s + v, 0));
+  const bassTop = Math.max(1e-9, ...bassTotals);
+  let bassLine = "";
+  for (let b = 0; b < count; b++) {
+    let arg = 0;
+    for (let i = 1; i < 12; i++) if (bass[b][i] > bass[b][arg]) arg = i;
+    const clear = bassTotals[b] >= 0.1 * bassTop && bass[b][arg] >= 0.3 * bassTotals[b];
+    bassLine += bassChar(clear ? arg : null);
+  }
+  const lowRise = Array.from(low, (v, b) => Math.max(0, v - Math.min(low[b - 1] ?? v, low[b + 1] ?? v)));
+  const energy = [];
+  for (let b = 0; b < count; b++) {
+    const from = Math.max(0, Math.round((offset + b * beat) * inputRate));
+    const to = Math.min(input.length, Math.round((offset + (b + 1) * beat) * inputRate));
+    let sq = 0;
+    for (let i = from; i < to; i++) sq += input[i] * input[i];
+    energy.push(Math.sqrt(sq / Math.max(1, to - from)));
+  }
+  const top = Math.max(1e-9, ...energy);
+  return {
+    beatChroma: chroma.map((c) => encodeChroma([...c])),
+    beatBass: bassLine,
+    lowRise,
+    beatEnergy: energy.map((e) => e / top)
+  };
+}
+
+/**
  * Analyse a mono signal. Only the first MAX_ANALYSIS_SECONDS are scanned for
  * beats, keys and regions; the peaks cover the whole track.
  */
@@ -353,6 +429,14 @@ export function analyzeAudio(input, sampleRate) {
   for (let i = 0; i < x.length; i++) sq += x[i] * x[i];
   const rms = Math.sqrt(sq / Math.max(1, x.length));
 
+  const tempoOut = round(60 / grid.beat, 2);
+  const offsetOut = round(grid.offset, 4);
+  const beat = 60 / tempoOut;
+  const beats = beatFeatures(x, sampleRate, beat, offsetOut, length / sampleRate);
+  const chords = recognizeChords(beats.beatChroma, beats.beatBass);
+  const bar = findBarOffset(chords, beats.beatChroma.length, beats.lowRise);
+  const segments = findSegments(beats.beatChroma, beats.beatEnergy, { beatTime: (b) => offsetOut + b * beat, barOffset: bar.barOffset });
+
   return {
     version: ANALYSIS_VERSION,
     duration: round(duration, 3),
@@ -367,6 +451,13 @@ export function analyzeAudio(input, sampleRate) {
     energy,
     flux,
     onsets: onsets.map(([t, s]) => [round(t, 4), round(s, 2)]),
-    peaks: peaksOf(input)
+    peaks: peaksOf(input),
+    beatChroma: beats.beatChroma,
+    beatBass: beats.beatBass,
+    chords,
+    barOffset: bar.barOffset,
+    barConfidence: bar.confidence,
+    tonality: keyFromChroma(sumChroma(beats.beatChroma)),
+    segments
   };
 }

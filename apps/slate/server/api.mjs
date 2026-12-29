@@ -21,12 +21,17 @@
 //   GET    /api/universe                           is DGTL Studio on this Mac, and is it running
 //   POST   /api/universe/start                     starts it
 //   *      /api/universe/…                         passed to it (lib/universe.js lists what may)
+//   GET    /api/clipvault                          is ClipVault on this Mac, and is it open
+//   GET    /api/clipvault/search?q=&page=          a page of its photos, by id (lib/clipvault.js, read-only)
+//   GET    /api/clipvault/thumb/:photoId           the preview ClipVault made of one
+//   POST   /api/projects/:id/assets/clipvault      { photoId } copies that photo into the library
 //   chat: see the Chat section below
 
 import { createReadStream } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import * as assets from "../lib/assets.js";
+import { clipvaultStatus, clipvaultThumbnail, readClipvaultPhoto, searchClipvault } from "../lib/clipvault.js";
 import { CHAT_MAX_PROMPT, chatStatus, chatSystemPrompt, loadSdk, runChatTurn } from "../lib/chat.js";
 import { TOOL_SERVER, allowedToolNames, buildToolServer } from "../lib/chatTools.js";
 import { SlateError } from "../lib/errors.js";
@@ -88,6 +93,18 @@ export async function api(req, res, url) {
     if (id) return relay(res, method, parts.slice(1).join("/"), { body: method === "GET" || method === "DELETE" ? undefined : await readJson(req), range: req.headers.range });
   }
 
+  // ClipVault, the owner's footage library: reads only, and only by id. A photo comes in through
+  // POST /api/projects/:id/assets/clipvault below.
+  if (resource === "clipvault" && method === "GET") {
+    if (!id) return json(res, 200, await clipvaultStatus());
+    if (id === "search" && !sub) return json(res, 200, await searchClipvault({ q: url.searchParams.get("q"), page: url.searchParams.get("page") }));
+    if (id === "thumb" && sub && !subId) {
+      const thumb = await clipvaultThumbnail(sub);
+      res.writeHead(200, { "content-type": thumb.mime, "content-length": thumb.buffer.length, "cache-control": "private, max-age=86400", "x-content-type-options": "nosniff" });
+      return res.end(thumb.buffer);
+    }
+  }
+
   if (resource !== "projects") return json(res, 404, { error: "Not found.", code: "not_found" });
 
   if (!id) {
@@ -138,6 +155,7 @@ export async function api(req, res, url) {
 
   if (sub === "assets") {
     if (!subId && method === "POST") return upload(req, res, url, id);
+    if (subId === "clipvault" && !action && method === "POST") return fromClipvault(req, res, id);
     if (subId && action === "file" && (method === "GET" || method === "HEAD")) {
       const { asset, file, size } = await assets.assetFile(id, subId);
       // Named by content hash, so it can be cached for good. nosniff: the type is ours, from the magic bytes.
@@ -210,6 +228,19 @@ async function upload(req, res, url, id) {
     if (url.searchParams.get("recipe") === "1") asset = await assets.stampRecipe(id, asset.id, { nodeId, shotId });
   }
   return json(res, added.duplicate ? 200 : 201, { asset, duplicate: added.duplicate, node, rev: await rev(id) });
+}
+
+/**
+ * One photo from ClipVault, copied into the library by its id: the same door as a dropped file,
+ * so the same checks and the same "already here" answer. The page names the photo, never a path.
+ */
+async function fromClipvault(req, res, id) {
+  await store.getProject(id);
+  const { bytes, name } = await readClipvaultPhoto((await readJson(req)).photoId);
+  const added = await assets.addAsset(id, bytes, name);
+  // The tag says where the picture came from. Whose it is and who is in it, ClipVault does not record.
+  const asset = added.duplicate ? added.asset : await assets.updateAsset(id, added.asset.id, { tags: ["clipvault"] });
+  return json(res, added.duplicate ? 200 : 201, { asset, duplicate: added.duplicate, rev: await rev(id) });
 }
 
 // ---------------------------------------------------------------------------

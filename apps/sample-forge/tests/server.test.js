@@ -152,6 +152,15 @@ test("references: upload, dedupe, type checks, the three-track limit, audio and 
   assert.equal(override.json.reference.tempoOverride, 92.46);
   assert.equal((await sendJson("PATCH", `/api/references/${ref.id}`, { tempoOverride: null })).json.reference.tempoOverride, null);
 
+  // Notes read by Basic Pitch in the page are kept beside the analysis, and survive a new one.
+  const notes = { v: 1, to: 8, items: [[200, 300, 57, 64], [800, 250, 60, 70]] };
+  assert.deepEqual((await sendJson("PATCH", `/api/references/${ref.id}`, { notes })).json.reference.notes, notes);
+  assert.deepEqual((await sendJson("PATCH", `/api/references/${ref.id}`, { analysis: a.analysis })).json.reference.notes, notes);
+  const badNotes = await sendJson("PATCH", `/api/references/${ref.id}`, { notes: { ...notes, items: [[0, 100, 300, 50]] } });
+  assert.equal(badNotes.status, 400);
+  assert.equal(badNotes.json.code, "bad_notes");
+  assert.equal((await sendJson("PATCH", `/api/references/${ref.id}`, { notes: null })).json.reference.notes, null);
+
   assert.equal((await upload(track(124, "C maj").wav, "two.wav")).status, 201);
   assert.equal((await upload(track(87, "D min").wav, "three.wav")).status, 201);
   const full = await upload(track(140, "A min").wav, "four.wav");

@@ -208,7 +208,8 @@ const FONT_DIR = path.join(APP_ROOT, "assets", "fonts", "manrope");
 const STATIC = {
   "/app.js": [path.join(DIST, "app.js"), "text/javascript; charset=utf-8"],
   "/app.css": [path.join(DIST, "app.css"), "text/css; charset=utf-8"],
-  "/analysis-worker.js": [path.join(DIST, "analysis-worker.js"), "text/javascript; charset=utf-8"]
+  "/analysis-worker.js": [path.join(DIST, "analysis-worker.js"), "text/javascript; charset=utf-8"],
+  "/pitch.js": [path.join(DIST, "pitch.js"), "text/javascript; charset=utf-8"]
 };
 
 async function serveStatic(req, res, url) {

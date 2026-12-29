@@ -1,173 +1,36 @@
-// Sample Forge — the one page: references on the left, the current sample and
-// its adjustments on the right, the library underneath.
+// Sample Forge — the one page. It holds the state and the actions; the panels
+// draw it: Design (or Classic) and Sources on the left, then Arrange, Sound
+// and Library on the right.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  ArrowLeftRight,
-  Dices,
-  Download,
-  FolderOpen,
-  LoaderCircle,
-  Maximize2,
-  Play,
-  Plus,
-  Repeat,
-  RotateCcw,
-  Shuffle,
-  Square,
-  Star,
-  Trash2,
-  Upload,
-  Volume2,
-  VolumeX,
-  X
-} from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { FolderOpen, Upload, X } from "lucide-react";
 import { api, upload } from "./api.js";
-import { analyzeBuffer, decodeReference, player, renderSample, resumeAudio } from "./audio.js";
-import Waveform from "./Waveform.jsx";
-import Visualizer from "./Visualizer.jsx";
+import { analyzeBuffer, decodeReference, player, renderSample, resumeAudio, transcribeBuffer } from "./audio.js";
+import Design from "./Design.jsx";
+import Classic from "./Classic.jsx";
+import Sources from "./Sources.jsx";
+import Arrange from "./Arrange.jsx";
+import Sound from "./Sound.jsx";
+import Library from "./Library.jsx";
 import FullScreen from "./FullScreen.jsx";
-import { ANALYSIS_VERSION, keyLabel } from "../lib/engine/analysis.js";
-import { crushBits, waveformPeaks } from "../lib/engine/dsp.js";
+import PhoneBar from "./PhoneBar.jsx";
+import { PHONE, useStored, withPeaks } from "./util.js";
+import { ANALYSIS_VERSION } from "../lib/engine/analysis.js";
+import { NOTES_VERSION } from "../lib/engine/notes.js";
 import { newSeed } from "../lib/engine/rng.js";
-import {
-  MAX_DURATION,
-  MAX_REFERENCES,
-  MIN_DURATION,
-  ROLE_LABELS,
-  describeLayer,
-  formatTime,
-  generatedControls,
-  makeRecipe,
-  recipeSummary,
-  referenceTempo,
-  varyRecipe
-} from "../lib/engine/recipe.js";
+import { MAX_REFERENCES, makeRecipe, varyRecipe } from "../lib/engine/recipe.js";
+import { EDIT_HOLDS, diceLayer, diceLocks, forgeSample } from "../lib/engine/forge.js";
+import { durationLabel, isForge2, summaryOf } from "../lib/engine/sample.js";
 import { encodeWav } from "../lib/engine/wav.js";
 
-const ACCEPT = "audio/*,.wav,.wave,.aif,.aiff,.aifc,.mp3,.m4a,.aac,.flac,.caf";
 const MAX_BYTES = 250 * 1024 * 1024;
-
-const pct = (v) => `${Math.round(v * 100)}%`;
-const SLIDERS = [
-  { key: "pitch", label: "Pitch", min: -12, max: 12, step: 1, fmt: (v) => (v === 0 ? "0 st" : `${v > 0 ? "+" : "−"}${Math.abs(v)} st`) },
-  { key: "tone", label: "Tone", min: -1, max: 1, step: 0.01, fmt: (v) => (Math.abs(v) < 0.05 ? "neutral" : v < 0 ? `dark ${pct(-v)}` : `bright ${pct(v)}`) },
-  { key: "chop", label: "Chop", min: 0, max: 1, step: 0.01, fmt: pct, hint: "How far the chops stray from the original order" },
-  { key: "space", label: "Space", min: 0, max: 1, step: 0.01, fmt: pct, hint: "Reverb" },
-  { key: "echo", label: "Echo", min: 0, max: 1, step: 0.01, fmt: pct, hint: "Tempo-synced delay" },
-  { key: "drive", label: "Drive", min: 0, max: 1, step: 0.01, fmt: (v) => (v < 0.01 ? "off" : pct(v)), hint: "Saturation" },
-  { key: "crush", label: "Crush", min: 0, max: 1, step: 0.01, fmt: (v) => (v < 0.01 ? "off" : `${crushBits(v)}-bit`), hint: "Bit reduction" },
-  { key: "width", label: "Width", min: 0, max: 2, step: 0.01, fmt: pct, hint: "Stereo width" }
-];
-
-function useStored(key, initial) {
-  const [value, setValue] = useState(() => {
-    try {
-      const raw = localStorage.getItem(key);
-      return raw === null ? initial : JSON.parse(raw);
-    } catch {
-      return initial;
-    }
-  });
-  useEffect(() => {
-    try {
-      localStorage.setItem(key, JSON.stringify(value));
-    } catch {
-      // private mode: keep it in memory
-    }
-  }, [key, value]);
-  return [value, setValue];
-}
-
-function ago(iso) {
-  const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
-  if (s < 60) return "just now";
-  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
-  return new Date(iso).toLocaleDateString();
-}
-
-const withPeaks = (rendered) => ({ ...rendered, peaks: waveformPeaks([rendered.left, rendered.right], 900) });
 
 // ---------------------------------------------------------------------------
 // References
 // ---------------------------------------------------------------------------
 
-function ReferenceCard({ reference, playing, onPreview, onRemove, onTempo }) {
-  const a = reference.analysis;
-  const [editing, setEditing] = useState(false);
-  const busy = ["uploading", "loading", "analysing"].includes(reference.status);
-  const statusText = { uploading: "Uploading…", loading: "Reading the audio…", analysing: "Finding beats, key and the best stretches…" }[reference.status];
-  return (
-    <div className={`sf-ref ${reference.status === "error" ? "is-error" : ""}`}>
-      <div className="sf-ref__top">
-        <button
-          type="button"
-          className={`sf-icon ${playing ? "is-on" : ""}`}
-          onClick={onPreview}
-          disabled={reference.status !== "ready"}
-          aria-label={playing ? `Stop ${reference.name}` : `Play ${reference.name}`}
-        >
-          {playing ? <Square size={14} /> : <Play size={14} />}
-        </button>
-        <div className="sf-ref__meta">
-          <strong title={reference.name}>{reference.name}</strong>
-          {reference.status === "ready" && a ? (
-            <span>
-              {editing ? (
-                <input
-                  className="sf-bpm-input"
-                  type="number"
-                  min={40}
-                  max={240}
-                  step={0.5}
-                  autoFocus
-                  defaultValue={Math.round(referenceTempo(reference) * 10) / 10}
-                  onBlur={(e) => {
-                    setEditing(false);
-                    onTempo(e.target.value === "" ? null : Number(e.target.value));
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") e.currentTarget.blur();
-                    if (e.key === "Escape") setEditing(false);
-                  }}
-                  aria-label="Tempo in BPM"
-                />
-              ) : (
-                <button type="button" className="sf-bpm" onClick={() => setEditing(true)} title="Correct the tempo if the guess is off">
-                  {Math.round(referenceTempo(reference) * 10) / 10} BPM{reference.tempoOverride ? " (set)" : ""}
-                </button>
-              )}
-              {" · "}
-              {a.key?.label || keyLabel(a.key?.tonic || 0, a.key?.mode)} · {formatTime(a.duration).replace(/\.\d$/, "")}
-            </span>
-          ) : (
-            <span className={reference.status === "error" ? "sf-error-text" : ""}>{reference.error || statusText}</span>
-          )}
-        </div>
-        <button type="button" className="sf-icon is-quiet" onClick={onRemove} disabled={reference.status === "uploading"} aria-label={`Remove ${reference.name}`}>
-          <X size={15} />
-        </button>
-      </div>
-      {busy ? <div className="sf-progress" aria-hidden="true" /> : null}
-      {a?.peaks ? (
-        <Waveform
-          className="is-mini"
-          peaks={a.peaks}
-          duration={a.duration}
-          playKey={`ref:${reference.id}`}
-          onSeek={(t) => onPreview(t)}
-          label={`${reference.name} waveform`}
-        />
-      ) : null}
-      {reference.tempoOverride && editing === false && reference.status === "ready" ? (
-        <button type="button" className="sf-link" onClick={() => onTempo(null)}>
-          Use the detected tempo ({Math.round(a.tempo * 10) / 10})
-        </button>
-      ) : null}
-    </div>
-  );
-}
+// Five minutes of audio reads in well under a minute with WebGL.
+const NOTE_READ_LIMIT = 180_000;
 
 // ---------------------------------------------------------------------------
 // The page
@@ -182,11 +45,18 @@ export default function Forge() {
   const [rendering, setRendering] = useState(false);
   const [busy, setBusy] = useState(false);
   const [fullScreen, setFullScreen] = useState(false);
+  const [tab, setTab] = useState("design"); // which cards a phone shows; a larger window shows them all
   const [notice, setNotice] = useState(null);
   const [dragging, setDragging] = useState(false);
   const [playingKey, setPlayingKey] = useState(null);
   const [duration, setDuration] = useStored("sf.duration", 10);
   const [mood, setMood] = useStored("sf.mood", "any");
+  // Forge 2 (the theory-governed generator) or Classic (the original random one).
+  const [engine, setEngine] = useStored("sf.engine", "forge2");
+  const [design, setDesign] = useStored("sf.design", { style: "source" });
+  const [locks, setLocks] = useStored("sf.locks", {});
+  const locksRef = useRef(locks);
+  locksRef.current = locks;
   const [loop, setLoop] = useStored("sf.loop", true);
 
   const buffers = useRef(new Map());
@@ -213,6 +83,40 @@ export default function Forge() {
 
   // ---- references --------------------------------------------------------
 
+  // Basic Pitch reads one reference at a time: it uses the GPU from this page.
+  const noteQueue = useRef(Promise.resolve());
+  const readNotes = useCallback((id) => {
+    patchRef(id, { notesState: "queued", notesError: "" });
+    noteQueue.current = noteQueue.current.then(async () => {
+      const buffer = buffers.current.get(id);
+      if (!buffer) return;
+      try {
+        patchRef(id, { notesState: "reading", notesProgress: 0 });
+        let shown = 0;
+        let late = false;
+        let timer;
+        const reading = transcribeBuffer(buffer, {
+          onProgress: (p) => {
+            if (p - shown >= 0.05 || p === 1) patchRef(id, { notesProgress: (shown = p) });
+          },
+          cancelled: () => late || !buffers.current.has(id)
+        });
+        // A read that stalls must not hold up the references queued behind it.
+        const limit = new Promise((_, reject) => {
+          timer = setTimeout(() => {
+            late = true;
+            reject(new Error("Reading the notes took too long."));
+          }, NOTE_READ_LIMIT);
+        });
+        const notes = await Promise.race([reading, limit]).finally(() => clearTimeout(timer));
+        const saved = await api(`/api/references/${id}`, { method: "PATCH", body: { notes } });
+        patchRef(id, { notes: saved.reference.notes, notesState: "" });
+      } catch (error) {
+        if (buffers.current.has(id)) patchRef(id, { notesState: "error", notesError: error.message });
+      }
+    });
+  }, []);
+
   const loadReference = useCallback(async (reference) => {
     try {
       patchRef(reference.id, { status: "loading", error: "" });
@@ -226,10 +130,11 @@ export default function Forge() {
         analysis = saved.reference.analysis;
       }
       patchRef(reference.id, { status: "ready", analysis });
+      if (reference.notes?.v !== NOTES_VERSION) readNotes(reference.id);
     } catch (error) {
       patchRef(reference.id, { status: "error", error: error.message });
     }
-  }, []);
+  }, [readNotes]);
 
   // A reference can reach the page three ways (the library at start, the page's own
   // upload, a file handed over by the Mac app); its audio is read once, by the first.
@@ -247,6 +152,7 @@ export default function Forge() {
     api("/api/state")
       .then((state) => {
         setBoot(state);
+        if (!state.references.length) setTab("tracks");
         setSamples(state.samples);
         setRefs(state.references.map((r) => ({ ...r, status: "loading" })));
         state.references.forEach((r) => readOnce(r));
@@ -382,17 +288,30 @@ export default function Forge() {
     for (const r of refs) if (r.status === "ready" && buffers.current.has(r.id)) out[r.id] = { buffer: buffers.current.get(r.id), analysis: r.analysis };
     return out;
   }, [refs]);
-  const engineRefs = () => ready.map((r) => ({ id: r.id, name: r.name, analysis: r.analysis, tempoOverride: r.tempoOverride }));
+  const engineRefs = () => ready.map((r) => ({ id: r.id, name: r.name, analysis: r.analysis, notes: r.notes, tempoOverride: r.tempoOverride }));
 
   const missingFor = (sample) => sample.recipe.layers.filter((l) => !ready.some((r) => r.id === l.ref)).map((l) => l.refName);
 
-  const generate = async (base = null) => {
+  /** Build a recipe (Classic or Forge 2), render it, keep it in the library and play it. */
+  const generate = async (base = null, forge = null) => {
     if (busy || !ready.length) return;
     resumeAudio();
     setBusy(true);
     try {
       const seed = newSeed();
-      const recipe = base ? varyRecipe(base.recipe, engineRefs(), { seed, duration }) : makeRecipe(engineRefs(), { seed, duration, mood });
+      let recipe;
+      if (forge) {
+        recipe = forgeSample(engineRefs(), { seed, ...forge });
+        setDesign(recipe.design);
+      } else if (engine === "forge2" && !(base && !isForge2(base.recipe))) {
+        // Generate: everything the person hasn't locked is drawn again. A held
+        // pattern or set of cuts needs the current sample to hold it from.
+        const holds = locks.rhythm || locks.slices;
+        recipe = forgeSample(engineRefs(), { seed, design, locks, base: holds && isForge2(currentRef.current?.sample.recipe) ? currentRef.current.sample.recipe : null });
+        setDesign(recipe.design);
+      } else {
+        recipe = base ? varyRecipe(base.recipe, engineRefs(), { seed, duration }) : makeRecipe(engineRefs(), { seed, duration, mood });
+      }
       const rendered = withPeaks(await renderSample(recipe, {}, sources()));
       const { sample } = await api("/api/samples", { method: "POST", body: { recipe, adjust: {}, parent: base?.id || null } });
       setSamples((list) => [sample, ...list]);
@@ -403,6 +322,29 @@ export default function Forge() {
     } finally {
       setBusy(false);
     }
+  };
+
+  /** Re-roll one part of the current Forge 2 sample, holding the rest. */
+  const dice = (part) => {
+    const c = currentRef.current;
+    if (!c || !isForge2(c.sample.recipe)) return;
+    generate(c.sample, { design: { ...c.sample.recipe.design, ...lockedValues() }, locks: diceLocks(part, locks), base: c.sample.recipe, reroll: part });
+  };
+  /** The design values the person has locked, which a re-roll must honour too. */
+  const lockedValues = () => Object.fromEntries(Object.entries(design).filter(([part]) => locks[part]));
+
+  /** Vary: a Forge 2 sample gets a new pattern and cuts on the same chords and sound. */
+  const vary = (sample) => (isForge2(sample.recipe) ? dice("rhythm") : generate(sample));
+
+  const editDesign = (patch, lockParts) => {
+    setDesign((d) => ({ ...d, ...patch }));
+    if (lockParts.length) setLocks((l) => ({ ...l, ...Object.fromEntries(lockParts.map((p) => [p, true])) }));
+  };
+  const toggleLock = (part) => setLocks((l) => ({ ...l, [part]: !l[part] }));
+
+  // A sample opened from the library shows its own design.
+  const showDesign = (sample) => {
+    if (isForge2(sample.recipe) && sample.recipe.design) setDesign(sample.recipe.design);
   };
 
   const open = async (sample, { play = true } = {}) => {
@@ -416,6 +358,7 @@ export default function Forge() {
       setRendering(true);
       const rendered = withPeaks(await renderSample(sample.recipe, sample.adjust, sources()));
       setCurrent({ sample, rendered });
+      showDesign(sample);
       if (play) await player.play(rendered.buffer, { key: sample.id, loop });
     } catch (error) {
       say("error", error.message);
@@ -431,21 +374,49 @@ export default function Forge() {
     else await player.play(c.rendered.buffer, { key: c.sample.id, loop });
   };
 
-  // Adjustments re-render shortly after the last change and swap in under the playhead.
-  const setAdjust = (next) => {
-    const c = currentRef.current;
-    if (!c) return;
-    const sample = { ...c.sample, adjust: next };
-    currentRef.current = { ...c, sample };
-    setCurrent(currentRef.current);
-    setSamples((list) => list.map((s) => (s.id === sample.id ? sample : s)));
+  // ---- changing the current sample -------------------------------------
+  // One path for every change: the recipe (Arrange's editor) and the
+  // adjustments (Sound). Each change re-renders shortly after the last one
+  // and swaps in under the playhead, saves once things settle, and leaves an
+  // undo step (a run of changes to one control is one step).
 
+  const [solo, setSoloState] = useState(null);
+  const soloRef = useRef(null);
+  const history = useRef({ id: null, past: [], future: [], tag: null, at: 0 });
+  const [historySize, setHistorySize] = useState({ undo: 0, redo: 0 });
+  const pendingSave = useRef(null);
+
+  const flushSave = useCallback(() => {
+    clearTimeout(saveTimer.current);
+    const pending = pendingSave.current;
+    pendingSave.current = null;
+    if (!pending) return Promise.resolve();
+    return api(`/api/samples/${pending.id}`, { method: "PATCH", body: pending.body }).catch((error) => say("error", error.message));
+  }, [say]);
+
+  const scheduleSave = (id, fields) => {
+    if (pendingSave.current && pendingSave.current.id !== id) flushSave();
+    pendingSave.current = { id, body: { ...(pendingSave.current?.body || {}), ...fields } };
+    clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(flushSave, 600);
+  };
+
+  /** The adjustments a render uses: the saved ones, with every layer but the soloed one muted. */
+  const renderAdjust = (sample) => {
+    const id = soloRef.current;
+    if (!id || !sample.recipe.layers.some((l) => l.id === id)) return sample.adjust;
+    const layers = { ...(sample.adjust.layers || {}) };
+    for (const l of sample.recipe.layers) layers[l.id] = { ...(layers[l.id] || {}), mute: l.id !== id || layers[l.id]?.mute === true };
+    return { ...sample.adjust, layers };
+  };
+
+  const scheduleRender = (sample) => {
     clearTimeout(renderTimer.current);
     renderTimer.current = setTimeout(async () => {
       const token = ++renderToken.current;
       setRendering(true);
       try {
-        const rendered = withPeaks(await renderSample(sample.recipe, next, sources()));
+        const rendered = withPeaks(await renderSample(sample.recipe, renderAdjust(sample), sources()));
         if (token !== renderToken.current || currentRef.current?.sample.id !== sample.id) return;
         setCurrent((cur) => (cur && cur.sample.id === sample.id ? { ...cur, rendered } : cur));
         if (player.key === sample.id) await player.swap(rendered.buffer);
@@ -455,11 +426,101 @@ export default function Forge() {
         if (token === renderToken.current) setRendering(false);
       }
     }, 140);
+  };
 
-    clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => {
-      api(`/api/samples/${sample.id}`, { method: "PATCH", body: { adjust: next } }).catch((error) => say("error", error.message));
-    }, 600);
+  const historyFor = (id) => {
+    const h = history.current;
+    if (h.id !== id) Object.assign(h, { id, past: [], future: [], tag: null, at: 0 });
+    return h;
+  };
+
+  /** Lock what a hand edit stands on, so Generate keeps it, and say so the first time. */
+  const lockForEdit = () => {
+    const missing = EDIT_HOLDS.filter((p) => !locksRef.current[p]);
+    if (!missing.length) return;
+    setLocks((l) => ({ ...l, ...Object.fromEntries(EDIT_HOLDS.map((p) => [p, true])) }));
+    say("info", "Locked the layers, key, chords, length, pattern and cuts, so Generate keeps your edit. Unlock a row in Design to let it change.");
+  };
+
+  /** Apply { recipe?, adjust? } to the current sample. */
+  const commit = (next, { tag = null, record = true, edit = false } = {}) => {
+    const c = currentRef.current;
+    if (!c) return;
+    const h = historyFor(c.sample.id);
+    if (record) {
+      const now = Date.now();
+      if (!(tag && h.tag === tag && now - h.at < 1500)) {
+        h.past.push({ recipe: c.sample.recipe, adjust: c.sample.adjust });
+        if (h.past.length > 100) h.past.shift();
+      }
+      h.tag = tag;
+      h.at = now;
+      h.future = [];
+    }
+    const sample = { ...c.sample, ...next };
+    currentRef.current = { ...c, sample };
+    setCurrent(currentRef.current);
+    setSamples((list) => list.map((s) => (s.id === sample.id ? sample : s)));
+    setHistorySize({ undo: h.past.length, redo: h.future.length });
+    if (edit) lockForEdit();
+    scheduleRender(sample);
+    scheduleSave(sample.id, next);
+  };
+
+  const undo = () => {
+    const c = currentRef.current;
+    const h = c && historyFor(c.sample.id);
+    if (!h?.past.length) return;
+    h.future.push({ recipe: c.sample.recipe, adjust: c.sample.adjust });
+    h.tag = null;
+    commit(h.past.pop(), { record: false });
+  };
+  const redo = () => {
+    const c = currentRef.current;
+    const h = c && historyFor(c.sample.id);
+    if (!h?.future.length) return;
+    h.past.push({ recipe: c.sample.recipe, adjust: c.sample.adjust });
+    h.tag = null;
+    commit(h.future.pop(), { record: false });
+  };
+
+  /** Edit the current Forge 2 recipe with one of edit.js's functions. */
+  const editRecipe = (change, tag = null) => {
+    const c = currentRef.current;
+    if (!c || !isForge2(c.sample.recipe)) return;
+    let recipe;
+    try {
+      recipe = change(c.sample.recipe);
+    } catch (error) {
+      say("error", error.message);
+      return;
+    }
+    if (recipe.layers.every((l, i) => l === c.sample.recipe.layers[i])) return;
+    commit({ recipe }, { tag, edit: true });
+  };
+
+  const diceOneLayer = (layerId, part) => {
+    if (!ready.length) return;
+    editRecipe((r) => diceLayer(engineRefs(), r, layerId, part, { seed: newSeed() }));
+  };
+
+  // Solo and the undo buttons belong to one sample.
+  const soloOwner = useRef(null);
+  useEffect(() => {
+    const id = current?.sample.id ?? null;
+    const h = history.current;
+    setHistorySize(h.id === id ? { undo: h.past.length, redo: h.future.length } : { undo: 0, redo: 0 });
+    if (soloRef.current && id !== soloOwner.current) {
+      soloRef.current = null;
+      setSoloState(null);
+    }
+    soloOwner.current = id;
+  }, [current?.sample.id]);
+
+  const setSolo = (id) => {
+    soloRef.current = id;
+    setSoloState(id);
+    if (currentRef.current) scheduleRender(currentRef.current.sample);
   };
 
   /** Merge changes into the current adjustments; an undefined value puts that control back to the generated one. */
@@ -469,16 +530,44 @@ export default function Forge() {
     const next = { ...c.sample.adjust, ...changes };
     if (changes.layers) next.layers = { ...(c.sample.adjust.layers || {}), ...changes.layers };
     for (const key of Object.keys(next)) if (next[key] === undefined || next[key] === false) delete next[key];
-    setAdjust(next);
+    const slider = Object.keys(changes).length === 1 && typeof Object.values(changes)[0] === "number";
+    const layerTag = changes.layers ? Object.entries(changes.layers).map(([id, v]) => `${id}:${Object.keys(v).join(",")}`).join() : "";
+    commit({ adjust: next }, { tag: slider ? `adjust:${Object.keys(changes)[0]}` : layerTag ? `layer:${layerTag}` : null });
   };
 
-  const resetAdjust = () => setAdjust({});
+  const resetAdjust = () => commit({ adjust: {} });
+
+  /** Keep the current version as a new sample; the one it came from keeps its last save. */
+  const saveAsNew = async () => {
+    const c = currentRef.current;
+    if (!c) return;
+    try {
+      await flushSave();
+      const base = c.sample.name.replace(/ \d+$/, "");
+      const taken = new Set(samples.map((s) => s.name));
+      let n = 2;
+      while (taken.has(`${base} ${n}`)) n++;
+      const { sample } = await api("/api/samples", { method: "POST", body: { recipe: { ...c.sample.recipe, name: `${base} ${n}` }, adjust: c.sample.adjust, parent: c.sample.id } });
+      setSamples((list) => [sample, ...list]);
+      currentRef.current = { ...c, sample };
+      setCurrent(currentRef.current);
+      if (player.key === c.sample.id) {
+        player.key = sample.id;
+        player.emit();
+      }
+      say("success", `Saved as ${sample.name}.`);
+    } catch (error) {
+      say("error", error.message);
+    }
+  };
 
   const exportCurrent = async () => {
     const c = currentRef.current;
     if (!c) return;
     try {
-      const wav = encodeWav([c.rendered.left, c.rendered.right], c.rendered.sampleRate, 24);
+      // Solo is for listening: the file always has every layer the sample has.
+      const full = soloRef.current ? await renderSample(c.sample.recipe, c.sample.adjust, sources()) : c.rendered;
+      const wav = encodeWav([full.left, full.right], full.sampleRate, 24);
       const result = await upload(`/api/samples/${c.sample.id}/export`, wav);
       setSamples((list) => list.map((s) => (s.id === c.sample.id ? { ...s, exports: [...(s.exports || []), result] } : s)));
       say("success", `Saved ${result.file} to ${result.dir.replace(/^\/Users\/[^/]+/, "~")}.`, {
@@ -575,9 +664,11 @@ export default function Forge() {
 
   const keyActions = useRef({});
   keyActions.current = {
+    undo,
+    redo,
     generate,
     togglePlay,
-    vary: () => current && generate(current.sample),
+    vary: () => current && vary(current.sample),
     exportCurrent,
     loop: () => setLoop((l) => !l),
     fullScreen: () => (fullScreen ? closeFullScreen() : openFullScreen()),
@@ -585,6 +676,14 @@ export default function Forge() {
   };
   useEffect(() => {
     const onKey = (event) => {
+      // ⌘Z and ⇧⌘Z undo and redo edits, except where a text field has its own.
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === "z") {
+        if (event.target.closest?.('input:not([type="range"]), textarea, select, [contenteditable]')) return;
+        event.preventDefault();
+        if (event.shiftKey) keyActions.current.redo();
+        else keyActions.current.undo();
+        return;
+      }
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.target.closest?.("input, textarea, select, [contenteditable]")) return;
       const k = keyActions.current;
@@ -638,23 +737,33 @@ export default function Forge() {
   }, []);
   keyActions.current.addFiles = addFiles;
 
+  // ---- phone tabs --------------------------------------------------------
+
+  const showTab = (next) => {
+    if (next === tab) return;
+    setTab(next);
+    if (matchMedia(PHONE).matches) window.scrollTo(0, 0);
+  };
+
+  // Making a sample shows it, except from Design with one already loaded: there
+  // you are locking and re-rolling, and the panel shows what changed.
+  const showSample = () => {
+    if (tab !== "design" || !current) showTab("sample");
+  };
+
   // ---- view --------------------------------------------------------------
 
-  const controls = useMemo(() => (current ? generatedControls(current.sample.recipe) : null), [current?.sample.recipe]);
-  const value = (key) => current?.sample.adjust?.[key] ?? controls?.[key] ?? 0;
-  const touched = (key) => current?.sample.adjust?.[key] !== undefined;
   const isPlaying = current && playingKey === current.sample.id;
   const summary = current
-    ? `${recipeSummary({ ...current.sample.recipe, key: current.sample.recipe.key ? { ...current.sample.recipe.key, tonic: (current.sample.recipe.key.tonic + (current.sample.adjust.pitch || 0) + 120) % 12 } : null })} · ${current.sample.recipe.duration} s`
+    ? `${summaryOf({ ...current.sample.recipe, key: current.sample.recipe.key ? { ...current.sample.recipe.key, tonic: (current.sample.recipe.key.tonic + (current.sample.adjust.pitch || 0) + 120) % 12 } : null })} · ${durationLabel(current.sample.recipe)}`
     : "";
   const moods = boot?.moods || [];
-  const slots = Array.from({ length: MAX_REFERENCES - refs.length });
 
   if (fatal) return <p className="core-notice is-error">{fatal}</p>;
   if (!boot) return <p className="sf-dim">Opening the library…</p>;
 
   return (
-    <div className="sf-layout">
+    <div className={`sf-layout is-${tab}`}>
       {fullScreen ? (
         <FullScreen
           current={current}
@@ -665,7 +774,7 @@ export default function Forge() {
           canGenerate={ready.length > 0}
           onTogglePlay={togglePlay}
           onLoop={() => setLoop(!loop)}
-          onVary={() => current && generate(current.sample)}
+          onVary={() => current && vary(current.sample)}
           onGenerate={() => generate()}
           onSeek={(t) => current && player.play(current.rendered.buffer, { key: current.sample.id, loop, from: t })}
           onClose={closeFullScreen}
@@ -693,291 +802,97 @@ export default function Forge() {
         </div>
       ) : null}
 
+      <PhoneBar
+        tab={tab}
+        onTab={showTab}
+        isPlaying={isPlaying}
+        hasSample={!!current}
+        busy={busy}
+        canGenerate={ready.length > 0}
+        onTogglePlay={togglePlay}
+        onVary={() => {
+          showSample();
+          vary(current.sample);
+        }}
+        onGenerate={() => {
+          showSample();
+          generate();
+        }}
+      />
+
       <div className="sf-side">
-        <section className="core-card">
+        <section className="core-card sf-tab-design sf-generate-card">
           <header className="core-card__header">
             <div>
-              <h2>Generate</h2>
-              <p>A new random sample from the references, every press.</p>
+              <h2>{engine === "forge2" ? "Design" : "Generate"}</h2>
+              <p>{engine === "forge2" ? "Built under the theory rules. Lock what you like; Generate re-rolls the rest." : "A new random sample from the references, every press."}</p>
+            </div>
+            <div className="sf-segmented" role="radiogroup" aria-label="Generator">
+              {[
+                ["forge2", "Forge 2"],
+                ["classic", "Classic"]
+              ].map(([id, label]) => (
+                <button key={id} type="button" role="radio" aria-checked={engine === id} className={engine === id ? "is-on" : ""} onClick={() => setEngine(id)}>
+                  {label}
+                </button>
+              ))}
             </div>
           </header>
-          <div className="core-card__body sf-generate">
-            <label className="sf-field">
-              <span className="sf-field__row">
-                <span>Duration</span>
-                <output>{duration} s</output>
-              </span>
-              <input type="range" min={MIN_DURATION} max={MAX_DURATION} step={1} value={duration} onChange={(e) => setDuration(Number(e.target.value))} />
-            </label>
-            <div className="sf-field">
-              <span className="sf-field__row">
-                <span>Mood</span>
-              </span>
-              <div className="sf-chips" role="radiogroup" aria-label="Mood">
-                {[{ id: "any", label: "Any", blurb: "A different mood every time." }, ...moods].map((m) => (
-                  <button key={m.id} type="button" role="radio" aria-checked={mood === m.id} className={`sf-chip ${mood === m.id ? "is-on" : ""}`} onClick={() => setMood(m.id)} title={m.blurb}>
-                    {m.label}
-                  </button>
-                ))}
-              </div>
+          {engine === "forge2" ? (
+            <div className="core-card__body">
+              <Design
+                design={design}
+                locks={locks}
+                recipe={current && isForge2(current.sample.recipe) ? current.sample.recipe : null}
+                refs={ready}
+                busy={busy}
+                canGenerate={ready.length > 0}
+                onDesign={editDesign}
+                onLock={toggleLock}
+                onDice={dice}
+                onGenerate={() => generate()}
+              />
+              {!ready.length ? <p className="sf-hint">{refs.length ? "Waiting for the references to finish reading." : "Add a reference track to start."}</p> : null}
             </div>
-            <button type="button" className="core-button is-primary sf-go" onClick={() => generate()} disabled={busy || !ready.length}>
-              {busy ? <LoaderCircle size={18} className="sf-spin" /> : <Dices size={18} />}
-              {busy ? "Generating…" : "Generate"}
-              <kbd>G</kbd>
-            </button>
-            {!ready.length ? <p className="sf-hint">{refs.length ? "Waiting for the references to finish reading." : "Add a reference track to start."}</p> : null}
-          </div>
+          ) : (
+            <Classic duration={duration} setDuration={setDuration} mood={mood} setMood={setMood} moods={moods} busy={busy} ready={ready} refs={refs} generate={generate} />
+          )}
         </section>
 
-        <section className="core-card">
-          <header className="core-card__header">
-            <div>
-              <h2>References</h2>
-              <p>Up to three tracks to cut from. Drop files anywhere.</p>
-            </div>
-            <span className="sf-count">
-              {refs.length}/{MAX_REFERENCES}
-            </span>
-          </header>
-          <div className="core-card__body sf-refs">
-            {refs.map((r) => (
-              <ReferenceCard
-                key={r.id}
-                reference={r}
-                playing={playingKey === `ref:${r.id}`}
-                onPreview={(from) => preview(r, typeof from === "number" ? from : undefined)}
-                onRemove={() => removeReference(r)}
-                onTempo={(v) => setTempo(r, v)}
-              />
-            ))}
-            {slots.map((_, i) => (
-              <button key={`slot-${i}`} type="button" className="sf-slot" onClick={() => fileInput.current?.click()}>
-                <Plus size={16} />
-                <span>Add a track</span>
-                <small>WAV, AIFF, MP3, M4A, FLAC</small>
-              </button>
-            ))}
-            <input
-              ref={fileInput}
-              type="file"
-              accept={ACCEPT}
-              multiple
-              hidden
-              onChange={(e) => {
-                addFiles(e.target.files);
-                e.target.value = "";
-              }}
-            />
-          </div>
-        </section>
+        <Sources refs={refs} playingKey={playingKey} preview={preview} removeReference={removeReference} setTempo={setTempo} addFiles={addFiles} />
       </div>
 
       <div className="sf-main">
-        <section className="core-card">
-          {current ? (
-            <>
-              <header className="core-card__header">
-                <div className="sf-title">
-                  <h2>{current.sample.name}</h2>
-                  <p>{summary}</p>
-                </div>
-                <button type="button" className={`sf-icon ${current.sample.starred ? "is-starred" : ""}`} onClick={() => toggleStar(current.sample)} aria-pressed={current.sample.starred} aria-label="Star">
-                  <Star size={17} fill={current.sample.starred ? "currentColor" : "none"} />
-                </button>
-              </header>
-              <div className="core-card__body">
-                <div className="sf-viz">
-                  {fullScreen ? null : <Visualizer />}
-                  <button type="button" className="sf-icon sf-viz__full" onClick={openFullScreen} aria-label="Full screen" title="Full screen (F)">
-                    <Maximize2 size={15} />
-                  </button>
-                </div>
-                <div className={`sf-stage ${rendering ? "is-rendering" : ""}`}>
-                  <Waveform
-                    peaks={current.rendered.peaks}
-                    duration={current.rendered.buffer.duration}
-                    playKey={current.sample.id}
-                    onSeek={(t) => player.play(current.rendered.buffer, { key: current.sample.id, loop, from: t })}
-                    label={`${current.sample.name} waveform`}
-                  />
-                </div>
-                <div className="sf-transport">
-                  <button type="button" className="core-button sf-play" onClick={togglePlay} aria-label={isPlaying ? "Stop" : "Play"}>
-                    {isPlaying ? <Square size={16} /> : <Play size={16} />}
-                    {isPlaying ? "Stop" : "Play"}
-                    <kbd>Space</kbd>
-                  </button>
-                  <button type="button" className={`core-button sf-toggle ${loop ? "is-on" : ""}`} onClick={() => setLoop(!loop)} aria-pressed={loop}>
-                    <Repeat size={16} /> Loop
-                  </button>
-                  <button type="button" className="core-button" onClick={() => generate(current.sample)} disabled={busy} title="Same cuts, new patterns, pitches and effects">
-                    <Shuffle size={16} /> Vary <kbd>V</kbd>
-                  </button>
-                  <span className="sf-transport__spacer" />
-                  <button type="button" className="core-button" onClick={exportCurrent} disabled={rendering}>
-                    <Download size={16} /> Export WAV <kbd>E</kbd>
-                  </button>
-                </div>
-                <ul className="sf-layers">
-                  {current.sample.recipe.layers.map((layer) => (
-                    <li key={layer.id}>
-                      <strong>
-                        {ROLE_LABELS[layer.role]} <span>from {layer.refName}</span>
-                      </strong>
-                      <span>{describeLayer(layer).join(" · ")}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </>
-          ) : (
-            <div className="core-empty sf-empty">
-              <Dices size={26} />
-              <strong>No sample yet</strong>
-              <span>{ready.length ? "Press Generate (or G) to forge one from your references." : "Add up to three reference tracks, then press Generate."}</span>
-            </div>
-          )}
-        </section>
+        <Arrange
+          current={current}
+          summary={summary}
+          fullScreen={fullScreen}
+          rendering={rendering}
+          isPlaying={isPlaying}
+          loop={loop}
+          setLoop={setLoop}
+          busy={busy}
+          ready={ready}
+          togglePlay={togglePlay}
+          vary={vary}
+          exportCurrent={exportCurrent}
+          toggleStar={toggleStar}
+          openFullScreen={openFullScreen}
+          history={historySize}
+          undo={undo}
+          redo={redo}
+          saveAsNew={saveAsNew}
+          solo={solo}
+          setSolo={setSolo}
+          bufferOf={(id) => buffers.current.get(id) || null}
+          editRecipe={editRecipe}
+          adjust={adjust}
+          diceOneLayer={diceOneLayer}
+        />
 
-        {current ? (
-          <section className="core-card">
-            <header className="core-card__header">
-              <div>
-                <h2>Adjust</h2>
-                <p>Tweak this sample. Changes re-render under the playhead.</p>
-              </div>
-              <div className="core-actions">
-                <button type="button" className={`core-button sf-toggle ${current.sample.adjust.reverse ? "is-on" : ""}`} onClick={() => adjust({ reverse: !current.sample.adjust.reverse })} aria-pressed={!!current.sample.adjust.reverse}>
-                  <ArrowLeftRight size={15} /> Reverse
-                </button>
-                <button type="button" className="core-button is-ghost" onClick={resetAdjust} disabled={!Object.keys(current.sample.adjust).length}>
-                  <RotateCcw size={15} /> Reset
-                </button>
-              </div>
-            </header>
-            <div className="core-card__body">
-              <div className="sf-sliders">
-                {SLIDERS.map((s) => {
-                  const disabled = s.key === "chop" && controls?.chop === null;
-                  const v = value(s.key);
-                  return (
-                    <label key={s.key} className={`sf-field ${disabled ? "is-disabled" : ""}`} title={s.hint}>
-                      <span className="sf-field__row">
-                        <span>
-                          {s.label}
-                          {touched(s.key) ? <i className="sf-dot" aria-label="changed" /> : null}
-                        </span>
-                        <output>{disabled ? "no chops" : s.fmt(v)}</output>
-                      </span>
-                      <input
-                        type="range"
-                        min={s.min}
-                        max={s.max}
-                        step={s.step}
-                        value={v}
-                        disabled={disabled}
-                        onChange={(e) => adjust({ [s.key]: Number(e.target.value) })}
-                        onDoubleClick={() => adjust({ [s.key]: undefined })}
-                      />
-                    </label>
-                  );
-                })}
-              </div>
-              <div className="sf-mixer">
-                {current.sample.recipe.layers.map((layer) => {
-                  const la = current.sample.adjust.layers?.[layer.id] || {};
-                  const muted = la.mute === true;
-                  return (
-                    <div key={layer.id} className={`sf-mixer__row ${muted ? "is-muted" : ""}`}>
-                      <button
-                        type="button"
-                        className={`sf-icon ${muted ? "is-off" : ""}`}
-                        onClick={() => adjust({ layers: { [layer.id]: { ...la, mute: !muted } } })}
-                        aria-pressed={muted}
-                        aria-label={muted ? `Unmute ${ROLE_LABELS[layer.role]}` : `Mute ${ROLE_LABELS[layer.role]}`}
-                      >
-                        {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
-                      </button>
-                      <span className="sf-mixer__name">
-                        {ROLE_LABELS[layer.role]} <small>{layer.refName}</small>
-                      </span>
-                      <input
-                        type="range"
-                        min={0}
-                        max={1.5}
-                        step={0.01}
-                        value={la.gain ?? 1}
-                        onChange={(e) => adjust({ layers: { [layer.id]: { ...la, gain: Number(e.target.value) } } })}
-                        aria-label={`${ROLE_LABELS[layer.role]} level`}
-                      />
-                      <output>{pct(la.gain ?? 1)}</output>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </section>
-        ) : null}
+        {current ? <Sound current={current} adjust={adjust} resetAdjust={resetAdjust} /> : null}
 
-        <section className="core-card">
-          <header className="core-card__header">
-            <div>
-              <h2>Library</h2>
-              <p>Every sample you generate, kept as a recipe. Star the keepers.</p>
-            </div>
-            <div className="core-actions">
-              <button type="button" className="core-button is-ghost" onClick={() => api("/api/exports", { method: "POST" }).catch((e) => say("error", e.message))}>
-                <FolderOpen size={15} /> Exports folder
-              </button>
-              <button type="button" className="core-button is-ghost" onClick={clearUnstarred} disabled={!samples.some((s) => !s.starred)}>
-                <Trash2 size={15} /> Clear unstarred
-              </button>
-            </div>
-          </header>
-          {samples.length ? (
-            <ul className="sf-library">
-              {samples.map((s) => {
-                const missing = missingFor(s);
-                const active = current?.sample.id === s.id;
-                const playing = playingKey === s.id;
-                return (
-                  <li key={s.id} className={`${active ? "is-active" : ""} ${missing.length ? "is-missing" : ""}`}>
-                    <button
-                      type="button"
-                      className={`sf-icon ${playing ? "is-on" : ""}`}
-                      onClick={() => (playing ? player.stop() : open(s))}
-                      disabled={missing.length > 0}
-                      aria-label={playing ? `Stop ${s.name}` : `Play ${s.name}`}
-                    >
-                      {playing ? <Square size={14} /> : <Play size={14} />}
-                    </button>
-                    <button type="button" className="sf-library__name" onClick={() => open(s, { play: false })} disabled={missing.length > 0}>
-                      <strong>{s.name}</strong>
-                      <span>
-                        {missing.length ? `Needs ${[...new Set(missing)].join(", ")}` : `${recipeSummary(s.recipe)} · ${s.recipe.duration} s`}
-                        {Object.keys(s.adjust || {}).length ? " · adjusted" : ""}
-                        {s.exports?.length ? " · exported" : ""}
-                      </span>
-                    </button>
-                    <span className="sf-library__when">{ago(s.createdAt)}</span>
-                    <button type="button" className={`sf-icon ${s.starred ? "is-starred" : "is-quiet"}`} onClick={() => toggleStar(s)} aria-pressed={s.starred} aria-label={`Star ${s.name}`}>
-                      <Star size={15} fill={s.starred ? "currentColor" : "none"} />
-                    </button>
-                    <button type="button" className="sf-icon is-quiet" onClick={() => deleteSample(s)} aria-label={`Delete ${s.name}`}>
-                      <Trash2 size={15} />
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <div className="core-empty sf-empty is-small">
-              <strong>Nothing generated yet</strong>
-              <span>Samples you make land here, newest first.</span>
-            </div>
-          )}
-        </section>
+        <Library samples={samples} current={current} playingKey={playingKey} missingFor={missingFor} open={open} onShow={() => showTab("sample")} toggleStar={toggleStar} deleteSample={deleteSample} clearUnstarred={clearUnstarred} say={say} />
       </div>
     </div>
   );
