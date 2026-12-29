@@ -79,6 +79,82 @@ class Kits(unittest.TestCase):
             self.make()
 
 
+class Sync(unittest.TestCase):
+    """Every desk has a kit. A stand-in Culture Engine with two brands and one that cannot be made."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.home = Path(self.tmp.name)
+        (self.home / "logo.svg").write_text(LOGO)
+        patch = mock.patch.object(brandkit, "KITS", self.home / "kits")
+        patch.start(); self.addCleanup(patch.stop)
+        self.desks = {"dgtl-group": {}, "ds-north-room": {**DRAFT, "logoPath": "x"}, "no-type": {**DRAFT, "name": "No Type", "logoPath": "x", "type": {"display": {"family": "No Such Face"}}},
+                      "harbour": {**DRAFT, "name": "Harbour & Co", "logoText": "Harbour & Co"}}
+        self.engine = mock.Mock(Closed=culture.Closed)
+        self.engine.call.side_effect = lambda path: {"desks": [{"id": k, "name": v.get("name", k)} for k, v in self.desks.items()]}
+        self.engine.brand.side_effect = lambda d: {**self.desks[d], "id": d}
+        self.engine.logo_file.side_effect = lambda path: self.home / "logo.svg" if path else None
+
+    def run_it(self):
+        return {kit: what for _, kit, what in brandkit.sync(self.engine)}
+
+    def kit(self, name):
+        return self.home / "kits" / name
+
+    def test_every_desk_gets_one_and_a_bad_one_stops_nothing(self):
+        got = self.run_it()
+        self.assertEqual((got["dgtl"], got["north-room"], got["harbour"]), ("ships with DGTLize", "new", "new"))
+        self.assertRegex(got["no-type"], "NOT MADE: no font file")
+        self.assertEqual(sorted(p.name for p in (self.home / "kits").iterdir()), ["harbour", "north-room"], "nothing half made is left behind")
+        self.assertEqual(brandkit.check(self.kit("harbour"))[0], [])
+
+    def test_only_a_changed_brand_is_written_again(self):
+        self.run_it()
+        before = (self.kit("north-room") / "kit.json").stat().st_mtime_ns
+        self.assertEqual(self.run_it()["north-room"], "as it was")
+        self.assertEqual((self.kit("north-room") / "kit.json").stat().st_mtime_ns, before)
+        self.desks["ds-north-room"]["colors"] = {**DRAFT["colors"], "accent": "#3D8BC8"}
+        got = self.run_it()
+        self.assertEqual((got["north-room"], got["harbour"]), ("changed", "as it was"))
+        self.assertIn("#3D8BC8", (self.kit("north-room") / "tokens.css").read_text())
+
+    def test_what_a_person_made_or_changed_is_theirs(self):
+        self.run_it()
+        for name in ("north-room", "harbour"):
+            self.desks["ds-north-room" if name == "north-room" else name]["colors"] = {**DRAFT["colors"], "accent": "#3D8BC8"}
+        css = self.kit("north-room") / "tokens.css"
+        css.write_text(css.read_text() + "/* mine */")
+        mine = self.kit("harbour") / "kit.json"                          # as a kit made with from-tokens, or before sync, reads
+        mine.write_text(json.dumps({**json.loads(mine.read_text()), "source": {"engine": "tokens"}}))
+        got = self.run_it()
+        self.assertEqual({got["north-room"], got["harbour"]}, {"left alone: it was made or changed by hand"})
+        self.assertIn("/* mine */", css.read_text())
+
+    def test_a_kit_outlives_its_desk_and_keeps_the_name_it_was_given(self):
+        brandkit.build(self.engine.brand("ds-north-room"), "the-room", self.home / "logo.svg", {"engine": "culture-engine", "desk": "ds-north-room"})
+        self.assertEqual(self.run_it()["the-room"], "as it was")
+        self.assertFalse(self.kit("north-room").exists())
+        del self.desks["ds-north-room"]
+        self.assertNotIn("the-room", self.run_it())
+        self.assertTrue(self.kit("the-room").exists())
+
+    def test_a_brand_with_no_logo_signs_with_its_name(self):
+        self.run_it()
+        svg, kit = (self.kit("harbour") / "logo.svg").read_text(), json.loads((self.kit("harbour") / "kit.json").read_text())
+        self.assertRegex(svg, r'viewBox="0 -[\d.]+ \d+ [\d.]+"><path fill="#EFECE6" d="M')
+        self.assertEqual((kit["logoSays"], "own face" in kit["logoFrom"]), (True, True))
+        self.assertNotIn("logoSays", json.loads((self.kit("north-room") / "kit.json").read_text()))
+
+    def test_letters_are_drawn_from_the_faces_own_curves(self):
+        face = brandkit.fonts_for("Marcellus")[0]["file"]
+        d, wide, em = brandkit.outlines(face, "Oé i")
+        self.assertEqual(d.count("M"), d.count("Z"))
+        self.assertGreater(d.count("Q"), 20, "a round letter is curves, not corners")
+        self.assertTrue(em < wide < 3 * em)
+        self.assertGreater(len(brandkit.outlines(face, "é")[0]), len(brandkit.outlines(face, "e")[0]), "an accented letter is made of two")
+
+
 class Shows(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
