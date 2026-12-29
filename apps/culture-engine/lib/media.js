@@ -27,6 +27,9 @@
 // public-domain and CC BY images). They return the same records, so
 // everything below treats them like the two here.
 //
+// A desk can also pick from the owner's own photos in ClipVault (provider
+// "clipvault", licence "owned" like the desk's library): lib/clipvault.js.
+//
 // One photo is not stock at all: a video link's cover frame (provider "video",
 // licence "source"). See the section on it below.
 
@@ -38,6 +41,7 @@ import { APP_ROOT, dataDir } from "./paths.js";
 import { CultureError } from "./store.js";
 import { safeFetch } from "./vendor/ssrfGuard.js";
 import { SOURCES, sourceReady } from "./photoSources.js";
+import { CLIPVAULT_ID, clipvaultThumbnail, lookupClipvault, readClipvaultPhoto, searchClipvault } from "./clipvault.js";
 
 const UA = "CultureEngine/0.1 (local desktop app)";
 const MAX_BYTES = 12 * 1024 * 1024;
@@ -50,7 +54,7 @@ const UNSPLASH = "https://api.unsplash.com";
 export const ALLOWED_LICENSES = ["cc0", "pdm", "by"];
 
 const LICENSE_NAMES = { cc0: "CC0", pdm: "Public Domain", by: "CC BY", unsplash: "Unsplash License" };
-const PROVIDER_KEYS = ["library", "openverse", "unsplash", ...Object.keys(SOURCES)];
+const PROVIDER_KEYS = ["library", "clipvault", "openverse", "unsplash", ...Object.keys(SOURCES)];
 const badProvider = () => new CultureError("invalid_provider", `Provider must be one of ${PROVIDER_KEYS.join(", ")}.`, 400, "provider");
 
 function readKeyFile(file) {
@@ -79,11 +83,30 @@ const withUtm = (url) => (url ? `${url}${url.includes("?") ? "&" : "?"}${utm()}`
  * the desk's photoSources), in its order; then the rest. Each says whether it
  * is ready (a key it needs is set), what kind it is (stock photos or a
  * public-domain archive) and whether Auto photo uses it.
+ *
+ * `clipvault` ({ ready }) adds the owner's own photos from ClipVault, for a
+ * desk whose profile opts in and a request from the app window. It is ready
+ * while ClipVault is open, and Auto photo never searches it. It comes last, so
+ * the picker still opens on the source it always did.
  */
-export function mediaProviders(library = null, { auto = null } = {}) {
+export function mediaProviders(library = null, { auto = null, clipvault = null } = {}) {
   const own = library?.items?.length
     ? [{ key: "library", name: `${library.owner || "Desk"} library`, kind: "library", ready: true, auto: false, note: `${library.owner || "The desk"}'s own footage. No credit needed, but check who is pictured before using it.` }]
     : [];
+  const vault = [];
+  if (clipvault) {
+    const ready = Boolean(clipvault.ready);
+    vault.push({
+      key: "clipvault",
+      name: "ClipVault",
+      kind: "library",
+      ready,
+      auto: false,
+      note: ready
+        ? "Photos from your ClipVault library. It holds everything in the folders it watches, client shoots and downloads included, so use only what is yours to use and check who is pictured. A copy is drawn: the original is never changed."
+        : "Open ClipVault to search your own photos here."
+    });
+  }
   const all = [
     { key: "openverse", name: "Openverse", kind: "stock", ready: true, note: "Free, no key. CC0, public domain and CC BY only." },
     {
@@ -100,7 +123,7 @@ export function mediaProviders(library = null, { auto = null } = {}) {
   ];
   const order = Array.isArray(auto) ? auto : [];
   const rank = (key) => (order.includes(key) ? order.indexOf(key) : order.length + all.findIndex((p) => p.key === key));
-  return [...own, ...all.map((p) => ({ ...p, auto: Array.isArray(auto) ? order.includes(p.key) : p.kind === "stock" })).sort((a, b) => rank(a.key) - rank(b.key))];
+  return [...own, ...all.map((p) => ({ ...p, auto: Array.isArray(auto) ? order.includes(p.key) : p.kind === "stock" })).sort((a, b) => rank(a.key) - rank(b.key)), ...vault];
 }
 
 async function getJson(url, { headers = {}, ...deps } = {}) {
@@ -250,6 +273,23 @@ export function libraryThumb(id, deps = {}) {
   return { buffer, mime };
 }
 
+// ---------------------------------------------------------------------------
+// ClipVault: the owner's own photos (lib/clipvault.js, read-only). Passed in as
+// deps.clipvault ({ owner }) only for a desk whose profile opts in; the server
+// leaves it out for a request the MCP token carried.
+// ---------------------------------------------------------------------------
+
+function clipvaultOwner(deps) {
+  if (!deps.clipvault) throw new CultureError("invalid_provider", "This desk does not pick photos from ClipVault.", 400, "provider");
+  return deps.clipvault.owner || "The desk";
+}
+
+/** A picker thumbnail for a ClipVault photo: the preview ClipVault already made. */
+export async function clipvaultThumb(id, deps = {}) {
+  clipvaultOwner(deps);
+  return clipvaultThumbnail(id);
+}
+
 // Unsplash+ photos come back in search but are paid, not under the free licence.
 const isUnsplashPlus = (p) => Boolean(p.premium || p.plus) || /(^|\.)plus\.unsplash\.com$/i.test(safeHost(p.urls?.raw));
 function safeHost(url) {
@@ -279,6 +319,8 @@ export async function searchRecords({ provider, query, page = 1, photosOnly = fa
     const results = [...library.items].sort((a, b) => score(b) - score(a)).map((item) => fromLibrary(item, library));
     return { provider, page: 1, totalPages: 1, results: results.map(publicCard) };
   }
+  // The owner's own photos: no words asks for the library as ClipVault lists it.
+  if (provider === "clipvault") return { provider, ...(await searchClipvault({ q, page, orientation }, clipvaultOwner(deps))) };
   if (!q) throw new CultureError("invalid_query", "Type something to search for.", 400, "q");
   const pageNo = Math.min(Math.max(Number.parseInt(page, 10) || 1, 1), provider === "openverse" ? OPENVERSE_MAX_PAGE : 20);
   if (provider === "openverse") {
@@ -326,6 +368,11 @@ export async function lookupPhoto({ provider, id }, deps = {}) {
     if (!source.idPattern.test(sourceId)) throw new CultureError("invalid_photo", "That is not a photo id.", 400, "photoId");
     if (!sourceReady(source)) throw new CultureError("media_key_missing", `${source.name} needs a key first (see the README).`, 409);
     return source.lookup(sourceId, deps);
+  }
+  if (provider === "clipvault") {
+    const owner = clipvaultOwner(deps);
+    if (!CLIPVAULT_ID.test(String(id || "").trim())) throw new CultureError("invalid_photo", "That is not a photo id.", 400, "photoId");
+    return lookupClipvault(id, owner);
   }
   const photoId = validId(id);
   if (provider === "library") return libraryPhoto(photoId, deps);
@@ -480,8 +527,14 @@ const fileFor = (photo) => path.join(mediaDir(), path.basename(String(photo.file
  */
 export async function fetchPhoto({ provider, id }, deps = {}) {
   const photo = await lookupPhoto({ provider, id }, deps);
-  if (photo.provider !== "library" && !photo.downloadUrl) throw new CultureError("photo_download_failed", "That photo has no downloadable file.", 502);
-  const fetched = photo.provider === "library" ? readLibraryFile(photo.localFile) : await download(photo.downloadUrl, deps, { onProgress: deps.onDownload });
+  const local = photo.provider === "library" || photo.provider === "clipvault";
+  if (!local && !photo.downloadUrl) throw new CultureError("photo_download_failed", "That photo has no downloadable file.", 502);
+  const fetched =
+    photo.provider === "library"
+      ? readLibraryFile(photo.localFile)
+      : photo.provider === "clipvault"
+        ? await readClipvaultPhoto(photo)
+        : await download(photo.downloadUrl, deps, { onProgress: deps.onDownload });
   const { ext, mime } = fetched;
   const buffer = mime === "image/jpeg" ? normalizeJpeg(fetched.buffer) : fetched.buffer;
   if (!drawable(buffer, mime)) throw new CultureError("photo_not_drawable", "That photo's file can't be drawn into a graphic. Pick another one.", 422);
@@ -492,7 +545,8 @@ export async function fetchPhoto({ provider, id }, deps = {}) {
     // Unsplash's "a photo was used" ping: required by its API guidelines.
     await getJson(photo.trackUrl, { ...deps, headers: { authorization: `Client-ID ${unsplashKey()}`, "accept-version": "v1" } }).catch(() => {});
   }
-  const { downloadUrl, trackUrl, thumb, tags, likes, category, localFile, large, ...stored } = photo;
+  // A ClipVault photo keeps its id, never its path on this Mac.
+  const { downloadUrl, trackUrl, thumb, tags, likes, category, localFile, large, offline, folder, ...stored } = photo;
   return { ...stored, file, mime, pickedAt: new Date().toISOString() };
 }
 
@@ -614,6 +668,8 @@ export function assetPhotos(payload = {}) {
 /** Full credit for captions, the manifest and the rights note. */
 export function photoAttribution(photo) {
   if (!photo) return "";
+  // ClipVault does not know whose a file is: say where it came from, and claim nothing.
+  if (photo.provider === "clipvault") return `"${photo.title || "Photo"}", from ${photo.source}'s ClipVault library. Not recorded: whose photo it is, or who is pictured.`;
   if (photo.license === "owned") {
     return `"${photo.title || "Photo"}", ${photo.source}'s own footage${photo.pictured ? `. Pictured: ${photo.pictured}` : ""}.`;
   }

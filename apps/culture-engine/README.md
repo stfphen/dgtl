@@ -407,6 +407,8 @@ sizes without a crop.
   always was. With more, each graphic is written once per size (`01-signal-post.png`,
   `01-signal-post-story.png`, `01-signal-post-reel.png`), captions once per graphic, and the
   manifest's `renders` list says which file is which size.
+- **A copy stays here:** every export, every article's folder and every graphic's download is also kept
+  unzipped in `~/.culture-engine/exports/<desk>`, never over an earlier one. ClipVault collects that folder.
 - **API:** `GET /api/assets/:id/render?size=story`, `GET /api/assets/:id/download?size=reel`,
   `POST /api/export {"sizes": ["feed", "story"]}`. A size that is not in the list is a 400, never a
   silent feed render.
@@ -808,6 +810,24 @@ result.
   three clean hero frames from its site (provenance in `assets/media/dmtv/SOURCE.md`). Each frame
   shows an artist, so the rights note names who is pictured and says to keep them behind the desk's
   own stories.
+- **ClipVault** is the owner's photo library, from the ClipVault app on this Mac (`lib/clipvault.js`).
+  A desk gets it when its profile says `clipvault: true`; DGTL Group and the Influence Journal do,
+  and no imported desk can. It is the last tab in the picker and is ready while ClipVault is open.
+  Search by file name, tag or ClipVault's summary, or with no words to browse.
+  - It only reads. The app asks ClipVault's local API (`127.0.0.1:8000`; `CLIPVAULT_PORT` moves
+    it) with a fixed list of GETs, and never opens its index or writes to it.
+  - The page sends a photo's id, never a path. The file is read only inside a folder ClipVault
+    watches, and neither the page nor the stored graphic ever holds its path.
+  - A small upright JPEG or PNG is kept as it is. Anything else (camera raw, TIFF, HEIC, a large
+    file, a photo turned on its side) is drawn from an upright JPEG copy, at most 2000px across,
+    made with macOS's `sips`. The original is never changed.
+  - A photo on a drive that is not plugged in shows as "Drive not connected" and cannot be picked.
+  - Picking is for the app window only. The MCP token is refused, the chat has no photo tool, and
+    Auto photo never searches it. The portable copy leaves it out.
+  - No credit is drawn, and nothing claims the photo is the desk's own. ClipVault holds whatever is
+    in the folders it watches, client shoots and downloads included, and does not record whose a
+    photo is or who is in it. The label reads "From ClipVault", and the rights note says to confirm
+    the photo is the desk's to use and that everyone pictured has agreed.
 - **Openverse** works with no key. It searches openly licensed images (Flickr, Wikimedia Commons
   and more) and only offers licenses that allow commercial use and edits: CC0, the Public Domain
   Mark and CC BY. CC BY needs credit. Openverse does not verify licenses, so check the photo's
@@ -1075,7 +1095,8 @@ and searches (feed URLs, untitled posts, Google News, the advisor's person path)
 gallery_wall pack and photos on every carousel frame, `culture-layouts` every pack's layouts and
 the Layout route, `culture-photo-sources` each photo source against canned answers (keys, licence
 filters, ids, credits, Wellcome's per-image licences, Pixabay's cache, the desk's Auto sources,
-the CSP), and `mcp` the MCP server
+the CSP), `culture-clipvault` the owner's ClipVault as a photo source against a stand-in ClipVault
+(GETs only, opted-in desks only, the window only, the original never changed), and `mcp` the MCP server
 against a stand-in app. `tests/chat.test.js` pins the chat's lockdown (no key in the
 environment, WebSearch plus exactly the allowed desk tools, no bypass, a stray tool stops the
 turn), runs turns against a fake Claude Code, checks against a stand-in app that every desk tool

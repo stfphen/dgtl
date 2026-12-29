@@ -23,6 +23,8 @@ export const influenceJournalProfile = Object.freeze({
     desk: "Journal Desk",
     handle: "dgtlinfluence.com",
     brand: { watermark: "spark" },
+    // DGTL's own desk: the photo picker also offers the owner's own photos from ClipVault.
+    clipvault: true,
     lane: [
       "creator economy: how creators earn, grow and get paid",
       "influencer marketing and brand deals",

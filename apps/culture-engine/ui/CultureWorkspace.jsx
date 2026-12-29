@@ -468,6 +468,8 @@ function PhotoPicker({ tenantId, asset, onClose, onPicked }) {
   const [picking, setPicking] = useState("");
   const [error, setError] = useState("");
   const current = providers.find((p) => p.key === provider);
+  // The desk's own library and the owner's ClipVault: no credit, and no words needed to browse.
+  const own = current?.kind === "library";
 
   useEffect(() => {
     api(`/api/media/providers?${q({ tenantId })}`)
@@ -484,7 +486,7 @@ function PhotoPicker({ tenantId, asset, onClose, onPicked }) {
   }, [onClose]);
 
   const search = useCallback(async (page = 1) => {
-    if (!provider || (!query.trim() && provider !== "library")) return;
+    if (!provider || (!query.trim() && !own)) return;
     setLoading(true);
     setError("");
     try {
@@ -495,7 +497,7 @@ function PhotoPicker({ tenantId, asset, onClose, onPicked }) {
     } finally {
       setLoading(false);
     }
-  }, [tenantId, provider, query]);
+  }, [tenantId, provider, query, own]);
   // Search on open and when the provider changes; typing waits for Enter.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (provider && (!current || current.ready)) search(1); }, [provider, current?.ready]);
@@ -529,7 +531,7 @@ function PhotoPicker({ tenantId, asset, onClose, onPicked }) {
               <div key={group.label} className="culture-filters" role="tablist" aria-label={group.label}>
                 {g ? <span className="culture-picker__group" aria-hidden="true">Archives</span> : null}
                 {group.list.map((p) => (
-                  <button key={p.key} type="button" role="tab" aria-selected={provider === p.key} title={p.ready ? undefined : "Needs a key (see the README)"} className={`culture-filter${provider === p.key ? " is-active" : ""}${p.ready ? "" : " is-off"}`} onClick={() => setProvider(p.key)}>
+                  <button key={p.key} type="button" role="tab" aria-selected={provider === p.key} title={p.ready ? undefined : p.key === "clipvault" ? "ClipVault is not open" : "Needs a key (see the README)"} className={`culture-filter${provider === p.key ? " is-active" : ""}${p.ready ? "" : " is-off"}`} onClick={() => setProvider(p.key)}>
                     {p.name}
                   </button>
                 ))}
@@ -538,14 +540,14 @@ function PhotoPicker({ tenantId, asset, onClose, onPicked }) {
           </div>
           <form className="culture-picker__search" onSubmit={(event) => { event.preventDefault(); search(1); }}>
             <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search photos" aria-label="Search photos" />
-            <button type="submit" className="core-button" disabled={loading || (!query.trim() && provider !== "library") || (current && !current.ready)}><Search size={15} /> Search</button>
+            <button type="submit" className="core-button" disabled={loading || (!query.trim() && !own) || (current && !current.ready)}><Search size={15} /> Search</button>
           </form>
         </div>
         {current ? (
           <p className="culture-dim">
             {current.note}
             {current.link ? <> <a href={current.link.href} target="_blank" rel="noreferrer noopener">{current.link.label}</a>.</> : null}
-            {current.key !== "library" ? (current.auto ? " Auto photo searches it for this desk." : " Search it here by hand: Auto photo does not use it for this desk.") : null}
+            {!own ? (current.auto ? " Auto photo searches it for this desk." : " Search it here by hand: Auto photo does not use it for this desk.") : null}
           </p>
         ) : null}
         {error ? <p className="culture-dim culture-error">{error}</p> : null}
@@ -554,22 +556,25 @@ function PhotoPicker({ tenantId, asset, onClose, onPicked }) {
           result.results.length ? (
             <div className="culture-picker__grid">
               {result.results.map((photo) => (
-                <figure key={photo.id} className={`culture-picker__item${picking === photo.id ? " is-picking" : ""}`}>
-                  <button type="button" disabled={Boolean(picking)} onClick={() => pick(photo)} aria-label={`Use ${photo.title || "this photo"}`} title={photo.title || ""}>
+                <figure key={photo.id} className={`culture-picker__item${picking === photo.id ? " is-picking" : ""}${photo.offline ? " is-offline" : ""}`}>
+                  {/* A ClipVault photo on a drive that is not plugged in can be seen, not picked. */}
+                  <button type="button" disabled={Boolean(picking) || Boolean(photo.offline)} onClick={() => pick(photo)} aria-label={`Use ${photo.title || "this photo"}`} title={photo.offline ? "Its drive is not connected" : photo.title || ""}>
                     <PickerThumb photo={photo} />
                   </button>
                   <figcaption>
                     <span>
-                      {photo.creatorUrl ? <a href={photo.creatorUrl} target="_blank" rel="noreferrer noopener">{photo.creator || "Unknown"}</a> : photo.creator || "Unknown"}
+                      {photo.provider === "clipvault" ? null : photo.creatorUrl ? <a href={photo.creatorUrl} target="_blank" rel="noreferrer noopener">{photo.creator || "Unknown"}</a> : photo.creator || "Unknown"}
                       {photo.pageUrl ? <> · <a href={photo.pageUrl} target="_blank" rel="noreferrer noopener">{photo.provider === "unsplash" ? "Unsplash" : photo.source || current?.name || "Source"}</a></> : null}
                     </span>
                     <Tone>{photo.licenseName}</Tone>
                     {photo.pictured ? <span className="culture-dim">Pictured: {photo.pictured}</span> : null}
+                    {photo.provider === "clipvault" ? <span className="culture-dim">{[photo.folder, photo.title].filter(Boolean).join(" / ")}</span> : null}
+                    {photo.offline ? <span className="culture-dim">Drive not connected</span> : null}
                   </figcaption>
                 </figure>
               ))}
             </div>
-          ) : <p className="culture-dim">No photos for that search. Try fewer or broader words.</p>
+          ) : <p className="culture-dim">{own && query.trim() ? "No photos for that search. Clear the box and search again to see everything." : "No photos for that search. Try fewer or broader words."}</p>
         ) : null}
         {result && result.totalPages > 1 ? (
           <div className="culture-pager">
@@ -578,7 +583,7 @@ function PhotoPicker({ tenantId, asset, onClose, onPicked }) {
             <button type="button" className="core-icon-button" disabled={loading || result.page >= result.totalPages} onClick={() => search(result.page + 1)} aria-label="Next page"><ChevronRight size={16} /></button>
           </div>
         ) : null}
-        <p className="culture-dim">{provider === "library" ? "The desk's own footage is drawn behind the copy. It needs no credit, and the rights note names who is pictured." : "The photo is drawn behind the copy with its credit on the graphic, in the captions and in the export manifest."}</p>
+        <p className="culture-dim">{provider === "clipvault" ? "A copy of the photo is drawn behind the copy with no credit. The rights note says to confirm it is yours to use and who is pictured." : provider === "library" ? "The desk's own footage is drawn behind the copy. It needs no credit, and the rights note names who is pictured." : "The photo is drawn behind the copy with its credit on the graphic, in the captions and in the export manifest."}</p>
       </div>
     </div>
   );

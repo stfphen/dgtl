@@ -83,6 +83,20 @@ first: the next sync overwrites it.
   - Keep the extension's reach where it is: `activeTab`, no content scripts on every page, and
     host access to `127.0.0.1` / `localhost` only.
   - A captured image is a reference, never drawn into a graphic.
+- **ClipVault is read, never written, and picked from in the window only (`lib/clipvault.js`).** The
+  owner asked on 2026-12-28 for their own photos in the photo picker. ClipVault is their footage
+  library, a separate app.
+  - Keep the reader to its fixed address (`127.0.0.1`) and its fixed list of GETs. It never opens
+    ClipVault's index, never writes to ClipVault or to a file it finds, and never asks for a video.
+    Every `sips` call on a found file names `--out`: without it, sips rewrites the original.
+  - The page sends an id, never a path, and no path goes back to the page or into a stored graphic.
+  - Never label a ClipVault photo as the desk's own. Its folders hold client shoots and downloads
+    too, so the label, the attribution and the rights note say it is unchecked.
+  - A desk gets it only when its own profile says `clipvault: true` (DGTL Group and the Influence
+    Journal). A client's desk, an imported desk and the portable copy do not. Opting another desk in,
+    letting the MCP token or the chat pick from it, or adding it to Auto photo is the owner's call.
+  - `tests/culture-clipvault.test.js` pins all of it against a stand-in. Never test against the
+    owner's real ClipVault library from a test.
 - **A video link is read, never downloaded (`lib/video.js`).** One read per pasted link, through
   the SSRF guard: the platform's oEmbed answer and the public page's own metadata. Never a sign-in,
   never a crawl of an account, never the video file, and no copy that describes footage nobody read.

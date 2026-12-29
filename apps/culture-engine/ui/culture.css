@@ -202,6 +202,7 @@
 .culture-picker__item button:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--gold-ring); }
 .culture-picker__item button:disabled { cursor: progress; opacity: 0.55; }
 .culture-picker__item.is-picking button { opacity: 1; border-color: var(--border-hover); }
+.culture-picker__item.is-offline button { cursor: not-allowed; }
 .culture-picker__item img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
 .culture-picker__none { display: grid; place-items: center; height: 100%; padding: 12px; color: var(--core-dim); font-size: 11px; line-height: 1.4; text-align: center; }
 .culture-picker__item figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; color: var(--core-dim); font-size: 11px; line-height: 1.4; }

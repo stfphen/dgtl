@@ -19,7 +19,7 @@ const { applySchema } = await import("../lib/db.js");
 const store = await import("../lib/store.js");
 const { FINISHED_SOURCE, finishedFilePath, imageSize, importFinished, isFinished, planGraphic } = await import("../lib/finished.js");
 const { renderAsset, supportsFramePhotos, supportsPhoto } = await import("../lib/render.js");
-const { buildExportZip, draftDownload } = await import("../lib/export.js");
+const { buildExportZip, draftDownload, keepExport } = await import("../lib/export.js");
 const { packageItem } = await import("../lib/pipeline.js");
 const { cultureSettingsForTenant } = await import("../lib/settings.js");
 const { dgtlGroupProfile } = await import("../profiles/dgtl-group.js");
@@ -192,4 +192,23 @@ test("download and export hand over the original files with their captions", asy
   // A finished graphic is never redrawn: asking for more sizes adds no files for it.
   const sized = unzip(buildExportZip(assets, { settings, tenantSlug: "dgtl-group", exportedAt: new Date("2026-12-14T12:00:00Z"), sizes: ["feed", "story", "reel"] }).buffer);
   assert.deepEqual(Object.keys(sized).sort(), [...files].sort());
+});
+
+test("an export is kept in the data folder too, unzipped, and never over an earlier one", () => {
+  const home = path.join(dataDir, "exports", "dgtl-group");
+  const first = keepExport("dgtl-group", "2026-12-28", { "01-post.png": Buffer.from("one"), "media/social/01-post.jpg": Buffer.from("two") });
+  assert.equal(first, path.join(home, "2026-12-28"));
+  assert.equal(readFileSync(path.join(first, "media/social/01-post.jpg"), "utf8"), "two");
+  const second = keepExport("dgtl-group", "2026-12-28", { "01-post.png": Buffer.from("later that day") });
+  assert.equal(second, path.join(home, "2026-12-28 2"));
+  assert.equal(readFileSync(path.join(first, "01-post.png"), "utf8"), "one");
+  assert.equal(keepExport("dgtl-group", "2026-12-28", { "01-post.png": Buffer.from("later that day") }), second, "the same files again are kept once");
+  assert.deepEqual(readdirSync(home).sort(), ["2026-12-28", "2026-12-28 2"], "nothing half written is left");
+});
+
+test("a folder that cannot be written does not cost the person the export", (t) => {
+  writeFileSync(path.join(dataDir, "exports", "blocked"), "a file where the desk's folder should be");
+  t.mock.method(console, "error", () => {});
+  assert.equal(keepExport("blocked", "2026-12-28", { "01-post.png": Buffer.from("x") }), null);
+  assert.equal(console.error.mock.callCount(), 1);
 });
