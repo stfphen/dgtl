@@ -37,6 +37,14 @@ export function rightsNotesFor(item, asset, photo = asset?.photo, slidePhotos = 
   const notes = [];
   if (!all.length) notes.push("Original typographic graphic in house style: no third-party imagery.");
   for (const { slide, photo: p } of all.filter((x) => x.photo.license === "owned")) {
+    // A photo from ClipVault is whatever file sat in a folder it watches: a client's shoot and a
+    // download are in there with the desk's own work, and nobody has written down who is in it.
+    if (p.provider === "clipvault") {
+      notes.push(
+        `${several ? `Slide ${slide} uses` : "Uses"} a photo from ClipVault ("${p.title}"): no credit is drawn. ClipVault does not record whose a photo is or who is pictured: confirm it is ${p.source}'s to use and that everyone in it has agreed before it goes out.`
+      );
+      continue;
+    }
     notes.push(
       `${several ? `Slide ${slide} uses` : "Uses"} ${p.source}'s own footage ("${p.title}"): no credit needed.` +
         (p.pictured ? ` It shows ${p.pictured}. Use it behind ${p.source}'s own stories, never as if that person were the subject of someone else's news.` : "")

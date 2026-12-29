@@ -25,7 +25,7 @@ import { CHAT_MAX_PROMPT, chatStatus, runChatTurn } from "../lib/chat.js";
 import { closeCultureDb, openCultureDb } from "../lib/db.js";
 import { autoPickFramePhotos, autoPickPhoto, photoQueries } from "../lib/autoPhoto.js";
 import { ARTICLE_STATUSES, articleHome, articleSummary, articleUrl, cleanArticle, journalFolder, journalZip, slugify } from "../lib/articles.js";
-import { buildExportZip, draftDownload, sizeSuffix } from "../lib/export.js";
+import { buildExportZip, draftDownload, keepExport, sizeSuffix } from "../lib/export.js";
 import { finishedFilePath, finishedFrames, importFinished, isFinished } from "../lib/finished.js";
 import { APP_ROOT, dataDir, isTestCopy, isPortable } from "../lib/paths.js";
 import { auditSource, keepItem } from "../lib/advisor.js";
@@ -40,7 +40,8 @@ import { brandFamilies, cachedPng, clearRenderCache, isLayoutFor, layoutsFor, li
 import { sizeFor, sizesFrom } from "../lib/sizes.js";
 import { SOURCE_PACKS, sourcesForPacks, suggestPacks } from "../lib/sourcePacks.js";
 import { shortDate } from "../lib/templates/common.js";
-import { assetPhotos, ensurePhotoFile, fetchPhoto, fetchVideoCover, libraryThumb, mediaProviders, openverseThumb, previewedCover, searchPhotos } from "../lib/media.js";
+import { assetPhotos, clipvaultThumb, ensurePhotoFile, fetchPhoto, fetchVideoCover, libraryThumb, mediaProviders, openverseThumb, previewedCover, searchPhotos } from "../lib/media.js";
+import { clipvaultReady } from "../lib/clipvault.js";
 import { canonicalizeUrl } from "../lib/normalize.js";
 import { SOURCE_IMAGE_HOSTS } from "../lib/photoSources.js";
 import { MIN_SOURCES } from "../lib/factCheck.js";
@@ -227,6 +228,19 @@ export function refuse(req, port = PORT, session = SESSION, token = MCP_TOKEN, c
   return null;
 }
 
+/** For tests only: this launch's MCP token, so a test can send a request the way a tool does. The app never calls it. */
+export const __mcpTokenForTests = () => MCP_TOKEN;
+
+/** True when the MCP token carried a request and the window's own cookie did not. */
+export function viaMcp(req, port = PORT, session = SESSION, token = MCP_TOKEN) {
+  const cookie = String(req.headers.cookie || "")
+    .split(";")
+    .map((part) => part.trim().split("="))
+    .find(([name]) => name === cookieName(port))?.[1];
+  if (sameSecret(cookie, session)) return false;
+  return sameSecret(/^Bearer\s+(\S+)$/i.exec(String(req.headers.authorization || ""))?.[1], token);
+}
+
 async function readJson(req, limit = MAX_BODY) {
   if (req.method === "GET" || req.method === "HEAD" || req.method === "DELETE") return {};
   const type = String(req.headers["content-type"] || "");
@@ -269,6 +283,18 @@ const withPhotoFlag = (assets, settings) =>
   });
 
 /** Every photo file a graphic draws (the cover's and each frame's own) is on disk before it renders. */
+/**
+ * What a desk's photos may be read from besides the stock sources: its own
+ * library, and the owner's ClipVault when its profile opts in (and this is not
+ * the portable copy, which is on someone else's Mac).
+ */
+const photoDeps = (settings) => ({ library: settings?.mediaLibrary || null, clipvault: settings?.clipvault && !isPortable() ? settings.clipvault : null });
+
+/** Picking from ClipVault is a person's choice in the window: the owner's own photos are not a tool's to browse. */
+function windowOnlyClipvault(req, provider) {
+  if (provider === "clipvault" && viaMcp(req)) throw new CultureError("window_only", "Photos from ClipVault are picked in the app window only.", 403);
+}
+
 async function ensureAssetPhotos(asset, deps) {
   for (const { photo } of assetPhotos(asset.payload)) await ensurePhotoFile(photo, deps);
 }
@@ -641,9 +667,20 @@ async function api(req, res, url) {
   // A desk with its own library (its profile's mediaLibrary) gets it as a source.
   if (resource === "media" && method === "GET") {
     const deskSettings = tenantId ? (await deskFor(tenantId, { allowDisabled: true })).settings : null;
-    const library = deskSettings?.mediaLibrary || null;
+    const deps = photoDeps(deskSettings);
+    const { library } = deps;
     // auto: the desk's photoSources, in order, so the picker opens on its first ready one.
-    if (id === "providers") return json(res, 200, { providers: mediaProviders(library, { auto: deskSettings?.photoSources || null }) });
+    // ClipVault is listed for the window only, and only on a desk whose profile opts in.
+    if (id === "providers") {
+      const clipvault = deps.clipvault && !viaMcp(req) ? { ready: await clipvaultReady() } : null;
+      return json(res, 200, { providers: mediaProviders(library, { auto: deskSettings?.photoSources || null, clipvault }) });
+    }
+    if (id === "clipvault") {
+      windowOnlyClipvault(req, "clipvault");
+      const thumb = await clipvaultThumb(url.searchParams.get("id"), deps);
+      res.writeHead(200, { "content-type": thumb.mime, "cache-control": "private, max-age=86400", "x-content-type-options": "nosniff" });
+      return res.end(thumb.buffer);
+    }
     if (id === "library") {
       const thumb = libraryThumb(url.searchParams.get("id"), { library });
       res.writeHead(200, { "content-type": thumb.mime, "cache-control": "private, max-age=86400", "x-content-type-options": "nosniff" });
@@ -655,9 +692,11 @@ async function api(req, res, url) {
       return res.end(thumb.buffer);
     }
     if (id === "search") {
-      const found = await searchPhotos({ provider: url.searchParams.get("provider") || "openverse", query: url.searchParams.get("q"), page: url.searchParams.get("page") }, { library });
-      // A library thumbnail is served per desk, so its link names the desk.
-      if (found.provider === "library") found.results = found.results.map((p) => ({ ...p, thumb: `${p.thumb}&tenantId=${encodeURIComponent(tenantId)}` }));
+      const provider = url.searchParams.get("provider") || "openverse";
+      windowOnlyClipvault(req, provider);
+      const found = await searchPhotos({ provider, query: url.searchParams.get("q"), page: url.searchParams.get("page") }, deps);
+      // A library or ClipVault thumbnail is served per desk, so its link names the desk.
+      if (found.provider === "library" || found.provider === "clipvault") found.results = found.results.map((p) => ({ ...p, thumb: `${p.thumb}&tenantId=${encodeURIComponent(tenantId)}` }));
       return json(res, 200, found);
     }
   }
@@ -722,12 +761,13 @@ async function api(req, res, url) {
       if (asset.status === "exported") throw new CultureError("asset_exported", "This graphic was already exported, so its photo stays as it is.", 409);
       if (method === "POST" && !supportsPhoto(asset, ctx.settings)) throw new CultureError("photo_not_supported", "This template has no photo slot.", 409);
       const item = (await store.getItem({ ...scope, id: asset.itemId })) || {};
+      if (method === "POST") windowOnlyClipvault(req, String(body.provider || ""));
       const photo =
         method !== "POST"
           ? null
           : body.provider === "video"
             ? (await videoCoverFor(scope, item, mediaDeps)).photo
-            : await fetchPhoto({ provider: String(body.provider || ""), id: body.photoId }, { library: ctx.settings.mediaLibrary });
+            : await fetchPhoto({ provider: String(body.provider || ""), id: body.photoId }, photoDeps(ctx.settings));
       // Setting the cover's photo keeps the other frames' own; taking it off takes them all off.
       const updated = await store.setAssetPhoto({ ...scope, id, photo, rightsNotes: rightsNotesFor(item, asset.payload, photo, photo ? asset.payload?.slide_photos : []) });
       if (!updated) throw new CultureError("asset_exported", "This graphic was already exported, so its photo stays as it is.", 409);
@@ -813,6 +853,7 @@ async function api(req, res, url) {
       const now = new Date();
       const folder = await articleFolder(ctx, article, now);
       await store.markArticleExported({ ...scope, id, at: now, media: folder.media });
+      keepExport(ctx.tenant.slug, folder.slug, folder.files);
       const graphics = Object.keys(folder.files).length - 1;
       if (url.searchParams.get("format") === "zip") {
         res.writeHead(200, {
@@ -847,13 +888,14 @@ async function api(req, res, url) {
       ? (await store.listAssets({ ...scope, ids })).filter((a) => a.status === "approved" || a.status === "exported")
       : await store.listAssets({ ...scope, status: "approved" });
     if (!assets.length) throw new CultureError("nothing_to_export", "Nothing approved to export yet.", 400);
-    for (const asset of assets) await ensureAssetPhotos(asset, { library: ctx.settings.mediaLibrary });
+    for (const asset of assets) await ensureAssetPhotos(asset, photoDeps(ctx.settings));
     assets.reverse(); // oldest first, so the numbering follows the order they were made
     const items = new Map();
     for (const itemId of new Set(assets.map((a) => a.itemId))) items.set(itemId, await store.getItem({ ...scope, id: itemId }));
     const exportedAt = new Date();
-    const { buffer } = buildExportZip(assets, { settings: ctx.settings, items, tenantSlug: ctx.tenant.slug, exportedAt, sizes });
+    const { buffer, contents } = buildExportZip(assets, { settings: ctx.settings, items, tenantSlug: ctx.tenant.slug, exportedAt, sizes });
     await store.markExported({ ...scope, ids: assets.map((a) => a.id) });
+    keepExport(ctx.tenant.slug, exportedAt.toISOString().slice(0, 10), contents);
     const name = `culture-${ctx.tenant.slug}-${exportedAt.toISOString().slice(0, 10)}.zip`;
     res.writeHead(200, {
       "content-type": "application/zip",
@@ -927,7 +969,7 @@ async function articleFolder(ctx, article, now) {
   const scope = { teamId: ctx.teamId, tenantId: ctx.tenantId };
   const item = await store.getItem({ ...scope, id: article.itemId });
   const assets = (await store.listAssets({ ...scope, itemId: article.itemId })).reverse(); // oldest first
-  for (const asset of assets) await ensureAssetPhotos(asset, { library: ctx.settings.mediaLibrary });
+  for (const asset of assets) await ensureAssetPhotos(asset, photoDeps(ctx.settings));
   return journalFolder(article, { journal: articleHome(ctx.settings), settings: ctx.settings, item: item || {}, assets, publishedAt: article.publishedAt, now });
 }
 
@@ -1242,7 +1284,7 @@ async function renderPng(res, url, id) {
   if (isFinished(asset)) return finishedStill(res, url, asset);
   const size = sizeFor(url.searchParams.get("size")).key; // a bad size is a 400 before anything is fetched or drawn
   const item = (await store.getItem({ teamId: LOCAL_TEAM, tenantId: ctx.tenantId, id: asset.itemId })) || {};
-  await ensureAssetPhotos(asset, { library: ctx.settings.mediaLibrary });
+  await ensureAssetPhotos(asset, photoDeps(ctx.settings));
   const rendered = renderAsset(asset, { settings: ctx.settings, item, size });
   const index = Math.min(Math.max(Number.parseInt(url.searchParams.get("slide") || "1", 10) || 1, 1), rendered.slides.length) - 1;
   const width = Math.min(Math.max(Number.parseInt(url.searchParams.get("width") || String(rendered.width), 10) || rendered.width, 200), rendered.width);
@@ -1324,8 +1366,9 @@ async function downloadAsset(res, url, id) {
   const asset = await store.getAsset({ teamId: LOCAL_TEAM, tenantId: ctx.tenantId, id });
   const size = sizeFor(url.searchParams.get("size")).key;
   const item = (await store.getItem({ teamId: LOCAL_TEAM, tenantId: ctx.tenantId, id: asset.itemId })) || {};
-  await ensureAssetPhotos(asset, { ...mediaDeps, library: ctx.settings.mediaLibrary });
+  await ensureAssetPhotos(asset, { ...mediaDeps, ...photoDeps(ctx.settings) });
   const file = draftDownload(asset, { settings: ctx.settings, item, size, pngFor: (rendered, k) => slidePng(asset, ctx.settings, rendered, k, rendered.width) });
+  keepExport(ctx.tenant.slug, `${file.name.replace(/\.[^.]+$/, "")} ${id.slice(-6)}`, file.contents);
   res.writeHead(200, {
     "content-type": file.type,
     "content-length": String(file.buffer.length),
