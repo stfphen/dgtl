@@ -13,13 +13,17 @@
 // draftDownload() is the one-graphic download (Review → Auto photo, or a card's
 // Download): the same files for one asset, with nothing marked exported.
 //
+// keepExport() leaves the same files in ~/.culture-engine/exports, unzipped, because the ZIP only
+// ever goes to the window that asked. ClipVault collects that folder.
+//
 // Posting stays manual: the engine never pushes to a social account.
 
-import { readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { zip } from "./vendor/zip.js";
 import { finishedFilePath, finishedFrames, isFinished } from "./finished.js";
 import { assetPhotos, photoAttribution } from "./media.js";
+import { dataDir } from "./paths.js";
 import { brandFamilies, renderAsset, svgToPng } from "./render.js";
 import { DEFAULT_SIZE, sizesFrom } from "./sizes.js";
 
@@ -121,7 +125,36 @@ export function buildExportZip(assets, { settings, items = new Map(), tenantSlug
     });
   });
   files["manifest.json"] = JSON.stringify({ tenant: tenantSlug, exportedAt: exportedAt.toISOString(), count: assets.length, sizes: wanted, assets: manifest }, null, 2);
-  return { buffer: zip(files), files: Object.keys(files) };
+  return { buffer: zip(files), files: Object.keys(files), contents: files };
+}
+
+/**
+ * Keep what just went out: exports/<desk>/<name>/, or "<name> 2" when that is taken by something else,
+ * since an export is never written over. The same files again are kept once. A folder that can't be written must not cost the person the export itself,
+ * so a failure is logged and null comes back.
+ */
+export function keepExport(desk, name, files) {
+  const home = path.join(dataDir(), "exports", slug(desk));
+  const part = path.join(home, `.${process.pid}-${Date.now()}`);
+  const same = (folder) => Object.entries(files).every(([file, bytes]) => existsSync(path.join(folder, file)) && readFileSync(path.join(folder, file)).equals(Buffer.from(bytes)));
+  try {
+    let to = path.join(home, name);
+    for (let n = 2; existsSync(to); n += 1) {
+      if (same(to)) return to;
+      to = path.join(home, `${name} ${n}`);
+    }
+    mkdirSync(part, { recursive: true });
+    for (const [file, bytes] of Object.entries(files)) {
+      mkdirSync(path.dirname(path.join(part, file)), { recursive: true }); // an article's graphics sit in media/social/
+      writeFileSync(path.join(part, file), bytes);
+    }
+    renameSync(part, to);
+    return to;
+  } catch (error) {
+    console.error(`[export] Could not keep a copy: ${error.message}`);
+    if (existsSync(part)) rmSync(part, { recursive: true, force: true });
+    return null;
+  }
 }
 
 /**
@@ -139,22 +172,25 @@ export function draftDownload(asset, { settings, item = {}, pngFor, size } = {})
     const frames = finishedFrames(asset).length;
     if (entries.length === 1) {
       const [[name, buffer]] = entries;
-      return { name, type: finishedFilePath(asset, finishedFrames(asset)[0]?.file)?.type || "application/octet-stream", buffer, slides: frames };
+      return { name, type: finishedFilePath(asset, finishedFrames(asset)[0]?.file)?.type || "application/octet-stream", buffer, slides: frames, contents: { [name]: buffer } };
     }
     const files = Object.fromEntries(entries);
     files[`${base}.txt`] = captionText(asset, { platforms: captionPlatformsFor(asset, settings) });
-    return { name: `${base}.zip`, type: "application/zip", buffer: zip(files), slides: frames };
+    return { name: `${base}.zip`, type: "application/zip", buffer: zip(files), slides: frames, contents: files };
   }
   const rendered = renderAsset(asset, { settings, item, size });
   const png = (k) => (pngFor ? pngFor(rendered, k) : svgToPng(rendered.slides[k], { width: rendered.width, families: brandFamilies(settings.brand) }));
   const base = `${slug(asset.payload?.franchise_name || asset.franchise)}-${slug(asset.assetType)}${sizeSuffix(rendered.size)}`;
-  if (rendered.slides.length === 1) return { name: `${base}.png`, type: "image/png", buffer: png(0), slides: 1 };
+  if (rendered.slides.length === 1) {
+    const buffer = png(0);
+    return { name: `${base}.png`, type: "image/png", buffer, slides: 1, contents: { [`${base}.png`]: buffer } };
+  }
   const files = {};
   rendered.slides.forEach((_, k) => {
     files[`${base}-${k + 1}.png`] = png(k);
   });
   files[`${base}.txt`] = captionText(asset, { platforms: settings.captionPlatforms });
-  return { name: `${base}.zip`, type: "application/zip", buffer: zip(files), slides: rendered.slides.length };
+  return { name: `${base}.zip`, type: "application/zip", buffer: zip(files), slides: rendered.slides.length, contents: files };
 }
 
 /** A finished graphic's files as [name, bytes], named after the graphic: its frames in order, then a video's poster as "-cover". */

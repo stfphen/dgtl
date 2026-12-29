@@ -793,6 +793,9 @@ export function cultureSettingsForTenant(tenant = {}) {
     sourcePacks,
     starterSources: Array.isArray(block.starterSources) ? block.starterSources : sourcesForPacks(sourcePacks),
     mediaLibrary: cleanLibrary(block.mediaLibrary, tenant?.brand?.name),
+    // The owner's own photos from ClipVault in the photo picker (lib/clipvault.js). Off unless a
+    // desk's profile says `clipvault: true`: a client's desk does not see the owner's library.
+    clipvault: block.clipvault === true ? { owner: String(tenant?.brand?.name || "The desk").slice(0, 60) } : null,
     photoSources: cleanPhotoSources(block.photoSources, { lane, audience, categories }),
     templatePack,
     rules: list(block.rules, d.rules, { max: 20 }),

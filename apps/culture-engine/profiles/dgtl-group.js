@@ -16,6 +16,8 @@ export const dgtlGroupProfile = Object.freeze({
     enabled: true,
     handle: "dgtlgroup.io",
     brand: { watermark: "spark" },
+    // DGTL's own desk: the photo picker also offers the owner's own photos from ClipVault.
+    clipvault: true,
     // The editorial pack has a Stat and a Brief layout, so this desk opts in to
     // all five assets (the engine's default is post, quote card, carousel).
     assetTypes: ["post", "quote_card", "carousel", "stat_card", "brief"],
