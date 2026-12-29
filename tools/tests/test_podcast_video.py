@@ -27,6 +27,31 @@ class Timing(unittest.TestCase):
         self.assertEqual(render.script_times({"text": "a b", "start": 4.0, "end": 6.0, "heard": []}), [["a", 4.0], ["b", 5.0]])
 
 
+class Footage(unittest.TestCase):
+    def test_finished_videos_are_not_footage(self):
+        """ClipVault keeps every app's exports in one folder. A search for footage passes them over, open or closed."""
+        import sqlite3
+        import sys
+        import tempfile
+        from unittest import mock
+        sys.path.insert(0, str(ROOT / "tools"))
+        import clipvault
+        rows = [("a", "/Users/me/Movies/ClipVault/Podcast/film.mp4"), ("b", "/Volumes/Drive/skyline film.mp4")]
+        items = [{"id": i, "file_path": p, "width": 1920} for i, p in rows]
+        with mock.patch.object(clipvault, "_api", return_value={"items": items}):
+            self.assertEqual([x["id"] for x in clipvault.find("film")], ["b"])
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(clipvault, "INDEX", Path(d) / "index.sqlite"), mock.patch.object(clipvault, "_api", side_effect=OSError):
+            db = sqlite3.connect(clipvault.INDEX)
+            db.executescript("CREATE TABLE assets (id, file_path, file_name, ai_summary, media_type); CREATE TABLE asset_metadata (asset_id, duration_seconds, width, height);"
+                             "CREATE TABLE asset_tags (asset_id, tag_id); CREATE TABLE tags (id, name);")
+            for i, p in rows:
+                db.execute("INSERT INTO assets VALUES (?,?,?,'','video')", (i, p, Path(p).name))
+                db.execute("INSERT INTO asset_metadata VALUES (?,1,1920,1080)", (i,))
+            db.commit()
+            db.close()
+            self.assertEqual([x["id"] for x in clipvault.find("film")], ["b"])
+
+
 class Boards(unittest.TestCase):
     def test_every_cue_is_a_word_of_the_line_it_names(self):
         for board in BOARDS:
