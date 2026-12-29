@@ -22,12 +22,13 @@ The `upstream` remote points at `stfphen/sample-forge` for reading only (its pus
 
 - **The owner's library is live.** `~/.dgtl-remix` (tracks, stems, the model) and
   `~/Music/DGTL Remix` (mashups) belong to the owner. Never read from, write to or test against
-  them. Use `npm run dev` (port 8800, a throwaway `.dgtl-remix/` here). To launch a test build, run
-  its binary with `DGTL_REMIX_PORT` (not 8799), `DGTL_REMIX_DATA_DIR` and `DGTL_REMIX_EXPORT_DIR`
+  them. Use `npm run dev` (port 8804, a throwaway `.dgtl-remix/` here). To launch a test build, run
+  its binary with `DGTL_REMIX_PORT` (not 8803), `DGTL_REMIX_DATA_DIR` and `DGTL_REMIX_EXPORT_DIR`
   set to scratch folders. Check first that the installed app isn't running.
-- **Its ports are 8799, and 8800 for `npm run dev`.** The other DGTL Mac apps run beside it: the
-  Culture Engine on 8791, DGTLize on 8793, Sample Forge on 8795 (dev 8796) and Slate on 8797 (dev
-  8798). DGTL Remix shared Slate's ports until 2026-12-21, so the two couldn't be open at once.
+- **Its ports are 8803, and 8804 for `npm run dev`.** The other DGTL Mac apps run beside it: the
+  Culture Engine on 8791, DGTLize on 8793, Sample Forge on 8795 (dev 8796), Slate on 8797 (dev
+  8798), DGTL Studio on 8799 and DGTL Foundry on 8801. DGTL Remix shared Slate's ports until
+  2026-12-21 and DGTL Studio's until 2026-12-28, and each time the two couldn't be open at once.
   Don't move onto a port another of them uses.
 - **Nothing leaves the Mac, except a link the owner pastes.** No keys, no accounts, no uploads. The
   only network use is yt-dlp fetching a pasted YouTube link and Demucs downloading its model once.
