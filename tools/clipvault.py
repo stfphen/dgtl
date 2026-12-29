@@ -19,6 +19,7 @@ from pathlib import Path
 
 URL = (os.environ.get("CLIPVAULT_URL") or f"http://127.0.0.1:{os.environ.get('CLIPVAULT_PORT') or '8000'}").rstrip("/")
 INDEX = Path(os.environ.get("CLIPVAULT_DATA_DIR") or Path.home() / ".clipvault") / "index.sqlite"
+KEPT = "/movies/clipvault/"  # where ClipVault keeps every app's finished videos: work already made, not footage to film with
 SELECT = ("SELECT a.id, a.file_path, a.file_name, a.ai_summary, m.duration_seconds, m.width, m.height, "
           "(SELECT group_concat(t.name, ',') FROM asset_tags at JOIN tags t ON t.id = at.tag_id WHERE at.asset_id = a.id) AS tags "
           "FROM assets a LEFT JOIN asset_metadata m ON m.asset_id = a.id ")
@@ -52,10 +53,10 @@ def _index(where, args, limit):
 
 def find(q, limit=12):
     try:
-        return [_row(x) for x in _api("/api/assets", media_type="video", q=q, limit=limit).get("items", []) if x.get("width")]
+        return [_row(x) for x in _api("/api/assets", media_type="video", q=q, limit=min(limit * 3, 500)).get("items", []) if x.get("width") and KEPT not in str(x.get("file_path")).lower()][:limit]
     except (OSError, ValueError):
         like = f"%{q}%"
-        return _index("(a.file_name LIKE ? OR a.ai_summary LIKE ? OR EXISTS (SELECT 1 FROM asset_tags at JOIN tags t ON t.id = at.tag_id "
+        return _index(f"lower(a.file_path) NOT LIKE '%{KEPT}%' AND (a.file_name LIKE ? OR a.ai_summary LIKE ? OR EXISTS (SELECT 1 FROM asset_tags at JOIN tags t ON t.id = at.tag_id "
                       "WHERE at.asset_id = a.id AND t.name LIKE ?))", (like, like, like), limit)
 
 

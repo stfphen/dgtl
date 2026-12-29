@@ -170,7 +170,7 @@ Latest blocks, `sitemap.xml` and `robots.txt`. The contract is `journal/articles
   run `publish` or make the voices: they copy a request for a person to hand on. Neither gets a cast or voice picker.
 - Volume stays small, like the articles. One episode a week is plenty until Search Console says otherwise.
 - **A show and a kit are data, so the same tools make a podcast and its film for another brand.** `tools/brandkit.py` turns a
-  Culture Engine desk's design system into a motion kit, `tools/shows.py` makes a show, and `--show`/`--kit` on `podcast.py` and
+  Culture Engine desk's design system into a motion kit (`sync` does it for every desk, and leaves a kit someone edited alone), `tools/shows.py` makes a show, and `--show`/`--kit` on `podcast.py` and
   `podcast_video/render.py` pick them. The Journal's show and DGTL's kit are what you get when neither is named. Another brand's
   kit, articles, scripts and audio live in `~/.dgtl-studio/{kits,shows}/`, never in this repo: it is public and they are the client's.
   A format, a check, the stage and a template board name no brand (`tools/tests/test_brandkit.py` holds that). The AI notice is
@@ -453,8 +453,8 @@ Report the exact commands you ran and their output. Do not claim a check passed 
 | `apps/slate/` | A mirror: work and test in the `stfphen/slate` clone first (its CI must be green). After `tools/sync-slate.sh`, run `cd apps/slate && npm test` (118; the two stylesheet pins run here, unlike upstream). For a UI or `native/` change, `npm run build:app` in the clone and open the app |
 | `journal/`, `pitches/` | `python3 tools/check-links.py` — must report `missing=0` |
 | `journal/articles/` | `python3 tools/build-journal.py`, then `python3 tools/build-journal.py --check` and the link check |
-| `recuts/`, `tools/recut.py` | `python3 -W ignore -m unittest discover -s tools/tests` (93), then `python3 tools/recut.py render <slug>` and look at `dist/recuts/<slug>/contact-sheet.jpg` |
-| `journal/podcast/`, `tools/*podcast*`, `tools/{brandkit,shows,culture,clipvault}.py` | `python3 -W ignore -m unittest discover -s tools/tests` (93), then `python3 tools/build-journal.py --check` and the link check |
+| `recuts/`, `tools/recut.py` | `python3 -W ignore -m unittest discover -s tools/tests` (101), then `python3 tools/recut.py render <slug>` and look at `dist/recuts/<slug>/contact-sheet.jpg` |
+| `journal/podcast/`, `tools/*podcast*`, `tools/{brandkit,shows,culture,clipvault}.py` | `python3 -W ignore -m unittest discover -s tools/tests` (101), then `python3 tools/build-journal.py --check` and the link check |
 | a Journal page added, retitled or its share card changed | `python3 tools/build-share-cards.py`, look at `social/share-cards/dist/contact-sheet.png`, then `python3 tools/build-share-cards.py --check` (see `social/share-cards/README.md`) |
 | `social/` | `python3 social/render.py social/batch-NN` — no `WARN` lines, then look at `dist/contact-sheet.png` |
 | a new pack | the link check, plus confirm `pack.json` exists and the journal index links it |

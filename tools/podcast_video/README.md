@@ -37,6 +37,7 @@ A kit is a brand as the drawing code reads it: colours and type by role, a logo,
 
 ```bash
 python3 tools/brandkit.py from-desk ds-owners-lounge            # a kit from the Culture Engine desk's design system (the app must be open)
+python3 tools/brandkit.py sync                                  # one for every desk, each as its desk is now; DGTLize runs this by itself
 python3 tools/brandkit.py check owners-lounge                   # what the stage would stop on, and what to look at first
 python3 tools/shows.py new owners-lounge --title "..." --publisher "Owners Lounge" --kit owners-lounge
 python3 tools/podcast_video/render.py sheet <slug> --show owners-lounge     # every command takes --show and --kit

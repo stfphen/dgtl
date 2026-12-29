@@ -2,6 +2,7 @@
 """A brand as a motion kit: the one folder the films, the motion graphics and a show draw from.
 
   python3 tools/brandkit.py list                                     the kits on this Mac
+  python3 tools/brandkit.py sync                                     a kit for every Culture Engine desk, each as its desk is now
   python3 tools/brandkit.py from-desk <desk> [--id owners-lounge]    a kit from a Culture Engine desk's design system
   python3 tools/brandkit.py from-tokens <id> --name "Name" <token files>... [--logo logo.svg] [--scheme dark]
   python3 tools/brandkit.py check <id>                               hold a kit to what the drawing code needs
@@ -17,9 +18,14 @@ spark.svg, and here also fonts/ with fonts.css. DGTL's own kit is the one in the
 
 The role names are DGTL's, because the drawing code was written for it: `--gold` is the accent, `--gold-tan` the quiet
 accent. A kit for a brand with no gold still fills those roles, with its own colours.
+
+`sync` is what keeps DGTLize's Brand picker the same list as the Culture Engine's desks; DGTLize runs it by itself. It
+writes a kit only when the desk changed, never one a person has edited or made by hand, and it never takes one away.
 """
 import argparse
 import base64
+import functools
+import hashlib
 import json
 import os
 import re
@@ -40,6 +46,7 @@ COLOURS = ("--bg", "--surface-1", "--surface-2", "--text", "--text-muted", "--te
 STATES = ("--success", "--warning", "--error", "--info")          # what something is, not whose it is: the same in every kit
 SIZES = ("--sc-width", "--sc-tall-h", "--sc-feed-h", "--sc-square-h", "--sc-margin", "--sc-reel-top", "--sc-reel-right",
          "--sc-reel-bottom", "--sc-story-top", "--sc-story-bottom", "--sc-ease")
+SAME = {"dgtl-group": "dgtl"}          # a desk whose kit is the one that ships with DGTLize
 SPARK = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M50 4 L96 50 L50 96 L4 50 Z"/></svg>\n'
 
 
@@ -59,6 +66,13 @@ def find(kit_id) -> Path:
 
 def every():
     return [p.parent for home in (BUILT_IN, KITS) if home.is_dir() for p in sorted(home.glob("*/kit.json"))]
+
+
+def read(folder):
+    try:
+        return json.loads((Path(folder) / "kit.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
 
 
 # ---------------------------------------------------------------- colour
@@ -119,15 +133,100 @@ def font_roots():
             *sorted((ROOT / "brands").glob("*/fonts"))]
 
 
+@functools.lru_cache(maxsize=None)
+def every_font():
+    return [facts for home in font_roots() if home.is_dir() for f in sorted(home.rglob("*"))
+            if f.suffix.lower() in (".ttf", ".otf") and (facts := font_facts(f))]
+
+
 def fonts_for(family):
     want, out = family.strip().lower(), {}
-    for home in font_roots():
-        for f in sorted(home.rglob("*")) if home.is_dir() else []:
-            if f.suffix.lower() in (".ttf", ".otf"):
-                facts = font_facts(f)
-                if facts and (facts["family"] or "").lower() == want and not facts["italic"]:
-                    out.setdefault(facts["weight"], facts)
+    for facts in every_font():
+        if (facts["family"] or "").lower() == want and not facts["italic"]:
+            out.setdefault(facts["weight"], facts)
     return [out[w] for w in sorted(out)]
+
+
+def outlines(path, text):
+    """Text as one SVG path from a TrueType file's own outlines: (path data, advance width, units per em). y points down."""
+    d = Path(path).read_bytes()
+    u16, i16, u32 = (lambda f, n: lambda at: struct.unpack(f, d[at:at + n])[0])(">H", 2), (lambda at: struct.unpack(">h", d[at:at + 2])[0]), (lambda at: struct.unpack(">L", d[at:at + 4])[0])
+    tab = {d[12 + i * 16:16 + i * 16].decode("latin-1"): u32(20 + i * 16) for i in range(u16(4))}
+    cmap = next((tab["cmap"] + u32(tab["cmap"] + 8 + i * 8) for i in range(u16(tab["cmap"] + 2)) if u16(tab["cmap"] + u32(tab["cmap"] + 8 + i * 8)) == 4), None)
+    if cmap is None or "glyf" not in tab:
+        raise KitError(f"{Path(path).name} has no outlines this can read")
+    segs, wide, count = u16(cmap + 6) // 2, u16(tab["head"] + 50), u16(tab["hhea"] + 34)
+
+    def glyph(ch):
+        for i in range(segs):
+            if u16(cmap + 14 + i * 2) >= ord(ch):
+                start, delta, at = u16(cmap + 16 + segs * 2 + i * 2), u16(cmap + 16 + segs * 4 + i * 2), cmap + 16 + segs * 6 + i * 2
+                if start > ord(ch):
+                    return 0
+                if not u16(at):
+                    return (ord(ch) + delta) & 0xFFFF
+                g = u16(at + u16(at) + (ord(ch) - start) * 2)
+                return (g + delta) & 0xFFFF if g else 0
+        return 0
+
+    def shape(g):
+        """A glyph's contours: lists of (x, y, on the curve)."""
+        a, b = ((u32(tab["loca"] + (g + k) * 4) if wide else u16(tab["loca"] + (g + k) * 2) * 2) for k in (0, 1))
+        if a == b:
+            return []
+        at = tab["glyf"] + a
+        n, at = i16(at), at + 10
+        if n < 0:                                                # made of other glyphs, as an accented letter is
+            out, more = [], True
+            while more:
+                flags, part, at = u16(at), u16(at + 2), at + 4
+                dx, dy = (i16(at), i16(at + 2)) if flags & 1 else struct.unpack(">bb", d[at:at + 2])
+                at += 4 if flags & 1 else 2
+                m = [1.0, 0.0, 0.0, 1.0]
+                size = 1 if flags & 8 else 2 if flags & 0x40 else 4 if flags & 0x80 else 0
+                v = [i16(at + k * 2) / 16384 for k in range(size)]
+                at += size * 2
+                m = [v[0], 0, 0, v[0]] if size == 1 else [v[0], 0, 0, v[1]] if size == 2 else v if size == 4 else m
+                if not flags & 2:
+                    raise KitError("a letter is joined by points, which this cannot read")
+                out += [[(x * m[0] + y * m[2] + dx, x * m[1] + y * m[3] + dy, on) for x, y, on in c] for c in shape(part)]
+                more = flags & 0x20
+            return out
+        ends = [u16(at + k * 2) for k in range(n)]
+        at += n * 2 + 2 + u16(at + n * 2)
+        flags = []
+        while len(flags) <= ends[-1]:
+            f, at = d[at], at + 1
+            flags.append(f)
+            if f & 8:
+                flags += [f] * d[at]
+                at += 1
+        axes = []
+        for short, same in ((2, 16), (4, 32)):
+            v, line = 0, []
+            for f in flags:
+                if f & short:
+                    v, at = v + (d[at] if f & same else -d[at]), at + 1
+                elif not f & same:
+                    v, at = v + i16(at), at + 2
+                line.append(v)
+            axes.append(line)
+        pts = [(x, y, bool(f & 1)) for x, y, f in zip(*axes, flags)]
+        return [pts[a:b + 1] for a, b in zip([0, *[e + 1 for e in ends]], ends)]
+
+    out, pen = [], 0
+    num = lambda v: f"{v:g}"                                      # noqa: E731
+    for ch in text:
+        g = glyph(ch)
+        for c in shape(g):
+            mid = lambda p, q: ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, True)     # noqa: E731
+            full = [p for i, q in enumerate(c) for p in ([mid(c[i - 1], q)] if not q[2] and not c[i - 1][2] else []) + [q]]
+            k = next(i for i, p in enumerate(full) if p[2])
+            full = full[k:] + full[:k + 1]
+            at = lambda p: f"{num(p[0] + pen)} {num(-p[1])}"      # noqa: E731
+            out.append(f"M{at(full[0])}" + "".join("" if not p[2] else f"L{at(p)}" if full[i][2] else f"Q{at(full[i])} {at(p)}" for i, p in enumerate(full[1:])) + "Z")
+        pen += u16(tab["hmtx"] + min(g, count - 1) * 4)
+    return "".join(out), pen, u16(tab["head"] + 18)
 
 
 # ---------------------------------------------------------------- building
@@ -153,15 +252,60 @@ def logo_svg(path):
     return text.replace(head[0], re.sub(r'\s(?:width|height)="[^"]*"', "", head[0]), 1)
 
 
+def wordmark(text, face, colour):
+    """The name set in the brand's own face, for a brand with no logo file. The Culture Engine's graphics sign it the same way."""
+    d, wide, em = outlines(face, text)
+    ys = [float(v) for v in re.findall(r"[-\d.]+ ([-\d.]+)", d)]
+    if not ys:
+        raise KitError(f"there is nothing to draw in {text!r}")
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 {min(ys):g} {wide} {max(ys) - min(ys):g}"><path fill="{colour}" d="{d}"/></svg>\n'
+
+
+def seal(folder):
+    """What a kit is, as one word: every file in it, but not where it came from or when."""
+    h = hashlib.sha256()
+    for f in sorted(p for p in Path(folder).rglob("*") if p.is_file() and not p.name.startswith(".")):
+        data = f.read_bytes()
+        if f.name == "kit.json":
+            data = json.dumps({k: v for k, v in json.loads(data).items() if k != "source"}, sort_keys=True).encode()
+        h.update(f"{f.relative_to(folder)}\0{hashlib.sha256(data).hexdigest()}\n".encode())
+    return h.hexdigest()[:20]
+
+
 def build(draft, kit_id, logo, source, force=False):
     """A kit folder from a design-system draft: the shape the Culture Engine's /api/design-systems/:id gives."""
     if not ID.match(kit_id):
         raise KitError(f"{kit_id!r} is not a kit id: lowercase words with hyphens")
-    if (BUILT_IN / kit_id).exists():
-        raise KitError(f"{kit_id} is a kit that ships with DGTLize: change it there")
     out = KITS / kit_id
     if out.exists() and not force:
         raise KitError(f"{out} is already there: add --force to write it again")
+    room = KITS / f".new-{os.getpid()}"
+    try:
+        return place(draw(draft, kit_id, logo, source, room), out)
+    finally:
+        shutil.rmtree(room, ignore_errors=True)
+
+
+def place(new, out):
+    """A finished kit where the old one was. The old one is moved aside whole, so a film being drawn never finds half a kit."""
+    old = new.parent / f"{out.name}.old"
+    if out.exists():
+        out.rename(old)
+    try:
+        new.rename(out)
+    except OSError:
+        if old.exists():
+            old.rename(out)
+        raise
+    return out
+
+
+def draw(draft, kit_id, logo, source, room):
+    """The kit, in a folder of its own inside `room`."""
+    if not ID.match(kit_id):
+        raise KitError(f"{kit_id!r} is not a kit id: lowercase words with hyphens")
+    if (BUILT_IN / kit_id).exists():
+        raise KitError(f"{kit_id} is a kit that ships with DGTLize: change it there")
     c, t = draft.get("colors") or {}, draft.get("type") or {}
     for role in ("background", "text", "accent"):
         if not HEX.match(c.get(role) or ""):
@@ -206,11 +350,21 @@ def build(draft, kit_id, logo, source, force=False):
         "brand": {k: draft[k] for k in ("voice", "audience", "lane", "scheme") if draft.get(k)},
         "source": {**source, "made": date.today().isoformat()},
     }
-    if not logo or not Path(logo).is_file():
+    if logo and Path(logo).is_file():
+        mark = logo_svg(logo)
+    elif solid and draft.get("logoText"):
+        mark = wordmark(draft["logoText"], solid[-1]["file"], text)
+        kit["logoFrom"] = "the name, set in the brand's own face: the brand gave no logo file"
+    else:
         raise KitError("the brand has no logo file: pass --logo with an SVG or PNG")
-    mark = logo_svg(logo)
 
-    tmp = out.with_name(f".{kit_id}.new")
+    # A long logo of a brand's whole name needs no name set beside it. A short one may only be its initials, so it keeps the name.
+    box = [float(v) for v in re.search(r'viewBox="([^"]+)"', mark)[1].replace(",", " ").split()]
+    plain = lambda v: re.sub(r"\W", "", v or "").lower()         # noqa: E731
+    if box[2] >= 4 * box[3] and plain(draft.get("logoText")) == plain(name):
+        kit["logoSays"] = True
+
+    tmp = room / kit_id
     shutil.rmtree(tmp, ignore_errors=True)
     (tmp / "fonts").mkdir(parents=True)
     (tmp / "kit.json").write_text(json.dumps(kit, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -227,9 +381,46 @@ def build(draft, kit_id, logo, source, force=False):
             weight = f"{f['weight']} 900" if f is files[-1] and f["weight"] < 900 else f["weight"]
             css.append(f'@font-face {{ font-family: "{f["family"]}"; font-weight: {weight}; src: url("fonts/{f["file"].name}"); }}')
     (tmp / "fonts.css").write_text("\n".join(css) + "\n", encoding="utf-8")
-    shutil.rmtree(out, ignore_errors=True) if force else None
-    KITS.mkdir(parents=True, exist_ok=True)
-    tmp.rename(out)
+    kit["source"]["seal"] = seal(tmp)
+    (tmp / "kit.json").write_text(json.dumps(kit, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return tmp
+
+
+def sync(culture):
+    """A kit for every desk the Culture Engine has: [(desk's name, kit id, what happened)]. One bad desk never stops the rest."""
+    made, out = {}, []
+    # A desk may have a second kit that a person made or edited, so the one still as this tool left it comes first.
+    kits = [(folder, read(folder).get("source") or {}) for folder in every() if folder.parent == KITS]
+    for folder, source in sorted(kits, key=lambda k: k[1].get("seal") != seal(k[0])):
+        made.setdefault(source.get("desk"), folder)
+    room = KITS / f".new-{os.getpid()}"
+    try:
+        for row in culture.call("/api/desks")["desks"]:
+            desk, name = row["id"], row.get("name") or row["id"]
+            if desk in SAME:
+                out.append((name, SAME[desk], "ships with DGTLize"))
+                continue
+            at = made.get(desk) or KITS / desk.removeprefix("ds-")
+            try:
+                draft = culture.brand(desk)
+                if at.exists():
+                    source = read(at).get("source") or {}
+                    if source.get("desk") != desk or source.get("seal") != seal(at):
+                        out.append((name, at.name, "left alone: it was made or changed by hand"))
+                        continue
+                new = draw(draft, at.name, culture.logo_file(draft.get("logoPath")), {"engine": "culture-engine", "desk": desk}, room)
+                if errors := check(new)[0]:
+                    raise KitError("; ".join(errors))
+                if at.exists() and seal(new) == seal(at):
+                    out.append((name, at.name, "as it was"))
+                    continue
+                what = "changed" if at.exists() else "new"
+                place(new, at)
+                out.append((name, at.name, what))
+            except (KitError, OSError, ValueError, KeyError, IndexError, struct.error, culture.Closed) as err:
+                out.append((name, at.name, f"NOT MADE: {err}"))
+    finally:
+        shutil.rmtree(room, ignore_errors=True)
     return out
 
 
@@ -318,6 +509,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True, metavar="command")
     sub.add_parser("list")
+    sub.add_parser("sync")
     sub.add_parser("check").add_argument("id")
     p = sub.add_parser("from-desk"); p.add_argument("desk"); p.add_argument("--id"); p.add_argument("--logo"); p.add_argument("--force", action="store_true")
     p = sub.add_parser("from-tokens"); p.add_argument("id"); p.add_argument("files", nargs="+"); p.add_argument("--name", required=True)
@@ -331,6 +523,11 @@ def main():
                 kit = json.loads((folder / "kit.json").read_text(encoding="utf-8"))
                 errors, _ = check(folder)
                 print(f"{kit['id']:<20} {kit['name']:<24} {kit['font']:<16} {'ready' if not errors else f'{len(errors)} faults'}  {folder}")
+        elif a.cmd == "sync":
+            rows = sync(culture)
+            for name, kit_id, what in rows:
+                print(f"{name:<20} {kit_id:<20} {what}")
+            sys.exit(1 if any(what.startswith("NOT MADE") for _, _, what in rows) else 0)
         elif a.cmd == "check":
             sys.exit(0 if report(find(a.id)) else 1)
         elif a.cmd == "from-desk":
