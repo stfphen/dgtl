@@ -658,8 +658,9 @@ The page is `universe/studio/podcast.js` in `stfphen/dgtl-camera` and `ui/Podcas
   free of commits of its own, and don't delete it: drafts live there until somebody commits them.
 - 🟡 **OPEN — the voices are not one click.** The Higgsfield connector is not signed in for the `claude` command the apps can start, so the
   page copies a request. A button would spend credits without a person reading the request. The owner's call.
-- 🟡 **OPEN — DGTL Studio and DGTL Remix both use port 8799.** They cannot be open at once. The Decision Log's port row
-  (2026-12-21) does not list DGTL Studio. Not caused by the podcast, but Slate's two pages need DGTL Studio open.
+- ✅ **Fixed 2026-12-28 (stfphen/dgtl-remix#4, in the mirror since `00b8b76`): DGTL Studio and DGTL Remix both used port 8799.** They could not be open at once. The Decision Log's port row
+  (2026-12-21) did not list DGTL Studio. Not caused by the podcast, but Slate's two pages need DGTL Studio open.
+  DGTL Remix now runs on 8803 (8804 for `npm run dev`). An installed copy built before `00b8b76` still asks for 8799.
 - **A draft made in an app is on one Mac only** until somebody commits it from the desk.
 
 ## Slate — open items (2026-12-14)
