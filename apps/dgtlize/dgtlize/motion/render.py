@@ -140,7 +140,7 @@ def draw(job: dict, on_frame: Callable[[dict, int, int, bytes], None], notes: li
                 state["last"] = time.monotonic()
             elif what == "notes":
                 if notes is not None:
-                    notes += [{"scene": int(x["scene"]), "text": str(x["text"])[:300]} for x in json.loads(data)]
+                    notes.extend({"scene": int(x["scene"]), "text": str(x["text"])[:300]} for x in json.loads(data))
             elif what == "done":
                 done.set()
             else:

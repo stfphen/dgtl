@@ -52,7 +52,7 @@ ladder, Manrope, one gold moment a frame, text that rises 24 px and leaves on a 
 | Sound | `dgtlize/motion/sound.py` | voice, ducked music, effects made from scratch, mastered to −14 LUFS |
 | Drawing | `ui/motion/stage.js` and beside it | one page that draws any frame from the project: the preview and the export |
 | Kit | `ui/motion/kits/dgtl/` | tokens, type, grounds, motion, furniture, and the style guide |
-| Other kits | `dgtlize/motion/kits.py`, `ui/motion/kit.js` | a brand's kit kept outside the app in `~/.dgtl-studio/kits/<id>/` (`DGTL_KITS`), filled in from DGTL's where it is silent; a project's `kit` names it |
+| Other kits | `dgtlize/motion/kits.py`, `ui/motion/kit.js` | a brand's kit kept outside the app in `~/.dgtl-studio/kits/<id>/` (`DGTL_KITS`), filled in from DGTL's where it is silent; a project's `kit` names it. `refresh` keeps one for every Culture Engine desk; `logoSays` in a kit means the logo spells the name, so none is set beside it |
 | 3D assets | `ui/motion/assets.js` | objects built in code, in the kit's materials |
 | The universe | `dgtlize/motion/universe.py` | the cast and the places, copied from one commit of DGTL Camera into `~/.dgtlize/universe/` |
 | The look | `ui/motion/captions.js`, `ui/motion/pictures.js`, the kit's `movements` | one caption style, one movement and one picture style for a whole video, kept in its project as `look` |

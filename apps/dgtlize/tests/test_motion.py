@@ -234,7 +234,9 @@ import json, os, sys
 d = os.path.dirname(os.path.abspath(__file__))
 n = len([f for f in os.listdir(d) if f.startswith("call")])
 json.dump({"argv": sys.argv[1:], "env": dict(os.environ), "prompt": sys.stdin.read(), "cwd": os.getcwd()}, open(f"{d}/call{n}", "w"))
-print(open(f"{d}/answer{n}").read())
+said = open(f"{d}/answer{n}").read()
+print(said)
+sys.exit(said.startswith("STOP"))
 """)
         exe.chmod(exe.stat().st_mode | stat.S_IXUSR)
         p = mock.patch.dict(os.environ, {"DGTLIZE_CLAUDE": str(exe), "ANTHROPIC_API_KEY": "no", "CLAUDE_CODE_USE_BEDROCK": "1", "CLAUDECODE": "1"})
@@ -283,6 +285,16 @@ print(open(f"{d}/answer{n}").read())
         self.answers("I can't", "Sorry", "No")
         with self.assertRaisesRegex(P.MotionError, "not a storyboard"):
             writer.write(make(scenes=[]))
+
+    def test_claude_code_that_is_still_starting_is_asked_again(self) -> None:
+        still = "STOP Claude Code is still loading your organization's settings. This usually takes a few seconds."
+        self.answers(still, still, json.dumps({"scenes": SCENES, "length": 10.5}), "STOP You are out of credits")
+        with mock.patch.object(writer, "WAITS", (0, 0, 0)):
+            self.assertEqual(len(writer.write(make(scenes=[]))[0]["scenes"]), 4)
+            self.assertEqual(self.call(0)["prompt"], self.call(2)["prompt"])
+            with self.assertRaisesRegex(P.MotionError, "out of credits"):       # asking again wouldn't help
+                writer.write(make(scenes=[]))
+        self.assertFalse((self.dir / "call4").exists())
 
     def test_a_copy_to_give_away_has_no_claude(self) -> None:
         with mock.patch.dict(os.environ, {"DGTLIZE_SELF_CONTAINED": "1"}):
@@ -607,6 +619,30 @@ class Order(unittest.TestCase):
             with mock.patch.object(render, "find_browser", return_value=str(browser)):
                 n = render.draw({"mode": "video"}, lambda q, w, h, data: got.append(data[0]))
         self.assertEqual((n, got), (6, [0, 1, 2, 3, 4, 5]))
+
+
+REMARKS = """#!{python}
+import json, sys, time, urllib.request
+base = sys.argv[-1].split("motion/render.html")[0]
+post = lambda path, body=b"": urllib.request.urlopen(urllib.request.Request(base + path, data=body, method="POST")).read()
+post("notes", json.dumps([{{"scene": 6, "text": "Something stands close to the lens."}}, {{"scene": 9, "text": "There is no clear floor here."}}]).encode())
+post("frame?n=0&w=1&h=1", bytes(4))
+post("done")
+time.sleep(5)
+"""
+
+
+class Remarks(unittest.TestCase):
+    def test_a_remark_about_a_shot_comes_back_and_never_stops_the_video(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            browser = Path(d) / "browser"
+            browser.write_text(REMARKS.format(python=sys.executable))
+            browser.chmod(0o755)
+            with mock.patch.object(render, "find_browser", return_value=str(browser)):
+                notes: list = []
+                self.assertEqual(render.draw({"mode": "video"}, lambda *a: None, notes), 1)
+                self.assertEqual(notes, [{"scene": 6, "text": "Something stands close to the lens."}, {"scene": 9, "text": "There is no clear floor here."}])
+                self.assertEqual(render.draw({"mode": "video"}, lambda *a: None), 1)      # and when nobody asked for them
 
 
 if __name__ == "__main__":

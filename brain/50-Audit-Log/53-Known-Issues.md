@@ -745,15 +745,21 @@ Decision Log). File new DGTLize issues there.
 - **The first time a motion project goes somewhere, the wait is long.** Ten scenes across the town, the
   tower and DGTL Rent took about 30 seconds to get ready on the owner's Intel Mac, with one freeze of about
   7 seconds. After that an edit takes under a second.
-- 🔴 **DGTLize can't draw places from DGTL Camera's newest `main`, so don't bring the universe in again yet.**
+- ✅ **Fixed 2026-12-28 (stfphen/dgtlize#17, in the mirror since `b25d7e4`): DGTLize couldn't draw places from DGTL Camera's newest `main`.**
   The whole-Toronto map landed there on 2026-12-28 (its #28, `7e05eb6`). With it, any scene in a place stops with
   "Cannot read properties of undefined (reading 'forEach')", and four of DGTLize's tests fail wherever there is
   an up-to-date DGTL Camera checkout. `c5e88af` and earlier still draw. The owner's app holds its own copy
   (`97a4773`) and is unaffected until someone brings the universe in. The fix belongs in `stfphen/dgtlize`.
-- 🟡 **A motion export can stop with "TypeError: Failed to fetch".** Three in a row did in the owner's app on
+  The game had changed how it keeps its tree kinds; `ui/motion/world.js` now reads both shapes. In the mirror,
+  all 22 Universe tests pass against a fresh clone of DGTL Camera at `7e05eb6`, and against `c5e88af`.
+- ✅ **Fixed 2026-12-28 (stfphen/dgtlize#18, in the mirror since `b25d7e4`): a motion export could stop with "TypeError: Failed to fetch".** Three in a row did in the owner's app on
   2026-12-28 between 03:29 and 03:33, while the Mac was badly overloaded (load near 100, swap almost full).
   The next one, with the same cast, worked. The likely cause is one frame's upload failing with no second try;
   not reproduced yet.
+  The cause was not the load. A shot with a remark to make ("something stands close to the lens") sent it before
+  the first frame, and the receiving end in `dgtlize/motion/render.py` crashed on it, so every video with such a
+  shot failed, every time, since 0.3.0. Since stfphen/dgtlize#19 a video that stops for another reason is also
+  tried once more by itself.
 - **DGTLize's window buttons overlap its logo.** Seen on 2026-12-27, not fixed.
 - **Word timing needs a speech recogniser that is already on the Mac.** DGTLize finds one and downloads
   nothing. Without one, a recording's storyboard is written by hand against the timeline.

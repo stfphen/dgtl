@@ -8,11 +8,13 @@ import os
 import re
 import shutil
 import sys
+import tempfile
 import threading
 import unittest
 import urllib.error
 import urllib.request
 from pathlib import Path
+from unittest import mock
 
 import common
 import numpy as np
@@ -159,6 +161,47 @@ class Projects(unittest.TestCase):
         self.assertEqual(cli.main(["kit", made["id"], "missing"]), 1)
 
 
+class Refresh(unittest.TestCase):
+    """The Culture Engine's brands, by way of DGTL's own tool. A stand-in tool is used: it notes that it ran and makes a kit."""
+
+    def setUp(self) -> None:
+        shutil.rmtree(OUTSIDE, ignore_errors=True)
+        self.home = Path(tempfile.mkdtemp(dir=common.ROOT))
+        (self.home / "tools").mkdir()
+        (self.home / "tools" / "brandkit.py").write_text("""import json, os, sys
+def sync():
+    open("ran", "a").write(" ".join(sys.argv[1:]) + "\\n")
+    kit = json.loads(os.environ["TEST_KIT"]); d = os.path.join(os.environ["DGTL_KITS"], kit["id"]); os.makedirs(d); json.dump(kit, open(os.path.join(d, "kit.json"), "w"))
+sync()
+""")
+        self.desk = self.home / "desk.json"
+        self.desk.write_text(json.dumps({"repo": str(self.home), "python": sys.executable if re.fullmatch(r"python3?(\.\d+)*", Path(sys.executable).name) else shutil.which("python3")}))
+        kit = {"id": "harbour", "name": "Harbour", "tokens": ["t.css"], "logo": "l.svg", "spark": "s.svg", "font": "Manrope", "pages": {"main": {"descriptor": "HARBOUR", "handle": "", "link": ""}}, "defaultPage": "main"}
+        env = mock.patch.dict(os.environ, {"DGTL_DESK": str(self.desk), "TEST_KIT": json.dumps(kit)})
+        env.start(); self.addCleanup(env.stop)
+        self.addCleanup(kits._asked.update, at=0.0, run=None)
+        kits._asked.update(at=0.0, run=None)
+
+    def ran(self) -> int:
+        f = self.home / "ran"
+        return len(f.read_text().splitlines()) if f.exists() else 0
+
+    def test_a_brand_the_culture_engine_has_is_in_the_list(self) -> None:
+        self.assertEqual([k["id"] for k in kits.listing()], ["dgtl"])
+        kits.refresh(20)
+        self.assertEqual(([k["id"] for k in kits.listing()], (self.home / "ran").read_text()), (["dgtl", "harbour"], "sync\n"))
+        kits.refresh(20)
+        self.assertEqual(self.ran(), 1, "once in ten minutes is enough")
+
+    def test_a_mac_without_the_tool_or_with_an_older_one_carries_on(self) -> None:
+        (self.home / "tools" / "brandkit.py").write_text("print('no such thing here')\n")
+        kits.refresh(20)
+        self.desk.unlink()
+        kits._asked.update(at=0.0, run=None)
+        kits.refresh(20)
+        self.assertEqual((self.ran(), [k["id"] for k in kits.listing()]), (0, ["dgtl"]))
+
+
 class Window(unittest.TestCase):
     def test_the_window_is_served_a_kit_kept_outside_the_app(self) -> None:
         from dgtlize import server
@@ -215,6 +258,21 @@ class Drawing(unittest.TestCase):
         without = self.frames(P.clean(P.rekit(make(), "north-room")))[-1]
         self.assertGreater(blue(with_one), 100)
         self.assertLess(blue(without), blue(with_one) // 10)
+
+    def test_a_long_logo_stays_inside_the_frame_and_the_name_is_not_said_twice(self) -> None:
+        end = lambda: self.frames(P.clean(P.rekit(make(scenes=[{**SCENES[3], "at": 0.0}]), "north-room")))[-1]      # noqa: E731
+        long = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 100"><path fill="#ff0000" d="M0 0h900v100H0z"/></svg>'
+        build()
+        (OUTSIDE / "north-room" / "logo.svg").write_text(long)
+        red = lambda f: np.where(((f[..., 2].astype(int) - f[..., 0]) > 90).any(axis=0))[0]      # noqa: E731
+        twice = end()
+        w = twice.shape[1]
+        self.assertGreater(red(twice).min(), w * 0.05, "clear of the left edge")
+        k = json.loads((OUTSIDE / "north-room" / "kit.json").read_text())
+        (OUTSIDE / "north-room" / "kit.json").write_text(json.dumps({**k, "logoSays": True}))
+        alone = red(end())
+        self.assertTrue(alone.min() > w * 0.05 and alone.max() < w * 0.95, "inside both margins")
+        self.assertGreater(len(alone), len(red(twice)), "and bigger, with no name set beside it")
 
     def test_a_kit_that_cannot_be_read_is_reported_not_waited_for(self) -> None:
         (OUTSIDE / "north-room" / "tokens.css").unlink()

@@ -53,7 +53,8 @@ export async function loadKit(id = OWN, base = "motion/") {
     for (const n of SHARED) kit[n] = n === "motion" && kit[n] ? { ...own[n], ...kit[n] } : kit[n] || own[n];
   }
   for (const f of kit.fonts || []) {         // a kit that brings its own faces; the app's own are already on the page
-    const face = new FontFace(f.family, `url("${root}${f.file}")`, { weight: String(f.weight || 400), style: f.style || "normal" });
+    const w = f.weight || 400, top = !kit.fonts.some((o) => o.family === f.family && (o.weight || 400) > w);     // the heaviest answers for anything heavier, or the browser smears it into a fake bold
+    const face = new FontFace(f.family, `url("${root}${f.file}")`, { weight: top && w < 900 ? `${w} 900` : String(w), style: f.style || "normal" });
     document.fonts.add(await face.load());
   }
   const tokens = {};

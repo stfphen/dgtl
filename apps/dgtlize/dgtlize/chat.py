@@ -194,7 +194,7 @@ class Chat:
         return "\n\n".join([*(["Earlier in this chat:\n" + "\n".join(told)] if told else []), f"DGTLize now:\n{now('status')}", f"The newest videos:\n{videos}", f"They say:\n{text}"])
 
     def _think(self, turn: dict, text: str, before: list[dict]) -> None:
-        said, trouble = 0, ""
+        trouble = ""
         try:
             with tempfile.TemporaryDirectory(prefix="dgtlize-chat-") as tmp:
                 room = Path(tmp) / "empty"
@@ -206,36 +206,17 @@ class Chat:
                 cmd = [writer.find() or "", "-p", "--setting-sources", "", "--settings", '{"disableAllHooks":true}', "--disable-slash-commands", "--strict-mcp-config", "--mcp-config", str(tool),
                        "--no-session-persistence", "--tools", "", "--allowedTools", "mcp__dgtlize__run", "--permission-mode", "dontAsk", "--model", os.environ.get("DGTLIZE_CHAT_MODEL", MODEL),
                        "--system-prompt", SYSTEM + commands.catalogue(claude=True), "--output-format", "stream-json", "--verbose"]
-                p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding="utf-8", cwd=room, env=writer._env(), start_new_session=True)
-                with self.lock:
-                    turn["proc"] = p
-                    if turn["stopped"]:
-                        self._kill(p)
                 watch = threading.Timer(max(0.1, turn["ends"] - time.monotonic()), self._late, (turn,))
                 watch.daemon = True
                 watch.start()
-                try:
-                    p.stdin.write(self._prompt(text, before))
-                    p.stdin.close()
-                except BrokenPipeError:
-                    pass
-                for line in p.stdout:
-                    try:
-                        d = json.loads(line)
-                    except ValueError:
-                        continue
-                    if d.get("type") == "assistant" and not d.get("error"):
-                        for b in (d.get("message") or {}).get("content") or []:
-                            if b.get("type") == "text" and b["text"].strip():
-                                self._add("claude", b["text"].strip())
-                                said += 1
-                    elif d.get("type") == "result" and d.get("is_error"):
-                        trouble = str(d.get("result") or d.get("subtype") or "it stopped early")
-                p.stdout.close()
-                p.wait()
+                for wait in (*writer.WAITS, None):           # Claude Code that is still starting is asked again, as for a storyboard
+                    said, trouble = self._ask(cmd, room, turn, self._prompt(text, before))
+                    if wait is None or said or turn["stopped"] or not writer.NOT_YET.search(trouble):
+                        break
+                    end = time.monotonic() + wait
+                    while time.monotonic() < end and not turn["stopped"]:
+                        time.sleep(0.1)
                 watch.cancel()
-                if p.returncode and not trouble and not said:
-                    trouble = "it stopped before answering"
         except Exception as e:                           # noqa: BLE001
             trouble = str(e) or e.__class__.__name__
         finally:
@@ -249,6 +230,40 @@ class Chat:
                 self._add("error", _plain(trouble))
             else:
                 self._told()
+
+    def _ask(self, cmd: list[str], room: Path, turn: dict, prompt: str) -> tuple[int, str]:
+        """One run of Claude: how many things it said, and what went wrong."""
+        said, trouble, loose = 0, "", ""
+        with tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace") as err:
+            p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err, text=True, encoding="utf-8", cwd=room, env=writer._env(), start_new_session=True)
+            with self.lock:
+                turn["proc"] = p
+                if turn["stopped"]:
+                    self._kill(p)
+            try:
+                p.stdin.write(prompt)
+                p.stdin.close()
+            except BrokenPipeError:
+                pass
+            for line in p.stdout:
+                try:
+                    d = json.loads(line)
+                except ValueError:
+                    loose = line.strip() or loose
+                    continue
+                if d.get("type") == "assistant" and not d.get("error"):
+                    for b in (d.get("message") or {}).get("content") or []:
+                        if b.get("type") == "text" and b["text"].strip():
+                            self._add("claude", b["text"].strip())
+                            said += 1
+                elif d.get("type") == "result" and d.get("is_error"):
+                    trouble = str(d.get("result") or d.get("subtype") or "it stopped early")
+            p.stdout.close()
+            p.wait()
+            if p.returncode and not trouble and not said:
+                err.seek(0)
+                trouble = loose or (err.read().strip().splitlines() or ["it stopped before answering"])[-1]
+        return said, trouble
 
     def _late(self, turn: dict) -> None:
         self._halt(turn, "clock")

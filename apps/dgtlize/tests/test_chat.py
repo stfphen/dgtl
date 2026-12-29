@@ -24,6 +24,11 @@ say = lambda t: out({{"type": "assistant", "message": {{"content": [{{"type": "t
 asked = prompt.split("They say:")[-1].strip()
 if asked == "sign out":
     out({{"type": "result", "is_error": True, "result": "Not logged in. Please run /login"}}); sys.exit(1)
+if asked == "too soon" and not os.path.exists(os.environ["HOME"] + "/ready"):
+    open(os.environ["HOME"] + "/ready", "w").close()
+    print("Claude Code is still loading your organization's settings.", file=sys.stderr); sys.exit(1)
+if asked == "too soon":
+    say("Here now."); sys.exit(0)
 t = json.load(open(arg("--mcp-config")))["mcpServers"]["dgtlize"]
 p = subprocess.Popen([t["command"], *t["args"]], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env={{**os.environ, **t["env"]}})
 def ask(i, method, **params):
@@ -140,6 +145,14 @@ class Chat(unittest.TestCase):
         rows = self.say("sign out")
         self.assertEqual(rows[-1]["who"], "error")
         self.assertIn("type claude and sign in", rows[-1]["text"])
+
+    def test_claude_code_that_is_still_starting_is_asked_again(self) -> None:
+        was, chat.writer.WAITS = chat.writer.WAITS, (0, 0)
+        try:
+            rows = self.say("too soon")
+        finally:
+            chat.writer.WAITS = was
+        self.assertEqual([(m["who"], m["text"]) for m in rows if m["who"] != "person"], [("claude", "Here now.")])
 
     def test_without_claude_commands_still_work(self) -> None:
         os.environ["DGTLIZE_CLAUDE"] = ""
