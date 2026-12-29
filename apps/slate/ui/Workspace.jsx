@@ -119,6 +119,12 @@ export default function Workspace({ projectId, boot, onExit }) {
           if (repeats) setToast(repeats === 1 ? "That image was already in the library, so Slate used the stored copy." : `${repeats} of those were already in the library, so Slate used the stored copies.`);
           return last;
         }),
+      /** Copy one ClipVault photo into the library. It throws, so the picker can say what went wrong where the person is looking. */
+      fromClipvault: async (photoId) => {
+        const result = await api.fromClipvault(projectId, photoId);
+        setData((d) => withAsset(d, result.asset));
+        return result;
+      },
       attach: (assetId, slot) =>
         run(async () => {
           const result = await api.attach(projectId, { assetId, ...slot });

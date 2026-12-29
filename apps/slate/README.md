@@ -58,7 +58,7 @@ the disk image's "Open me first.txt" says what to click.
 | **Open a card** | Its editor slides over the canvas. Documents are Markdown with a Read view; a script is a list of scenes; a storyboard has a Board view and a Timeline view with running time. Edits save as you type. |
 | **Status** | Idea, Draft, Review, Locked, on every card. |
 | **Chat** | Paste a brain dump or say what to build. Claude writes straight into the project (new nodes, rewritten drafts, shot lists) and the canvas updates while it answers. Each answer lists what it changed, with **Undo this turn**. Select a card first to point Claude at it. |
-| **Library** | Every image in the project, stored once. Drop files anywhere there is a drop zone, or paste into a moodboard. |
+| **Library** | Every image in the project, stored once. Drop files anywhere there is a drop zone, or paste into a moodboard. On a Mac with ClipVault, **From ClipVault** copies a photo in from your footage library. |
 | **Export** | A document, script or bible entry as Markdown; a storyboard or moodboard as one self-contained HTML sheet with its images inside. Into `~/Documents/Slate/<project>/`, never overwriting. |
 
 ## The bible, prompt packs and reuse
@@ -81,6 +81,25 @@ being made twice.
   same prompt, or one with the same cast, set and style. Use it instead.
 - The same file dropped twice is stored once (files are named by their SHA-256).
 
+### From ClipVault
+
+ClipVault is the owner's footage library, a separate app on this Mac. When it is there, the Library
+has a **From ClipVault** button: search its photos by name, tag or summary (or leave the box empty to
+browse), and click one to copy it into the project. From the library it goes onto a moodboard, a
+bible entry or a shot like any other image, and it is tagged `clipvault`.
+
+- It only reads. `lib/clipvault.js` sends a fixed list of GETs to ClipVault's local API
+  (`127.0.0.1:8000`; `CLIPVAULT_PORT` moves the port). ClipVault has to be open.
+- The page names a photo by its id. The server reads the file only inside a folder ClipVault watches,
+  and no path reaches the page or the project.
+- A small upright image is copied as it is. Camera raw, TIFF, HEIC, a large file or a photo turned on
+  its side comes in as an upright JPEG, at most 2400px across, made with macOS's `sips`. The original
+  is never changed.
+- A photo on a drive that is not plugged in shows as "Drive not connected" and cannot be picked.
+- Photos only, no videos. The chat cannot search ClipVault; it sees a photo once it is in the library.
+- ClipVault holds everything in the folders it watches, client shoots and downloads included. Slate
+  does not know whose a photo is or who is in it.
+
 A real image or video generator would plug in at `lib/generate.js`. Today it is an empty seam: no
 provider, no keys, no network.
 
@@ -96,8 +115,8 @@ least once, the projects page shows **DGTL Universe**. It is a table of episodes
 3. **Schedule** dates and platforms, **package** each reel into a folder with its video, subtitles,
    cover and post text, post it yourself, and mark it posted. Slate never posts anything.
 
-The studio owns every script, plan and reel; Slate stores none of it. `lib/universe.js` is the only
-file in Slate that opens a connection: to 127.0.0.1, for a fixed list of calls. Slate starts the
+The studio owns every script, plan and reel; Slate stores none of it. `lib/universe.js` is one of two
+files in Slate that open a connection (the other reads ClipVault): to 127.0.0.1, for a fixed list of calls. Slate starts the
 studio when you open the page, and the studio closes itself after 30 minutes with nothing to do.
 
 ## Podcast: an episode from published articles
@@ -160,10 +179,11 @@ native/        SlateApp.swift (the window) + build-app.sh
 server/        server.mjs (guards, static files), api.mjs (routes, the chat turn), http.mjs, build-ui.mjs
 lib/           store.js (projects, undo, chats), assets.js (the image library), export.js,
                chat.js (the Agent SDK turn and its lockdown), chatTools.js (the project tools),
-               templates.js (starter canvases), generate.js (the generator seam), paths.js
+               templates.js (starter canvases), generate.js (the generator seam), paths.js,
+               clipvault.js (photos from ClipVault, read-only)
 lib/shared/    model.js, layout.js (where every card goes), prompts.js, hash.js, markdown.js: pure, used by the server and the page
 ui/            React page: Projects, Workspace, Canvas (React Flow), NodeSheet and the editors,
-               PromptPack, Library, ChatDock; slate.css; dgtl-tokens.css and core.css are pinned
+               PromptPack, Library, ClipVaultPicker, ChatDock; slate.css; dgtl-tokens.css and core.css are pinned
                copies of platform/app/dgtl-tokens.css and platform/app/(core)/core.css
 assets/        Manrope (OFL) and the app icon
 tests/         node --test
@@ -172,7 +192,7 @@ tests/         node --test
 ## Checks
 
 ```bash
-npm test          # 118 tests: model, layout, prompt packs, store and undo, library, export, chat lockdown, server, brand
+npm test          # 127 tests: model, layout, prompt packs, store and undo, library, export, chat lockdown, server, ClipVault, brand
 npm run build:app # then open the app for any UI or native/ change
 ```
 
