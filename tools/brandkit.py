@@ -389,9 +389,10 @@ def draw(draft, kit_id, logo, source, room):
 def sync(culture):
     """A kit for every desk the Culture Engine has: [(desk's name, kit id, what happened)]. One bad desk never stops the rest."""
     made, out = {}, []
-    for folder in every():
-        if folder.parent == KITS:
-            made.setdefault((read(folder).get("source") or {}).get("desk"), folder)
+    # A desk may have a second kit that a person made or edited, so the one still as this tool left it comes first.
+    kits = [(folder, read(folder).get("source") or {}) for folder in every() if folder.parent == KITS]
+    for folder, source in sorted(kits, key=lambda k: k[1].get("seal") != seal(k[0])):
+        made.setdefault(source.get("desk"), folder)
     room = KITS / f".new-{os.getpid()}"
     try:
         for row in culture.call("/api/desks")["desks"]:

@@ -2,6 +2,7 @@
 import importlib
 import json
 import sys
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -130,6 +131,18 @@ class Sync(unittest.TestCase):
         got = self.run_it()
         self.assertEqual({got["north-room"], got["harbour"]}, {"left alone: it was made or changed by hand"})
         self.assertIn("/* mine */", css.read_text())
+
+    def test_a_second_kit_for_the_same_desk_is_theirs_and_stops_nothing(self):
+        self.run_it()
+        for name in ("a-north-room", "north-room-2027"):                 # one sorts before the desk's own kit, one after
+            shutil.copytree(self.kit("north-room"), self.kit(name))
+            css = self.kit(name) / "tokens.css"
+            css.write_text(css.read_text() + "/* mine */")
+        self.desks["ds-north-room"]["colors"] = {**DRAFT["colors"], "accent": "#3D8BC8"}
+        got = self.run_it()
+        self.assertEqual(got["north-room"], "changed")
+        self.assertFalse({"a-north-room", "north-room-2027"} & set(got))
+        self.assertNotIn("#3D8BC8", (self.kit("a-north-room") / "tokens.css").read_text())
 
     def test_a_kit_outlives_its_desk_and_keeps_the_name_it_was_given(self):
         brandkit.build(self.engine.brand("ds-north-room"), "the-room", self.home / "logo.svg", {"engine": "culture-engine", "desk": "ds-north-room"})
