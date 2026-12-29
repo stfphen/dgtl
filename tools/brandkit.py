@@ -223,7 +223,9 @@ def build(draft, kit_id, logo, source, force=False):
     for files in faces.values():
         for f in files:
             shutil.copy2(f["file"], tmp / "fonts" / f["file"].name)
-            css.append(f'@font-face {{ font-family: "{f["family"]}"; font-weight: {f["weight"]}; src: url("fonts/{f["file"].name}"); }}')
+            # The heaviest file a family has answers for every heavier weight, or a one-weight face is smeared into a fake bold.
+            weight = f"{f['weight']} 900" if f is files[-1] and f["weight"] < 900 else f["weight"]
+            css.append(f'@font-face {{ font-family: "{f["family"]}"; font-weight: {weight}; src: url("fonts/{f["file"].name}"); }}')
     (tmp / "fonts.css").write_text("\n".join(css) + "\n", encoding="utf-8")
     shutil.rmtree(out, ignore_errors=True) if force else None
     KITS.mkdir(parents=True, exist_ok=True)
