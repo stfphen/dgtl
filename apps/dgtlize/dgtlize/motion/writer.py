@@ -13,12 +13,16 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 from typing import Callable
 
 from . import project as P, storyboard
 
 MODEL = "opus"
+# Claude Code that has only just started, or a service that is busy, says one of these. The question is fine, so it is asked again.
+NOT_YET = re.compile(r"still loading|overloaded|api error: 5\d\d|connection error|temporarily unavailable", re.I)
+WAITS = (4, 12, 30)                      # seconds before the second, third and fourth time of asking
 
 
 def find() -> str | None:
@@ -42,15 +46,18 @@ def ask(prompt: str) -> str:
         raise P.MotionError("Claude is not set up on this Mac. Storyboard it by hand, or start from a draft.")
     cmd = [exe, "-p", "--safe-mode", "--strict-mcp-config", "--no-session-persistence", "--tools", "", "--model",
            os.environ.get("DGTLIZE_CLAUDE_MODEL", MODEL), "--system-prompt", storyboard.SYSTEM, "--output-format", "text"]
-    with tempfile.TemporaryDirectory(prefix="dgtlize-write-") as tmp:
-        try:
-            r = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=420, cwd=tmp, env=_env())
-        except subprocess.TimeoutExpired:
-            raise P.MotionError("Claude took too long to answer. Try again.") from None
-    if r.returncode:
+    for wait in (*WAITS, None):
+        with tempfile.TemporaryDirectory(prefix="dgtlize-write-") as tmp:
+            try:
+                r = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=420, cwd=tmp, env=_env())
+            except subprocess.TimeoutExpired:
+                raise P.MotionError("Claude took too long to answer. Try again.") from None
+        if not r.returncode:
+            return r.stdout
         said = (r.stdout.strip() or r.stderr.strip()).splitlines()
-        raise P.MotionError(f"Claude could not write it: {said[-1][:200] if said else 'no answer'}")
-    return r.stdout
+        if wait is None or not said or not NOT_YET.search(said[-1]):
+            raise P.MotionError(f"Claude could not write it: {said[-1][:200] if said else 'no answer'}")
+        time.sleep(wait)
 
 
 def parse(text: str) -> dict:

@@ -10,6 +10,7 @@ import threading
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import common
 from dgtlize import commands as C, line as line_mod, paths, server, terminal
@@ -46,6 +47,13 @@ class Reading(unittest.TestCase):
         self.assertEqual(C._numbers(["3", "5-7,1", "5"], list(range(1, 9)), "video"), [3, 5, 6, 7, 1])
         for bad in (["9"], ["x"], [], ["1-999999"]):
             self.assertRaises(C.CommandError, C._numbers, bad, [1, 2], "video")
+
+    def test_finished_videos_are_not_footage(self) -> None:
+        """ClipVault keeps what every app exports. A search for clips to cut from leaves those out."""
+        row = lambda n, folder: {"id": f"{n:032x}", "name": f"{n}.mp4", "path": f"/Users/me/{folder}/{n}.mp4", "online": True}      # noqa: E731
+        rows = [row(1, "Movies/ClipVault/DGTLize"), row(2, "Footage"), row(3, "Movies/ClipVault/Podcast"), row(4, "Movies")]
+        with mock.patch.object(C.clipvault, "browse", return_value={"items": rows}):
+            self.assertEqual([x["name"] for x in C._search(self.session, "skyline", 5)], ["2.mp4", "4.mp4"])
 
     def test_every_command_explains_itself(self) -> None:
         text = C.run(self.session, "help").text

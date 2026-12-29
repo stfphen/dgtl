@@ -114,8 +114,8 @@ export async function makeWorld(base, pack) {
     for (let i = 0; i < 1200 && st && !st.error && !(st.ready && st.trees); i++) await new Promise((k) => setTimeout(k, 25));
     if (st && st.trees) {      // the game deals out tree kinds in the order their files arrive, which changes from run to run
       const tr = st.trees, got = Object.keys(tr.meshes), want = [...got].sort();
-      tr.which.forEach((q, i) => { tr.which[i] = want[got.indexOf(q)]; });
-      tr.first = true;
+      if (tr.which) { tr.which.forEach((q, i) => { tr.which[i] = want[got.indexOf(q)]; }); tr.first = true; }      // a pack from before the wider city: each tree's kind is already dealt
+      else if (tr.names) tr.names.sort();                   // since then the kinds are dealt when a grove first comes near, from this list
     }
     await new Promise((k) => setTimeout(k, 0));
     shade(T.world.root);

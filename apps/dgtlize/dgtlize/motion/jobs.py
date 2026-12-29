@@ -111,6 +111,8 @@ def run_job(job: dict, emit: Callable[[dict], None]) -> dict:
     if task == "make":                       # from the line: whatever it still needs, then the video
         for step in [*(["words"] if p["voice"] and not p["words"] else []), *(["write"] if job.get("write") else []), "video"]:
             out = {**run_job({**job, "task": step}, emit), "task": "make"}
+            if step == "write":
+                emit({"event": "written"})       # if the drawing stops, trying again draws this storyboard
         return out
     if task == "words":
         say("words", "Listening for when each word is said")

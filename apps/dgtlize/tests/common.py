@@ -31,6 +31,7 @@ os.environ["SAMPLE_FORGE_EXPORT_DIR"] = str(ROOT / "sampleforge-exports")
 os.environ["DGTL_JOURNAL"] = str(ROOT / "journal")
 # Nor the owner's brand kits: test_motion_kits builds its own.
 os.environ["DGTL_KITS"] = str(ROOT / "kits")
+os.environ["DGTL_DESK"] = str(ROOT / "desk.json")
 os.environ["DGTLIZE_LISTEN"] = ""
 os.environ["DGTLIZE_CLAUDE"] = ""
 # Found footage: no test asks the internet for anything. test_footage runs a library of its own.

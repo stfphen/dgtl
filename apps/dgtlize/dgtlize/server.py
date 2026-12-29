@@ -1212,7 +1212,7 @@ class Job:
                 self.progress = max(self.progress, lo + (hi - lo) * self.done / self.total)
                 self.session.line.event(self, ev)
                 self.session.bump(throttle=True)
-            elif kind in ("made", "failed"):
+            elif kind in ("made", "failed", "written"):
                 self.session.line.event(self, ev)
             elif kind == "variation" and self.kind == "draft":
                 self.variations.append(ev["variation"])
@@ -1803,12 +1803,20 @@ class Handler(BaseHTTPRequestHandler):
 
     # motion ------------------------------------------------------------------------
 
+    def _kits(self) -> None:
+        """The Culture Engine's brands, before the picker is filled. Never under a video that is being drawn in one."""
+        job = self.session.job
+        if not (job and job.state == "running"):
+            motion_kits.refresh(3.0)
+
     @route("GET", r"/api/motion")
     def motion_overview(self) -> None:
+        self._kits()
         self._json(motion.overview())
 
     @route("GET", r"/api/motion/sources")
     def motion_listing(self) -> None:
+        self._kits()
         self._json({"sources": motion_sources.listing() if motion_sources.available() else [], "kits": motion_kits.listing()})
 
     @route("GET", r"/api/motion/sources/(article|podcast)/([a-z0-9-]{1,120})")

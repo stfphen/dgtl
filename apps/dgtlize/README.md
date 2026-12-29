@@ -216,7 +216,9 @@ open window follows along; `.claude/skills/dgtlize-motion/` tells it how.
 **Another brand's kit.** A video is DGTL's unless its project names another kit. A kit for another brand is a folder
 of the same shape kept outside this repository, in `~/.dgtl-studio/kits/<id>/` (or wherever `DGTL_KITS` points),
 because a client's logo and fonts are theirs. `tools/brandkit.py` in the dgtl repository makes one from a Culture
-Engine desk. Once there is a second kit, the simple screen's Motion graphics row has a **Brand** picker and a project's
+Engine desk, and `brandkit.py sync` one for every desk. DGTLize runs that by itself before it fills a picker, at most every
+ten minutes, when `~/.dgtl-studio/podcast/desk.json` says where the dgtl checkout is and the Culture Engine is open, so a brand
+added or changed there is in the list here. Once there is a second kit, the simple screen's Motion graphics row has a **Brand** picker and a project's
 panel a **Brand kit** one; `motion kits` lists them, and
 `motion kit ID KIT`, `motion new … --kit KIT` and `motion make … --kit KIT` choose one. Changing the kit changes the
 page and the address on the end card. The colours, logo, fonts and pages are the kit's own, and what it leaves out
@@ -397,6 +399,7 @@ These work without the app:
 | `DGTLIZE_CHAT_MODEL` | The model the chat uses (default `sonnet`). |
 | `DGTL_REPO`, `DGTL_JOURNAL` | Motion: the dgtl checkout to read podcasts and articles from (default `~/dgtl`, at `origin/main`), or a journal folder. |
 | `DGTLIZE_UNIVERSE` | Motion: the DGTL Camera checkout to bring the cast and places in from (default: `~/Code/dgtl-camera`, then `~/Downloads/DGTL-Camera`). |
+| `DGTL_KITS`, `DGTL_DESK` | Other brands' kits (default `~/.dgtl-studio/kits`) and where DGTL's own tools are (default `~/.dgtl-studio/podcast/desk.json`). |
 | `CLIPVAULT_URL` or `CLIPVAULT_PORT`, `CLIPVAULT_DATA_DIR` | Where to find ClipVault's API (default http://127.0.0.1:8000) and library (`~/.clipvault`). |
 | `SAMPLE_FORGE_EXPORT_DIR`, `SAMPLE_FORGE_DATA_DIR` | Where Sample Forge writes its loops (`~/Music/Sample Forge`) and keeps its library (`~/.sample-forge`); the same variables Sample Forge reads. |
 | `SAMPLE_FORGE_BUNDLE_ID` | Which app *Send this song to Sample Forge* opens (default `io.dgtl.sample-forge`): set it to a relabelled test build to try the hand-off without reaching your own Sample Forge. |

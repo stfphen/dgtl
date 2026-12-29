@@ -69,6 +69,38 @@ class Line(unittest.TestCase):
         self.line.retry([2])
         self.assertEqual(self.line.find(2)["state"], "waiting")
 
+    def motion(self, project: str = "p1") -> int:
+        return self.line.add("motion", "The building", {"kind": "motion", "project": project, "write": True}, project=project)["n"]
+
+    def test_a_motion_video_that_stops_is_tried_once_more_with_the_storyboard_it_has(self) -> None:
+        self.motion()
+        self.line.event(self.started[0], {"event": "written"})
+        self.end(state="error", error="it stopped")
+        self.assertEqual((self.states(), len(self.started)), ({1: "running"}, 2))
+        self.assertFalse(self.started[1].spec["write"])
+        self.assertFalse(self.open().find(1)["spec"]["write"])                  # and after a restart
+        self.end(state="error", error="it stopped")
+        self.assertEqual((self.states(), len(self.started), self.line.find(1)["error"]), ({1: "failed"}, 2, "it stopped"))
+        self.line.retry([1])                                                    # a person asking gets both tries again
+        self.end(state="error", error="it stopped")
+        self.assertEqual(self.states(), {1: "running"})
+
+    def test_a_failure_leaves_the_list_once_the_same_thing_is_asked_for_again(self) -> None:
+        for p in ("p1", "p2"):
+            self.motion(p)
+            self.end(state="error", error="it stopped")
+            self.end(state="error", error="it stopped")
+        seen = lambda: [(i["n"], i["state"]) for i in self.line.view()["items"]]          # noqa: E731
+        self.assertEqual((seen(), self.line.failed()), ([(2, "failed"), (1, "failed")], [1, 2]))
+        self.motion("p1")
+        self.assertEqual((seen(), self.line.failed()), ([(3, "running"), (2, "failed")], [2]))
+        self.line.cancel([3])                                                   # called off, so the first is the last word again
+        self.line.ended(self.started[-1])
+        self.assertEqual(self.line.failed(), [1, 2])
+        self.make(1)
+        self.end(state="error", error="no clips")
+        self.assertIn(4, self.line.failed())                                    # a montage has nothing to be matched by
+
     def test_a_recipe_that_cannot_be_read_fails_once(self) -> None:
         """Not three at a time through a hundred videos."""
         self.make(9)

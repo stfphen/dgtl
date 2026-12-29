@@ -11,8 +11,9 @@ is already in the line. A recipe's plans are made once and kept, so a quick vide
 version are the same cut, and either can be opened in the editor.
 
 The line shares the app's one job slot. Up to three montages of one recipe are drawn side by side,
-as a draft is, because they share the reading and most of the waiting. One that fails says why and
-the rest go on. It is all kept in <data>/made.json, so quitting only pauses it.
+as a draft is, because they share the reading and most of the waiting. A motion video, edit or
+transition that stops is tried once more by itself. One that still fails says why and the rest go on,
+and it leaves the list once the same thing has been asked for again. It is all kept in <data>/made.json, so quitting only pauses it.
 
     <data>/takes/<recipe>/   the recipe, its plans, quick videos and stills
     <exports>/[project/]<date> <name>/   what was finished, and Timelines/ for other editors
@@ -183,6 +184,7 @@ class Line:
                 if it["state"] not in ("failed", "cancelled"):
                     raise LineError(f"Video {it['n']} didn't fail.")
                 it.update(state="waiting", progress=0.0, label="", error=None)
+                it.pop("tries", None)
         self._touch()
         self.nudge()
         return its
@@ -283,6 +285,11 @@ class Line:
                     it["progress"] = round(float((ev.get("each") or {}).get(str(it["n"]), job.progress)), 3)
                 self.changed(True)
                 return
+            if kind == "written":                        # trying it again draws the storyboard it has
+                for it in self._running():
+                    it["spec"]["write"] = False
+                self._save()
+                return
             it = next((x for x in self._running() if x["n"] == ev.get("n")), None)
             if not it:
                 return
@@ -317,6 +324,8 @@ class Line:
                         continue
                 if job.state == "cancelled":             # one of three was taken out: the other two go again
                     it.update(state="waiting", progress=0.0, label="")
+                elif it["kind"] != "montage" and not it.get("tries"):
+                    it.update(state="waiting", progress=0.0, label="", tries=1)
                 else:
                     it.update(state="failed", error=job.error or "It stopped before it was done.", label="", progress=0.0)
                     if it["kind"] == "montage" and not (takes() / it["recipe"] / "recipe.json").is_file():
@@ -337,13 +346,26 @@ class Line:
         r = json.loads(f.read_text())
         return {"job": it["recipe"], "dir": str(f.parent), "audio": r["audio"], "source": r["source"], "sound": r["sound"], "overlay": r["overlay"], "clips": r["clips"]}, it
 
-    def view(self) -> dict:
-        """Every item, newest first. The list is never cut: what is being made is often far from the newest."""
+    @staticmethod
+    def _of(it: dict) -> str | None:
+        """The motion project or edit a video is drawn from."""
+        return it.get("project") or ((it.get("spec") or {}).get("edit") or {}).get("id")
+
+    def failed(self) -> list[int]:
+        """What failed and still matters: not one whose storyboard or edit has been asked for again since."""
         with self.lock:
-            rows = []
+            last = {of: it["n"] for it in self.items if it["state"] != "cancelled" and (of := self._of(it))}
+            return [it["n"] for it in self.items if it["state"] == "failed" and last.get(self._of(it), it["n"]) == it["n"]]
+
+    def view(self) -> dict:
+        """Every item, newest first, but a failed one that was made again. The list is never cut: what is being made is often far from the newest."""
+        with self.lock:
+            rows, bad = [], self.failed()
             for it in self.items:
+                if it["state"] == "failed" and it["n"] not in bad:
+                    continue
                 r = {k: it[k] for k in ("n", "kind", "name", "state", "label", "progress", "error", "have", "want", "pace", "length", "cuts", "seconds", "asked", "done", "gone") if it.get(k) is not None}
-                of = it.get("project") or ((it.get("spec") or {}).get("edit") or {}).get("id")         # the motion project or edit it came from
+                of = self._of(it)
                 rows.append({**r, "group": it["batch"], "batch": self.batches.get(it["batch"], {}).get("name"), "ready": bool(it.get("file")) and not it.get("gone"), "stamp": round(it.get("done") or 0), **({"of": of} if of else {})})
             count = lambda s: sum(it["state"] == s for it in self.items)      # noqa: E731
             return {"paused": self.paused, "items": rows[::-1], "waiting": count("waiting"), "running": count("running"), "left": self._left()}

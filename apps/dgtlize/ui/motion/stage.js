@@ -544,7 +544,7 @@ export async function makeStage(canvas, { kit: kitId = OWN, base = "motion/", un
       s.bare = true;
       s.draw.push((c, t) => {
         const a = enter(s, t, 0);
-        c.globalAlpha = a; lockup(c, cx, y + (1 - a) * M.rise, 2, page.descriptor, true); c.globalAlpha = 1;
+        c.globalAlpha = a; lockup(c, cx, y + (1 - a) * M.rise, 2, page.descriptor, F.w - kit.px("--sc-margin") * 2, true); c.globalAlpha = 1;
         name.paint(c, cx, y + lockH + 56, t, "center");
         if (!chipText) return;                                    // a brand with no address yet ends on its logo
         const p = enter(s, t, 0.24), cy = y + under + 72 + (1 - p) * M.rise;
@@ -596,13 +596,23 @@ export async function makeStage(canvas, { kit: kitId = OWN, base = "motion/", un
     c.save(); c.globalAlpha = 0.022; c.fillStyle = c.createPattern(grain, "repeat"); c.fillRect(0, 0, F.w, F.h); c.restore();   // breaks up banding in the dark
   }
 
-  function lockup(c, x, y, size, descriptor, centred = false) {
-    const h = kit.px("--sc-lockup-h") * size, [cx, cy, cw, ch] = kit.logoCrop, b = kit.logo.box, w = (h * cw) / ch, gap = kit.px("--sc-lockup-gap") * size, rule = kit.px("--sc-lockup-rule") * size, d = kit.px("--sc-descriptor") * size;
+  function across(c, size, descriptor) {
+    const [, , cw, ch] = kit.logoCrop, w = (kit.px("--sc-lockup-h") * size * cw) / ch, d = kit.px("--sc-descriptor") * size;
     c.font = font(kit, { weight: 700 }, d);
-    const tw = measure(c, descriptor, d, 0.18) - 0.18 * d, total = w + gap * 2 + 1 + tw;
-    if (centred) x -= total / 2;
+    return descriptor ? w + kit.px("--sc-lockup-gap") * size * 2 + 1 + measure(c, descriptor, d, 0.18) - 0.18 * d : w;
+  }
+
+  /** The logo and the page's name, no wider than `room`: a brand whose logo is its whole name is drawn smaller rather than off the frame. */
+  function lockup(c, x, y, size, descriptor, room, centred = false) {
+    if (kit.logoSays) descriptor = "";                                // the logo spells the name already
+    const h0 = kit.px("--sc-lockup-h") * size, wide = across(c, size, descriptor);
+    if (wide > room) { size *= room / wide; y += (h0 - kit.px("--sc-lockup-h") * size) / 2; }
+    const h = kit.px("--sc-lockup-h") * size, [cx, cy, cw, ch] = kit.logoCrop, b = kit.logo.box, w = (h * cw) / ch, gap = kit.px("--sc-lockup-gap") * size, rule = kit.px("--sc-lockup-rule") * size, d = kit.px("--sc-descriptor") * size;
+    if (centred) x -= across(c, size, descriptor) / 2;
     const k1 = kit.logo.img.naturalWidth / b[2];
     c.drawImage(kit.logo.img, (cx - b[0]) * k1, (cy - b[1]) * k1, cw * k1, ch * k1, x, y, w, h);
+    if (!descriptor) return;
+    c.font = font(kit, { weight: 700 }, d);
     c.fillStyle = kit.token("--border-strong"); c.fillRect(x + w + gap, y + h / 2 - rule / 2, Math.max(1.5, size), rule);
     c.fillStyle = kit.token("--text"); c.textBaseline = "alphabetic"; run(c, descriptor, x + w + gap * 2 + 1, y + h / 2 + d * 0.36, d, 0.18);
   }
@@ -610,7 +620,7 @@ export async function makeStage(canvas, { kit: kitId = OWN, base = "motion/", un
   function furniture(c, s) {
     if (s.bare) return;
     const page = kit.pages[P.page] || kit.pages[kit.defaultPage], meta = kit.type.meta;
-    lockup(c, F.x0, F.y0, 1, page.descriptor);
+    lockup(c, F.x0, F.y0, 1, page.descriptor, F.x1 - F.x0 - meta.size * 3.2);     // clear of the count
     c.font = font(kit, meta, meta.size); c.fillStyle = kit.token("--text-dim"); c.textBaseline = "alphabetic";
     if (s.sc.place) c.fillStyle = kit.token("--text-muted");           // the darkest grey is lost on a picture
     c.textAlign = "right"; c.fillText(`${s.i + 1}/${S.length}`, F.x1, F.y0 + 40 + meta.size * 0.36);

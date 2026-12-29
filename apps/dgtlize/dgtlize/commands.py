@@ -349,7 +349,8 @@ def _finish(session, a, asker) -> Reply:
 
 @command("retry", "retry NUMBERS|all", "try failed or cancelled videos again", "Videos", **_many)
 def _retry(session, a, asker) -> Reply:
-    ns = _pick(session, a.which, lambda i: i["state"] == "failed", "failed videos")
+    bad = session.line.failed()
+    ns = _pick(session, a.which, lambda i: i["n"] in bad, "failed videos")
     return Reply(f"Trying {_s(len(session.line.retry(ns)), 'video')} again.", {"numbers": ns})
 
 
@@ -411,7 +412,8 @@ def _clips(session, a, asker) -> Reply:
 
 def _search(session, words: str, count: int, skip: set[str] = frozenset()) -> list[dict]:
     got = clipvault.browse(q=words, connected=True, limit=min(200, count * 3 + len(skip)))
-    rows = [x for x in got["items"] if x["online"] and x["path"].lower() not in skip][:count]
+    # ClipVault keeps every app's finished videos too (its App exports folder). They are not footage to cut from.
+    rows = [x for x in got["items"] if x["online"] and x["path"].lower() not in skip and "/movies/clipvault/" not in x["path"].lower()][:count]
     for x in got["items"]:
         session.found[x["id"][:8]] = x["id"]
     return rows
