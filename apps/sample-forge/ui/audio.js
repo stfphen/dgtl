@@ -3,8 +3,10 @@
 
 import { downmix } from "../lib/engine/dsp.js";
 import { analyzeAudio } from "../lib/engine/analysis.js";
-import { applyAdjust } from "../lib/engine/recipe.js";
+import { adjustRecipe } from "../lib/engine/sample.js";
 import { RENDER_RATE, renderRecipe } from "../lib/engine/graph.js";
+import { MAX_NOTE_SECONDS, compactNotes } from "../lib/engine/notes.js";
+import { toModelRate } from "../lib/engine/pitch.js";
 
 let context = null;
 // A running AudioContext holds the output device open, and macOS then keeps the
@@ -116,6 +118,32 @@ export async function analyzeBuffer(buffer) {
 }
 
 // ---------------------------------------------------------------------------
+// Notes (Basic Pitch)
+// ---------------------------------------------------------------------------
+
+let pitchReader = null;
+// The note reader (TF.js and the model, about 2 MB) loads only when a
+// reference needs its notes read.
+function loadPitchReader() {
+  pitchReader ??= new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "/pitch.js";
+    script.onload = () => (self.sampleForgePitch ? resolve(self.sampleForgePitch) : reject(new Error("The note reader did not start.")));
+    script.onerror = () => reject(new Error("The note reader did not load."));
+    document.head.appendChild(script);
+  });
+  return pitchReader;
+}
+
+/** The notes of the first MAX_NOTE_SECONDS of a decoded reference, as stored. */
+export async function transcribeBuffer(buffer, { onProgress, cancelled } = {}) {
+  const seconds = Math.min(buffer.duration, MAX_NOTE_SECONDS);
+  const samples = await toModelRate(buffer, OfflineAudioContext, seconds);
+  const reader = await loadPitchReader();
+  return compactNotes(await reader.transcribe(samples, { onProgress, cancelled }), seconds);
+}
+
+// ---------------------------------------------------------------------------
 // Rendering
 // ---------------------------------------------------------------------------
 
@@ -125,7 +153,7 @@ export async function analyzeBuffer(buffer) {
  */
 export async function renderSample(recipe, adjust, sources) {
   const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-  const result = await renderRecipe(applyAdjust(recipe, adjust), sources, { OfflineAudioContext: Offline, sampleRate: RENDER_RATE });
+  const result = await renderRecipe(adjustRecipe(recipe, adjust), sources, { OfflineAudioContext: Offline, sampleRate: RENDER_RATE });
   const ctx = audioContext();
   const buffer = ctx.createBuffer(2, result.frames, result.sampleRate);
   buffer.copyToChannel(result.left, 0);
@@ -226,3 +254,58 @@ export class Player {
 }
 
 export const player = new Player();
+
+/**
+ * Play one slice of a reference once, at a pitch, over whatever is playing
+ * (a pad being auditioned). It never touches the player's loop.
+ */
+export async function audition(buffer, { offset, length, semis = 0, reverse = false }) {
+  const ctx = await resumeAudio();
+  const rate = 2 ** (semis / 12);
+  let source = buffer;
+  let from = Math.max(0, Math.min(buffer.duration - 0.01, offset));
+  const span = Math.max(0.02, Math.min(length, buffer.duration - from));
+  if (reverse) {
+    // A reversed hit: copy the slice backwards into a small buffer.
+    const frames = Math.max(1, Math.round(span * buffer.sampleRate));
+    const start = Math.round(from * buffer.sampleRate);
+    source = ctx.createBuffer(buffer.numberOfChannels, frames, buffer.sampleRate);
+    for (let c = 0; c < buffer.numberOfChannels; c++) {
+      const src = buffer.getChannelData(c).subarray(start, start + frames);
+      const dst = source.getChannelData(c);
+      for (let i = 0; i < src.length; i++) dst[i] = src[src.length - 1 - i];
+    }
+    from = 0;
+  }
+  const node = ctx.createBufferSource();
+  node.buffer = source;
+  node.playbackRate.value = rate;
+  const gain = ctx.createGain();
+  const end = ctx.currentTime + span / rate;
+  gain.gain.setValueAtTime(1, end - Math.min(0.01, span / rate / 4));
+  gain.gain.linearRampToValueAtTime(0, end);
+  node.connect(gain).connect(analyser());
+  node.start(0, from, span);
+  node.onended = () => {
+    node.disconnect();
+    gain.disconnect();
+    suspendWhenIdle();
+  };
+}
+
+/** Peaks of one slice of a buffer, for a pad's little waveform. */
+export function slicePeaks(buffer, offset, length, points = 40) {
+  const rate = buffer.sampleRate;
+  const a = Math.max(0, Math.floor(offset * rate));
+  const b = Math.min(buffer.length, Math.ceil((offset + length) * rate));
+  const data = buffer.getChannelData(0);
+  const per = Math.max(1, Math.floor((b - a) / points));
+  const out = [];
+  for (let p = 0; p < points; p++) {
+    let peak = 0;
+    for (let i = a + p * per; i < Math.min(b, a + (p + 1) * per); i++) peak = Math.max(peak, Math.abs(data[i]));
+    out.push(peak);
+  }
+  const top = Math.max(1e-6, ...out);
+  return out.map((v) => v / top);
+}

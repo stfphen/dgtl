@@ -13,8 +13,9 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const UI = path.join(ROOT, "ui");
 const ENGINE = path.join(ROOT, "lib", "engine");
+const THEORY = path.join(ROOT, "lib", "theory");
 export const DIST = path.join(UI, "dist");
-const OUTPUTS = ["app.js", "app.css", "analysis-worker.js"];
+const OUTPUTS = ["app.js", "app.css", "analysis-worker.js", "pitch.js"];
 
 function newest(dir) {
   return readdirSync(dir, { withFileTypes: true })
@@ -25,7 +26,7 @@ function newest(dir) {
 export function uiIsStale() {
   try {
     const built = Math.min(...OUTPUTS.map((file) => statSync(path.join(DIST, file)).mtimeMs));
-    return Math.max(newest(UI), newest(ENGINE)) > built;
+    return Math.max(newest(UI), newest(ENGINE), newest(THEORY)) > built;
   } catch {
     return true;
   }
@@ -48,6 +49,14 @@ export async function buildUi() {
   await build({
     ...common,
     entryPoints: { "analysis-worker": path.join(UI, "analysis-worker.js") },
+    outdir: DIST,
+    format: "iife"
+  });
+  // The note reader: TF.js and Basic Pitch's model with its weights inlined,
+  // loaded by the page only when it reads a reference's notes.
+  await build({
+    ...common,
+    entryPoints: { pitch: path.join(UI, "pitch.js") },
     outdir: DIST,
     format: "iife"
   });
