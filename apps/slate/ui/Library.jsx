@@ -3,10 +3,11 @@
 // prompt pack, which one, so the next image can be found here before it is made.
 
 import { useEffect, useMemo, useState } from "react";
-import { Copy, FolderSearch, Trash2, X } from "lucide-react";
+import { Copy, FolderSearch, HardDrive, Trash2, X } from "lucide-react";
 import { NODE_TYPES, assetUses } from "../lib/shared/model.js";
-import { copyText } from "./api.js";
+import { api, copyText } from "./api.js";
 import { DropZone, Thumb, TypeIcon } from "./bits.jsx";
+import ClipVaultPicker from "./ClipVaultPicker.jsx";
 
 const size = (bytes) => (bytes >= 1_048_576 ? `${(bytes / 1_048_576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 const AS = { reference: "reference", board: "on the board", frame: "frame" };
@@ -14,6 +15,16 @@ const AS = { reference: "reference", board: "on the board", frame: "frame" };
 export default function Library({ project, assets, actions, onClose, onOpen }) {
   const [filter, setFilter] = useState("all");
   const [openId, setOpenId] = useState(null);
+  // ClipVault is another app of the owner's. The button shows only on a Mac that has it.
+  const [vault, setVault] = useState(null);
+  const [picking, setPicking] = useState(false);
+  useEffect(() => {
+    let live = true;
+    api.clipvault().then((status) => live && setVault(status)).catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
   const nodes = useMemo(() => new Map(project.nodes.map((n) => [n.id, n])), [project.nodes]);
   const uses = useMemo(() => new Map(assets.map((a) => [a.id, assetUses(project, a.id)])), [project, assets]);
   const bible = project.nodes.filter((n) => NODE_TYPES[n.type].bible);
@@ -27,13 +38,13 @@ export default function Library({ project, assets, actions, onClose, onOpen }) {
 
   useEffect(() => {
     const onKey = (event) => {
-      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (event.key !== "Escape" || event.defaultPrevented || picking) return;
       if (event.target instanceof HTMLElement && event.target.matches("input, textarea, select")) event.target.blur();
       else onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, picking]);
 
   const remove = (asset) => {
     const count = uses.get(asset.id).length;
@@ -78,6 +89,14 @@ export default function Library({ project, assets, actions, onClose, onOpen }) {
           <DropZone onFiles={(files) => actions.upload(files)} label="Add images" className="sl-board-drop">
             <span>Drop images here to keep them in the library. Dropping the same file twice stores it once.</span>
           </DropZone>
+          {vault?.installed ? (
+            <div className="sl-tools">
+              <button type="button" className="core-button" onClick={() => setPicking(true)}>
+                <HardDrive size={15} /> From ClipVault
+              </button>
+              <span className="sl-dim">Copy a photo in from your footage library. The original is never changed.</span>
+            </div>
+          ) : null}
           {sorted.length ? (
             <div className="sl-grid">
               {sorted.map((asset) => {
@@ -89,6 +108,7 @@ export default function Library({ project, assets, actions, onClose, onOpen }) {
                     <span className="sl-tile__meta">
                       {count ? `Used ${count}×` : "Unused"}
                       {asset.recipe ? " · from a pack" : ""}
+                      {asset.tags?.includes("clipvault") ? " · from ClipVault" : ""}
                     </span>
                   </button>
                 );
@@ -163,6 +183,7 @@ export default function Library({ project, assets, actions, onClose, onOpen }) {
           </div>
         ) : null}
       </div>
+      {picking ? <ClipVaultPicker actions={actions} onClose={() => setPicking(false)} /> : null}
     </aside>
   );
 }

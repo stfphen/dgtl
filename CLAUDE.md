@@ -317,7 +317,10 @@ storyboards. A chat dock runs Claude on the owner's own sign-in and writes into 
 each turn is one undo step. Prompt packs are compiled from the bible, with each look reused word for
 word, and every image knows whether it still matches its pack. It has no image generator and no keys
 (`lib/generate.js` is the seam for one). Its Universe and Podcast pages work through DGTL Studio on 127.0.0.1
-(`lib/universe.js`, a fixed list of calls) and keep nothing in Slate. Its data lives in `~/.slate` and its exports in
+(`lib/universe.js`, a fixed list of calls) and keep nothing in Slate. Its Library's *From ClipVault* button copies a
+photo in from the owner's ClipVault (`lib/clipvault.js`: a fixed list of GETs to 127.0.0.1, never a write, never a
+video, and no tool for the chat). Those are the only two files in Slate that open a connection. A ClipVault photo is
+tagged with where it came from and never called the owner's own. Its data lives in `~/.slate` and its exports in
 `~/Documents/Slate`.
 
 **`apps/culture-engine/` is a mirror.** Since 2026-12-12 the Culture Engine's home is its own private
@@ -452,7 +455,7 @@ Report the exact commands you ran and their output. Do not claim a check passed 
 | `apps/dgtlize/` | A mirror: work and test in the `stfphen/dgtlize` clone first (its CI must be green). After `tools/sync-dgtlize.sh`, run `cd apps/dgtlize && .venv/bin/python -m unittest discover -s tests -t tests` (270, about 7 min, needs ffmpeg, Chrome for the ones that draw motion frames, and a DGTL Camera checkout for the seven that draw the DGTL Universe; the two token-drift tests run here, unlike upstream). For a UI or `native/` change, also run `bash native/build-app.sh` in the clone and open the app |
 | `apps/sample-forge/` | A mirror: work and test in the `stfphen/sample-forge` clone first (its CI must be green). After `tools/sync-sample-forge.sh`, run `cd apps/sample-forge && npm ci && npm test` (48; the token-drift test runs here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |
 | `apps/dgtl-remix/` | A mirror: work and test in the `stfphen/dgtl-remix` clone first (its CI must be green). After `tools/sync-dgtl-remix.sh`, run `cd apps/dgtl-remix && npm ci && npm test` (43, 42 pass and 1 skips, the real Demucs run; needs ffmpeg with rubberband; the token-drift test runs here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |
-| `apps/slate/` | A mirror: work and test in the `stfphen/slate` clone first (its CI must be green). After `tools/sync-slate.sh`, run `cd apps/slate && npm test` (118; the two stylesheet pins run here, unlike upstream). For a UI or `native/` change, `npm run build:app` in the clone and open the app |
+| `apps/slate/` | A mirror: work and test in the `stfphen/slate` clone first (its CI must be green). After `tools/sync-slate.sh`, run `cd apps/slate && npm test` (127; the two stylesheet pins run here, unlike upstream). For a UI or `native/` change, `npm run build:app` in the clone and open the app |
 | `journal/`, `pitches/` | `python3 tools/check-links.py` — must report `missing=0` |
 | `journal/articles/` | `python3 tools/build-journal.py`, then `python3 tools/build-journal.py --check` and the link check |
 | `recuts/`, `tools/recut.py` | `python3 -W ignore -m unittest discover -s tools/tests` (101), then `python3 tools/recut.py render <slug>` and look at `dist/recuts/<slug>/contact-sheet.jpg` |

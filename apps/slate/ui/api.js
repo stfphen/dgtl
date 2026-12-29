@@ -40,6 +40,10 @@ export const api = {
       body: file,
       headers: { "Content-Type": "application/octet-stream", "X-Filename": encodeURIComponent(file.name || "image") }
     }),
+  /** ClipVault, the owner's footage library, through Slate's own server: its state, a page of photos, one photo copied in. */
+  clipvault: () => request("/api/clipvault"),
+  clipvaultSearch: (q, page) => request(`/api/clipvault/search${qs({ q, page })}`),
+  fromClipvault: (id, photoId) => request(p(id, "/assets/clipvault"), { method: "POST", body: { photoId } }),
   patchAsset: (id, assetId, body) => request(p(id, `/assets/${assetId}`), { method: "PATCH", body }),
   deleteAsset: (id, assetId) => request(p(id, `/assets/${assetId}`), { method: "DELETE" }),
   revealAsset: (id, assetId) => request(p(id, `/assets/${assetId}/reveal`), { method: "POST", body: {} }),
@@ -61,6 +65,9 @@ export const api = {
   chatSend: (id, body) =>
     fetch(p(id, "/chat/messages"), { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/x-ndjson" }, body: JSON.stringify(body) })
 };
+
+/** The small preview ClipVault made of one of its photos. */
+export const clipvaultThumb = (photoId) => `/api/clipvault/thumb/${encodeURIComponent(photoId)}`;
 
 export const assetUrl = (projectId, assetId) => p(projectId, `/assets/${assetId}/file`);
 

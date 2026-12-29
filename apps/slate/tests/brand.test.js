@@ -90,14 +90,21 @@ test("nothing under lib/, server/ or ui/ imports from platform/ or reaches outsi
 
 test("the app makes no network call of its own and ships no key", async () => {
   // The chat is Claude Code on this Mac's sign-in; nothing else leaves the machine.
-  // lib/universe.js talks to DGTL Studio on 127.0.0.1 and is the only file that may open a connection.
+  // Two files may open a connection, both to 127.0.0.1 and nowhere else: lib/universe.js talks to
+  // DGTL Studio, and lib/clipvault.js reads ClipVault (the owner allowed the second on 2026-12-28).
+  const LOCAL = ["lib/universe.js", "lib/clipvault.js"];
+  const seen = [];
   for (const file of (await sources()).filter((f) => !f.startsWith("ui/"))) {
     const src = await read(file);
     assert.doesNotMatch(src, /\bfetch\s*\(|node:https|require\(["']https["']\)|new WebSocket/, `${file} makes a network call`);
-    if (file !== "lib/universe.js") assert.doesNotMatch(src, /\brequest\s*[({,}].*node:http|http\.(request|get)\s*\(|node:(net|tls|dgram|http2)/, `${file} opens a connection`);
+    if (LOCAL.includes(file)) seen.push(file);
+    // ClipVault is only ever read: every request that file can send is a GET.
+    if (file === "lib/clipvault.js") assert.deepEqual([...new Set([...src.matchAll(/\bmethod: ("[A-Z]+"|[A-Za-z]+)/g)].map((m) => m[1]))], ['"GET"'], `${file} sends something other than a GET`);
+    if (!LOCAL.includes(file)) assert.doesNotMatch(src, /\brequest\s*[({,}].*node:http|http\.(request|get)\s*\(|node:(net|tls|dgram|http2)/, `${file} opens a connection`);
     else assert.deepEqual([...src.matchAll(/\bhost: ([^,]+),/g)].map((m) => m[1]).concat(src.match(/const HOST = (.+);/)[1]), ["HOST", '"127.0.0.1"']);
     assert.doesNotMatch(src, /sk-ant-[A-Za-z0-9_-]{8,}/, `${file} carries a key`);
   }
+  assert.deepEqual(seen.sort(), [...LOCAL].sort(), "both files are still where this test looks for them");
   for (const file of (await sources()).filter((f) => f.startsWith("ui/"))) {
     assert.doesNotMatch(await read(file), /https?:\/\/(?!www\.w3\.org)[a-z0-9.-]+\.[a-z]{2,}/i, `${file} names an outside host`);
   }
