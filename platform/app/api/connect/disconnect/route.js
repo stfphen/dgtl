@@ -1,8 +1,7 @@
+import { disconnectAccount } from "../../../../lib/connections/disconnect";
 import { clearCreatorCookie, sameSite, seeOther } from "../../../../lib/connections/http";
-import { getProvider } from "../../../../lib/connections/providers/index";
 import { readCreatorSession } from "../../../../lib/connections/session";
-import { getConnection, listConnections, revokeConnection, withConnectionToken } from "../../../../lib/connections/store";
-import { vaultConfig } from "../../../../lib/connections/vault";
+import { getConnection, listConnections } from "../../../../lib/connections/store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,13 +19,7 @@ export async function POST(request) {
   const connection = await getConnection({ teamId: session.teamId, connectionId });
   if (!connection || connection.creatorId !== session.creatorId) return seeOther("/creator?error=not_found");
 
-  if (connection.hasToken) {
-    const provider = getProvider(connection.provider);
-    if (provider.revoke) {
-      await withConnectionToken({ teamId: session.teamId, connectionId }, vaultConfig(), (token) => provider.revoke({ token })).catch(() => null);
-    }
-  }
-  await revokeConnection({ teamId: session.teamId, connectionId, reason: "creator" });
+  await disconnectAccount({ teamId: session.teamId, connectionId, reason: "creator" });
 
   const left = (await listConnections({ teamId: session.teamId, creatorId: session.creatorId })).filter((item) => item.status !== "revoked");
   // Nothing connected means nothing to sign in with: end the session too.

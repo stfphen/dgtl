@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server";
 import { logAudit } from "../../../../../../lib/audit";
+import { disconnectAccount } from "../../../../../../lib/connections/disconnect";
 import { seeOther } from "../../../../../../lib/connections/http";
-import { getProvider } from "../../../../../../lib/connections/providers/index";
-import { ConnectionError, getConnection, revokeConnection, withConnectionToken } from "../../../../../../lib/connections/store";
+import { ConnectionError, getConnection } from "../../../../../../lib/connections/store";
 import { syncConnection } from "../../../../../../lib/connections/sync";
-import { vaultConfig } from "../../../../../../lib/connections/vault";
 import { PermissionError, requireCoreApproval, requireCoreWrite } from "../../../../../../lib/permissions";
 import { getSessionTeamId } from "../../../../../../lib/store";
 
@@ -33,12 +32,8 @@ export async function POST(request, { params }) {
     }
     if (action === "disconnect") {
       await requireCoreApproval();
-      if (connection.hasToken) {
-        const provider = getProvider(connection.provider);
-        if (provider.revoke) await withConnectionToken({ teamId, connectionId: id }, vaultConfig(), (token) => provider.revoke({ token })).catch(() => null);
-      }
-      const result = await revokeConnection({ teamId, connectionId: id, reason: "staff", revokedBy: session.userId });
-      await logAudit({ userId: session.userId, action: "creator_connection.disconnect", targetType: "creator_connection", targetId: id, metadata: { provider: connection.provider, deletedMedia: result.deleted.media, deletedSnapshots: result.deleted.snapshots } });
+      const result = await disconnectAccount({ teamId, connectionId: id, reason: "staff", revokedBy: session.userId });
+      await logAudit({ userId: session.userId, action: "creator_connection.disconnect", targetType: "creator_connection", targetId: id, metadata: { provider: connection.provider, deletedMedia: result.deleted.media, deletedSnapshots: result.deleted.snapshots, networkTold: result.networkTold } });
       return wantsPage ? seeOther(`${page}?disconnected=1`) : NextResponse.json({ ok: true, deleted: result.deleted });
     }
     throw new ConnectionError("bad_action", "Unknown action.", 400);

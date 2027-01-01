@@ -10,13 +10,13 @@
 
 import { CAPABILITIES, normalizeGrants } from "./capabilities.js";
 
-export const CONSENT_VERSION = "2027-01-01.2";
+export const CONSENT_VERSION = "2027-01-01.3";
 
 export const CONSENT_INTRO = "You are connecting your account so {brand} can see your public profile, your public posts and your numbers.";
 export const CONSENT_LIMITS = [
   "We read. We never post, message, comment or run ads from your account.",
   "We keep links, captions and numbers. We never keep copies of your videos or photos.",
-  "You can disconnect at any time. Your posts and numbers are then deleted from here."
+  "You can disconnect at any time. Your profile, posts and numbers are then deleted. We keep your name and the record of what you agreed to."
 ];
 
 // The base a sign-in always includes, and the one optional extra.

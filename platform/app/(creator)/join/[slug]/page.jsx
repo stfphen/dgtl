@@ -54,7 +54,7 @@ export default async function JoinPage({ params, searchParams }) {
         <p className="cr-lead">Sign in with the network you post on. That is your whole sign-up: no password, no form.</p>
 
         {error ? <p className="cr-notice is-error" role="alert">{error}</p> : null}
-        {query?.notice === "disconnected" ? <p className="cr-notice is-success" role="status">Disconnected. Your posts and numbers have been deleted from here.</p> : null}
+        {query?.notice === "disconnected" ? <p className="cr-notice is-success" role="status">Disconnected. Your profile, posts and numbers have been deleted from here.</p> : null}
 
         {status.ready ? (
           <form className="cr-form" method="post">

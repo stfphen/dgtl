@@ -217,12 +217,16 @@ export const tiktokProvider = Object.freeze({
   }
 });
 
+// TikTok retries a notice for 72 hours and does not say whether it signs each try
+// afresh. A replay inside the window is harmless: see revokeByProviderAccount().
+const WEBHOOK_WINDOW_SECONDS = 73 * 60 * 60;
+
 /**
  * Check a TikTok webhook's signature: header "t=<ts>,s=<hex>", where the
  * signature is HMAC-SHA256 of "<t>.<raw body>" keyed with the client secret.
  * Returns true only for a valid signature no older than `toleranceSeconds`.
  */
-export async function verifyTiktokWebhook({ header, rawBody, clientSecret, now = () => Date.now(), toleranceSeconds = 300 }) {
+export async function verifyTiktokWebhook({ header, rawBody, clientSecret, now = () => Date.now(), toleranceSeconds = WEBHOOK_WINDOW_SECONDS }) {
   const { createHmac, timingSafeEqual } = await import("node:crypto");
   const parts = Object.fromEntries(String(header || "").split(",").map((part) => part.trim().split("=")).filter((pair) => pair.length === 2));
   if (!clientSecret || !/^\d{1,12}$/.test(parts.t || "") || !/^[0-9a-f]{64}$/i.test(parts.s || "")) return false;

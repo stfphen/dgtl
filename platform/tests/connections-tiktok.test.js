@@ -133,7 +133,7 @@ test("a webhook is accepted only with TikTok's signature, and only when fresh", 
   assert.equal(await check(), true);
   assert.equal(await check({ rawBody: rawBody.replace("open_1", "open_2") }), false);
   assert.equal(await check({ clientSecret: "other" }), false);
-  assert.equal(await check({ now: at(t + 3600) }), false);
+  assert.equal(await check({ now: at(t + 74 * 3600) }), false);
   assert.equal(await check({ header: `t=${t},s=${"0".repeat(64)}` }), false);
   assert.equal(await check({ header: "" }), false);
   assert.equal(await check({ clientSecret: "" }), false);

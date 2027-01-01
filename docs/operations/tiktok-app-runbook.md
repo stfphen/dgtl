@@ -56,14 +56,11 @@ docker compose run --rm --no-deps content-funnel npm run seed:tenants -- --only 
 Touch nothing else. After a few minutes, from the Mac:
 
 ```bash
-curl -sI https://creators.dgtlgroup.io/join/dgtl-group | head -1
-```
-
-```bash
 curl -sI https://creators.dgtlgroup.io/admin/login | head -1
 ```
 
-The first should be `200`. The second should be `404`: staff pages are not served on this address.
+It should be `404` with no certificate error: the address works, and staff pages are not served on
+it. Do not open the join page yet. Until step 6 sets the address, it redirects to another domain.
 
 Why this address: TikTok wants the domain in the demo video to match your website, and the website
 cannot be a login page. `os.dgtl.ltd` opens on a login page. `dgtlgroup.io` is a full site with its
@@ -150,7 +147,12 @@ docker compose up -d content-funnel
 docker compose exec content-funnel node --input-type=module -e "import('./lib/connections/config.js').then(({ connectionsStatus }) => { console.log(connectionsStatus()); process.exit(0) })"
 ```
 
-Expect `ready: true`, `missing: []` and TikTok under `providers`.
+Expect `ready: true`, `missing: []` and TikTok under `providers`. Then, from the Mac, this should say
+`200`:
+
+```bash
+curl -sI https://creators.dgtlgroup.io/join/dgtl-group | head -1
+```
 
 ## 7 · Test it
 
@@ -163,7 +165,9 @@ In a private window, with a test account:
 - [ ] **Read again now** works.
 - [ ] **Disconnect and delete my data** returns you to the join page. In Core, the account is gone
       and the consent record says Withdrawn.
-- [ ] Sign in again, then remove the app's access inside TikTok. The account should disconnect in
+- [ ] Repeat the sign-in on a phone that has the TikTok app, since most creators will use one. If it
+      ends in "That did not go through", note which browser it came back to and tell Claude.
+- [ ] Sign in again (the same creator returns, not a second one), then remove the app's access inside TikTok. The account should disconnect in
       Core soon after. This tests the webhook.
 
 | What you see | Likely cause |
@@ -188,16 +192,17 @@ links visible without opening a menu, and check that on a phone too.
 > the network issues in encrypted form. We do not keep copies of your videos or photos, and we
 > cannot post from your account. Our team uses this to understand your work and discuss projects with
 > you. We show your numbers to a brand only if you separately agree to that. You can disconnect at any
-> time on your creator page or in the network's own settings. We then delete the tokens, posts and
-> numbers, and keep only a record of what you agreed to and when.
+> time on your creator page or in the network's own settings. We then delete the tokens,
+> profile details, posts and numbers. We keep your name, the network's ID for the account, and the
+> record of what you agreed to and when.
 
 **Prove you own the addresses.** With the toggle on **Production**: **URL properties → Verify
 properties**. The Terms, Privacy and Web URLs all need it. Choose **Domain** and enter
 `dgtlgroup.io`, then follow what the portal shows. If it gives you a DNS record, add it in
 Cloudflare. The other choice, URL prefix, means uploading a file to the site.
 
-**Record the demo video.** TikTok requires the sandbox for a first review. MP4, under 50 MB, at most
-5 videos, with the address bar visible throughout:
+**Record the demo video.** TikTok requires the sandbox for a first review. Under 50 MB each, at most 5
+videos. Keep the address bar visible so the domain can be seen:
 
 1. `dgtlgroup.io`: the creator page and the Privacy and Terms links. Click through to the join page.
 2. The join page: read the consent, tick the box, press **Continue with TikTok**. *(Login Kit)*
@@ -237,7 +242,8 @@ Show no other creator's data, and no keys.
 > The creator and our team see the same summary. Our team stores it to discuss projects with the
 > creator. Numbers are shown to a brand only if the creator separately agrees. Access is read-only: we
 > never post. The creator can disconnect on their page at any time, which ends the authorization and
-> deletes their tokens, posts and numbers. Removing access inside TikTok does the same.
+> deletes their tokens, profile details, posts and numbers. We keep their name, the account ID and
+> the consent record. Removing access inside TikTok does the same.
 
 If you change how the feature works, change this text to match.
 

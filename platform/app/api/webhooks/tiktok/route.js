@@ -8,8 +8,8 @@ export const dynamic = "force-dynamic";
 // TikTok's notices. Authenticated by TikTok's signature over the raw body
 // (verifyTiktokWebhook), never by a session. The one event acted on is
 // "authorization.removed": the creator took access away inside TikTok, so
-// their token, posts and numbers are deleted here too. TikTok retries and may
-// send an event twice; disconnecting is safe to repeat.
+// their token, profile, posts and numbers are deleted here too. TikTok retries
+// for 72 hours and may repeat itself, so a sign-in newer than the notice stays.
 export async function POST(request) {
   const raw = await request.text();
   const config = tiktokConfig();
@@ -24,7 +24,9 @@ export async function POST(request) {
   }
   if (event?.client_key !== config.clientKey) return NextResponse.json({ error: "Wrong app." }, { status: 400 });
   if (event.event === "authorization.removed" && event.user_openid && connectionsDatabaseAvailable()) {
-    await revokeByProviderAccount({ provider: "tiktok", providerAccountId: String(event.user_openid), reason: "provider" });
+    // create_time is in seconds. Without one, nothing says the notice is newer than the sign-in, so "now" is used.
+    const removedAt = Number(event.create_time) > 0 ? new Date(Number(event.create_time) * 1000) : new Date();
+    await revokeByProviderAccount({ provider: "tiktok", providerAccountId: String(event.user_openid), before: removedAt, reason: "provider" });
   }
   return NextResponse.json({ ok: true });
 }

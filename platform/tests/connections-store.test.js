@@ -28,6 +28,7 @@ import {
   revokeConnection,
   withConnectionToken
 } from "../lib/connections/store.js";
+import { disconnectAccount } from "../lib/connections/disconnect.js";
 import { summarize } from "../lib/connections/summary.js";
 import { syncConnection } from "../lib/connections/sync.js";
 import { openToken, parseTokenKeys, sealToken, VaultError } from "../lib/connections/vault.js";
@@ -200,8 +201,11 @@ test("disconnecting deletes the token, posts and numbers, and keeps the consent 
   assert.ok(consents.filter((item) => item.connectionId === connection.id).every((item) => item.withdrawnAt));
   await assert.rejects(withConnectionToken({ teamId: "team_a", connectionId: connection.id }, vault, () => "x"), (error) => error.code === "not_connected");
   assert.equal((await revokeConnection({ teamId: "team_a", connectionId: connection.id })).already, true);
-  // The account can sign in again afterwards, as a new connection for the same creator record or a new one.
-  assert.equal((await signIn("ada")).reconnected, false);
+  // The account can sign in again afterwards, as a new connection.
+  const gone = await getConnection({ teamId: "team_a", connectionId: connection.id });
+  assert.deepEqual([gone.username, gone.displayName, gone.profile, gone.scopes], [null, null, {}, []], "the profile goes too");
+  const back = await signIn("ada");
+  assert.deepEqual([back.reconnected, back.createdCreator, back.creator.id], [false, false, connection.creatorId], "the same creator comes back, not a second one");
 });
 
 test("a network's own 'access removed' notice disconnects that account everywhere", async () => {
@@ -215,4 +219,32 @@ test("the mock network is never offered in production", () => {
   assert.equal(mockProvider.configured({ CONNECTIONS_MOCK_PROVIDER: "true", NODE_ENV: "production" }), false);
   assert.equal(mockProvider.configured({ CONNECTIONS_MOCK_PROVIDER: "true", NODE_ENV: "development" }), true);
   assert.equal(mockProvider.configured({}), false);
+});
+
+test("disconnecting with a stale access token refreshes it so the network can be told", async () => {
+  const signOutOf = async (handle, overrides) => {
+    const saved = await signIn(handle, { tokens: { token: "stale", refreshToken: "refresh-1", expiresAt: new Date(Date.now() - 3_600_000).toISOString() } });
+    const told = [];
+    const provider = { refresh: async ({ refreshToken }) => ({ token: `fresh-from-${refreshToken}`, refreshToken: "refresh-2", expiresAt: null }), revoke: async ({ token }) => { told.push(token); }, ...overrides };
+    const result = await disconnectAccount({ teamId: "team_a", connectionId: saved.connection.id, reason: "creator" }, { vault, provider });
+    return { told, result };
+  };
+  const good = await signOutOf("stale-sam");
+  assert.deepEqual(good.told, ["fresh-from-refresh-1"]);
+  assert.equal(good.result.networkTold, true);
+  // The network being down never keeps a creator's data here.
+  const down = await signOutOf("stale-sue", { revoke: async () => { throw new Error("down"); } });
+  assert.deepEqual([down.result.networkTold, down.result.connection.status, down.result.connection.hasToken], [false, "revoked", false]);
+});
+
+test("a late 'access removed' notice does not undo a newer sign-in", async () => {
+  await signIn("returner");
+  const live = () => findLiveConnection({ tenantId: "tenant_a", provider: "mock", providerAccountId: "returner" });
+  assert.equal(await revokeByProviderAccount({ provider: "mock", providerAccountId: "returner", before: new Date(Date.now() - 60_000) }), 0);
+  assert.ok(await live());
+  // Signing in again while still connected also counts as newer.
+  await db.query("update creator_connections set connected_at = now() - interval '2 hours' where provider_account_id = 'returner'");
+  await signIn("returner");
+  assert.equal(await revokeByProviderAccount({ provider: "mock", providerAccountId: "returner", before: new Date(Date.now() - 3_600_000) }), 0);
+  assert.equal(await revokeByProviderAccount({ provider: "mock", providerAccountId: "returner", before: new Date(Date.now() + 1000) }), 1);
 });

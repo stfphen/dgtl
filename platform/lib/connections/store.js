@@ -7,8 +7,9 @@
 //     it to one function and returns that function's result. No view, list or
 //     error ever carries a token or its sealed form.
 //   - Revoking a connection deletes its token and everything read through it
-//     (posts and numbers) in one transaction. The consent row stays, marked
-//     withdrawn: it is the proof of what was agreed.
+//     (profile, posts and numbers) in one transaction. What stays is the
+//     creator's name, the account id and the consent row, marked withdrawn:
+//     the proof of who agreed to what.
 //   - The platform keeps links, captions and numbers. Never a creator's media.
 
 import crypto from "node:crypto";
@@ -300,7 +301,14 @@ export async function recordConnection(input, vault) {
 
     let creator;
     let createdCreator = false;
-    const creatorId = input.creatorId || existing?.creator_id || null;
+    // Someone who disconnected and comes back is the same creator, not a second one.
+    const past = existing || input.creatorId ? null : (await tx.query(
+      `select c.creator_id from creator_connections c join creators k on k.id = c.creator_id and k.status = 'active'
+        where c.tenant_id = $1 and c.team_id = $2 and c.provider = $3 and c.provider_account_id = $4
+        order by c.revoked_at desc nulls last limit 1`,
+      [tenantId, teamId, provider, accountId]
+    )).rows[0];
+    const creatorId = input.creatorId || existing?.creator_id || past?.creator_id || null;
     if (creatorId) {
       const found = await tx.query(`select * from creators where id = $1 and team_id = $2 and tenant_id = $3 and status = 'active'`, [creatorId, teamId, tenantId]);
       if (!found.rows[0]) throw notFound("Creator");
@@ -322,7 +330,7 @@ export async function recordConnection(input, vault) {
       row = (await tx.query(
         `update creator_connections set username = $1, display_name = $2, profile = $3::jsonb, scopes = $4::jsonb,
                 token_sealed = $5, token_key_id = $6, token_expires_at = $7, refresh_sealed = $8, refresh_expires_at = $9,
-                status = 'active', last_error = null, updated_at = now()
+                status = 'active', last_error = null, connected_at = now(), updated_at = now()
           where id = $10 returning *`,
         [...values, connectionId]
       )).rows[0];
@@ -438,8 +446,8 @@ export async function resealConnectionToken({ teamId, connectionId }, vault) {
 }
 
 /**
- * Disconnect: drop the tokens, delete every post and number read through the
- * connection, and mark its consent withdrawn. Safe to repeat.
+ * Disconnect: drop the tokens and the profile, delete every post and number
+ * read through the connection, and mark its consent withdrawn. Safe to repeat.
  */
 export async function revokeConnection({ teamId, connectionId, reason = "staff", revokedBy = null }) {
   if (!REVOKE_REASONS.includes(reason)) throw new ConnectionError("bad_reason", "Unknown reason for disconnecting.", 400, "reason");
@@ -454,7 +462,8 @@ export async function revokeConnection({ teamId, connectionId, reason = "staff",
     if (row.status === "revoked") return { connection: mapConnection(row), deleted, already: true };
     const updated = await tx.query(
       `update creator_connections set status = 'revoked', token_sealed = null, token_key_id = null, token_expires_at = null,
-              refresh_sealed = null, refresh_expires_at = null, last_error = null, revoked_at = now(), revoked_by = $1, revoke_reason = $2, updated_at = now()
+              refresh_sealed = null, refresh_expires_at = null, last_error = null,
+              username = null, display_name = null, profile = '{}'::jsonb, scopes = '[]'::jsonb, revoked_at = now(), revoked_by = $1, revoke_reason = $2, updated_at = now()
         where id = $3 returning *`,
       [revokedBy, reason, row.id]
     );
@@ -462,11 +471,15 @@ export async function revokeConnection({ teamId, connectionId, reason = "staff",
   });
 }
 
-/** Disconnect every live connection of a network account, in every tenant: a network's own "access removed" notice. */
-export async function revokeByProviderAccount({ provider, providerAccountId, reason = "provider" }) {
+/**
+ * Disconnect every live connection of a network account, in every tenant: a
+ * network's own "access removed" notice. `before` is when it was removed.
+ * Notices arrive late and more than once, so a sign-in newer than that stays.
+ */
+export async function revokeByProviderAccount({ provider, providerAccountId, before = new Date(), reason = "provider" }) {
   const { rows } = await query(
-    `select id, team_id from creator_connections where provider = $1 and provider_account_id = $2 and status <> 'revoked'`,
-    [provider, String(providerAccountId)]
+    `select id, team_id from creator_connections where provider = $1 and provider_account_id = $2 and status <> 'revoked' and connected_at < $3`,
+    [provider, String(providerAccountId), new Date(before)]
   );
   for (const row of rows) await revokeConnection({ teamId: row.team_id, connectionId: row.id, reason });
   return rows.length;

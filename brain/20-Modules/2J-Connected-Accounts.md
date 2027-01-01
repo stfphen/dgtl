@@ -49,8 +49,9 @@ permission is asked of any network. The owner chose read-only first on 2027-01-0
 - **Consent is proof.** A consent row keeps the capabilities, the wording's version and the
   SHA-256 of the words shown. Change a word in `consent.js` and bump `CONSENT_VERSION`.
   Showing numbers to a brand (`insights.share`) is a separate, optional tick.
-- **Disconnect deletes.** The token, every post and every number for that account go in one
-  transaction; the consent row stays, marked withdrawn. A creator can do it from their page, staff
+- **Disconnect deletes.** The network is told first (`disconnect.js`, refreshing a stale token), then
+  the tokens, profile, every post and every number go in one transaction. The creator's name, the
+  account id and the consent row (marked withdrawn) stay; someone who returns is the same creator. A creator can do it from their page, staff
   with an approval role can do it, and TikTok's `authorization.removed` webhook does it too.
 - **No creator media.** The platform keeps links, captions and numbers. It never asks a network
   for a picture or a video file, and the tests check the TikTok requests for that.
