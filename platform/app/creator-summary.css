@@ -1,0 +1,54 @@
+/* ==========================================================================
+   The creative summary of a connected account (components/creators/
+   CreatorSummary.jsx). Used inside Core (.core-shell) and on the creator's own
+   page (.dgtl-creator), so it reads the canonical tokens directly
+   (app/dgtl-tokens.css) and no surface's own variables. No brand value here.
+
+   Gold is spent once: the first tile, the number of the screen.
+   ========================================================================== */
+
+.cs { display: grid; gap: 18px; color: var(--text-primary); }
+.cs-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.cs-head h2 { display: flex; align-items: center; gap: 6px; margin: 2px 0; font-size: 22px; font-weight: 800; line-height: 1.2; }
+.cs-network { margin: 0; color: var(--text-dim); font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.cs-verified { color: var(--info); }
+.cs-handle { display: inline-flex; align-items: center; gap: 4px; color: var(--text-secondary); font-size: 13px; text-decoration: none; }
+a.cs-handle:hover { color: var(--text-primary); text-decoration: underline; }
+.cs-status { flex: none; padding: 4px 10px; border: 1px solid var(--border); border-radius: var(--r-pill); color: var(--text-secondary); font-size: 11px; font-weight: 700; letter-spacing: 0.04em; white-space: nowrap; }
+.cs-status.is-success { border-color: transparent; background: var(--success-tint); color: var(--success); }
+.cs-status.is-warning { border-color: transparent; background: var(--warning-tint); color: var(--warning); }
+.cs-status.is-error { border-color: transparent; background: var(--error-tint); color: var(--error); }
+.cs-bio { margin: 0; max-width: 68ch; color: var(--text-secondary); font-size: 14px; line-height: 1.55; white-space: pre-line; }
+.cs-error { margin: 0; padding: 10px 12px; border: 1px solid var(--border); border-left: 3px solid var(--warning); border-radius: var(--r-control); background: var(--warning-tint); color: var(--text-secondary); font-size: 13px; }
+
+.cs-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 10px; margin: 0; }
+.cs-tiles > div { display: flex; flex-direction: column; gap: 4px; padding: 16px; border: 1px solid var(--border); border-radius: var(--r-control); background: var(--surface-2); }
+.cs-tiles dd { margin: 0; font-size: 26px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.cs-tiles > div:first-child dd { color: var(--gold); }
+.cs-tiles dt { color: var(--text-dim); font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+
+.cs-facts { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 0; }
+.cs-facts > div { display: flex; align-items: baseline; gap: 8px; }
+.cs-facts dt { color: var(--text-dim); font-size: 12px; }
+.cs-facts dd { margin: 0; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.cs-trend { width: 100%; height: 56px; }
+.cs-trend path { fill: none; stroke: var(--chart-1); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+
+.cs-posts h3 { margin: 0 0 8px; color: var(--text-dim); font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.cs-posts ol { display: grid; margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: var(--r-control); overflow: hidden; }
+.cs-posts li { display: grid; grid-template-columns: minmax(0, 1fr) 84px 96px; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--border-subtle); }
+.cs-posts li:last-child { border-bottom: 0; }
+.cs-posts__caption { display: grid; gap: 2px; min-width: 0; font-size: 14px; }
+.cs-posts__caption a { overflow: hidden; color: var(--text-primary); text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+.cs-posts__caption a:hover { text-decoration: underline; }
+.cs-posts small { color: var(--text-dim); font-size: 11px; font-weight: 500; }
+.cs-posts__num { display: grid; justify-items: end; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cs-empty, .cs-foot { margin: 0; color: var(--text-dim); font-size: 12px; }
+
+.cs a:focus-visible { outline: none; border-radius: 4px; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--gold-ring); }
+
+@media (max-width: 560px) {
+  .cs-posts li { grid-template-columns: minmax(0, 1fr) 72px; }
+  .cs-posts li > :last-child { display: none; }
+}

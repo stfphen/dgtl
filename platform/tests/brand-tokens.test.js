@@ -116,11 +116,14 @@ test("statusTone maps real vocabularies onto the functional palette", () => {
   assert.equal(statusTone(null), "neutral");
 });
 
-test("the DGTL Pass surfaces carry no hex literals at all: tokens and tier variables only", async () => {
+test("the DGTL Pass and creator surfaces carry no hex literals at all: tokens and tier variables only", async () => {
   const sheets = [
     ["app/p/pass.css", await readCss("app", "p", "pass.css")],
     ["app/scan/scan.css", await readCss("app", "scan", "scan.css")],
-    ["app/(core)/passes/passes.css", await readCss("app", "(core)", "passes", "passes.css")]
+    ["app/(core)/passes/passes.css", await readCss("app", "(core)", "passes", "passes.css")],
+    ["app/creator-summary.css", await readCss("app", "creator-summary.css")],
+    ["app/(creator)/creator.css", await readCss("app", "(creator)", "creator.css")],
+    ["app/(core)/creators/creators.css", await readCss("app", "(core)", "creators", "creators.css")]
   ];
   for (const [name, raw] of sheets) {
     assert.doesNotMatch(stripComments(raw), /#[0-9a-f]{3,8}\b/i, `${name} must use tokens (app/dgtl-tokens.css) or tier variables, not literals`);

@@ -3,7 +3,7 @@ title: 43 · Environment Variables
 type: reference
 tags: [ops]
 status: stable
-updated: 2026-12-11
+updated: 2027-01-01
 source: .env.example, API_KEYS.md, GO_LIVE_PLAN.md
 ---
 
@@ -129,3 +129,14 @@ reserved `TWILIO_API_KEY`/`TWILIO_API_SECRET`/`TWILIO_WEBHOOK_SECRET`, `DEFAULT_
 - **On VPS:** re-add all provider keys; verify Resend sender/domain.
 
 Up: [[40-Operations-MOC]]
+
+## Connected accounts (creator sign-in) — see [[2J-Connected-Accounts]]
+| Variable | Needed | What |
+|---|---|---|
+| `CONNECTION_TOKEN_KEYS` | Yes | `<keyId>:<base64 of 32 bytes>`, comma-separated. Seals every stored network token. Losing a key makes its tokens unreadable: creators sign in again. |
+| `CONNECTION_TOKEN_ACTIVE_KEY` | With two or more keys | Which key new tokens are sealed with. |
+| `CREATOR_SESSION_SECRET` | Yes (or `OAUTH_STATE_SECRET`) | Signs the creator session and the sign-in state cookie. 32+ characters. |
+| `CONNECTIONS_PUBLIC_URL` | In production (or `PUBLIC_APP_URL`) | The address creators sign in at. Its `/api/connect/<network>/callback` must be registered with each network. Never taken from the Host header. |
+| `CONNECTIONS_DEFAULT_TENANT` | No | Where a bare `/join` goes on a domain no tenant claims. |
+| `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET` | For TikTok | From the TikTok developer app. The secret also checks webhook signatures. |
+| `CONNECTIONS_MOCK_PROVIDER` | No | `true` offers a fixture network in development. Ignored in production. |

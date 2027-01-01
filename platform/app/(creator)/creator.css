@@ -1,0 +1,67 @@
+/* ==========================================================================
+   Creator-facing pages: /join/<tenant> and /creator.
+   Tokens only, from app/dgtl-tokens.css (scoped by .dgtl-creator). The tenant's
+   name is text; the DGTL mark appears once, small, in the footer.
+
+   Gold is spent on the one primary action, the sign-in button.
+   ========================================================================== */
+
+html:has(.cr-root), html:has(.cr-root) body { background-color: black; }
+
+html .cr-root { min-height: 100svh; background: var(--bg); background-image: var(--bg-tint); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+html .cr-root * { box-sizing: border-box; }
+html .cr-root .dgtl-logo__bolt { fill: var(--gold); }
+
+.cr-page { width: min(100%, 920px); margin: 0 auto; padding: calc(env(safe-area-inset-top) + 40px) 20px 64px; display: grid; gap: 20px; }
+.cr-page--narrow { width: min(100%, 520px); }
+
+.cr-brand { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.cr-brand__name { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
+.cr-brand__tag, .cr-eyebrow { margin: 0; color: var(--text-dim); font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+
+.cr-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.cr-top h1 { margin: 4px 0 0; }
+
+.cr-card { display: grid; gap: 16px; padding: 28px; border: 1px solid var(--border); border-radius: var(--r-card); background: var(--surface-card); box-shadow: var(--shadow-card); }
+.cr-root h1 { margin: 0; font-size: 30px; font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; }
+.cr-root h2 { margin: 0; font-size: 18px; font-weight: 700; }
+.cr-lead { margin: 0; color: var(--text-secondary); font-size: 15px; line-height: 1.55; }
+
+.cr-form { display: grid; gap: 14px; }
+.cr-consent { display: grid; gap: 10px; padding: 16px; border: 1px solid var(--border); border-radius: var(--r-control); background: var(--surface-2); color: var(--text-secondary); font-size: 14px; line-height: 1.5; }
+.cr-consent p { margin: 0; color: var(--text-primary); font-weight: 600; }
+.cr-consent ul { display: grid; gap: 6px; margin: 0; padding-left: 18px; }
+.cr-consent__limits { padding-left: 0 !important; list-style: none; }
+.cr-consent__limits li { display: grid; grid-template-columns: 18px 1fr; gap: 8px; align-items: start; }
+.cr-consent__limits svg { margin-top: 3px; color: var(--success); }
+
+.cr-check { display: grid; grid-template-columns: 20px 1fr; gap: 10px; align-items: start; color: var(--text-secondary); font-size: 14px; line-height: 1.45; cursor: pointer; }
+.cr-check input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--gold); }
+.cr-field { display: grid; gap: 6px; color: var(--text-dim); font-size: 12px; font-weight: 600; }
+.cr-field input { min-height: 44px; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--r-control); background: var(--surface); color: var(--text-primary); font: inherit; font-size: 14px; }
+
+.cr-providers { display: grid; gap: 10px; }
+.cr-button { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 20px; border: 1px solid var(--border-strong); border-radius: var(--r-control); background: transparent; color: var(--text-primary); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; transition: filter .15s, transform .15s, background-color .15s, border-color .15s; }
+.cr-button:hover { background: var(--surface-2); border-color: var(--border-hover); }
+.cr-button.is-primary { border-color: var(--gold); background: var(--gold); color: var(--on-blue); }
+.cr-button.is-primary:hover { background: var(--gold); filter: brightness(1.06); transform: translateY(-1px); }
+.cr-button.is-ghost { min-height: 38px; border-color: transparent; color: var(--text-secondary); font-size: 13px; font-weight: 500; }
+.cr-button.is-danger { min-height: 40px; justify-self: start; border-color: var(--border); color: var(--error); font-size: 13px; }
+.cr-button.is-danger:hover { border-color: var(--error); background: var(--error-tint); }
+.cr-root :is(button, a, input):focus-visible { outline: none; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--gold-ring); }
+
+.cr-notice { margin: 0; padding: 12px 14px; border: 1px solid var(--border); border-left: 3px solid var(--info); border-radius: var(--r-control); background: var(--info-tint); color: var(--text-secondary); font-size: 14px; }
+.cr-notice.is-success { border-left-color: var(--success); background: var(--success-tint); }
+.cr-notice.is-error { border-left-color: var(--error); background: var(--error-tint); }
+
+.cr-agreed { display: grid; gap: 10px; padding-top: 16px; border-top: 1px solid var(--border-subtle); }
+.cr-agreed h3 { margin: 0; color: var(--text-dim); font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.cr-agreed ul { display: grid; gap: 4px; margin: 0; padding-left: 18px; color: var(--text-secondary); font-size: 13px; line-height: 1.5; }
+
+.cr-foot { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--text-dim); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+.cr-foot__mark { height: 14px; width: auto; color: var(--text-secondary); }
+
+@media (max-width: 560px) {
+  .cr-card { padding: 20px; }
+  .cr-root h1 { font-size: 26px; }
+}

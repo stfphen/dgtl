@@ -3,7 +3,7 @@ title: 13 · Data Model
 type: reference
 tags: [architecture, leads, tenancy]
 status: stable
-updated: 2026-10-02
+updated: 2027-01-01
 source: migrations/001-013, lib/store.js, lib/core/, lib/stage2/, lib/stage3/, lib/stage4/
 ---
 
@@ -124,6 +124,16 @@ The data layer is `lib/store.js` (82KB) which also has a **JSON-file fallback**
 - One pass makes one provider pass: the row is locked while the copy is created. The pass's
   barcode is still our credential link, so the provider only stores the pass. It never
   decides admission.
+
+### `017_connected_accounts.sql` — creators and their connected accounts (2027-01-01)
+- `creators` (a person on a tenant's roster; `origin` self or staff, `source` = which funnel link).
+- `creator_connections` (one network account: provider `mock`/`tiktok`/`instagram`, profile text,
+  scopes, status, and the access and refresh tokens sealed with AES-256-GCM; a check keeps a
+  revoked row token-free; one live connection per account per tenant).
+- `creator_consents` (capabilities, wording version and SHA-256 of the words; outlives the connection).
+- `creator_media` (links, captions and dates only) and `creator_metric_snapshots` (one row per
+  subject per day; `media_id` null = the account). Both are deleted on disconnect.
+- Everything carries `team_id` and `tenant_id`. See [[2J-Connected-Accounts]].
 
 ## Entity relationships (mental model)
 ```
