@@ -3,7 +3,7 @@ title: 51 · Project Timeline
 type: log
 tags: [audit]
 status: living
-updated: 2026-12-28
+updated: 2027-01-01
 ---
 
 # Project Timeline
@@ -11,6 +11,7 @@ updated: 2026-12-28
 Chronological history, reconstructed from repo docs + git. **Append newest entries at the top.**
 Dates are from doc timestamps / commit themes; treat older "status" claims as point-in-time snapshots.
 
+- 2027-01-01 — **Connected accounts, step 1: storage, a token vault and a mock provider in `platform/`** (branch `claude/instagram-edits-api-d44329`). The owner asked for one Meta app the talent roster connects to and chose to build it read-only first. Migration `017_connected_accounts.sql` adds creators, connections, consents, posts and daily metric snapshots. `platform/lib/connections/` holds the vault (AES-256-GCM, a key from `CONNECTION_TOKEN_KEYS`, each sealed token bound to its own row), the store, the provider contract, a mock provider and one sync. There are no routes or pages yet, and no call to Meta. `CONNECTION_TOKEN_KEYS` and `CONNECTION_TOKEN_ACTIVE_KEY` are in `.env.example` and `docker-compose.yml`. See [[2J-Connected-Accounts]].
 - 2026-12-28 (DGTL Remix's port) — **The `apps/dgtl-remix/` mirror is at stfphen/dgtl-remix `00b8b76` (its PR 4).** DGTL Remix moves from port 8799 to 8803, and from 8800 to 8804 for `npm run dev`, because DGTL Studio holds 8799 and DGTL Foundry 8801. The two apps could not be open at once; that entry in Known Issues is closed. Seven files change and nothing else does: the server's default, the window, `start.command`, `package.json`, the two documents and the test that pins the port. 43 tests in the mirror: 42 pass and one skips, the real Demucs run, as before.
 - 2026-12-28 (Culture Engine and ClipVault) — **The `apps/culture-engine/` mirror is at stfphen/culture-engine `b1a2f95` (its PRs 25 and 26), and so is the owner's installed app.** The photo picker has a ClipVault tab on the DGTL Group and Influence Journal desks, which the owner asked for: their own library, read through ClipVault's local API with a fixed list of GETs, picked from the window only. The MCP token, the chat and Auto photo cannot use it, and no client or imported desk has it. A photo from it is labelled "From ClipVault" with a rights note to confirm it is the desk's to use, because ClipVault's folders also hold client shoots and downloads. Every export, article folder and single graphic download is now also kept unzipped in `~/.culture-engine/exports/<desk>`, never over an earlier one, where ClipVault collects it. 363 tests pass in the mirror (350 before).
 - 2026-12-28 (Slate and ClipVault) — **The `apps/slate/` mirror is at stfphen/slate `0360687` (its PR 4).** Slate's Library has a From ClipVault button on a Mac where ClipVault is open: search the owner's photos by name, tag or summary and click one to copy it into the project, tagged `clipvault`. `lib/clipvault.js` sends a fixed list of GETs to ClipVault's local API and is the second file in Slate allowed to open a connection, after `lib/universe.js`; both go to 127.0.0.1 only. It never writes to ClipVault or to a file it finds, takes no videos, and the chat has no tool for it. Camera raw, HEIC and large files come in as an upright JPEG copy; the original is never changed. 127 tests pass in the mirror (118 before).

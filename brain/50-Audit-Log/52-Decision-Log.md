@@ -3,7 +3,7 @@ title: 52 · Decision Log
 type: log
 tags: [audit]
 status: living
-updated: 2026-12-28
+updated: 2027-01-01
 ---
 
 # Decision Log
@@ -12,6 +12,10 @@ The "why" behind how things are built. Append new decisions at the top with a da
 
 | Date | Decision | Rationale |
 |---|---|---|
+| 2027-01-01 | **Connected accounts is a tenant-generic platform module, and it starts read-only: connect, content, analytics. No posting, messaging or ads yet.** | The owner asked for one Meta app the talent roster connects to and chose "read-only first". It is the lowest risk, the easiest App Review, and the consent record has to exist before anything else is added. Nothing in the module names DGTL's roster or one network. |
+| 2027-01-01 | **A creator's access token is stored sealed (AES-256-GCM) under a key held only in the environment, bound to its own row, and leaves the store through one function.** | The token is the creator's account in our hands, and Meta's terms require it be protected. A database dump alone yields nothing, a sealed value copied to another row does not open, and no view, list or error carries it. |
+| 2027-01-01 | **A connection is never recorded without the consent that allowed it, and the consent outlives the connection.** | Meta allows sharing a creator's numbers with a brand only on the creator's express consent, with proof kept. The consent row holds the capability keys and a hash of the words shown, and a disconnect marks it withdrawn without deleting it. |
+| 2027-01-01 | **The platform keeps a creator's posts as links, captions and numbers, never the media. A disconnect deletes the token and everything read with it.** | The media belongs to the creator, and Meta's terms require data be deleted when it is no longer needed. `creator_media` has no column a file could go in. |
 | 2026-12-28 | **DGTL Remix moves to port 8803 (dev 8804).** The Culture Engine is on 8791, DGTLize 8793, Sample Forge 8795 (dev 8796), Slate 8797 (dev 8798), DGTL Studio 8799 and DGTL Foundry 8801. Supersedes the port in the 2026-12-21 row below. | DGTL Studio already held 8799, which the 2026-12-21 row did not list, so the two could not be open at once, and Slate's Universe and Podcast pages need DGTL Studio open. DGTL Foundry holds 8801, so the next free pair was taken (stfphen/dgtl-remix#4). The rule is unchanged: each app binds only its own port on 127.0.0.1. |
 | 2026-12-28 | **The Culture Engine's photo picker can read the owner's ClipVault library, on DGTL's own desks only, from the window only.** It reads and never writes. A ClipVault photo is never labelled the desk's own. | The owner asked for their own photos in the picker. ClipVault's folders also hold client shoots and downloads and do not record whose a photo is or who is in it, so the label says "From ClipVault" and the rights note says to confirm it before use. Only DGTL Group and the Influence Journal have it (`clipvault: true` in the profile); a client's desk, an imported desk and the portable copy do not. The MCP token, the chat and Auto photo cannot pick from it. Opting another desk in, or letting any of those three use it, is the owner's call. |
 | 2026-12-28 | **Slate's Library can copy a photo in from the owner's ClipVault, and `lib/clipvault.js` is the second file in Slate allowed to open a connection.** It reads and never writes, to 127.0.0.1 only, photos only. The chat has no tool for it. | The owner asked for the Library to take photos from ClipVault and allowed the second file; until then `lib/universe.js` was the only one. The page sends a photo's id, never a path, and a photo comes in through the same door as a dropped file. ClipVault's folders hold client shoots and downloads too, so a photo is tagged `clipvault` and never labelled the owner's own. Giving the chat a tool for it is the owner's call (stfphen/slate#4). |
