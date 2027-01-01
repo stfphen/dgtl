@@ -33,6 +33,7 @@
 html .v2-admin-shell,
 html .admin-login,
 html .core-shell,
+html .dgtl-creator,
 html .dgtl-pass {
   /* ---------- brand primitives ---------- */
   --gold: #F0CF50;
@@ -96,12 +97,14 @@ html .dgtl-pass {
 html .v2-admin-shell ::selection,
 html .admin-login ::selection,
 html .core-shell ::selection,
+html .dgtl-creator ::selection,
 html .dgtl-pass ::selection { background: var(--gold); color: #000; }
 
 /* ---------- the dark ladder (the DGTL identity) ---------- */
 html .v2-admin-shell[data-theme="dark"],
 html .admin-login[data-theme="dark"],
 html .core-shell,
+html .dgtl-creator,
 html .dgtl-pass {
   --bg: #000000;
   --surface: #0a0a0a;

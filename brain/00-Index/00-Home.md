@@ -56,6 +56,8 @@ review → all tenant-scoped, permissioned, and audit-logged.*
 - **Stage 6** merged via PR #30 (`main@239587e`): DGTL.chat — the model proposes, Core
   validates/authorizes/executes; 16-tool registry, ActionProposals with revalidated human
   confirmation, deterministic CI adapter. [[2H-DGTL-Chat]]
+- **Connected accounts** — creators sign in with TikTok on one join page per tenant; consent,
+  sealed tokens, a creative summary for staff and the creator, disconnect deletes. Read-only. [[2J-Connected-Accounts]]
 - **Stage 5** merged via PR #29 (`main@879cc3e`): the HOME command center — `/home` projection
   over Stages 1–4, grouped navigation, ⌘K search, app-host root landing. [[2G-Home-Command-Center]]
 - **Stage 4** merged via PR #28 (`main@2fa56f9`): the Worklog delivery bridge — approved

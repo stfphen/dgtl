@@ -112,6 +112,14 @@ services:
       GOOGLE_OAUTH_CLIENT_SECRET: ${GOOGLE_OAUTH_CLIENT_SECRET:-}
       GOOGLE_OAUTH_REDIRECT_ORIGINS: ${GOOGLE_OAUTH_REDIRECT_ORIGINS:-}
       OAUTH_STATE_SECRET: ${OAUTH_STATE_SECRET:-}
+      # --- Creator sign-in (unset = the join page says it is not open yet) ---
+      CONNECTION_TOKEN_KEYS: ${CONNECTION_TOKEN_KEYS:-}
+      CONNECTION_TOKEN_ACTIVE_KEY: ${CONNECTION_TOKEN_ACTIVE_KEY:-}
+      CREATOR_SESSION_SECRET: ${CREATOR_SESSION_SECRET:-}
+      CONNECTIONS_PUBLIC_URL: ${CONNECTIONS_PUBLIC_URL:-}
+      CONNECTIONS_DEFAULT_TENANT: ${CONNECTIONS_DEFAULT_TENANT:-}
+      TIKTOK_CLIENT_KEY: ${TIKTOK_CLIENT_KEY:-}
+      TIKTOK_CLIENT_SECRET: ${TIKTOK_CLIENT_SECRET:-}
     depends_on:
       - content-funnel-postgres
     volumes:
@@ -173,6 +181,19 @@ services:
       traefik.http.routers.dgtlpass-http.entrypoints: "http"
       traefik.http.routers.dgtlpass-http.middlewares: "dgtlmag-redirect"
       traefik.http.routers.dgtlpass-http.service: "dgtlmag"
+      # creators.dgtlgroup.io — creator sign-in. A subdomain of the public site
+      # because TikTok's review wants the sign-in on the website's own domain.
+      # ONLY the creator pages and their routes: /creator is an exact Path, so
+      # the staff /creators pages, the admin and every other API stay off this
+      # host. Inert until DNS points creators.dgtlgroup.io here.
+      traefik.http.routers.dgtlcreators.rule: "Host(`creators.dgtlgroup.io`) && (Path(`/join`) || PathPrefix(`/join/`) || Path(`/creator`) || PathPrefix(`/api/connect/`) || Path(`/api/webhooks/tiktok`) || PathPrefix(`/_next/static/`) || Path(`/favicon.ico`) || Path(`/icon.svg`))"
+      traefik.http.routers.dgtlcreators.entrypoints: "https"
+      traefik.http.routers.dgtlcreators.tls.certresolver: "letsencrypt"
+      traefik.http.routers.dgtlcreators.service: "dgtlmag"
+      traefik.http.routers.dgtlcreators-http.rule: "Host(`creators.dgtlgroup.io`)"
+      traefik.http.routers.dgtlcreators-http.entrypoints: "http"
+      traefik.http.routers.dgtlcreators-http.middlewares: "dgtlmag-redirect"
+      traefik.http.routers.dgtlcreators-http.service: "dgtlmag"
     healthcheck:
       # The login page is the cheapest unauthenticated route that proves the
       # Next server is up without touching business data.

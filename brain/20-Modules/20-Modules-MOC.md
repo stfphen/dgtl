@@ -43,6 +43,7 @@ inbound ┘                                   │        ├─► OUTREACH (hum
 | [[2G-Home-Command-Center]] | HOME command center | `/home` projection over Stages 1–4: attention, today, approvals, pipeline, delivery, health, activity, ⌘K search. |
 | [[2H-DGTL-Chat]] | DGTL.chat command & action layer | `/chat`: model proposes, Core validates/authorizes/executes; static 16-tool registry, ActionProposals with human confirmation + revalidation. |
 | [[2I-Passes]] | DGTL Pass (passes, tickets, verification) | **Proposed; spec + tested reference core.** Branded day/monthly/yearly/VIP passes → email/SMS → Apple Wallet → `/scan` PWA verification. `docs/specs/dgtl-pass/`. |
+| [[2J-Connected-Accounts]] | Connected accounts (creator sign-in, TikTok, creative summary) | **In build.** One join page per tenant, sealed tokens, consent record, read-only. TikTok provider built, not yet run against TikTok. |
 
 
 Up: [[00-Home]]

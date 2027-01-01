@@ -1,0 +1,14 @@
+/* Core > Creators. Layout only: colours come from core.css and the canonical
+   tokens, and the summary itself from app/creator-summary.css. */
+
+.crs-links { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.crs-links li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 14px; border: 1px solid var(--core-line); border-radius: var(--r-control); background: var(--core-surface-raised); font-size: 14px; }
+.crs-links a { color: var(--core-muted); font-family: ui-monospace, monospace; font-size: 13px; }
+.crs-links a:hover { color: var(--core-text); }
+.crs-select { max-width: 220px; }
+.crs-networks { display: flex; flex-wrap: wrap; gap: 6px; }
+.crs-account .core-card__body { display: grid; gap: 18px; }
+.crs-all summary { color: var(--core-muted); font-size: 13px; font-weight: 600; cursor: pointer; }
+.crs-all[open] summary { margin-bottom: 12px; }
+.crs-actions { padding-top: 16px; border-top: 1px solid var(--core-hairline); }
+.crs-page > .core-card { margin-bottom: 20px; }

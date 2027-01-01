@@ -3,7 +3,7 @@ title: 14 · Routes Map
 type: reference
 tags: [architecture]
 status: stable
-updated: 2026-10-02
+updated: 2027-01-01
 source: app/
 ---
 
@@ -97,3 +97,16 @@ See [[28-Telephony]] for the full telephony flow.
   uses the bounded contract in [[2E-Artifact-Automation]].
 
 Up: [[10-Architecture-MOC]]
+
+## Connected accounts (creator sign-in) — see [[2J-Connected-Accounts]]
+| Route | Method | What | Guard |
+|---|---|---|---|
+| `/join`, `/join/[slug]` | page | The one creator sign-in page, per tenant. `noindex`, `no-referrer` | Public |
+| `/creator` | page | A signed-in creator's own summary, consent and disconnect | Creator session |
+| `/creators`, `/creators/[id]` | page | Core: roster, join links, creative summary, consent record | Staff session (`getCorePageContext`) |
+| `/api/connect/[provider]/start` | POST | Checks consent, sets the signed state cookie, redirects to the network | Public, 20/min per IP, same-site only |
+| `/api/connect/[provider]/callback` | GET | Checks state, stores the connection and consent, first read, signs the creator in | Public, signed cookie, 30/min per IP |
+| `/api/connect/disconnect` | POST | A creator disconnects their own account; data deleted | Creator session, own connections, same-site only |
+| `/api/connect/signout` | POST | Clears the creator session | None needed |
+| `/api/webhooks/tiktok` | POST | `authorization.removed` disconnects that account | TikTok signature |
+| `/api/core/creators/connections/[id]` | POST | `sync` (Core write role) or `disconnect` (approval role), audited | Staff session |
