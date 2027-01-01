@@ -33,6 +33,19 @@ export const PASS_CAPABILITIES = Object.freeze({
   "pass.export": [ROLE_OWNER, ROLE_ADMIN]
 });
 
+// Connected accounts (lib/connections/): a tenant's creators and their social
+// accounts. Pass-only roles hold none of these.
+//   roster.view        see creators, their connections and numbers
+//   roster.connect     add a creator and make their invite link
+//   roster.disconnect  disconnect a creator's account (deletes what was read)
+//   roster.share       show a creator's numbers to a brand (used from step 5)
+export const ROSTER_CAPABILITIES = Object.freeze({
+  "roster.view": [ROLE_OWNER, ROLE_ADMIN, ROLE_SALES, ROLE_VIEWER],
+  "roster.connect": [ROLE_OWNER, ROLE_ADMIN, ROLE_SALES],
+  "roster.disconnect": [ROLE_OWNER, ROLE_ADMIN],
+  "roster.share": [ROLE_OWNER, ROLE_ADMIN]
+});
+
 const USER_MANAGEMENT_ROLES = [ROLE_OWNER, ROLE_ADMIN];
 const TENANT_MANAGEMENT_ROLES = [ROLE_OWNER, ROLE_ADMIN];
 const LEAD_MANAGEMENT_ROLES = [ROLE_OWNER, ROLE_ADMIN, ROLE_SALES];
@@ -92,6 +105,19 @@ export async function requirePassCapability(capability) {
   const session = await loadSession();
   if (!session) throw new PermissionError("Authentication required.", 401);
   if (!canUsePass(session, capability)) throw new PermissionError("Forbidden.", 403);
+  return session;
+}
+
+export function canUseRoster(session, capability) {
+  const allowed = ROSTER_CAPABILITIES[capability];
+  if (!allowed) throw new Error(`Unknown roster capability "${capability}".`);
+  return allowed.includes(session?.role);
+}
+
+export async function requireRosterCapability(capability) {
+  const session = await loadSession();
+  if (!session) throw new PermissionError("Authentication required.", 401);
+  if (!canUseRoster(session, capability)) throw new PermissionError("Forbidden.", 403);
   return session;
 }
 

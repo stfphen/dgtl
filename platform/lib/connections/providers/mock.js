@@ -105,6 +105,21 @@ export const mockProvider = Object.freeze({
     return [...new Set((grants || []).flatMap((key) => SCOPES[key] || []))];
   },
 
+  // Sign-in. A real network sends the creator to its own site; the mock sends
+  // them to a page of ours that stands in for it (app/connect/mock-signin).
+  authorizeUrl({ state }) {
+    return `/connect/mock-signin?state=${encodeURIComponent(state)}`;
+  },
+
+  /** The code the stand-in sign-in page hands back: "mockcode.<accountId>". */
+  async exchangeCode({ code, grants }) {
+    const [kind, accountId, extra] = String(code || "").split(".");
+    if (kind !== "mockcode" || extra !== undefined || !/^[a-z0-9_-]{3,40}$/i.test(accountId || "")) {
+      throw new ProviderError("bad_response", "The mock network did not recognise that sign-in code.");
+    }
+    return { token: mockToken(accountId), account: { id: accountId, username: accountId }, scopes: mockProvider.scopesFor(grants), expiresAt: null };
+  },
+
   async fetchAccount({ token }) {
     const id = accountIdOf(token);
     return { id, username: id, name: id.replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) };

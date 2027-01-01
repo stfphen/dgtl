@@ -5,6 +5,8 @@
 //
 //   key, name
 //   scopesFor(grants)                       -> the network's permission names for those capabilities
+//   authorizeUrl({ state, redirectUri, grants }) -> where the creator signs in
+//   exchangeCode({ code, redirectUri, grants })  -> { token, account: { id, username }, scopes, expiresAt }
 //   fetchAccount({ token })                 -> { id, username, name }
 //   fetchMedia({ token, limit })            -> [{ id, kind, caption, permalink, postedAt }]
 //   fetchAccountInsights({ token })         -> metrics (lib/connections/metrics.js names)

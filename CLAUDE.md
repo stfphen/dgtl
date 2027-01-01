@@ -457,7 +457,7 @@ Report the exact commands you ran and their output. Do not claim a check passed 
 
 | Touched | Run |
 |---|---|
-| `platform/` | `cd platform && npm test` (716, 3 of which need `PASSES_PG_TEST_URL`) **and** `npm run build` |
+| `platform/` | `cd platform && npm test` (735, 3 of which need `PASSES_PG_TEST_URL`) **and** `npm run build` |
 | `apps/culture-engine/` | A mirror: work and test in the `stfphen/culture-engine` clone first (its CI must be green). After `tools/sync-culture-engine.sh`, run `cd apps/culture-engine && npm ci && npm test` (363, none skipped: the three brand-kit drift tests run here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |
 | `apps/dgtlize/` | A mirror: work and test in the `stfphen/dgtlize` clone first (its CI must be green). After `tools/sync-dgtlize.sh`, run `cd apps/dgtlize && .venv/bin/python -m unittest discover -s tests -t tests` (279, about 7 min, needs ffmpeg, Chrome for the ones that draw motion frames, and a DGTL Camera checkout for the seven that draw the DGTL Universe; the two token-drift tests run here, unlike upstream). For a UI or `native/` change, also run `bash native/build-app.sh` in the clone and open the app |
 | `apps/sample-forge/` | A mirror: work and test in the `stfphen/sample-forge` clone first (its CI must be green). After `tools/sync-sample-forge.sh`, run `cd apps/sample-forge && npm ci && npm test` (114, 113 pass and 1 skips, the Basic Pitch model run, which needs `SAMPLE_FORGE_MODEL_TEST=1`; the token-drift test runs here, unlike upstream). For a UI or `native/` change, also run `npm run build:app` in the clone and open the app |

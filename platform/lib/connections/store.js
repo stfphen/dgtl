@@ -21,6 +21,7 @@ import pg from "pg";
 import { normalizeGrants } from "./capabilities.js";
 import { cleanMetrics } from "./metrics.js";
 import { PROVIDER_KEYS } from "./providers/index.js";
+import { hashLinkToken, INVITE_DAYS_DEFAULT, INVITE_DAYS_MAX, isLinkToken, newLinkToken } from "./flow.js";
 import { needsReseal, openToken, sealToken } from "./vault.js";
 
 const { Pool } = pg;
@@ -184,7 +185,12 @@ export async function listCreators({ teamId, tenantId }) {
  *            consent: { grants, statementVersion, statement, userAgent } }
  *   vault  { keys, activeKeyId }                                   (vault.js vaultConfig())
  */
-export async function recordConnection(input, vault) {
+export function recordConnection(input, vault) {
+  return recordConnectionIn(withTransaction, input, vault);
+}
+
+// `run` supplies the transaction: its own, or one the caller is already inside.
+async function recordConnectionIn(run, input, vault) {
   const { teamId, creatorId, provider, account, scopes, token, tokenExpiresAt, consent } = input || {};
   if (!PROVIDER_KEYS.includes(provider)) throw fail("unknown_provider", "That network is not one this platform connects to.", 400, "provider");
   const accountId = String(account?.id || "").trim();
@@ -203,7 +209,7 @@ export async function recordConnection(input, vault) {
   const expiresAt = tokenExpiresAt ? new Date(tokenExpiresAt) : null;
   if (expiresAt && Number.isNaN(expiresAt.getTime())) throw fail("bad_expiry", "The token's expiry is not a date.", 400, "tokenExpiresAt");
 
-  return withTransaction(async (tx) => {
+  return run(async (tx) => {
     const creator = (await tx.query("select * from creators where id = $1 and team_id = $2", [creatorId, teamId])).rows[0];
     if (!creator) throw notFound("Creator");
     if (creator.status !== "active") throw fail("creator_archived", "This creator is archived. Restore them before connecting an account.", 409);
@@ -450,4 +456,155 @@ export async function accountTrend({ teamId, connectionId, days = 90 }) {
     [teamId, connectionId, Math.max(1, Math.min(730, Number(days) || 90))]
   );
   return rows.reverse().map((row) => ({ day: row.day, metrics: row.metrics || {} }));
+}
+
+// ---------------------------------------------------------------------------
+// Invites and manage links: how a creator with no login connects and disconnects
+// ---------------------------------------------------------------------------
+
+function inviteState(row, now = new Date()) {
+  if (row.revoked_at) return "revoked";
+  if (row.used_at) return "used";
+  if (new Date(row.expires_at).getTime() <= now.getTime()) return "expired";
+  return "open";
+}
+
+function inviteView(row, now) {
+  return {
+    id: row.id,
+    teamId: row.team_id,
+    tenantId: row.tenant_id,
+    creatorId: row.creator_id,
+    provider: row.provider,
+    grants: Array.isArray(row.grants) ? row.grants : [],
+    state: inviteState(row, now),
+    expiresAt: iso(row.expires_at),
+    usedAt: iso(row.used_at),
+    connectionId: row.connection_id || null,
+    createdAt: iso(row.created_at)
+  };
+}
+
+/**
+ * Make an invite link for one creator, one network and a set of capabilities.
+ * Returns { invite, token }. The token is returned this once and never stored.
+ */
+export async function createInvite({ teamId, creatorId, provider, grants, days = INVITE_DAYS_DEFAULT, createdBy }) {
+  if (!PROVIDER_KEYS.includes(provider)) throw fail("unknown_provider", "That network is not one this platform connects to.", 400, "provider");
+  let asked;
+  try {
+    asked = normalizeGrants(grants);
+  } catch (error) {
+    throw fail("bad_grants", error.message, 400, "grants");
+  }
+  if (!asked.length) throw fail("grants_required", "An invite has to say what the creator is being asked for.", 400, "grants");
+  const span = Math.max(1, Math.min(INVITE_DAYS_MAX, Math.round(Number(days) || INVITE_DAYS_DEFAULT)));
+  const creator = (await query("select * from creators where id = $1 and team_id = $2", [creatorId, teamId])).rows[0];
+  if (!creator) throw notFound("Creator");
+  if (creator.status !== "active") throw fail("creator_archived", "This creator is archived. Restore them before inviting them.", 409);
+  const token = newLinkToken();
+  const { rows } = await query(
+    `insert into creator_invites (id, team_id, tenant_id, creator_id, provider, grants, token_hash, expires_at, created_by)
+     values ($1, $2, $3, $4, $5, $6::jsonb, $7, now() + ($8 || ' days')::interval, $9) returning *`,
+    [newId("inv"), teamId, creator.tenant_id, creator.id, provider, JSON.stringify(asked), hashLinkToken(token), String(span), createdBy || null]
+  );
+  return { invite: inviteView(rows[0]), token };
+}
+
+export async function listInvites({ teamId, creatorId }) {
+  const { rows } = await query("select * from creator_invites where team_id = $1 and creator_id = $2 order by created_at desc, id", [teamId, creatorId]);
+  return rows.map((row) => inviteView(row));
+}
+
+/** Cancel an invite that has not been used. Returns the invite. */
+export async function revokeInvite({ teamId, inviteId }) {
+  const { rows } = await query(
+    `update creator_invites set revoked_at = coalesce(revoked_at, now())
+      where id = $1 and team_id = $2 and used_at is null returning *`,
+    [inviteId, teamId]
+  );
+  if (!rows[0]) throw notFound("Invite");
+  return inviteView(rows[0]);
+}
+
+/**
+ * The invite behind a link, for the page the creator lands on. The token is
+ * the authority here, so there is no team to scope by. Null for a token that
+ * matches nothing; a used, expired or cancelled invite is returned with its state.
+ */
+export async function getInviteByToken(token, { now = new Date() } = {}) {
+  if (!isLinkToken(token)) return null;
+  const { rows } = await query(
+    `select i.*, c.name as creator_name, c.status as creator_status
+       from creator_invites i join creators c on c.id = i.creator_id
+      where i.token_hash = $1`,
+    [hashLinkToken(token)]
+  );
+  if (!rows[0]) return null;
+  return { ...inviteView(rows[0], now), creatorName: rows[0].creator_name, creatorActive: rows[0].creator_status === "active" };
+}
+
+/**
+ * Finish a sign-in that began from an invite: use the invite up, record the
+ * connection with its consent, and mint the creator's manage link, all or
+ * nothing. Returns { connection, manageToken, renewed, grants }.
+ *
+ *   input { token, account, scopes, accessToken, tokenExpiresAt, consent: { statement, statementVersion, userAgent } }
+ */
+export async function redeemInvite(input, vault, { now = new Date() } = {}) {
+  const { token, account, scopes, accessToken, tokenExpiresAt, consent } = input || {};
+  if (!isLinkToken(token)) throw notFound("Invite");
+  return withTransaction(async (tx) => {
+    const invite = (await tx.query("select * from creator_invites where token_hash = $1 for update", [hashLinkToken(token)])).rows[0];
+    if (!invite) throw notFound("Invite");
+    const state = inviteState(invite, now);
+    if (state !== "open") throw fail(`invite_${state}`, state === "used" ? "This link has already been used." : "This link is no longer valid. Ask for a new one.", 410);
+    const recorded = await recordConnectionIn((fn) => fn(tx), {
+      teamId: invite.team_id,
+      creatorId: invite.creator_id,
+      provider: invite.provider,
+      account,
+      scopes,
+      token: accessToken,
+      tokenExpiresAt,
+      consent: { ...consent, grants: invite.grants }
+    }, vault);
+    // A new manage link each time: signing in again retires the old one.
+    const manageToken = newLinkToken();
+    await tx.query("update creator_connections set manage_token_hash = $2 where id = $1", [recorded.connection.id, hashLinkToken(manageToken)]);
+    await tx.query("update creator_invites set used_at = now(), connection_id = $2 where id = $1", [invite.id, recorded.connection.id]);
+    return { ...recorded, manageToken };
+  });
+}
+
+async function rowByManageToken(token) {
+  if (!isLinkToken(token)) return null;
+  const { rows } = await query(
+    `select x.*, c.name as creator_name from creator_connections x join creators c on c.id = x.creator_id
+      where x.manage_token_hash = $1`,
+    [hashLinkToken(token)]
+  );
+  return rows[0] || null;
+}
+
+/** The connection behind a creator's manage link, or null. Never a token. */
+export async function getConnectionByManageToken(token) {
+  const row = await rowByManageToken(token);
+  if (!row) return null;
+  const connection = connectionView(row);
+  const grants = await grantsInForce({ teamId: row.team_id, connectionId: row.id });
+  return { connection, creatorName: row.creator_name, grants };
+}
+
+/** The creator disconnects with their manage link. Null for a link that matches nothing. */
+export async function revokeByManageToken(token) {
+  const row = await rowByManageToken(token);
+  if (!row) return null;
+  return revokeConnection({ teamId: row.team_id, connectionId: row.id, reason: "creator" });
+}
+
+/** A tenant's display name, for the pages a creator sees. */
+export async function tenantDisplayName(tenantId) {
+  const { rows } = await query("select slug, config -> 'brand' ->> 'name' as name from tenants where id = $1", [tenantId]);
+  return String(rows[0]?.name || "").trim() || rows[0]?.slug || "";
 }

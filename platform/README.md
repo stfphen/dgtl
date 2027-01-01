@@ -122,6 +122,7 @@ Run in order by `npm run migrate`; each file is idempotent.
 | `015_passes.sql` | DGTL Pass: `issuer`/`verifier` roles, password-less (Google) users, `user_identities`, pass types, holders, passes (hashed credentials), deliveries, the scan ledger, Wallet registrations (`docs/specs/dgtl-pass/`) |
 | `016_pass_wallet_provider.sql` | DGTL Pass: the holder's hosted Apple Wallet copy (provider serial, signed `.pkpass`, Google save link, sync errors), so one pass makes one provider pass |
 | `017_connected_accounts.sql` | Connected accounts: a tenant's creators, their connected social accounts (access tokens sealed with AES-256-GCM), the consent each gave, and the posts (links and text only) and daily numbers read from them (`lib/connections/`) |
+| `018_connection_invites.sql` | Connected accounts, the connect flow: one-time invite links for creators and the manage link each gets after connecting. Only a hash of each link is stored |
 
 The Core architecture, legacy mapping, and spreadsheet-import contract are documented
 in [`docs/architecture/dgtl-core-phase-1.md`](../docs/architecture/dgtl-core-phase-1.md).

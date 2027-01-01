@@ -21,7 +21,7 @@ delete process.env.DATABASE_URL;
 
 const platformRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const apiRoot = path.join(platformRoot, "app", "api");
-const GUARD = /\b(requireSession|requireRole|requireCoreWrite|requireCoreApproval|requireCallDelete|requirePassCapability|loadSession|getAdminSession|getCorePageContext)\b/;
+const GUARD = /\b(requireSession|requireRole|requireCoreWrite|requireCoreApproval|requireCallDelete|requirePassCapability|requireRosterCapability|loadSession|getAdminSession|getCorePageContext)\b/;
 const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"];
 
 // Routes that are public or authenticated by something other than a staff
@@ -37,6 +37,9 @@ const PUBLIC = new Map([
   ["funding/survey", "public funding survey"],
   ["unsubscribe", "signed unsubscribe token"],
   ["webhooks/stripe", "Stripe-signed webhook"],
+  ["connect/start", "a creator's invite link: the token in the form is the authority"],
+  ["connect/callback", "the signed sign-in cookie from connect/start, with a matching state"],
+  ["connect/disconnect", "a creator's manage link: the token in the form is the authority"],
   ["cron/outreach/drain", "bearer cron token"],
   ["telephony/inbound", "Twilio-signed webhook"],
   ["telephony/status", "Twilio-signed webhook"],

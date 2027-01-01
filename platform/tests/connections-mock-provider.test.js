@@ -19,8 +19,10 @@ test("the registry has the mock, and names instagram without pretending to have 
 });
 
 test("the contract is read-only: a provider has no call that writes", () => {
+  // Two calls sign a creator in and four read. Adding a call that posts,
+  // messages or advertises is a decision for the owner, and it fails here first.
   const calls = Object.keys(mockProvider).filter((name) => typeof mockProvider[name] === "function");
-  assert.deepEqual(calls.sort(), ["fetchAccount", "fetchAccountInsights", "fetchMedia", "fetchMediaInsights", "scopesFor"]);
+  assert.deepEqual(calls.sort(), ["authorizeUrl", "exchangeCode", "fetchAccount", "fetchAccountInsights", "fetchMedia", "fetchMediaInsights", "scopesFor"]);
 });
 
 test("the same account gives the same posts, and a post keeps its id and date as days pass", async () => {

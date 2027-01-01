@@ -120,7 +120,8 @@ test("the DGTL Pass surfaces carry no hex literals at all: tokens and tier varia
   const sheets = [
     ["app/p/pass.css", await readCss("app", "p", "pass.css")],
     ["app/scan/scan.css", await readCss("app", "scan", "scan.css")],
-    ["app/(core)/passes/passes.css", await readCss("app", "(core)", "passes", "passes.css")]
+    ["app/(core)/passes/passes.css", await readCss("app", "(core)", "passes", "passes.css")],
+    ["app/connect/connect.css", await readCss("app", "connect", "connect.css")]
   ];
   for (const [name, raw] of sheets) {
     assert.doesNotMatch(stripComments(raw), /#[0-9a-f]{3,8}\b/i, `${name} must use tokens (app/dgtl-tokens.css) or tier variables, not literals`);

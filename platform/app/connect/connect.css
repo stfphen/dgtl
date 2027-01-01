@@ -1,0 +1,69 @@
+/* ==========================================================================
+   Connected accounts — the creator's pages (/connect/…).
+   Brand constants come from app/dgtl-tokens.css (scoped by .dgtl-pass). No
+   brand value is written in this file. Gold marks the one primary action;
+   states use the functional palette.
+   ========================================================================== */
+
+html:has(.cn-root),
+html:has(.cn-root) body { background-color: black; }
+
+html .cn-root {
+  min-height: 100svh;
+  display: flex; justify-content: center;
+  padding: calc(env(safe-area-inset-top) + 32px) 20px calc(env(safe-area-inset-bottom) + 40px);
+  background: var(--bg);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+html .cn-root * { box-sizing: border-box; }
+html .cn-root .dgtl-logo__bolt { fill: var(--gold); }
+
+html .cn { width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: 20px; }
+html .cn-wordmark { height: 22px; width: auto; align-self: flex-start; color: var(--text-primary); }
+html .cn h1 { font-size: 26px; line-height: 1.2; font-weight: 800; margin: 8px 0 0; letter-spacing: -0.01em; }
+html .cn-lede { font-size: 15px; line-height: 1.55; color: var(--text-secondary); margin: 0; }
+
+html .cn-card {
+  display: flex; flex-direction: column; gap: 10px; padding: 18px;
+  background: var(--surface-card); border: 1px solid var(--border-subtle); border-radius: var(--r-card);
+}
+html .cn-card h2 { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); margin: 0; }
+html .cn-card ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+html .cn-card li { position: relative; padding-left: 22px; font-size: 15px; line-height: 1.45; }
+html .cn-card li::before { position: absolute; left: 0; top: 0; font-weight: 800; }
+html .cn-yes li::before { content: "✓"; color: var(--success); }
+html .cn-no li { color: var(--text-secondary); }
+html .cn-no li::before { content: "✕"; color: var(--text-dim); }
+html .cn-card p { font-size: 14px; line-height: 1.5; color: var(--text-secondary); margin: 0; }
+html .cn-card dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; font-size: 14px; }
+html .cn-card dt { color: var(--text-dim); }
+html .cn-card dd { margin: 0; color: var(--text-primary); overflow-wrap: anywhere; }
+
+html .cn-form { display: flex; flex-direction: column; gap: 14px; }
+html .cn-check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.45; color: var(--text-primary); cursor: pointer; }
+html .cn-check input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--gold); flex: none; }
+html .cn-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--text-secondary); }
+html .cn-field select {
+  font: inherit; font-size: 15px; padding: 11px 12px; color: var(--text-primary);
+  background: var(--surface-card); border: 1px solid var(--border-subtle); border-radius: var(--r-control);
+}
+
+html .cn-btn {
+  font: inherit; font-size: 15px; font-weight: 700; padding: 13px 18px; cursor: pointer;
+  border-radius: var(--r-control); border: 1px solid var(--border-strong); background: transparent; color: var(--text-primary);
+}
+html .cn-btn:focus-visible { outline: 2px solid var(--gold-ring); outline-offset: 2px; }
+html .cn-btn.is-primary { background: var(--gold); border-color: var(--gold); color: var(--on-blue); }
+html .cn-btn.is-primary:hover { background: var(--gold-strong); }
+html .cn-btn.is-danger { border-color: var(--error); color: var(--error); }
+
+html .cn-note { font-size: 14px; line-height: 1.5; padding: 12px 14px; border-radius: var(--r-control); margin: 0; }
+html .cn-note.is-success { color: var(--success); background: color-mix(in srgb, var(--success) 12%, transparent); }
+html .cn-note.is-warning { color: var(--warning); background: color-mix(in srgb, var(--warning) 12%, transparent); }
+html .cn-note.is-error { color: var(--error); background: color-mix(in srgb, var(--error) 12%, transparent); }
+html .cn-note.is-info { color: var(--info); background: color-mix(in srgb, var(--info) 12%, transparent); }
+
+html .cn-small { font-size: 12px; line-height: 1.5; color: var(--text-dim); margin: 0; }
+html .cn-demo { align-self: flex-start; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 5px 10px; border-radius: var(--r-pill); color: var(--warning); background: color-mix(in srgb, var(--warning) 12%, transparent); }

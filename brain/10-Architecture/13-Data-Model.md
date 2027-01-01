@@ -138,6 +138,15 @@ The data layer is `lib/store.js` (82KB) which also has a **JSON-file fallback**
 - `creator_metric_snapshots`: one row per account or post per day, provider-neutral names.
 - Every table carries `team_id` and `tenant_id`. Postgres only. [[2J-Connected-Accounts]]
 
+### `018_connection_invites.sql` — the connect flow (2027-01-01)
+A creator has no platform login, so two secret links stand in for one. Each carries a random
+32-byte token and **only its SHA-256 is stored**, so a database dump holds no usable link.
+
+| Table / column | What |
+|---|---|
+| `creator_invites` | One link staff make for one creator, one network and a set of capabilities. Works once, expires (7 days by default, 30 at most), can be cancelled. `connection_id` records what it became |
+| `creator_connections.manage_token_hash` | The creator's own link to see and disconnect the connection. A new one is minted each time they sign in, which retires the old one |
+
 ## Entity relationships (mental model)
 ```
 team ─┬─ users (via team_memberships, with role + telephony fields)
