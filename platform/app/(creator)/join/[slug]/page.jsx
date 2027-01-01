@@ -1,9 +1,11 @@
+import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
 import DgtlWordmark from "../../../../components/brand/DgtlWordmark";
 import { CAPABILITIES } from "../../../../lib/connections/capabilities";
-import { connectionsStatus } from "../../../../lib/connections/config";
+import { canonicalJoinUrl, connectionsStatus } from "../../../../lib/connections/config";
 import { BASE_GRANTS, CONSENT_INTRO, CONSENT_LIMITS } from "../../../../lib/connections/consent";
+import { joinPath } from "../../../../lib/connections/http";
 import { readCreatorSession } from "../../../../lib/connections/session";
 import { cleanSource, connectionsDatabaseAvailable, getJoinTenant } from "../../../../lib/connections/store";
 
@@ -29,6 +31,9 @@ export default async function JoinPage({ params, searchParams }) {
   if (!connectionsDatabaseAvailable()) notFound();
   const tenant = await getJoinTenant(slug);
   if (!tenant) notFound();
+
+  const elsewhere = canonicalJoinUrl((await headers()).get("host"), joinPath(tenant.slug, { from: cleanSource(query?.from) }));
+  if (elsewhere) redirect(elsewhere);
 
   const session = await readCreatorSession();
   if (session?.tenantSlug === tenant.slug && !query?.error && !query?.notice) redirect("/creator");

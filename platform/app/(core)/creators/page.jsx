@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { DateText, EmptyState, PageHeader, Section } from "../../../components/core/CoreUi";
-import { connectionsStatus } from "../../../lib/connections/config";
+import { connectionsStatus, joinLink } from "../../../lib/connections/config";
 import { getProviderName } from "../../../lib/connections/providers/names";
 import { connectionsDatabaseAvailable, listCreators, listJoinTenants } from "../../../lib/connections/store";
 import { compact } from "../../../lib/connections/summary";
@@ -53,7 +53,7 @@ export default async function CreatorsPage({ searchParams }) {
             {tenants.map((tenant) => (
               <li key={tenant.id}>
                 <span>{tenant.name}</span>
-                <a href={`/join/${encodeURIComponent(tenant.slug)}`} target="_blank" rel="noreferrer">/join/{tenant.slug}</a>
+                <a href={joinLink(tenant.slug)} target="_blank" rel="noreferrer">{joinLink(tenant.slug).replace(/^https:\/\//, "")}</a>
               </li>
             ))}
           </ul>

@@ -20,21 +20,44 @@ export function connectionsStatus(env = process.env) {
 }
 
 /**
+ * The one origin creators sign in at (CONNECTIONS_PUBLIC_URL, else
+ * PUBLIC_APP_URL), or "". Never taken from a request's Host header.
+ */
+export function publicOrigin(env = process.env) {
+  try {
+    return new URL(String(env.CONNECTIONS_PUBLIC_URL || env.PUBLIC_APP_URL || "").trim()).origin;
+  } catch {
+    return "";
+  }
+}
+
+/**
  * The callback address for a provider. A network only sends people back to an
- * address registered with it, so this comes from configuration
- * (CONNECTIONS_PUBLIC_URL, else PUBLIC_APP_URL), never from the request's Host
- * header. In development the request's own origin is used when it is local.
+ * address registered with it. In development the request's own origin is used
+ * when it is local.
  */
 export function callbackUrl(provider, requestUrl, env = process.env) {
-  const configured = String(env.CONNECTIONS_PUBLIC_URL || env.PUBLIC_APP_URL || "").trim();
-  let origin = "";
-  try {
-    origin = configured ? new URL(configured).origin : "";
-  } catch {
-    origin = "";
-  }
+  let origin = publicOrigin(env);
   const asked = new URL(requestUrl);
   if (env.NODE_ENV !== "production" && ["localhost", "127.0.0.1"].includes(asked.hostname)) origin = asked.origin;
   if (!origin) throw new Error("Set CONNECTIONS_PUBLIC_URL to the address creators sign in at.");
   return `${origin}/api/connect/${provider}/callback`;
+}
+
+/**
+ * The app answers on several hosts, but the sign-in cookie belongs to the host
+ * it was set on and the network always returns to publicOrigin(). So sign-in
+ * has to start there: this is where to send a join page opened on any other
+ * host, or null when it is already in the right place. Off outside production.
+ */
+export function canonicalJoinUrl(host, path, env = process.env) {
+  const origin = publicOrigin(env);
+  if (env.NODE_ENV !== "production" || !origin) return null;
+  return new URL(origin).host === String(host || "").toLowerCase() ? null : `${origin}${path}`;
+}
+
+/** A join link staff can copy: absolute in production, relative in development. */
+export function joinLink(slug, env = process.env) {
+  const path = `/join/${encodeURIComponent(slug)}`;
+  return env.NODE_ENV === "production" ? `${publicOrigin(env)}${path}` : path;
 }

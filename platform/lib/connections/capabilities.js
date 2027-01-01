@@ -6,8 +6,8 @@
 // ticked. This phase is read-only: nothing here posts, messages or advertises.
 
 export const CAPABILITIES = Object.freeze({
-  "content.read": "See the posts on the account: links, captions and dates.",
-  "insights.read": "See the account's numbers: reach, views, engagement and audience.",
+  "content.read": "See the account's public profile (name, handle, bio) and posts: links, captions and dates.",
+  "insights.read": "See the account's numbers, such as followers, views, likes, comments and shares.",
   "insights.share": "Show those numbers to a brand in a report."
 });
 

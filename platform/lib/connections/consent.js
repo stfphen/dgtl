@@ -10,9 +10,9 @@
 
 import { CAPABILITIES, normalizeGrants } from "./capabilities.js";
 
-export const CONSENT_VERSION = "2027-01-01";
+export const CONSENT_VERSION = "2027-01-01.2";
 
-export const CONSENT_INTRO = "You are connecting your account so {brand} can see your public posts and your numbers.";
+export const CONSENT_INTRO = "You are connecting your account so {brand} can see your public profile, your public posts and your numbers.";
 export const CONSENT_LIMITS = [
   "We read. We never post, message, comment or run ads from your account.",
   "We keep links, captions and numbers. We never keep copies of your videos or photos.",

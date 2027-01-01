@@ -1,5 +1,8 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { canonicalJoinUrl } from "../../../lib/connections/config";
+import { joinPath } from "../../../lib/connections/http";
+import { cleanSource } from "../../../lib/connections/store";
 import { getTenantClaimingHost } from "../../../lib/store";
 
 export const dynamic = "force-dynamic";
@@ -10,9 +13,14 @@ export const dynamic = "force-dynamic";
 export default async function JoinIndex({ searchParams }) {
   const query = await searchParams;
   const host = (await headers()).get("host") || "";
+  const params = { error: String(query?.error || "").replace(/[^a-z_]/g, ""), from: cleanSource(query?.from) };
   const claimed = await getTenantClaimingHost(host).catch(() => null);
   const slug = claimed?.slug || String(process.env.CONNECTIONS_DEFAULT_TENANT || "").trim();
-  if (slug && !query?.error) redirect(`/join/${encodeURIComponent(slug)}`);
+  // "unknown" means the brand in the address does not exist: that one stays here.
+  if (slug && query?.error !== "unknown") {
+    const path = joinPath(slug, params);
+    redirect(canonicalJoinUrl(host, path) || path);
+  }
   return (
     <main className="cr-page cr-page--narrow">
       <section className="cr-card">

@@ -64,14 +64,17 @@ permission is asked of any network. The owner chose read-only first on 2027-01-0
 | Instagram | Not built | The schema accepts it. Waits on the Meta app's Business Verification and App Review. |
 | Mock | Built | A fixture network for development and tests (`CONNECTIONS_MOCK_PROVIDER=true`). Never offered when `NODE_ENV=production`. |
 
-## Before TikTok works for real creators (the owner's steps)
-1. Create the app at developers.tiktok.com with Login Kit and the Display API, and register
-   `<CONNECTIONS_PUBLIC_URL>/api/connect/tiktok/callback` as a redirect address.
-2. Put the client key and secret in the server's environment. Never in a repo or a chat.
-3. Test in TikTok's sandbox (up to 10 accounts you own, no review needed).
-4. Submit for review: TikTok wants a public website with Privacy Policy and Terms links, and a
-   demo video of the flow recorded against the sandbox.
-5. Point the `authorization.removed` webhook at `/api/webhooks/tiktok`.
+## Before TikTok works for real creators
+The owner's steps, in order, are in `docs/operations/tiktok-app-runbook.md`: deploy, DNS for
+`creators.dgtlgroup.io`, the app, the sandbox, server keys, review.
+
+**Open question before submitting:** TikTok's Developer Terms 3(h) forbid using its data to build
+"profiles, databases, or similar records on any individual", and do not say a creator's consent is
+enough. The owner needs a lawyer's or TikTok's answer.
+
+**Sign-in lives on one host.** The state cookie is host-scoped and networks return to
+`CONNECTIONS_PUBLIC_URL`, so a join page opened on any other host redirects there, and Core's join
+links are absolute. The host serves creator pages only (`docker-compose.yml`, `dgtlcreators`).
 
 ## Known gaps
 - No scheduled re-read yet: numbers refresh at sign-in and when staff press "Read again now".
@@ -83,4 +86,5 @@ permission is asked of any network. The owner chose read-only first on 2027-01-0
 
 ## Tests
 `tests/connections-store.test.js`, `tests/connections-tiktok.test.js`,
-`tests/connections-flow.test.js` (the whole sign-in through the real route handlers).
+`tests/connections-flow.test.js` (the whole sign-in through the real route handlers),
+`tests/connections-production-config.test.js` (server settings, the creator host, one sign-in host).
